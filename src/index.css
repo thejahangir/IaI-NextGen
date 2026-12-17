@@ -1,0 +1,131 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Inter:wght@100..900&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: 'Plus Jakarta Sans', var(--font-sans);
+    --font-sans: 'Inter', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+
+    --color-brand-blue: #0085F7;
+    --color-brand-green: #00A94B;
+    --color-brand-black: #000000;
+
+    --color-slate-950: #000000;
+    --color-slate-900: #050505;
+    --color-slate-800: #111111;
+    --color-slate-700: #222222;
+}
+
+:root {
+    --background: oklch(0.99 0.005 240);
+    --foreground: #000000;
+    --card: rgba(255, 255, 255, 0.6);
+    --card-foreground: #000000;
+    --popover: oklch(1 0 0);
+    --popover-foreground: #000000;
+    --primary: #0085F7; 
+    --primary-foreground: #ffffff;
+    --secondary: oklch(0.96 0.01 240);
+    --secondary-foreground: #000000;
+    --muted: oklch(0.96 0.01 240);
+    --muted-foreground: hsl(215 15% 45%); 
+    --accent: #00A94B; 
+    --accent-foreground: #ffffff; 
+    --success: #00A94B;
+    --info: #0085F7;
+    --destructive: oklch(0.55 0.22 25);
+    --border: oklch(0.9 0.01 240);
+    --input: oklch(0.9 0.01 240);
+    --ring: hsl(215 90% 45%);
+    --radius: 0.5rem;
+}
+
+.dark {
+    --background: #000000;
+    --foreground: #ffffff;
+    --card: rgba(15, 23, 42, 0.4);
+    --card-foreground: #ffffff;
+    --primary: #0085F7;
+    --accent: #00A94B;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  button, [role="button"], a, select, input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"] {
+    @apply cursor-pointer;
+  }
+  body {
+    @apply text-foreground antialiased min-h-screen;
+    background: 
+        radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.1) 0%, transparent 40%),
+        radial-gradient(circle at 100% 100%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 0% 100%, rgba(245, 158, 11, 0.1) 0%, transparent 40%),
+        #FAFBFE;
+    }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    }
+}
+
+@layer utilities {
+  .glass {
+    @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-sm;
+  }
+  .glass-dark {
+    @apply bg-black/70 backdrop-blur-xl border border-white/10 shadow-sm;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+.iami-logo{
+  width: 250px;
+}
+.iami-logo-footer{
+  width: 200px;
+}
