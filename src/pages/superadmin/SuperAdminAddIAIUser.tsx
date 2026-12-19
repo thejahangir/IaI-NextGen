@@ -1,30 +1,34 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Pencil, Trash2, Building2, Plus, RefreshCw, X, Shield, LayoutGrid, List, Users, ChevronLeft, ChevronRight, AlertTriangle } from "lucide-react";
+import { Search, RotateCcw, Pencil, Trash2, Building2, Plus, RefreshCw, X, Shield, LayoutGrid, List, Users, ChevronLeft, ChevronRight, AlertTriangle, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
-const initialData = [
-  { id: "USR-001", name: "Kavya Nair", email: "kavya@example.com", mobile: "+1 234 567 8900", role: "Admin" },
-  { id: "USR-002", name: "Sameer Verma", email: "sameer@example.com", mobile: "+1 345 678 9012", role: "Interviewer" },
-  { id: "USR-003", name: "Chandan Das", email: "chandan@example.com", mobile: "+1 456 789 0123", role: "Candidate" },
-  { id: "USR-004", name: "Divya Prasad", email: "divya@example.com", mobile: "+1 567 890 1234", role: "Interviewer" },
-  { id: "USR-005", name: "Eshaan Wadhwa", email: "eshaan@example.com", mobile: "+1 678 901 2345", role: "Admin" },
-  { id: "USR-006", name: "Aarav Gupta", email: "aarav@example.com", mobile: "+1 789 012 3456", role: "Candidate" },
-  { id: "USR-007", name: "Priya Sharma", email: "priya@example.com", mobile: "+1 890 123 4567", role: "Interviewer" },
-  { id: "USR-008", name: "Rohan Kapoor", email: "rohan@example.com", mobile: "+1 901 234 5678", role: "Candidate" },
-  { id: "USR-009", name: "Meera Reddy", email: "meera@example.com", mobile: "+1 012 345 6789", role: "Admin" },
-  { id: "USR-010", name: "Aditya Singh", email: "aditya@example.com", mobile: "+1 123 456 7890", role: "Interviewer" },
-  { id: "USR-011", name: "Ananya Desai", email: "ananya@example.com", mobile: "+1 234 567 8901", role: "Candidate" },
-  { id: "USR-012", name: "Vikram Malhotra", email: "vikram@example.com", mobile: "+1 345 678 9012", role: "Candidate" },
+import { supabase, type IaiUserRole, type IaiUserRow } from "../../../lib/supabase";
+
+type IaiUserView = {
+  id: string;
+  name: string;
+  email: string;
+  mobile: string;
+  role: IaiUserRole;
+  isActive: boolean;
+};
+
+const ROLE_OPTIONS: { label: string; value: IaiUserRole }[] = [
+  { label: "Super Admin", value: "super_admin" },
+  { label: "Coordinator", value: "coordinator" },
+  { label: "Account Manager", value: "account_manager" },
 ];
 
-const mockCompanies = [
-  { id: "C-01", name: "Wipro" },
-  { id: "C-02", name: "TCS" },
-  { id: "C-03", name: "Infosys" },
-];
+const ROLE_LABEL: Record<IaiUserRole, string> = {
+  super_admin: "Super Admin",
+  coordinator: "Coordinator",
+  account_manager: "Account Manager",
+};
 
 export default function SuperAdminAddIAIUser() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<IaiUserView[]>([]);
+  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ search: "", role: "" });
   const [appliedFilters, setAppliedFilters] = useState({ search: "", role: "" });
   const [viewMode, setViewMode] = useState<"card" | "grid">("card");
@@ -37,12 +41,51 @@ export default function SuperAdminAddIAIUser() {
   const [showMapModal, setShowMapModal] = useState(false);
   const [showConfirmMapModal, setShowConfirmMapModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<IaiUserView | null>(null);
 
   const [newUser, setNewUser] = useState({ name: "", email: "", mobile: "", role: "" });
   const [editingUser, setEditingUser] = useState({ id: "", name: "", email: "", mobile: "", role: "" });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [selectedCompany, setSelectedCompany] = useState("");
+
+  const loadData = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [usersRes, companiesRes] = await Promise.all([
+      supabase
+        .from("iai_users")
+        .select("id, full_name, email, phone, role, is_active, created_at")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("companies")
+        .select("id, name")
+        .order("name", { ascending: true }),
+    ]);
+
+    if (!usersRes.error && usersRes.data) {
+      setData(
+        (usersRes.data as IaiUserRow[]).map((u) => ({
+          id: u.id,
+          name: u.full_name,
+          email: u.email,
+          mobile: u.phone ?? "—",
+          role: u.role,
+          isActive: u.is_active,
+        }))
+      );
+    }
+    if (!companiesRes.error && companiesRes.data) {
+      setCompanies(companiesRes.data);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const filteredData = useMemo(() => {
     return data.filter(item => {
@@ -67,10 +110,10 @@ export default function SuperAdminAddIAIUser() {
   };
 
   const handleReload = () => {
-    console.log("Reloading data...");
+    loadData();
   };
 
-  const handleAddUserSubmit = (e: React.FormEvent) => {
+  const handleAddUserSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     // Custom Validation
@@ -90,12 +133,23 @@ export default function SuperAdminAddIAIUser() {
     }
 
     setFormErrors({});
-    console.log("Adding user:", newUser);
+    if (supabase) {
+      const { error } = await supabase.from("iai_users").insert({
+        full_name: newUser.name.trim(),
+        email: newUser.email.trim(),
+        phone: newUser.mobile.trim(),
+        role: newUser.role as IaiUserRole,
+        is_active: true,
+      });
+      if (!error) {
+        await loadData();
+      }
+    }
     setShowAddModal(false);
     setNewUser({ name: "", email: "", mobile: "", role: "" });
   };
 
-  const handleEditUserSubmit = (e: React.FormEvent) => {
+  const handleEditUserSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const errors: Record<string, string> = {};
@@ -114,14 +168,31 @@ export default function SuperAdminAddIAIUser() {
     }
 
     setFormErrors({});
-    console.log("Updating user:", editingUser);
-    setData(data.map(u => u.id === editingUser.id ? editingUser : u));
+    if (supabase) {
+      const { error } = await supabase
+        .from("iai_users")
+        .update({
+          full_name: editingUser.name.trim(),
+          email: editingUser.email.trim(),
+          phone: editingUser.mobile.trim(),
+          role: editingUser.role as IaiUserRole,
+        })
+        .eq("id", editingUser.id);
+      if (!error) {
+        await loadData();
+      }
+    }
     setShowEditModal(false);
   };
 
-  const handleDeleteUser = () => {
+  const handleDeleteUser = async () => {
     if (selectedUser) {
-      setData(data.filter(u => u.id !== selectedUser.id));
+      if (supabase) {
+        const { error } = await supabase.from("iai_users").delete().eq("id", selectedUser.id);
+        if (!error) {
+          await loadData();
+        }
+      }
       setShowDeleteModal(false);
       setSelectedUser(null);
     }
@@ -136,8 +207,13 @@ export default function SuperAdminAddIAIUser() {
     setShowConfirmMapModal(true);
   };
 
-  const confirmMapping = () => {
-    console.log("Mapping user", selectedUser?.name, "to company", selectedCompany);
+  const confirmMapping = async () => {
+    if (supabase && selectedUser && selectedCompany) {
+      await supabase
+        .from("companies")
+        .update({ account_manager_id: selectedUser.id })
+        .eq("id", selectedCompany);
+    }
     setShowConfirmMapModal(false);
     setShowMapModal(false);
     setSelectedUser(null);
@@ -202,9 +278,7 @@ export default function SuperAdminAddIAIUser() {
             <SearchableSelect
               options={[
                 { label: "All Roles", value: "" },
-                { label: "Admin", value: "Admin" },
-                { label: "Interviewer", value: "Interviewer" },
-                { label: "Candidate", value: "Candidate" }
+                ...ROLE_OPTIONS,
               ]}
               value={filters.role}
               onChange={(val) => setFilters({ ...filters, role: val })}
@@ -255,7 +329,12 @@ export default function SuperAdminAddIAIUser() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        {filteredData.length === 0 ? (
+        {loading ? (
+          <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 shadow-sm gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading IAI users from Supabase...</p>
+          </div>
+        ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 shadow-sm">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
               <Users className="w-8 h-8 text-muted-foreground" />
@@ -290,11 +369,11 @@ export default function SuperAdminAddIAIUser() {
                     </td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                        item.role === 'Admin' ? 'bg-amber-100 text-amber-700' :
-                        item.role === 'Interviewer' ? 'bg-indigo-100 text-indigo-700' :
+                        item.role === 'super_admin' ? 'bg-amber-100 text-amber-700' :
+                        item.role === 'account_manager' ? 'bg-indigo-100 text-indigo-700' :
                         'bg-emerald-100 text-emerald-700'
                       }`}>
-                        {item.role}
+                        {ROLE_LABEL[item.role]}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -398,11 +477,11 @@ export default function SuperAdminAddIAIUser() {
                   <div className="flex flex-col gap-1">
                     <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{item.id}</span>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border w-fit ${
-                        item.role === 'Admin' ? 'bg-amber-100 text-amber-700 border-amber-200' :
-                        item.role === 'Interviewer' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' :
+                        item.role === 'super_admin' ? 'bg-amber-100 text-amber-700 border-amber-200' :
+                        item.role === 'account_manager' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' :
                         'bg-emerald-100 text-emerald-700 border-emerald-200'
                       }`}>
-                      {item.role}
+                      {ROLE_LABEL[item.role]}
                     </span>
                   </div>
                   
@@ -658,11 +737,7 @@ export default function SuperAdminAddIAIUser() {
                           : "border-transparent"
                       }`}>
                         <SearchableSelect
-                          options={[
-                            { label: "Admin", value: "Admin" },
-                            { label: "Interviewer", value: "Interviewer" },
-                            { label: "Candidate", value: "Candidate" }
-                          ]}
+                          options={ROLE_OPTIONS}
                           value={newUser.role}
                           onChange={val => {
                             setNewUser({...newUser, role: val});
@@ -843,11 +918,7 @@ export default function SuperAdminAddIAIUser() {
                           : "border-transparent"
                       }`}>
                         <SearchableSelect
-                          options={[
-                            { label: "Admin", value: "Admin" },
-                            { label: "Interviewer", value: "Interviewer" },
-                            { label: "Candidate", value: "Candidate" }
-                          ]}
+                          options={ROLE_OPTIONS}
                           value={editingUser.role}
                           onChange={val => {
                             setEditingUser({...editingUser, role: val});
@@ -920,7 +991,7 @@ export default function SuperAdminAddIAIUser() {
                     <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Select Company</label>
                     <div className="relative">
                       <SearchableSelect
-                        options={mockCompanies.map(c => ({ label: c.name, value: c.id }))}
+                        options={companies.map(c => ({ label: c.name, value: c.id }))}
                         value={selectedCompany}
                         onChange={val => setSelectedCompany(val)}
                         placeholder="Choose a company..."

@@ -1,28 +1,29 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, X, CheckCircle2, Building2, ShieldCheck, Calendar, Users, Settings2, Mail, Hash } from "lucide-react";
+import { Search, RotateCcw, X, CheckCircle2, Building2, ShieldCheck, Calendar, Users, Settings2, Mail, Hash, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, type CompanyRow } from "../../../lib/supabase";
 
-const MOCK_COMPANIES = [
-  { label: "Wipro", value: "wipro" },
-  { label: "TCS", value: "tcs" },
-  { label: "Infosys", value: "infosys" },
-  { label: "Tech Mahindra", value: "techmahindra" }
-];
-
-const initialData = [
-  { id: "C001", companyName: "Wipro", email: "contact@wipro.com", interviewsAllowed: 50, startDate: "2026-01-01", endDate: "2026-12-31", authorized: true },
-  { id: "C002", companyName: "TCS", email: "hr@tcs.com", interviewsAllowed: 100, startDate: "2026-02-15", endDate: "2027-02-14", authorized: false },
-  { id: "C003", companyName: "Infosys", email: "talent@infosys.com", interviewsAllowed: 200, startDate: "2026-03-01", endDate: "2027-02-28", authorized: true },
-  { id: "C004", companyName: "Tech Mahindra", email: "careers@techmahindra.com", interviewsAllowed: 75, startDate: "2026-04-10", endDate: "2026-10-10", authorized: true },
-];
+type CompanyOnboardView = {
+  id: string;
+  companyName: string;
+  industry: string;
+  email: string;
+  interviewsAllowed: number;
+  startDate: string;
+  endDate: string;
+  authorized: boolean;
+  status: string;
+};
 
 export default function SuperAdminCompanyOnBoard() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<CompanyOnboardView[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterCompany, setFilterCompany] = useState("");
+  const [appliedCompany, setAppliedCompany] = useState("");
 
   const [showConfigModal, setShowConfigModal] = useState(false);
-  const [selectedCompany, setSelectedCompany] = useState<any>(null);
+  const [selectedCompany, setSelectedCompany] = useState<CompanyOnboardView | null>(null);
 
   const [configForm, setConfigForm] = useState({
     interviewsAllowed: 0,
@@ -30,6 +31,47 @@ export default function SuperAdminCompanyOnBoard() {
     startDate: "",
     endDate: ""
   });
+
+  const loadCompanies = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const { data: rows, error } = await supabase
+      .from("companies")
+      .select("id, name, industry, email, interviews_allowed, status, created_at")
+      .order("created_at", { ascending: false });
+
+    if (!error && rows) {
+      const mapped: CompanyOnboardView[] = (rows as CompanyRow[]).map((c) => {
+        const start = c.created_at.slice(0, 10);
+        const endYear = Number(start.slice(0, 4)) + 1;
+        return {
+          id: c.id,
+          companyName: c.name,
+          industry: c.industry,
+          email: c.email ?? `hr@${c.name.toLowerCase().replace(/\s+/g, "")}.com`,
+          interviewsAllowed: c.interviews_allowed ?? 50,
+          startDate: start,
+          endDate: `${endYear}${start.slice(4)}`,
+          authorized: c.status === "active",
+          status: c.status,
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadCompanies();
+  }, []);
+
+  const filteredData = useMemo(() => {
+    if (!appliedCompany) return data;
+    return data.filter((item) => item.id === appliedCompany);
+  }, [data, appliedCompany]);
 
   // KPI Calculations
   const stats = useMemo(() => {
@@ -41,14 +83,15 @@ export default function SuperAdminCompanyOnBoard() {
   }, [data]);
 
   const handleSearch = () => {
-    // Implement search logic
+    setAppliedCompany(filterCompany);
   };
 
   const handleReset = () => {
     setFilterCompany("");
+    setAppliedCompany("");
   };
 
-  const handleEditConfig = (company: any) => {
+  const handleEditConfig = (company: CompanyOnboardView) => {
     setSelectedCompany(company);
     setConfigForm({
       interviewsAllowed: company.interviewsAllowed,
@@ -59,16 +102,19 @@ export default function SuperAdminCompanyOnBoard() {
     setShowConfigModal(true);
   };
 
-  const handleSaveConfig = () => {
-    setData(data.map(item => {
-      if (item.id === selectedCompany.id) {
-        return {
-          ...item,
-          ...configForm
-        };
+  const handleSaveConfig = async () => {
+    if (supabase && selectedCompany) {
+      const { error } = await supabase
+        .from("companies")
+        .update({
+          interviews_allowed: configForm.interviewsAllowed,
+          status: configForm.authorized ? "active" : "onboarding",
+        })
+        .eq("id", selectedCompany.id);
+      if (!error) {
+        await loadCompanies();
       }
-      return item;
-    }));
+    }
     setShowConfigModal(false);
   };
 
@@ -147,7 +193,7 @@ export default function SuperAdminCompanyOnBoard() {
         <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
           <div className="relative flex-1 sm:flex-none">
              <SearchableSelect
-              options={MOCK_COMPANIES}
+              options={data.map(c => ({ label: c.companyName, value: c.id }))}
               value={filterCompany}
               onChange={(val) => setFilterCompany(val)}
               placeholder="Search Company..."
@@ -181,7 +227,12 @@ export default function SuperAdminCompanyOnBoard() {
         transition={{ delay: 0.5 }}
         className="space-y-4"
       >
-        {data.map((item, index) => (
+        {loading ? (
+          <div className="bg-white p-12 rounded-3xl border border-border/50 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading companies from Supabase...</p>
+          </div>
+        ) : filteredData.map((item, index) => (
           <motion.div 
             key={item.id}
             initial={{ opacity: 0, y: 10 }}
@@ -255,7 +306,7 @@ export default function SuperAdminCompanyOnBoard() {
           </motion.div>
         ))}
 
-        {data.length === 0 && (
+        {!loading && filteredData.length === 0 && (
           <div className="bg-white p-12 rounded-3xl border border-dashed border-border flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
               <Building2 className="w-8 h-8 text-muted-foreground" />

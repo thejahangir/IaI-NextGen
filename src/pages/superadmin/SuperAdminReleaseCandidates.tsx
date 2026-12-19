@@ -1,39 +1,96 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Copy, CheckCircle2, Eye, UserMinus, AlertTriangle, X, Star } from "lucide-react";
+import { Search, RotateCcw, Copy, CheckCircle2, Eye, UserMinus, AlertTriangle, X, Star, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, unwrapRel } from "../../../lib/supabase";
 
-const MOCK_COMPANIES = [
-  { label: "Wipro", value: "wipro" },
-  { label: "TCS", value: "tcs" },
-  { label: "Infosys", value: "infosys" },
-  { label: "Tech Mahindra", value: "techmahindra" }
-];
-
-const MOCK_SKILLS = [
-  { label: "React.js", value: "react" },
-  { label: "Node.js", value: "node" },
-  { label: "Java Spring Boot", value: "java" },
-  { label: "Python Django", value: "python" },
-];
-
-const MOCK_DATA = [
-  { id: "1", uniqueId: "UID-7842", name: "Rahul Sharma", email: "rahul.s@example.com", mobile: "+91 9876543210", skills: "React.js, TypeScript", jobCode: "FE-2024", interviewDate: "2026-06-18", rating: 4.5, company: "wipro" },
-  { id: "2", uniqueId: "UID-9021", name: "Sneha Patel", email: "sneha.p@example.com", mobile: "+91 8765432109", skills: "Node.js, Express", jobCode: "BE-2024", interviewDate: "2026-06-19", rating: 4.0, company: "tcs" },
-  { id: "3", uniqueId: "UID-3314", name: "Vikram Singh", email: "vikram.s@example.com", mobile: "+91 7654321098", skills: "Java Spring Boot", jobCode: "JD-101", interviewDate: "2026-06-20", rating: 3.5, company: "infosys" },
-  { id: "4", uniqueId: "UID-5592", name: "Priya Desai", email: "priya.d@example.com", mobile: "+91 6543210987", skills: "Python Django", jobCode: "PY-505", interviewDate: "2026-06-21", rating: 4.8, company: "techmahindra" },
-];
+type ReleaseCandidateItem = {
+  id: string;
+  uniqueId: string;
+  name: string;
+  email: string;
+  mobile: string;
+  skills: string;
+  jobCode: string;
+  interviewDate: string;
+  rating: number;
+  company: string;
+  companyName: string;
+};
 
 export default function SuperAdminReleaseCandidates() {
-  const [data, setData] = useState(MOCK_DATA);
+  const [data, setData] = useState<ReleaseCandidateItem[]>([]);
+  const [companies, setCompanies] = useState<{ label: string; value: string }[]>([]);
+  const [skills, setSkills] = useState<{ label: string; value: string }[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterCompany, setFilterCompany] = useState("");
   const [filterSkill, setFilterSkill] = useState("");
   
   const [copiedId, setCopiedId] = useState<string | null>(null);
   
   // Modals state
-  const [viewCandidate, setViewCandidate] = useState<any>(null);
-  const [releaseCandidate, setReleaseCandidate] = useState<any>(null);
+  const [viewCandidate, setViewCandidate] = useState<ReleaseCandidateItem | null>(null);
+  const [releaseCandidate, setReleaseCandidate] = useState<ReleaseCandidateItem | null>(null);
+
+  const loadAssignedCandidates = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [candRes, compRes, skillRes] = await Promise.all([
+      supabase
+        .from("candidates")
+        .select(`
+          id,
+          full_name,
+          email,
+          phone,
+          company_id,
+          company:companies(id, name),
+          skill:skills(id, name),
+          interviews(scheduled_at, rating)
+        `)
+        .not("company_id", "is", null)
+        .order("created_at", { ascending: false }),
+      supabase.from("companies").select("id, name").order("name"),
+      supabase.from("skills").select("id, name").order("name"),
+    ]);
+
+    if (!compRes.error && compRes.data) {
+      setCompanies(compRes.data.map((c) => ({ label: c.name, value: c.id })));
+    }
+    if (!skillRes.error && skillRes.data) {
+      setSkills(skillRes.data.map((s) => ({ label: s.name, value: s.name })));
+    }
+    if (!candRes.error && candRes.data) {
+      const mapped: ReleaseCandidateItem[] = candRes.data.map((row: any, idx: number) => {
+        const comp = unwrapRel<any>(row.company);
+        const skl = unwrapRel<any>(row.skill);
+        const intvList: any[] = Array.isArray(row.interviews) ? row.interviews : row.interviews ? [row.interviews] : [];
+        const latestIntv = intvList[0];
+        return {
+          id: row.id,
+          uniqueId: `UID-${7800 + idx}`,
+          name: row.full_name,
+          email: row.email,
+          mobile: row.phone ?? "—",
+          skills: skl?.name ?? "General",
+          jobCode: `REQ-${1001 + idx}`,
+          interviewDate: latestIntv?.scheduled_at ? latestIntv.scheduled_at.slice(0, 10) : "Pending",
+          rating: latestIntv?.rating ?? 0,
+          company: comp?.id ?? "",
+          companyName: comp?.name ?? "Assigned",
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadAssignedCandidates();
+  }, []);
 
   const handleCopy = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -44,13 +101,13 @@ export default function SuperAdminReleaseCandidates() {
   const filteredData = data.filter(item => {
     const matchCompany = filterCompany ? item.company === filterCompany : true;
     const matchSkill = filterSkill 
-      ? item.skills.toLowerCase().includes(MOCK_SKILLS.find(s => s.value === filterSkill)?.label.toLowerCase() || "")
+      ? item.skills.toLowerCase().includes(filterSkill.toLowerCase())
       : true;
     return matchCompany && matchSkill;
   });
 
   const handleSearch = () => {
-    // Search is automatically handled by the filter variable, this is just a visual CTA.
+    // Filtering is live on state
   };
 
   const handleReset = () => {
@@ -58,9 +115,17 @@ export default function SuperAdminReleaseCandidates() {
     setFilterSkill("");
   };
 
-  const confirmRelease = () => {
+  const confirmRelease = async () => {
     if (releaseCandidate) {
-      setData(prev => prev.filter(c => c.id !== releaseCandidate.id));
+      if (supabase) {
+        await supabase
+          .from("candidates")
+          .update({ company_id: null, status: "active" })
+          .eq("id", releaseCandidate.id);
+        await loadAssignedCandidates();
+      } else {
+        setData(prev => prev.filter(c => c.id !== releaseCandidate.id));
+      }
       setReleaseCandidate(null);
       if (viewCandidate?.id === releaseCandidate.id) {
         setViewCandidate(null);
@@ -84,14 +149,14 @@ export default function SuperAdminReleaseCandidates() {
       >
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
           <SearchableSelect
-            options={MOCK_COMPANIES}
+            options={companies}
             value={filterCompany}
             onChange={(val) => setFilterCompany(val)}
             placeholder="Company"
             className="w-full sm:w-[200px] h-[48px] rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
           />
           <SearchableSelect
-            options={MOCK_SKILLS}
+            options={skills}
             value={filterSkill}
             onChange={(val) => setFilterSkill(val)}
             placeholder="Primary Skills"
@@ -234,7 +299,14 @@ export default function SuperAdminReleaseCandidates() {
             </tbody>
           </table>
 
-          {filteredData.length === 0 && (
+          {loading && (
+            <div className="p-12 flex flex-col items-center justify-center text-center gap-3">
+              <Loader2 className="w-7 h-7 animate-spin text-primary" />
+              <p className="text-sm text-muted-foreground font-medium">Loading assigned candidates from Supabase...</p>
+            </div>
+          )}
+
+          {!loading && filteredData.length === 0 && (
             <div className="p-12 flex flex-col items-center justify-center text-center">
               <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
                 <Search className="w-8 h-8 text-muted-foreground" />

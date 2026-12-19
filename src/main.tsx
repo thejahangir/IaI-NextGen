@@ -13,7 +13,7 @@ import './index.css';
 
 
 createRoot(document.getElementById("root")!).render(
-  <BrowserRouter basename="/iai-modernui">
+  <BrowserRouter basename={import.meta.env.BASE_URL}>
     <AuthProvider>
       <App />
     </AuthProvider>

@@ -1,74 +1,107 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, X, Eye, Download, Trash2, CheckCircle, XCircle, User, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
+import { Search, RotateCcw, X, Eye, Download, Trash2, CheckCircle, XCircle, User, ChevronLeft, ChevronRight, LayoutGrid, List, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, unwrapRel } from "../../../lib/supabase";
 
-const initialData = [
-  {
-    id: "CAN-2001",
-    name: "Jahnavi Pudi",
-    email: "jahnavi.p@example.com",
-    mobile: "9876543210",
-    primarySkill: "Python",
-    experience: "4 Years",
-    registeredDate: "01-10-2025",
-    verified: true,
-    interviewDate: "11-11-2025 - 21:30",
-    rating: "3.5/5",
-  },
-  {
-    id: "CAN-2002",
-    name: "Rohan Gupta",
-    email: "rohan.gupta@example.com",
-    mobile: "+1 555-0202",
-    primarySkill: "Node.js",
-    experience: "6 Years",
-    registeredDate: "15-10-2025",
-    verified: false,
-    interviewDate: "12-11-2025 - 10:00",
-    rating: "4.5/5",
-  },
-  {
-    id: "CAN-2003", name: "Vikram Malhotra", email: "vikram@example.com", mobile: "+1 555-0303", primarySkill: "Java", experience: "8 Years", registeredDate: "16-10-2025", verified: true, interviewDate: "13-11-2025 - 11:00", rating: "5.0/5",
-  },
-  {
-    id: "CAN-2004", name: "Ananya Desai", email: "ananya@example.com", mobile: "+1 555-0404", primarySkill: "DevOps", experience: "5 Years", registeredDate: "17-10-2025", verified: true, interviewDate: "14-11-2025 - 14:00", rating: "4.0/5",
-  },
-  {
-    id: "CAN-2005", name: "Chandan Das", email: "chandan@example.com", mobile: "+1 555-0505", primarySkill: "React", experience: "3 Years", registeredDate: "18-10-2025", verified: false, interviewDate: "15-11-2025 - 09:30", rating: "3.0/5",
-  },
-  {
-    id: "CAN-2006", name: "Aditya Singh", email: "aditya@example.com", mobile: "+1 555-0606", primarySkill: "Python", experience: "2 Years", registeredDate: "19-10-2025", verified: true, interviewDate: "16-11-2025 - 16:15", rating: "Pending",
-  },
-  {
-    id: "CAN-2007", name: "Meera Reddy", email: "meera@example.com", mobile: "+1 555-0707", primarySkill: "Node.js", experience: "7 Years", registeredDate: "20-10-2025", verified: true, interviewDate: "17-11-2025 - 10:45", rating: "4.5/5",
-  },
-  {
-    id: "CAN-2008", name: "Rohan Kapoor", email: "rohan.k@example.com", mobile: "+1 555-0808", primarySkill: "Java", experience: "4 Years", registeredDate: "21-10-2025", verified: false, interviewDate: "18-11-2025 - 12:00", rating: "Pending",
-  },
-];
+type CandidateView = {
+  id: string;
+  shortId: string;
+  name: string;
+  email: string;
+  mobile: string;
+  primarySkill: string;
+  experience: string;
+  registeredDate: string;
+  isoDate: string;
+  verified: boolean;
+  interviewDate: string;
+  rating: string;
+  status: string;
+  registrationSource: string;
+};
 
 export default function SuperAdminRegisteredCandidates() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<CandidateView[]>([]);
+  const [skills, setSkills] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ startDate: "", endDate: "", primarySkill: "" });
   const [appliedFilters, setAppliedFilters] = useState({ startDate: "", endDate: "", primarySkill: "" });
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 8;
   const [view, setView] = useState<'card' | 'grid'>('card');
   
   const [showModal, setShowModal] = useState(false);
-  const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<CandidateView | null>(null);
+
+  const loadCandidates = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [candRes, skillRes] = await Promise.all([
+      supabase
+        .from("candidates")
+        .select(`
+          id,
+          full_name,
+          email,
+          phone,
+          experience_years,
+          registration_source,
+          status,
+          is_verified,
+          created_at,
+          skill:skills(name),
+          interviews(scheduled_at, rating)
+        `)
+        .order("created_at", { ascending: false }),
+      supabase.from("skills").select("name").order("name"),
+    ]);
+
+    if (!skillRes.error && skillRes.data) {
+      setSkills(skillRes.data.map((s) => s.name));
+    }
+
+    if (!candRes.error && candRes.data) {
+      const mapped: CandidateView[] = candRes.data.map((row: any, idx: number) => {
+        const skl = unwrapRel<any>(row.skill);
+        const intvList: any[] = Array.isArray(row.interviews) ? row.interviews : row.interviews ? [row.interviews] : [];
+        const latestIntv = intvList[0];
+        const isoDate = row.created_at ? row.created_at.slice(0, 10) : "";
+
+        return {
+          id: row.id,
+          shortId: `CAN-${2001 + idx}`,
+          name: row.full_name,
+          email: row.email,
+          mobile: row.phone ?? "—",
+          primarySkill: skl?.name ?? "General",
+          experience: `${row.experience_years} Years`,
+          registeredDate: isoDate,
+          isoDate,
+          verified: Boolean(row.is_verified),
+          interviewDate: latestIntv?.scheduled_at ? latestIntv.scheduled_at.slice(0, 10) : "Not Scheduled",
+          rating: latestIntv?.rating !== null && latestIntv?.rating !== undefined ? `${latestIntv.rating}/5` : "Pending",
+          status: row.status,
+          registrationSource: row.registration_source,
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadCandidates();
+  }, []);
 
   const filteredData = useMemo(() => {
     return data.filter(item => {
       if (appliedFilters.primarySkill && item.primarySkill !== appliedFilters.primarySkill) return false;
-      
-      const [d, m, y] = item.registeredDate.split("-");
-      const isoDate = `${y}-${m}-${d}`;
-      
-      if (appliedFilters.startDate && isoDate < appliedFilters.startDate) return false;
-      if (appliedFilters.endDate && isoDate > appliedFilters.endDate) return false;
-
+      if (appliedFilters.startDate && item.isoDate < appliedFilters.startDate) return false;
+      if (appliedFilters.endDate && item.isoDate > appliedFilters.endDate) return false;
       return true;
     });
   }, [data, appliedFilters]);
@@ -84,12 +117,19 @@ export default function SuperAdminRegisteredCandidates() {
     setCurrentPage(1);
   };
 
-  const handleView = (item: any) => {
+  const handleView = (item: CandidateView) => {
     setSelectedCandidate(item);
     setShowModal(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
+    if (supabase) {
+      const { error } = await supabase.from("candidates").delete().eq("id", id);
+      if (!error) {
+        await loadCandidates();
+        return;
+      }
+    }
     setData(data.filter(item => item.id !== id));
   };
 
@@ -162,13 +202,7 @@ export default function SuperAdminRegisteredCandidates() {
             <div className="flex flex-col">
               <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1 ml-1">Primary Skill</label>
               <SearchableSelect
-                options={[
-                  { label: "React", value: "React" },
-                  { label: "Python", value: "Python" },
-                  { label: "Node.js", value: "Node.js" },
-                  { label: "Java", value: "Java" },
-                  { label: "DevOps", value: "DevOps" }
-                ]}
+                options={skills.map((name) => ({ label: name, value: name }))}
                 value={filters.primarySkill}
                 onChange={(val) => setFilters({ ...filters, primarySkill: val })}
                 placeholder="Select Skill"
@@ -202,7 +236,12 @@ export default function SuperAdminRegisteredCandidates() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        {filteredData.length === 0 ? (
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-16 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading candidates from Supabase...</p>
+          </div>
+        ) : filteredData.length === 0 ? (
           <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-16 flex flex-col items-center justify-center text-center hover:shadow-lg hover:border-primary/20 transition-all duration-300">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
               <User className="w-8 h-8 text-muted-foreground" />
@@ -227,7 +266,7 @@ export default function SuperAdminRegisteredCandidates() {
             <tbody className="divide-y divide-border/50">
               {paginatedData.map((item) => (
                 <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
-                  <td className="px-6 py-4 font-bold text-foreground">{item.id}</td>
+                  <td className="px-6 py-4 font-bold text-foreground">{item.shortId}</td>
                   <td className="px-6 py-4 text-muted-foreground font-medium">{item.name}</td>
                   <td className="px-6 py-4 text-muted-foreground">{item.primarySkill}</td>
                   <td className="px-6 py-4 text-muted-foreground">{item.experience}</td>
@@ -294,7 +333,7 @@ export default function SuperAdminRegisteredCandidates() {
                           <XCircle className="w-4 h-4 text-red-500 shrink-0" title="Unverified Candidate" />
                         )}
                       </h3>
-                      <p className="text-xs text-muted-foreground tracking-wide font-medium">{item.id}</p>
+                      <p className="text-xs text-muted-foreground tracking-wide font-medium">{item.shortId} • {item.status}</p>
                     </div>
                   </div>
                 </div>
@@ -468,7 +507,7 @@ export default function SuperAdminRegisteredCandidates() {
                   </div>
                   <div>
                     <h3 className="text-xl font-bold font-heading text-foreground tracking-tight">Candidate Details</h3>
-                    <p className="text-sm font-bold text-foreground mt-0.5">{selectedCandidate.id} - {selectedCandidate.name}</p>
+                    <p className="text-sm font-bold text-foreground mt-0.5">{selectedCandidate.shortId} - {selectedCandidate.name}</p>
                   </div>
                 </div>
                 <button 

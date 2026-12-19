@@ -1,49 +1,62 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Pencil, Plus, RotateCcw, X, Code2, Trash2, AlertTriangle, Search, FileText } from "lucide-react";
+import { Pencil, Plus, RotateCcw, X, Code2, Trash2, AlertTriangle, Search, Loader2 } from "lucide-react";
+import { supabase, type SkillCategory, type SkillRow } from "../../../lib/supabase";
 
-const initialData = [
-  { id: "PS-001", name: "React", description: "Frontend JavaScript library for building user interfaces" },
-  { id: "PS-002", name: "Node.js", description: "JavaScript runtime built on Chrome's V8 JavaScript engine" },
-  { id: "PS-003", name: "Python", description: "High-level, general-purpose programming language" },
-  { id: "PS-004", name: "Java", description: "Class-based, object-oriented programming language" },
-  { id: "PS-005", name: "C++", description: "General-purpose programming language with object-oriented features" },
-  { id: "PS-006", name: "Go", description: "Statically typed, compiled programming language designed at Google" },
-  { id: "PS-007", name: "Ruby on Rails", description: "Server-side web application framework written in Ruby" },
-  { id: "PS-008", name: "Angular", description: "TypeScript-based free and open-source web application framework" },
-  { id: "PS-009", name: "Vue.js", description: "Progressive JavaScript framework for building user interfaces" },
-  { id: "PS-010", name: "Docker", description: "Set of platform as a service products that use OS-level virtualization" },
-  { id: "PS-011", name: "Kubernetes", description: "Open-source container orchestration system for automating software deployment" },
-  { id: "PS-012", name: "AWS", description: "Comprehensive and broadly adopted cloud computing platform" },
-  { id: "PS-013", name: "Azure", description: "Cloud computing service created by Microsoft for building, testing, deploying, and managing applications" },
-  { id: "PS-014", name: "TypeScript", description: "Strict syntactical superset of JavaScript and adds optional static typing to the language" },
-  { id: "PS-015", name: "SQL", description: "Domain-specific language used in programming and designed for managing data held in a relational database" },
-  { id: "PS-016", name: "MongoDB", description: "Source-available cross-platform document-oriented database program" },
-  { id: "PS-017", name: "Redis", description: "In-memory data structure store, used as a distributed, in-memory key–value database" },
-  { id: "PS-018", name: "GraphQL", description: "Data query and manipulation language for APIs, and a runtime for fulfilling queries with existing data" },
-  { id: "PS-019", name: "Swift", description: "Powerful and intuitive programming language for macOS, iOS, watchOS, tvOS and beyond" },
-  { id: "PS-020", name: "Kotlin", description: "Cross-platform, statically typed, general-purpose programming language with type inference" }
+const SKILL_CATEGORIES: SkillCategory[] = [
+  "Frontend",
+  "Backend",
+  "Full Stack",
+  "DevOps",
+  "Data/AI",
+  "QA",
+  "Mobile",
 ];
 
 export default function SuperAdminPrimarySkills() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<SkillRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [selectedSkill, setSelectedSkill] = useState<any>(null);
+  const [selectedSkill, setSelectedSkill] = useState<SkillRow | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   
-  const [form, setForm] = useState({ name: "", description: "" });
+  const [form, setForm] = useState<{ name: string; category: SkillCategory; description: string }>({
+    name: "",
+    category: "Backend",
+    description: "",
+  });
   const [formErrors, setFormErrors] = useState({ name: "", description: "" });
+
+  const loadSkills = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const { data: rows, error } = await supabase
+      .from("skills")
+      .select("id, name, category, description, created_at")
+      .order("name", { ascending: true });
+    if (!error && rows) {
+      setData(rows as SkillRow[]);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadSkills();
+  }, []);
 
   const filteredData = data.filter(item => 
     item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    item.description.toLowerCase().includes(searchTerm.toLowerCase())
+    item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (item.description ?? "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleReload = () => {
-    // In a real app, this would fetch data from the server
-    console.log("Reloading data...");
+    loadSkills();
   };
 
   const validateForm = () => {
@@ -63,32 +76,54 @@ export default function SuperAdminPrimarySkills() {
     return isValid;
   };
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
-    
-    const newSkill = {
-      id: `PS-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`,
-      ...form
-    };
-    
-    setData([...data, newSkill]);
+
+    if (supabase) {
+      const { error } = await supabase.from("skills").insert({
+        name: form.name.trim(),
+        category: form.category,
+        description: form.description.trim(),
+      });
+      if (!error) {
+        await loadSkills();
+      }
+    }
     setShowAddModal(false);
-    setForm({ name: "", description: "" });
+    setForm({ name: "", category: "Backend", description: "" });
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
+  const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm() || !selectedSkill) return;
 
-    setData(data.map(item => item.id === selectedSkill.id ? { ...item, ...form } : item));
+    if (supabase) {
+      const { error } = await supabase
+        .from("skills")
+        .update({
+          name: form.name.trim(),
+          category: form.category,
+          description: form.description.trim(),
+        })
+        .eq("id", selectedSkill.id);
+      if (!error) {
+        await loadSkills();
+      }
+    }
     setShowEditModal(false);
     setSelectedSkill(null);
-    setForm({ name: "", description: "" });
+    setForm({ name: "", category: "Backend", description: "" });
   };
 
-  const handleDelete = () => {
-    setData(data.filter(item => item.id !== selectedSkill.id));
+  const handleDelete = async () => {
+    if (!selectedSkill) return;
+    if (supabase) {
+      const { error } = await supabase.from("skills").delete().eq("id", selectedSkill.id);
+      if (!error) {
+        await loadSkills();
+      }
+    }
     setShowDeleteModal(false);
     setSelectedSkill(null);
   };
@@ -146,7 +181,7 @@ export default function SuperAdminPrimarySkills() {
             </button>
             <button 
               onClick={() => {
-                setForm({ name: "", description: "" });
+                setForm({ name: "", category: "Backend", description: "" });
                 setFormErrors({ name: "", description: "" });
                 setShowAddModal(true);
               }}
@@ -166,7 +201,12 @@ export default function SuperAdminPrimarySkills() {
         transition={{ delay: 0.1 }}
       >
         <AnimatePresence>
-          {filteredData.length === 0 ? (
+          {loading ? (
+            <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
+              <Loader2 className="w-7 h-7 animate-spin text-primary" />
+              <p className="text-sm text-muted-foreground font-medium">Loading skills from Supabase...</p>
+            </div>
+          ) : filteredData.length === 0 ? (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -198,14 +238,14 @@ export default function SuperAdminPrimarySkills() {
                     <div className="flex justify-between items-start gap-2">
                       <div>
                         <h4 className="text-base font-bold text-foreground line-clamp-1" title={item.name}>{item.name}</h4>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">{item.id}</p>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">{item.category}</p>
                       </div>
                       
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 -mt-1 -mr-1">
                         <button 
                           onClick={() => {
                             setSelectedSkill(item);
-                            setForm({ name: item.name, description: item.description });
+                            setForm({ name: item.name, category: item.category, description: item.description ?? "" });
                             setFormErrors({ name: "", description: "" });
                             setShowEditModal(true);
                           }}
@@ -302,6 +342,19 @@ export default function SuperAdminPrimarySkills() {
                       }`}
                       placeholder="e.g. React"
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-foreground">Category</label>
+                    <select
+                      value={form.category}
+                      onChange={e => setForm({ ...form, category: e.target.value as SkillCategory })}
+                      className="w-full px-4 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
+                    >
+                      {SKILL_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                    </select>
                   </div>
                   
                   <div className="space-y-2">

@@ -1,201 +1,112 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, X, Lock, Unlock, FileEdit, ChevronDown, ChevronUp, Eye, CheckCircle2, Star, Code2, ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import { Search, RotateCcw, X, Lock, Unlock, FileEdit, ChevronDown, ChevronUp, Eye, CheckCircle2, Star, ChevronLeft, ChevronRight, Copy, Loader2 } from "lucide-react";
+import { supabase, unwrapRel } from "../../../lib/supabase";
 
-const initialData = [
-  { 
-    id: "INT-1001", 
-    date: "11-11-2025 - 21:30", 
-    name: "Jahnavi Pudi", 
-    email: "jahnavi.p@example.com",
-    mobile: "9876543210",
-    interviewer: "Aarohi Patel",
-    primarySkill: "Python", 
-    rating: "Pending",
-    editMode: false,
-    technicalSkills: [
-      { id: "ts1", name: "Python", rating: "2", comment: "Not good in python programming could not solve the given problem" },
-      { id: "ts2", name: "Cloud (AWS, Azure, GCP)", rating: "2", comment: "Not good with cloud concepts not suitable for the role." },
-      { id: "ts3", name: "NO SQL / Object (Key /Value) RDBMS", rating: "2", comment: "Not good with RDMBS concepts not suitable for the role." },
-      { id: "ts4", name: "Data Engineer on complex data sets", rating: "2", comment: "Not good with data engineering concepts not suitable for the role." },
-      { id: "ts5", name: "ETL", rating: "2", comment: "" },
-    ],
-    overallComment: "Over all not suitable for this role, she could not solve the given python problem even she wrote a clean code but code was not working. Every question asked her she is taking lot of time to think and than answering correctly.",
-    isGenuine: false,
-    recommendNextRound: false,
-    softSkills: [
-      { id: "ss1", name: "Communication", rating: "3", comment: "Clear and articulate, but sometimes speaks too fast." },
-      { id: "ss2", name: "Problem Solving", rating: "2", comment: "Struggles with ambiguous problems without clear instructions." },
-      { id: "ss3", name: "Teamwork", rating: "4", comment: "Great team player, very collaborative and helpful." }
-    ]
-  },
-  { 
-    id: "INT-1002", 
-    date: "12-11-2025 - 10:00", 
-    name: "Rohan Gupta", 
-    email: "rohan.gupta@example.com",
-    mobile: "+1 555-0202",
-    interviewer: "Amit Kumar",
-    primarySkill: "Node.js", 
-    rating: "4.5/5",
-    editMode: true,
-    technicalSkills: [],
-    overallComment: "",
-    isGenuine: true,
-    recommendNextRound: true
-  },
-  { 
-    id: "INT-1003", 
-    date: "13-11-2025 - 14:00", 
-    name: "Sneha Reddy", 
-    email: "sneha.reddy@example.com",
-    mobile: "+1 555-0303",
-    interviewer: "Aarohi Patel",
-    primarySkill: "React", 
-    rating: "Pending",
-    editMode: false,
-    technicalSkills: [
-      { id: "ts1", name: "React Components", rating: "4", comment: "Good understanding of functional components and hooks." },
-      { id: "ts2", name: "State Management", rating: "3", comment: "Understands Redux but struggled with Context API details." }
-    ],
-    overallComment: "Solid candidate, good potential.",
-    isGenuine: true,
-    recommendNextRound: false,
-    softSkills: []
-  },
-  { 
-    id: "INT-1004", 
-    date: "14-11-2025 - 11:30", 
-    name: "Vikram Singh", 
-    email: "vikram.s@example.com",
-    mobile: "+1 555-0404",
-    interviewer: "Amit Kumar",
-    primarySkill: "Java", 
-    rating: "3.5/5",
-    editMode: true,
-    technicalSkills: [],
-    overallComment: "",
-    isGenuine: true,
-    recommendNextRound: true
-  },
-  { 
-    id: "INT-1005", 
-    date: "15-11-2025 - 09:15", 
-    name: "Priya Sharma", 
-    email: "priya.s@example.com",
-    mobile: "+1 555-0505",
-    interviewer: "Neha Mehta",
-    primarySkill: "Angular", 
-    rating: "5.0/5",
-    editMode: false,
-    technicalSkills: [],
-    overallComment: "Exceptional technical skills. Answered every question perfectly.",
-    isGenuine: true,
-    recommendNextRound: true,
-    softSkills: [
-      { id: "ss1", name: "Communication", rating: "5", comment: "Very articulate and clear." }
-    ]
-  },
-  { 
-    id: "INT-1006", 
-    date: "16-11-2025 - 16:45", 
-    name: "Karan Desai", 
-    email: "karan.d@example.com",
-    mobile: "+1 555-0606",
-    interviewer: "Aarohi Patel",
-    primarySkill: "Python", 
-    rating: "Pending",
-    editMode: false,
-    technicalSkills: [],
-    overallComment: "",
-    isGenuine: false,
-    recommendNextRound: false,
-    softSkills: []
-  },
-  { 
-    id: "INT-1007", 
-    date: "17-11-2025 - 10:30", 
-    name: "Arjun Verma", 
-    email: "arjun.v@example.com",
-    mobile: "+1 555-0707",
-    interviewer: "Neha Mehta",
-    primarySkill: "C++", 
-    rating: "4.0/5",
-    editMode: false,
-    technicalSkills: [],
-    overallComment: "Very strong algos, average system design.",
-    isGenuine: true,
-    recommendNextRound: true,
-    softSkills: []
-  },
-  { 
-    id: "INT-1008", 
-    date: "18-11-2025 - 12:00", 
-    name: "Divya Prasad", 
-    email: "divya.p@example.com",
-    mobile: "+1 555-0808",
-    interviewer: "Amit Kumar",
-    primarySkill: "React", 
-    rating: "Pending",
-    editMode: true,
-    technicalSkills: [],
-    overallComment: "",
-    isGenuine: false,
-    recommendNextRound: false,
-    softSkills: []
-  },
-  { 
-    id: "INT-1009", 
-    date: "19-11-2025 - 14:15", 
-    name: "Siddharth Rao", 
-    email: "siddharth.r@example.com",
-    mobile: "+1 555-0909",
-    interviewer: "Aarohi Patel",
-    primarySkill: "Node.js", 
-    rating: "4.5/5",
-    editMode: false,
-    technicalSkills: [],
-    overallComment: "Excellent candidate. Recommended for hire.",
-    isGenuine: true,
-    recommendNextRound: true,
-    softSkills: []
-  },
-  { 
-    id: "INT-1010", 
-    date: "20-11-2025 - 16:30", 
-    name: "Anjali Menon", 
-    email: "anjali.m@example.com",
-    mobile: "+1 555-1010",
-    interviewer: "Amit Kumar",
-    primarySkill: "Java", 
-    rating: "Pending",
-    editMode: false,
-    technicalSkills: [],
-    overallComment: "",
-    isGenuine: false,
-    recommendNextRound: false,
-    softSkills: []
-  }
-];
+type RatingInterviewItem = {
+  id: string;
+  shortId: string;
+  date: string;
+  name: string;
+  email: string;
+  mobile: string;
+  interviewer: string;
+  primarySkill: string;
+  rating: string;
+  numericRating: number;
+  editMode: boolean;
+  technicalSkills: { id: string; name: string; rating: string; comment: string }[];
+  overallComment: string;
+  isGenuine: boolean;
+  recommendNextRound: boolean;
+  softSkills: { id: string; name: string; rating: string; comment: string }[];
+};
 
 export default function SuperAdminEditRating() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<RatingInterviewItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [filters, setFilters] = useState({ candidateName: "", interviewId: "" });
   const [appliedFilters, setAppliedFilters] = useState({ candidateName: "", interviewId: "" });
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 8;
   
   const [showModal, setShowModal] = useState(false);
-  const [selectedInterview, setSelectedInterview] = useState<any>(null);
+  const [selectedInterview, setSelectedInterview] = useState<RatingInterviewItem | null>(null);
+  const [overallRatingInput, setOverallRatingInput] = useState<number>(4);
+  const [overallFeedbackInput, setOverallFeedbackInput] = useState<string>("");
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
 
   const [techExpanded, setTechExpanded] = useState(true);
   const [softExpanded, setSoftExpanded] = useState(false);
 
+  const loadRatings = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const { data: rows, error } = await supabase
+      .from("interviews")
+      .select(`
+        id,
+        scheduled_at,
+        status,
+        rating,
+        feedback,
+        candidate:candidates(full_name, email, phone),
+        interviewer:interviewers(full_name),
+        skill:skills(name)
+      `)
+      .order("scheduled_at", { ascending: false });
+
+    if (!error && rows) {
+      const mapped: RatingInterviewItem[] = rows.map((row: any, idx: number) => {
+        const cand = unwrapRel<any>(row.candidate);
+        const intv = unwrapRel<any>(row.interviewer);
+        const skl = unwrapRel<any>(row.skill);
+        const skillName = skl?.name ?? "General";
+        const numRating = row.rating ?? 4;
+        return {
+          id: row.id,
+          shortId: `INT-${1001 + idx}`,
+          date: row.scheduled_at ? new Date(row.scheduled_at).toLocaleString() : "",
+          name: cand?.full_name ?? "Unknown",
+          email: cand?.email ?? "—",
+          mobile: cand?.phone ?? "—",
+          interviewer: intv?.full_name ?? "Unassigned",
+          primarySkill: skillName,
+          rating: row.rating !== null && row.rating !== undefined ? `${row.rating}/5` : "Pending",
+          numericRating: numRating,
+          editMode: row.rating === null,
+          technicalSkills: [
+            { id: "ts1", name: skillName, rating: String(numRating), comment: row.feedback ?? "" },
+          ],
+          overallComment: row.feedback ?? "",
+          isGenuine: true,
+          recommendNextRound: (row.rating ?? 0) >= 4,
+          softSkills: [
+            { id: "ss1", name: "Communication", rating: String(numRating), comment: "" },
+          ],
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadRatings();
+  }, []);
+
   const filteredData = useMemo(() => {
     return data.filter(item => {
       if (appliedFilters.candidateName && !item.name.toLowerCase().includes(appliedFilters.candidateName.toLowerCase())) return false;
-      if (appliedFilters.interviewId && !item.id.toLowerCase().includes(appliedFilters.interviewId.toLowerCase())) return false;
+      if (
+        appliedFilters.interviewId &&
+        !item.shortId.toLowerCase().includes(appliedFilters.interviewId.toLowerCase()) &&
+        !item.id.toLowerCase().includes(appliedFilters.interviewId.toLowerCase())
+      ) return false;
       return true;
     });
   }, [data, appliedFilters]);
@@ -215,9 +126,30 @@ export default function SuperAdminEditRating() {
     setData(data.map(item => item.id === id ? { ...item, editMode: !item.editMode } : item));
   };
 
-  const openRatingModal = (item: any) => {
+  const openRatingModal = (item: RatingInterviewItem) => {
     setSelectedInterview(item);
+    setOverallRatingInput(item.numericRating || 4);
+    setOverallFeedbackInput(item.overallComment || "");
     setShowModal(true);
+  };
+
+  const handleSaveRating = async () => {
+    if (!supabase || !selectedInterview) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("interviews")
+      .update({
+        rating: overallRatingInput,
+        feedback: overallFeedbackInput.trim() || null,
+        rated_at: new Date().toISOString(),
+        status: "completed",
+      })
+      .eq("id", selectedInterview.id);
+    setSaving(false);
+    if (!error) {
+      await loadRatings();
+      setShowSuccessDialog(true);
+    }
   };
 
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
@@ -281,7 +213,12 @@ export default function SuperAdminEditRating() {
         transition={{ delay: 0.1 }}
         className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden hover:shadow-lg hover:border-primary/20 transition-all duration-300"
       >
-        {filteredData.length === 0 ? (
+        {loading ? (
+          <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading interview ratings from Supabase...</p>
+          </div>
+        ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
               <Star className="w-8 h-8 text-muted-foreground" />
@@ -308,7 +245,7 @@ export default function SuperAdminEditRating() {
             <tbody className="divide-y divide-border/50">
               {paginatedData.map((item) => (
                 <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
-                  <td className="px-6 py-4 font-bold text-foreground">{item.id}</td>
+                  <td className="px-6 py-4 font-bold text-foreground">{item.shortId}</td>
                   <td className="px-6 py-4 text-muted-foreground">{item.date}</td>
                   <td className="px-6 py-4 text-muted-foreground font-medium">{item.name}</td>
                   <td className="px-6 py-4 text-muted-foreground">{item.email}</td>
@@ -484,7 +421,7 @@ export default function SuperAdminEditRating() {
                     <h3 className="text-xl font-bold font-heading text-foreground tracking-tight">
                       {selectedInterview.editMode ? "Edit Rating" : "View Rating"}
                     </h3>
-                    <p className="text-sm font-bold text-foreground mt-0.5">{selectedInterview.id} - {selectedInterview.name}</p>
+                    <p className="text-sm font-bold text-foreground mt-0.5">{selectedInterview.shortId} - {selectedInterview.name}</p>
                   </div>
                 </div>
                 <button 
@@ -575,7 +512,8 @@ export default function SuperAdminEditRating() {
                                 <div className="relative mt-2">
                                   <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Rating (1-5)</div>
                                   <select 
-                                    defaultValue={skill.rating}
+                                    value={overallRatingInput}
+                                    onChange={(e) => setOverallRatingInput(Number(e.target.value))}
                                     className="w-full h-11 px-3 bg-white border border-border/50 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer"
                                   >
                                     <option value="1">1</option>
@@ -634,7 +572,8 @@ export default function SuperAdminEditRating() {
                                 <div className="relative mt-2">
                                   <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Rating (1-5)</div>
                                   <select 
-                                    defaultValue={skill.rating}
+                                    value={overallRatingInput}
+                                    onChange={(e) => setOverallRatingInput(Number(e.target.value))}
                                     className="w-full h-11 px-3 bg-white border border-border/50 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer"
                                   >
                                     <option value="1">1</option>
@@ -676,7 +615,8 @@ export default function SuperAdminEditRating() {
                     <div className="w-1.5 h-1.5 rounded-full bg-primary" /> Overall Summary & Feedback
                   </label>
                   <textarea 
-                    defaultValue={selectedInterview.overallComment}
+                    value={overallFeedbackInput}
+                    onChange={(e) => setOverallFeedbackInput(e.target.value)}
                     rows={3}
                     placeholder="Provide a final summary or overall feedback..."
                     className="w-full p-4 bg-secondary/20 border border-border/50 rounded-xl text-[14px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50 leading-relaxed"
@@ -728,10 +668,11 @@ export default function SuperAdminEditRating() {
                       Cancel
                     </button>
                     <button 
-                      onClick={() => setShowSuccessDialog(true)}
-                      className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm shadow-primary/20 transition-all active:scale-95"
+                      onClick={handleSaveRating}
+                      disabled={saving}
+                      className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm shadow-primary/20 transition-all active:scale-95 disabled:opacity-60"
                     >
-                      Save Changes
+                      {saving ? "Saving..." : "Save Changes"}
                     </button>
                   </>
                 ) : (

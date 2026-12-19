@@ -1,84 +1,103 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion } from "motion/react";
-import { Search, RotateCcw, FileText, CalendarCheck, Star, Building2 } from "lucide-react";
+import { Search, RotateCcw, FileText, CalendarCheck, Star, Building2, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, unwrapRel } from "../../../lib/supabase";
 
-const MOCK_COMPANIES = [
-  { label: "Wipro", value: "wipro" },
-  { label: "TCS", value: "tcs" },
-  { label: "Infosys", value: "infosys" },
-  { label: "Tech Mahindra", value: "techmahindra" }
-];
+type RecruiterPipeline = {
+  name: string;
+  received: number;
+  scheduled: number;
+  rated: number;
+};
 
-const MOCK_RECRUITERS = [
-  { label: "Rohan Gupta", value: "rohan" },
-  { label: "Priya Desai", value: "priya" },
-  { label: "Amit Sharma", value: "amit" },
-  { label: "Sneha Patel", value: "sneha" },
-  { label: "Vikram Singh", value: "vikram" },
-  { label: "Kavya Nair", value: "kavya" },
-  { label: "Sameer Verma", value: "sameer" }
-];
-
-const initialData = [
-  { 
-    id: "P001", companyName: "Wipro", 
-    recruiters: [
-      { name: "Rohan Gupta", received: 70, scheduled: 25, rated: 15 },
-      { name: "Priya Desai", received: 50, scheduled: 20, rated: 15 }
-    ]
-  },
-  { 
-    id: "P002", companyName: "TCS", 
-    recruiters: [
-      { name: "Amit Sharma", received: 85, scheduled: 30, rated: 20 }
-    ]
-  },
-  { 
-    id: "P003", companyName: "Infosys", 
-    recruiters: [
-      { name: "Sneha Patel", received: 110, scheduled: 50, rated: 40 },
-      { name: "Vikram Singh", received: 100, scheduled: 40, rated: 35 }
-    ]
-  },
-  { 
-    id: "P004", companyName: "Tech Mahindra", 
-    recruiters: [
-      { name: "Kavya Nair", received: 35, scheduled: 20, rated: 15 },
-      { name: "Sameer Verma", received: 30, scheduled: 20, rated: 20 }
-    ]
-  },
-];
+type CompanyPipeline = {
+  id: string;
+  companyName: string;
+  recruiters: RecruiterPipeline[];
+};
 
 export default function SuperAdminProfilesDashboard() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<CompanyPipeline[]>([]);
+  const [companyOptions, setCompanyOptions] = useState<{ label: string; value: string }[]>([]);
+  const [recruiterOptions, setRecruiterOptions] = useState<{ label: string; value: string }[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterCompany, setFilterCompany] = useState("");
   const [filterRecruiter, setFilterRecruiter] = useState("");
   const [localRecruiterFilters, setLocalRecruiterFilters] = useState<Record<string, string>>({});
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  const filteredData = useMemo(() => {
-    const selectedCompanyLabel = MOCK_COMPANIES.find(c => c.value === filterCompany)?.label;
-    const selectedRecruiterLabel = MOCK_RECRUITERS.find(r => r.value === filterRecruiter)?.label;
+  const loadPipeline = async (from = dateFrom, to = dateTo) => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [compRes, candRes, intvRes] = await Promise.all([
+      supabase.from("companies").select("id, name, account_manager:iai_users(full_name)").order("name"),
+      supabase.from("candidates").select("id, company_id, created_at"),
+      supabase.from("interviews").select("id, company_id, scheduled_at, rating"),
+    ]);
 
+    const cands = (candRes.data ?? []).filter((c) => {
+      const d = c.created_at.slice(0, 10);
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      return true;
+    });
+    const intvs = (intvRes.data ?? []).filter((i) => {
+      const d = i.scheduled_at.slice(0, 10);
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      return true;
+    });
+
+    if (!compRes.error && compRes.data) {
+      const mgrNames = new Set<string>();
+      const pipelines: CompanyPipeline[] = compRes.data.map((comp: any) => {
+        const mgr = unwrapRel<any>(comp.account_manager);
+        const mgrName = mgr?.full_name ?? "Unassigned";
+        mgrNames.add(mgrName);
+
+        const received = cands.filter((c) => c.company_id === comp.id).length;
+        const compIntvs = intvs.filter((i) => i.company_id === comp.id);
+        const scheduled = compIntvs.length;
+        const rated = compIntvs.filter((i) => i.rating !== null).length;
+
+        return {
+          id: comp.id,
+          companyName: comp.name,
+          recruiters: [{ name: mgrName, received, scheduled, rated }],
+        };
+      });
+
+      setData(pipelines);
+      setCompanyOptions(pipelines.map((p) => ({ label: p.companyName, value: p.companyName })));
+      setRecruiterOptions(Array.from(mgrNames).sort().map((n) => ({ label: n, value: n })));
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadPipeline("", "");
+  }, []);
+
+  const filteredData = useMemo(() => {
     return data.map(item => {
-      // Match company if global filter is active
-      const matchCompany = selectedCompanyLabel ? item.companyName === selectedCompanyLabel : true;
+      const matchCompany = filterCompany ? item.companyName === filterCompany : true;
       if (!matchCompany) return null;
 
-      // Match global recruiter filter (drops companies entirely if they don't have this recruiter)
-      const hasGlobalRecruiter = selectedRecruiterLabel 
-        ? item.recruiters.some(r => r.name === selectedRecruiterLabel)
+      const hasGlobalRecruiter = filterRecruiter 
+        ? item.recruiters.some(r => r.name === filterRecruiter)
         : true;
       if (!hasGlobalRecruiter) return null;
 
-      // Determine which recruiter stats to show for THIS specific company card
-      let targetRecruiterName = null;
-      if (selectedRecruiterLabel) {
-        targetRecruiterName = selectedRecruiterLabel; // Global filter overrides
+      let targetRecruiterName: string | null = null;
+      if (filterRecruiter) {
+        targetRecruiterName = filterRecruiter;
       } else if (localRecruiterFilters[item.id]) {
-        targetRecruiterName = MOCK_RECRUITERS.find(r => r.value === localRecruiterFilters[item.id])?.label;
+        targetRecruiterName = localRecruiterFilters[item.id];
       }
 
       const activeRecruiters = targetRecruiterName 
@@ -88,12 +107,12 @@ export default function SuperAdminProfilesDashboard() {
       return {
         ...item,
         displayRecruiters: item.recruiters, 
-        activeRecruiterValue: targetRecruiterName ? MOCK_RECRUITERS.find(r => r.label === targetRecruiterName)?.value : null,
+        activeRecruiterValue: targetRecruiterName,
         profilesReceived: activeRecruiters.reduce((s, r) => s + r.received, 0),
         profilesScheduled: activeRecruiters.reduce((s, r) => s + r.scheduled, 0),
         profilesRated: activeRecruiters.reduce((s, r) => s + r.rated, 0),
       };
-    }).filter(Boolean);
+    }).filter((x): x is NonNullable<typeof x> => Boolean(x));
   }, [data, filterCompany, filterRecruiter, localRecruiterFilters]);
 
   // KPI Calculations based on filtered data
@@ -106,7 +125,7 @@ export default function SuperAdminProfilesDashboard() {
   }, [filteredData]);
 
   const handleSearch = () => {
-    // Implement search
+    loadPipeline(dateFrom, dateTo);
   };
 
   const handleReset = () => {
@@ -115,6 +134,7 @@ export default function SuperAdminProfilesDashboard() {
     setLocalRecruiterFilters({});
     setDateFrom("");
     setDateTo("");
+    loadPipeline("", "");
   };
 
   const calculatePercentage = (value: number, total: number) => {
@@ -196,7 +216,7 @@ export default function SuperAdminProfilesDashboard() {
       >
         <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
           <SearchableSelect
-            options={MOCK_COMPANIES}
+            options={companyOptions}
             value={filterCompany}
             onChange={(val) => setFilterCompany(val)}
             placeholder="Company"
@@ -204,10 +224,10 @@ export default function SuperAdminProfilesDashboard() {
           />
           
           <SearchableSelect
-            options={MOCK_RECRUITERS}
+            options={recruiterOptions}
             value={filterRecruiter}
             onChange={(val) => setFilterRecruiter(val)}
-            placeholder="Recruiter"
+            placeholder="Account Manager"
             className="w-full sm:w-[180px] h-[48px] rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
           />
 
@@ -243,7 +263,12 @@ export default function SuperAdminProfilesDashboard() {
         transition={{ delay: 0.5 }}
         className="space-y-4"
       >
-        {filteredData.map((item, index) => {
+        {loading ? (
+          <div className="bg-white p-12 rounded-3xl border border-border/50 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading pipeline metrics from Supabase...</p>
+          </div>
+        ) : filteredData.map((item, index) => {
           const scheduledPercent = calculatePercentage(item.profilesScheduled, item.profilesReceived);
           const ratedPercent = calculatePercentage(item.profilesRated, item.profilesScheduled);
 
@@ -266,7 +291,7 @@ export default function SuperAdminProfilesDashboard() {
                   {/* Recruiters List */}
                   <div className="flex flex-wrap items-center gap-1.5 mt-2 w-full">
                     {item.displayRecruiters.map((recruiterObj: any, i: number) => {
-                      const recruiterValue = MOCK_RECRUITERS.find(r => r.label === recruiterObj.name)?.value;
+                      const recruiterValue = recruiterObj.name;
                       const isSelected = item.activeRecruiterValue === recruiterValue;
                       return (
                         <button 
@@ -354,7 +379,7 @@ export default function SuperAdminProfilesDashboard() {
           );
         })}
 
-        {filteredData.length === 0 && (
+        {!loading && filteredData.length === 0 && (
           <div className="bg-white p-12 rounded-3xl border border-dashed border-border flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
               <Building2 className="w-8 h-8 text-muted-foreground" />

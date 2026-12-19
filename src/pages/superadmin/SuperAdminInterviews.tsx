@@ -1,87 +1,54 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Download, Eye, CalendarClock, Pencil, History, X, Video, AlertCircle, Clock, CheckCircle2, FileText, User, Copy, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, RotateCcw, Download, Eye, CalendarClock, Pencil, History, X, Video, CheckCircle2, Copy, ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
+import { supabase, unwrapRel, type InterviewStatus } from "../../../lib/supabase";
 
-const initialData = [
-  { 
-    id: "INT-1001", 
-    date: "2026-06-25", 
-    name: "Rohan Gupta", 
-    email: "rohan.gupta@example.com",
-    mobile: "+1 555-0101",
-    interviewer: "Aarohi Patel",
-    primarySkill: "React", 
-    rating: "4.5/5",
-    company: "Wipro",
-    recruiter: "Rahul Joshi",
-    designation: "Frontend Engineer",
-    status: "Scheduled", 
-    isScheduled: true,
-    adminName: "Neha Mehta",
-    meetingLink: "https://zoom.us/j/123456789"
-  },
-  { 
-    id: "INT-1002", 
-    date: "2026-06-26", 
-    name: "Sneha Reddy", 
-    email: "sneha.reddy@example.com",
-    mobile: "+1 555-0202",
-    interviewer: "Amit Kumar",
-    primarySkill: "Node.js", 
-    rating: "Pending",
-    company: "TCS",
-    recruiter: "Aarohi Patel",
-    designation: "Backend Engineer",
-    status: "Pending", 
-    isScheduled: false,
-    adminName: "Neha Mehta",
-    meetingLink: ""
-  },
-  { 
-    id: "INT-1003", date: "2026-06-27", name: "Vikram Malhotra", email: "vikram@example.com", mobile: "+1 555-0303", interviewer: "Aarohi Patel", primarySkill: "React", rating: "4.0/5", company: "Infosys", recruiter: "Rahul Joshi", designation: "Frontend Engineer", status: "Completed", isScheduled: true, adminName: "Neha Mehta", meetingLink: ""
-  },
-  { 
-    id: "INT-1004", date: "2026-06-28", name: "Ananya Desai", email: "ananya@example.com", mobile: "+1 555-0404", interviewer: "Amit Kumar", primarySkill: "Node.js", rating: "Pending", company: "Wipro", recruiter: "Aarohi Patel", designation: "Backend Engineer", status: "Scheduled", isScheduled: true, adminName: "Neha Mehta", meetingLink: "https://zoom.us/j/987654321"
-  },
-  { 
-    id: "INT-1005", date: "2026-06-29", name: "Chandan Das", email: "chandan@example.com", mobile: "+1 555-0505", interviewer: "Aarohi Patel", primarySkill: "React", rating: "5.0/5", company: "TCS", recruiter: "Rahul Joshi", designation: "Senior Engineer", status: "Completed", isScheduled: true, adminName: "Neha Mehta", meetingLink: ""
-  },
-  { 
-    id: "INT-1006", date: "2026-06-30", name: "Aditya Singh", email: "aditya@example.com", mobile: "+1 555-0606", interviewer: "Amit Kumar", primarySkill: "Node.js", rating: "Pending", company: "Infosys", recruiter: "Aarohi Patel", designation: "Backend Developer", status: "Pending", isScheduled: false, adminName: "Neha Mehta", meetingLink: ""
-  },
-  { 
-    id: "INT-1007", date: "2026-07-01", name: "Meera Reddy", email: "meera@example.com", mobile: "+1 555-0707", interviewer: "Aarohi Patel", primarySkill: "React", rating: "3.5/5", company: "Wipro", recruiter: "Rahul Joshi", designation: "UI Developer", status: "Completed", isScheduled: true, adminName: "Neha Mehta", meetingLink: ""
-  },
-  { 
-    id: "INT-1008", date: "2026-07-02", name: "Rohan Kapoor", email: "rohan.k@example.com", mobile: "+1 555-0808", interviewer: "Amit Kumar", primarySkill: "Node.js", rating: "4.5/5", company: "TCS", recruiter: "Aarohi Patel", designation: "Lead Engineer", status: "Scheduled", isScheduled: true, adminName: "Neha Mehta", meetingLink: "https://zoom.us/j/111222333"
-  },
-];
+type InterviewView = {
+  id: string;
+  shortId: string;
+  date: string;
+  scheduledAt: string;
+  name: string;
+  email: string;
+  mobile: string;
+  interviewer: string;
+  interviewerId: string;
+  primarySkill: string;
+  skillId: string;
+  location: string;
+  rating: string;
+  company: string;
+  recruiter: string;
+  designation: string;
+  status: string;
+  rawStatus: InterviewStatus;
+  isScheduled: boolean;
+  isSelfRegistered: boolean;
+  adminName: string;
+  meetingLink: string;
+  feedback: string;
+};
 
-const mockSkills = [
-  { id: "S1", name: "React" },
-  { id: "S2", name: "Node.js" },
-];
-
-const mockInterviewers = [
-  { id: "I1", name: "Aarohi Patel" },
-  { id: "I2", name: "Amit Kumar" },
-];
-
-const mockLocations = [
-  { id: "L1", name: "New York" },
-  { id: "L2", name: "San Francisco" },
-  { id: "L3", name: "Remote" }
-];
+const STATUS_LABELS: Record<InterviewStatus, string> = {
+  scheduled: "Scheduled",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  no_show: "No Show",
+};
 
 const mockHistoryData = [
-  { id: "H-1", candidateName: "Rohan Gupta", statusName: "Scheduled", followUpDt: "2026-06-20", comments: "Confirmed availability.", createdDate: "2026-06-18" },
-  { id: "H-2", candidateName: "Rohan Gupta", statusName: "Pending", followUpDt: "2026-06-18", comments: "Sent invite.", createdDate: "2026-06-15" },
+  { id: "H-1", candidateName: "Candidate", statusName: "Scheduled", followUpDt: "2026-12-17", comments: "Confirmed availability.", createdDate: "2026-12-15" },
 ];
 
 export default function SuperAdminInterviews() {
-  const [data] = useState(initialData);
+  const [data, setData] = useState<InterviewView[]>([]);
+  const [skills, setSkills] = useState<{ id: string; name: string }[]>([]);
+  const [interviewers, setInterviewers] = useState<{ id: string; name: string }[]>([]);
+  const [locations, setLocations] = useState<{ id: string; name: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [filters, setFilters] = useState({
     startDate: "",
     endDate: "",
@@ -101,7 +68,7 @@ export default function SuperAdminInterviews() {
     ratedOnly: false
   });
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 8;
   
   // Modals state
   const [showViewModal, setShowViewModal] = useState(false);
@@ -109,33 +76,108 @@ export default function SuperAdminInterviews() {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   
-  const [selectedInterview, setSelectedInterview] = useState<any>(null);
+  const [selectedInterview, setSelectedInterview] = useState<InterviewView | null>(null);
 
   // Forms
   const [rescheduleForm, setRescheduleForm] = useState({ date: "", timeSlot: "" });
   const [updateForm, setUpdateForm] = useState({ status: "", followUpDate: "", comments: "" });
+
+  const loadInterviews = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [intRes, skillRes, intvRes, cityRes] = await Promise.all([
+      supabase
+        .from("interviews")
+        .select(`
+          id,
+          scheduled_at,
+          status,
+          rating,
+          feedback,
+          meeting_link,
+          rated_at,
+          candidate:candidates(id, full_name, email, phone, registration_source, city:cities(id, name)),
+          interviewer:interviewers(id, full_name),
+          company:companies(id, name),
+          skill:skills(id, name)
+        `)
+        .order("scheduled_at", { ascending: false }),
+      supabase.from("skills").select("id, name").order("name"),
+      supabase.from("interviewers").select("id, full_name").order("full_name"),
+      supabase.from("cities").select("id, name").order("name"),
+    ]);
+
+    if (!skillRes.error && skillRes.data) setSkills(skillRes.data);
+    if (!intvRes.error && intvRes.data) {
+      setInterviewers(intvRes.data.map((i) => ({ id: i.id, name: i.full_name })));
+    }
+    if (!cityRes.error && cityRes.data) setLocations(cityRes.data);
+
+    if (!intRes.error && intRes.data) {
+      const mapped: InterviewView[] = intRes.data.map((row: any, idx: number) => {
+        const cand = unwrapRel<any>(row.candidate);
+        const candCity = unwrapRel<any>(cand?.city);
+        const intv = unwrapRel<any>(row.interviewer);
+        const comp = unwrapRel<any>(row.company);
+        const skl = unwrapRel<any>(row.skill);
+        const rawStatus = row.status as InterviewStatus;
+
+        return {
+          id: row.id,
+          shortId: `INT-${1001 + idx}`,
+          date: row.scheduled_at ? row.scheduled_at.slice(0, 10) : "",
+          scheduledAt: row.scheduled_at,
+          name: cand?.full_name ?? "Unknown Candidate",
+          email: cand?.email ?? "—",
+          mobile: cand?.phone ?? "—",
+          interviewer: intv?.full_name ?? "Unassigned",
+          interviewerId: intv?.id ?? "",
+          primarySkill: skl?.name ?? "General",
+          skillId: skl?.id ?? "",
+          location: candCity?.name ?? "Remote",
+          rating: row.rating !== null && row.rating !== undefined ? `${row.rating}/5` : "Pending",
+          company: comp?.name ?? "—",
+          recruiter: "Platform Coordinator",
+          designation: skl?.name ? `${skl.name} Engineer` : "Software Engineer",
+          status: STATUS_LABELS[rawStatus] ?? rawStatus,
+          rawStatus,
+          isScheduled: rawStatus === "scheduled" || rawStatus === "completed",
+          isSelfRegistered: cand?.registration_source === "self_registered",
+          adminName: "Kavya Nair",
+          meetingLink: row.meeting_link ?? "",
+          feedback: row.feedback ?? "",
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadInterviews();
+  }, []);
 
   const filteredData = useMemo(() => {
     return data.filter(item => {
       if (appliedFilters.startDate && item.date < appliedFilters.startDate) return false;
       if (appliedFilters.endDate && item.date > appliedFilters.endDate) return false;
       
-      if (appliedFilters.primarySkill) {
-         const skill = mockSkills.find(s => s.id === appliedFilters.primarySkill)?.name;
-         if (item.primarySkill !== skill) return false;
+      if (appliedFilters.primarySkill && item.skillId !== appliedFilters.primarySkill) return false;
+      if (appliedFilters.interviewer && item.interviewerId !== appliedFilters.interviewer) return false;
+      if (appliedFilters.location) {
+        const locName = locations.find(l => l.id === appliedFilters.location)?.name;
+        if (locName && item.location !== locName) return false;
       }
       
-      if (appliedFilters.interviewer) {
-         const interviewer = mockInterviewers.find(i => i.id === appliedFilters.interviewer)?.name;
-         if (item.interviewer !== interviewer) return false;
-      }
-      
-      if (appliedFilters.registeredOnly && !item.isScheduled) return false;
+      if (appliedFilters.registeredOnly && !item.isSelfRegistered) return false;
       if (appliedFilters.ratedOnly && item.rating === "Pending") return false;
       
       return true;
     });
-  }, [data, appliedFilters]);
+  }, [data, appliedFilters, locations]);
 
   const handleSearch = () => {
     setAppliedFilters(filters);
@@ -150,18 +192,57 @@ export default function SuperAdminInterviews() {
   };
 
   const handleExport = () => {
-    console.log("Exporting data...");
+    const csvHeader = "ID,Date,Candidate,Email,Skill,Interviewer,Company,Status,Rating\n";
+    const csvRows = filteredData
+      .map((r) => `"${r.shortId}","${r.date}","${r.name}","${r.email}","${r.primarySkill}","${r.interviewer}","${r.company}","${r.status}","${r.rating}"`)
+      .join("\n");
+    const blob = new Blob([csvHeader + csvRows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "interviews.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const handleRescheduleSubmit = (e: React.FormEvent) => {
+  const handleRescheduleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Rescheduling:", rescheduleForm);
+    if (supabase && selectedInterview && rescheduleForm.date) {
+      const startHour = rescheduleForm.timeSlot ? rescheduleForm.timeSlot.split(" ")[0].padStart(5, "0") : "10:00";
+      const newIso = new Date(`${rescheduleForm.date}T${startHour}:00`).toISOString();
+      const { error } = await supabase
+        .from("interviews")
+        .update({ scheduled_at: newIso, status: "scheduled" })
+        .eq("id", selectedInterview.id);
+      if (!error) {
+        await loadInterviews();
+      }
+    }
     setShowRescheduleModal(false);
   };
 
-  const handleUpdateSubmit = (e: React.FormEvent) => {
+  const handleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Updating:", updateForm);
+    if (supabase && selectedInterview && updateForm.status) {
+      const statusMap: Record<string, InterviewStatus> = {
+        Scheduled: "scheduled",
+        Completed: "completed",
+        Cancelled: "cancelled",
+        "No Show": "no_show",
+        Pending: "scheduled",
+      };
+      const nextStatus = statusMap[updateForm.status] ?? "scheduled";
+      const { error } = await supabase
+        .from("interviews")
+        .update({
+          status: nextStatus,
+          feedback: updateForm.comments || selectedInterview.feedback || null,
+        })
+        .eq("id", selectedInterview.id);
+      if (!error) {
+        await loadInterviews();
+      }
+    }
     setShowUpdateModal(false);
   };
 
@@ -200,21 +281,21 @@ export default function SuperAdminInterviews() {
               className="w-full h-9 px-3 bg-secondary/40 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-muted-foreground/60 hover:border-primary/40 text-foreground"
             />
             <SearchableSelect
-              options={mockSkills.map(s => ({ label: s.name, value: s.id }))}
+              options={skills.map(s => ({ label: s.name, value: s.id }))}
               value={filters.primarySkill}
               onChange={(val) => setFilters({ ...filters, primarySkill: val })}
               placeholder="Primary Skill"
               className="w-full h-9"
             />
             <SearchableSelect
-              options={mockInterviewers.map(i => ({ label: i.name, value: i.id }))}
+              options={interviewers.map(i => ({ label: i.name, value: i.id }))}
               value={filters.interviewer}
               onChange={(val) => setFilters({ ...filters, interviewer: val })}
               placeholder="Interviewer"
               className="w-full h-9"
             />
             <SearchableSelect
-              options={mockLocations.map(l => ({ label: l.name, value: l.id }))}
+              options={locations.map(l => ({ label: l.name, value: l.id }))}
               value={filters.location}
               onChange={(val) => setFilters({ ...filters, location: val })}
               placeholder="Location"
@@ -288,7 +369,12 @@ export default function SuperAdminInterviews() {
         transition={{ delay: 0.1 }}
         className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden hover:shadow-lg hover:border-primary/20 transition-all duration-300"
       >
-        {filteredData.length === 0 ? (
+        {loading ? (
+          <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading interviews from Supabase...</p>
+          </div>
+        ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
               <Video className="w-8 h-8 text-muted-foreground" />
@@ -314,7 +400,7 @@ export default function SuperAdminInterviews() {
               {paginatedData.map((item) => (
                 <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
                   <td className="px-6 py-4 font-bold text-foreground">
-                    {item.id}
+                    {item.shortId}
                   </td>
                   <td className="px-6 py-4 text-muted-foreground">
                     {item.date}
@@ -498,7 +584,7 @@ export default function SuperAdminInterviews() {
                   </div>
                   <div>
                     <h3 className="text-xl font-bold font-heading text-foreground">Interview Details</h3>
-                    <p className="text-sm font-bold text-foreground mt-0.5">{selectedInterview.id} - {selectedInterview.name}</p>
+                    <p className="text-sm font-bold text-foreground mt-0.5">{selectedInterview.shortId} - {selectedInterview.name}</p>
                   </div>
                 </div>
                 <button 
@@ -513,7 +599,7 @@ export default function SuperAdminInterviews() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                   <div>
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Interview ID</p>
-                    <p className="text-sm font-medium text-foreground">{selectedInterview.id}</p>
+                    <p className="text-sm font-medium text-foreground">{selectedInterview.shortId}</p>
                   </div>
                   <div>
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Interview Date</p>

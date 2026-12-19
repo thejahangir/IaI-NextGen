@@ -1,40 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Pencil, Plus, RotateCcw, X, Code2, Trash2, Map, LayoutList, AlertTriangle, Search } from "lucide-react";
+import { Pencil, Plus, RotateCcw, X, Code2, Trash2, Map, LayoutList, AlertTriangle, Search, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, type SkillRow } from "../../../lib/supabase";
 
-const mockPrimarySkills = [
-  { id: "PS-001", name: "React" },
-  { id: "PS-002", name: "Node.js" },
-  { id: "PS-003", name: "Python" },
-  { id: "PS-004", name: "Java" },
-  { id: "PS-008", name: "Angular" },
-];
-
-const initialData = [
-  { 
-    id: "SS-001", primarySkillId: "PS-001", primarySkillName: "React", name: "React Hooks", 
-    description: "Advanced hook usage and custom hooks", topics: [{ id: "T-001", name: "useEffect", description: "Side effects in function components" }, { id: "T-002", name: "useState", description: "State management in function components" }]
-  },
-  { id: "SS-002", primarySkillId: "PS-002", primarySkillName: "Node.js", name: "Express.js", description: "Fast, unopinionated, minimalist web framework", topics: [] },
-  { id: "SS-003", primarySkillId: "PS-001", primarySkillName: "React", name: "Redux Toolkit", description: "Standard way to write Redux logic", topics: [] },
-  { id: "SS-004", primarySkillId: "PS-001", primarySkillName: "React", name: "Next.js", description: "The React Framework for the Web", topics: [] },
-  { id: "SS-005", primarySkillId: "PS-001", primarySkillName: "React", name: "Framer Motion", description: "Production-ready motion library for React", topics: [] },
-  { id: "SS-006", primarySkillId: "PS-002", primarySkillName: "Node.js", name: "NestJS", description: "A progressive Node.js framework for building efficient, reliable and scalable server-side applications", topics: [] },
-  { id: "SS-007", primarySkillId: "PS-002", primarySkillName: "Node.js", name: "Socket.IO", description: "Bidirectional and low-latency communication for every platform", topics: [] },
-  { id: "SS-008", primarySkillId: "PS-003", primarySkillName: "Python", name: "Django", description: "High-level Python web framework that encourages rapid development", topics: [] },
-  { id: "SS-009", primarySkillId: "PS-003", primarySkillName: "Python", name: "FastAPI", description: "Modern, fast web framework for building APIs with Python", topics: [] },
-  { id: "SS-010", primarySkillId: "PS-003", primarySkillName: "Python", name: "Pandas", description: "Fast, powerful, flexible and easy to use open source data analysis and manipulation tool", topics: [] },
-  { id: "SS-011", primarySkillId: "PS-003", primarySkillName: "Python", name: "Flask", description: "A lightweight WSGI web application framework", topics: [] },
-  { id: "SS-012", primarySkillId: "PS-004", primarySkillName: "Java", name: "Spring Boot", description: "Create stand-alone, production-grade Spring based Applications", topics: [] },
-  { id: "SS-013", primarySkillId: "PS-004", primarySkillName: "Java", name: "Hibernate", description: "Object-relational mapping tool for the Java programming language", topics: [] },
-  { id: "SS-014", primarySkillId: "PS-008", primarySkillName: "Angular", name: "RxJS", description: "Reactive Extensions Library for JavaScript", topics: [] },
-  { id: "SS-015", primarySkillId: "PS-008", primarySkillName: "Angular", name: "NgRx", description: "Reactive State for Angular", topics: [] },
-  { id: "SS-016", primarySkillId: "PS-001", primarySkillName: "React", name: "React Router", description: "Declarative routing for React", topics: [] },
+const SECONDARY_SKILLS_TEMPLATE = [
+  { id: "SS-001", primarySkillName: "React", name: "React Hooks", description: "Advanced hook usage and custom hooks", topics: [{ id: "T-001", name: "useEffect", description: "Side effects in function components" }, { id: "T-002", name: "useState", description: "State management in function components" }] },
+  { id: "SS-002", primarySkillName: "Node.js", name: "Express.js", description: "Fast, unopinionated, minimalist web framework", topics: [] },
+  { id: "SS-003", primarySkillName: "React", name: "Redux Toolkit", description: "Standard way to write Redux logic", topics: [] },
+  { id: "SS-004", primarySkillName: "Next.js", name: "App Router", description: "React Server Components and streaming layouts", topics: [] },
+  { id: "SS-005", primarySkillName: "Node.js", name: "NestJS", description: "Progressive Node.js framework for scalable server-side apps", topics: [] },
+  { id: "SS-006", primarySkillName: "Python", name: "FastAPI", description: "Modern, fast web framework for building APIs with Python", topics: [] },
+  { id: "SS-007", primarySkillName: "Python", name: "Django", description: "High-level Python web framework for rapid development", topics: [] },
+  { id: "SS-008", primarySkillName: "Java", name: "Spring Boot", description: "Production-grade Spring microservices framework", topics: [] },
+  { id: "SS-009", primarySkillName: "AWS", name: "ECS & Lambda", description: "Serverless and containerized AWS compute", topics: [] },
+  { id: "SS-010", primarySkillName: "Kubernetes", name: "Helm & Ingress", description: "Package management and traffic routing in Kubernetes", topics: [] },
+  { id: "SS-011", primarySkillName: "QA Automation", name: "Playwright", description: "Cross-browser end-to-end test automation", topics: [] },
+  { id: "SS-012", primarySkillName: "AI/ML", name: "RAG & LangChain", description: "Retrieval-augmented generation and LLM orchestration", topics: [] },
 ];
 
 export default function SuperAdminSecondarySkills() {
-  const [data, setData] = useState(initialData);
+  const [primarySkills, setPrimarySkills] = useState<SkillRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(
+    SECONDARY_SKILLS_TEMPLATE.map((item) => ({ ...item, primarySkillId: item.primarySkillName }))
+  );
   
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -60,8 +50,35 @@ export default function SuperAdminSecondarySkills() {
     item.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const loadPrimarySkills = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const { data: rows, error } = await supabase
+      .from("skills")
+      .select("id, name, category, description, created_at")
+      .order("name", { ascending: true });
+    if (!error && rows) {
+      const skillRows = rows as SkillRow[];
+      setPrimarySkills(skillRows);
+      setData((prev) =>
+        prev.map((item) => {
+          const match = skillRows.find((s) => s.name === item.primarySkillName);
+          return match ? { ...item, primarySkillId: match.id } : item;
+        })
+      );
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadPrimarySkills();
+  }, []);
+
   const handleReload = () => {
-    console.log("Reloading data...");
+    loadPrimarySkills();
   };
 
   const validateForm = () => {
@@ -106,7 +123,7 @@ export default function SuperAdminSecondarySkills() {
     e.preventDefault();
     if (!validateForm()) return;
     
-    const primarySkill = mockPrimarySkills.find(ps => ps.id === form.primarySkillId);
+    const primarySkill = primarySkills.find(ps => ps.id === form.primarySkillId);
     const newSkill = {
       id: `SS-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`,
       primarySkillId: form.primarySkillId,
@@ -125,7 +142,7 @@ export default function SuperAdminSecondarySkills() {
     e.preventDefault();
     if (!validateForm()) return;
 
-    const primarySkill = mockPrimarySkills.find(ps => ps.id === form.primarySkillId);
+    const primarySkill = primarySkills.find(ps => ps.id === form.primarySkillId);
     
     setData(data.map(item => item.id === selectedSkill.id ? { 
       ...item, 
@@ -254,7 +271,12 @@ export default function SuperAdminSecondarySkills() {
         transition={{ delay: 0.1 }}
       >
         <AnimatePresence>
-          {filteredData.length === 0 ? (
+          {loading ? (
+            <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
+              <Loader2 className="w-7 h-7 animate-spin text-primary" />
+              <p className="text-sm text-muted-foreground font-medium">Loading skill mappings from Supabase...</p>
+            </div>
+          ) : filteredData.length === 0 ? (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -396,7 +418,7 @@ export default function SuperAdminSecondarySkills() {
                       </AnimatePresence>
                     </div>
                     <SearchableSelect
-                      options={mockPrimarySkills.map(s => ({ label: s.name, value: s.id }))}
+                      options={primarySkills.map(s => ({ label: s.name, value: s.id }))}
                       value={form.primarySkillId}
                       onChange={val => {
                         setForm({...form, primarySkillId: val});
@@ -547,7 +569,7 @@ export default function SuperAdminSecondarySkills() {
                       </AnimatePresence>
                     </div>
                     <SearchableSelect
-                      options={mockPrimarySkills.map(s => ({ label: s.name, value: s.id }))}
+                      options={primarySkills.map(s => ({ label: s.name, value: s.id }))}
                       value={form.primarySkillId}
                       onChange={val => {
                         setForm({...form, primarySkillId: val});

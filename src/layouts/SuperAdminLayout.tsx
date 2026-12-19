@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { motion, AnimatePresence } from "motion/react";
+import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../lib/supabase";
 
 type SubNavItem = {
   title: string;
@@ -99,12 +100,22 @@ const navItems: NavItem[] = [
   { title: "City", href: "/dashboard/superadmin/city", icon: MapPin },
 ];
 
-const mockNotifications = [
-  { id: 1, title: "New Company Registered", message: "Wipro has completed the onboarding process.", time: "10m ago", read: false },
-  { id: 2, title: "Interview Escalation", message: "Client 'TCS' has raised an escalation for an interview.", time: "1h ago", read: false },
-  { id: 3, title: "System Update", message: "The platform will be down for maintenance at 2 AM EST.", time: "3h ago", read: true },
-  { id: 4, title: "Candidate Follow-up", message: "Reminder to follow up with Sarah Jenkins.", time: "5h ago", read: true },
-];
+type NotificationItem = {
+  id: string;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+};
+
+const ACTION_TITLE_MAP: Record<ActivityActionType, string> = {
+  company_added: "New Company Registered",
+  escalation_created: "Interview Escalation",
+  interview_completed: "Interview Completed",
+  candidate_rejected: "Candidate Status Updated",
+  self_registered: "New Candidate Registered",
+  interview_rated: "Interview Rated",
+};
 
 export default function SuperAdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -113,8 +124,34 @@ export default function SuperAdminLayout() {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const location = useLocation();
   const { logout } = useAuth();
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase
+      .from("activity_logs")
+      .select("id, action_type, description, created_at")
+      .order("created_at", { ascending: false })
+      .limit(6)
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        setNotifications(
+          (data as ActivityLogRow[]).map((row, idx) => ({
+            id: row.id,
+            title: ACTION_TITLE_MAP[row.action_type] ?? row.action_type,
+            message: row.description,
+            time: formatRelativeTime(row.created_at),
+            read: idx >= 2,
+          }))
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     // Automatically expand the menu group that contains the active route
@@ -468,26 +505,30 @@ export default function SuperAdminLayout() {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {mockNotifications.map(n => (
-                  <div 
-                    key={n.id} 
-                    className={cn(
-                      "flex gap-4 p-4 rounded-xl border transition-all cursor-pointer",
-                      !n.read 
-                        ? "bg-primary/5 border-primary/20 shadow-sm" 
-                        : "bg-white border-border/50 hover:bg-secondary/50"
-                    )}
-                  >
-                    <div className="mt-1 shrink-0">
-                      <div className={cn("w-2 h-2 rounded-full", !n.read ? "bg-primary" : "bg-transparent")} />
+                {notifications.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">No recent notifications.</p>
+                ) : (
+                  notifications.map(n => (
+                    <div 
+                      key={n.id} 
+                      className={cn(
+                        "flex gap-4 p-4 rounded-xl border transition-all cursor-pointer",
+                        !n.read 
+                          ? "bg-primary/5 border-primary/20 shadow-sm" 
+                          : "bg-white border-border/50 hover:bg-secondary/50"
+                      )}
+                    >
+                      <div className="mt-1 shrink-0">
+                        <div className={cn("w-2 h-2 rounded-full", !n.read ? "bg-primary" : "bg-transparent")} />
+                      </div>
+                      <div>
+                        <h4 className={cn("text-sm font-bold", !n.read ? "text-foreground" : "text-muted-foreground")}>{n.title}</h4>
+                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{n.message}</p>
+                        <p className="text-[10px] font-bold text-muted-foreground mt-2 uppercase tracking-wider">{n.time}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className={cn("text-sm font-bold", !n.read ? "text-foreground" : "text-muted-foreground")}>{n.title}</h4>
-                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{n.message}</p>
-                      <p className="text-[10px] font-bold text-muted-foreground mt-2 uppercase tracking-wider">{n.time}</p>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
               <div className="p-4 border-t border-border/50 bg-slate-50 shrink-0">
                 <Link 

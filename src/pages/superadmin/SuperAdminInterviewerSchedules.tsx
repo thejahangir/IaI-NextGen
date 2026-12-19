@@ -1,23 +1,19 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Pencil, Trash2, Save, RotateCcw, Calendar as CalendarIcon, ChevronDown, User, Code2, Clock, CalendarDays, Plus, X, CheckCircle, XCircle, AlertTriangle, LayoutGrid, List } from "lucide-react";
+import { Pencil, Trash2, Save, RotateCcw, Calendar as CalendarIcon, ChevronDown, User, Code2, Clock, CalendarDays, Plus, X, CheckCircle, XCircle, AlertTriangle, LayoutGrid, List, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, unwrapRel } from "../../../lib/supabase";
 
-// Helper to determine if an interviewer is verified based on mock data logic
-const isVerified = (name: string) => {
-  const unverified = ["Rahul Joshi", "Ken Thompson"];
-  return !unverified.includes(name);
-};
-
-// Mock data for dropdowns
-const SKILLS = ["React", "Python", "Node.js", "Java", "DevOps"];
-
-const INTERVIEWERS_BY_SKILL: Record<string, string[]> = {
-  "React": ["Aarohi Patel", "Rahul Joshi"],
-  "Python": ["Chandan Das", "Dave Wilson"],
-  "Node.js": ["Eve Brown", "Frank Miller"],
-  "Java": ["Grace Hopper", "James Gosling"],
-  "DevOps": ["Linus Torvalds", "Ken Thompson"],
+type ScheduleItem = {
+  id: string;
+  shortId: string;
+  interviewer: string;
+  interviewerId: string;
+  primarySkill: string;
+  skillId: string;
+  date: string;
+  timeSlot: string;
+  verified: boolean;
 };
 
 const TIME_SLOTS = [
@@ -35,23 +31,6 @@ const TIME_SLOTS = [
   "03:30 PM - 04:00 PM",
 ];
 
-const initialData = [
-  { id: "SCH-1001", interviewer: "Aarohi Patel", primarySkill: "React", date: "2025-11-15", timeSlot: "10:00 AM - 10:30 AM" },
-  { id: "SCH-1002", interviewer: "Chandan Das", primarySkill: "Python", date: "2025-11-16", timeSlot: "02:30 PM - 03:00 PM" },
-  { id: "SCH-1003", interviewer: "Rahul Joshi", primarySkill: "React", date: "2025-11-16", timeSlot: "11:00 AM - 11:30 AM" },
-  { id: "SCH-1004", interviewer: "Dave Wilson", primarySkill: "Python", date: "2025-11-17", timeSlot: "09:30 AM - 10:00 AM" },
-  { id: "SCH-1005", interviewer: "Eve Brown", primarySkill: "Node.js", date: "2025-11-18", timeSlot: "03:00 PM - 03:30 PM" },
-  { id: "SCH-1006", interviewer: "Grace Hopper", primarySkill: "Java", date: "2025-11-19", timeSlot: "12:00 PM - 12:30 PM" },
-  { id: "SCH-1007", interviewer: "Linus Torvalds", primarySkill: "DevOps", date: "2025-11-20", timeSlot: "10:30 AM - 11:00 AM" },
-  { id: "SCH-1008", interviewer: "Frank Miller", primarySkill: "Node.js", date: "2025-11-21", timeSlot: "02:00 PM - 02:30 PM" },
-  { id: "SCH-1009", interviewer: "Ken Thompson", primarySkill: "DevOps", date: "2025-11-22", timeSlot: "09:00 AM - 09:30 AM" },
-  { id: "SCH-1010", interviewer: "James Gosling", primarySkill: "Java", date: "2025-11-23", timeSlot: "03:30 PM - 04:00 PM" },
-  { id: "SCH-1011", interviewer: "Aarohi Patel", primarySkill: "React", date: "2025-11-24", timeSlot: "11:30 AM - 12:00 PM" },
-  { id: "SCH-1012", interviewer: "Chandan Das", primarySkill: "Python", date: "2025-11-25", timeSlot: "12:30 PM - 01:00 PM" },
-  { id: "SCH-1013", interviewer: "Eve Brown", primarySkill: "Node.js", date: "2025-11-26", timeSlot: "10:00 AM - 10:30 AM" },
-  { id: "SCH-1014", interviewer: "Grace Hopper", primarySkill: "Java", date: "2025-11-27", timeSlot: "02:30 PM - 03:00 PM" },
-];
-
 // Helper to get consistent colors for avatars and badges based on strings
 const getBadgeColor = (str: string) => {
   const colors = [
@@ -66,11 +45,22 @@ const getBadgeColor = (str: string) => {
   return colors[Math.abs(hash) % colors.length];
 };
 
+function formatTimeRange(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "10:00 AM - 10:30 AM";
+  const end = new Date(d.getTime() + 30 * 60000);
+  const fmt = (dt: Date) =>
+    dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return `${fmt(d)} - ${fmt(end)}`;
+}
+
 export default function SuperAdminInterviewerSchedules() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<ScheduleItem[]>([]);
+  const [skills, setSkills] = useState<string[]>([]);
+  const [interviewersBySkill, setInterviewersBySkill] = useState<Record<string, { id: string; name: string }[]>>({});
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
-
   
   // Form State
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -85,20 +75,84 @@ export default function SuperAdminInterviewerSchedules() {
   // Dynamic interviewers based on selected skill
   const [availableInterviewers, setAvailableInterviewers] = useState<string[]>([]);
 
+  const loadSchedules = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [schedRes, skillRes, intvRes] = await Promise.all([
+      supabase
+        .from("interviews")
+        .select(`
+          id,
+          scheduled_at,
+          status,
+          interviewer:interviewers(id, full_name, is_verified),
+          skill:skills(id, name)
+        `)
+        .order("scheduled_at", { ascending: false }),
+      supabase.from("skills").select("id, name").order("name"),
+      supabase
+        .from("interviewers")
+        .select("id, full_name, skill:skills(name)")
+        .order("full_name"),
+    ]);
+
+    if (!skillRes.error && skillRes.data) {
+      setSkills(skillRes.data.map((s) => s.name));
+    }
+
+    if (!intvRes.error && intvRes.data) {
+      const grouped: Record<string, { id: string; name: string }[]> = {};
+      for (const row of intvRes.data as any[]) {
+        const skl = unwrapRel<any>(row.skill);
+        const sName = skl?.name ?? "General";
+        if (!grouped[sName]) grouped[sName] = [];
+        grouped[sName].push({ id: row.id, name: row.full_name });
+      }
+      setInterviewersBySkill(grouped);
+    }
+
+    if (!schedRes.error && schedRes.data) {
+      const mapped: ScheduleItem[] = schedRes.data.map((row: any, idx: number) => {
+        const intv = unwrapRel<any>(row.interviewer);
+        const skl = unwrapRel<any>(row.skill);
+        return {
+          id: row.id,
+          shortId: `SCH-${1001 + idx}`,
+          interviewer: intv?.full_name ?? "Unassigned",
+          interviewerId: intv?.id ?? "",
+          primarySkill: skl?.name ?? "General",
+          skillId: skl?.id ?? "",
+          date: row.scheduled_at ? row.scheduled_at.slice(0, 10) : "",
+          timeSlot: formatTimeRange(row.scheduled_at),
+          verified: Boolean(intv?.is_verified ?? true),
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
   useEffect(() => {
-    if (form.primarySkill && INTERVIEWERS_BY_SKILL[form.primarySkill]) {
-      setAvailableInterviewers(INTERVIEWERS_BY_SKILL[form.primarySkill]);
-      // If the current interviewer doesn't belong to the new skill, reset it
-      if (!INTERVIEWERS_BY_SKILL[form.primarySkill].includes(form.interviewer)) {
+    loadSchedules();
+  }, []);
+
+  useEffect(() => {
+    if (form.primarySkill && interviewersBySkill[form.primarySkill]) {
+      const names = interviewersBySkill[form.primarySkill].map((i) => i.name);
+      setAvailableInterviewers(names);
+      if (!names.includes(form.interviewer)) {
         setForm(prev => ({ ...prev, interviewer: "" }));
       }
     } else {
       setAvailableInterviewers([]);
       setForm(prev => ({ ...prev, interviewer: "" }));
     }
-  }, [form.primarySkill]);
+  }, [form.primarySkill, interviewersBySkill]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     let isValid = true;
     const errors = { primarySkill: "", interviewer: "", date: "", timeSlot: "" };
 
@@ -110,11 +164,37 @@ export default function SuperAdminInterviewerSchedules() {
     setFormErrors(errors);
     if (!isValid) return;
 
-    if (editingId) {
+    const matchedIntv = interviewersBySkill[form.primarySkill]?.find((i) => i.name === form.interviewer);
+    const startPart = form.timeSlot.split("-")[0]?.trim() ?? "10:00 AM";
+    const parsedDate = new Date(`${form.date} ${startPart}`);
+    const isoDate = Number.isNaN(parsedDate.getTime())
+      ? new Date(`${form.date}T10:00:00`).toISOString()
+      : parsedDate.toISOString();
+
+    if (supabase && editingId) {
+      await supabase
+        .from("interviews")
+        .update({
+          scheduled_at: isoDate,
+          interviewer_id: matchedIntv?.id ?? undefined,
+        })
+        .eq("id", editingId);
+      await loadSchedules();
+    } else if (editingId) {
       setData(data.map(item => item.id === editingId ? { ...item, ...form } : item));
     } else {
       const newId = `SCH-${1000 + data.length + 1}`;
-      setData([...data, { id: newId, ...form }]);
+      setData([...data, {
+        id: newId,
+        shortId: newId,
+        interviewer: form.interviewer,
+        interviewerId: matchedIntv?.id ?? "",
+        primarySkill: form.primarySkill,
+        skillId: "",
+        date: form.date,
+        timeSlot: form.timeSlot,
+        verified: true,
+      }]);
     }
     
     setIsModalOpen(false);
@@ -254,7 +334,7 @@ export default function SuperAdminInterviewerSchedules() {
                         : ''
                     }`}>
                       <SearchableSelect 
-                        options={SKILLS.map(skill => ({ label: skill, value: skill }))}
+                        options={skills.map(skill => ({ label: skill, value: skill }))}
                         value={form.primarySkill}
                         onChange={(val) => {
                           setForm({ ...form, primarySkill: val });
@@ -405,7 +485,12 @@ export default function SuperAdminInterviewerSchedules() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        {data.length === 0 ? (
+        {loading ? (
+          <div className="p-20 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading interviewer schedules from Supabase...</p>
+          </div>
+        ) : data.length === 0 ? (
           <div className="p-20 flex flex-col items-center justify-center text-center bg-white/50 backdrop-blur-sm rounded-3xl border border-dashed border-border">
             <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center mb-6 shadow-inner">
               <CalendarIcon className="w-10 h-10 text-muted-foreground" />
@@ -439,7 +524,7 @@ export default function SuperAdminInterviewerSchedules() {
                         exit={{ opacity: 0 }}
                         className="hover:bg-secondary/20 transition-colors group"
                       >
-                        <td className="px-6 py-4 font-mono text-xs text-muted-foreground">{item.id}</td>
+                        <td className="px-6 py-4 font-mono text-xs text-muted-foreground">{item.shortId}</td>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow-inner border ${getBadgeColor(item.interviewer)}`}>
@@ -447,7 +532,7 @@ export default function SuperAdminInterviewerSchedules() {
                             </div>
                             <div className="flex items-center gap-1.5">
                               <span className="font-bold text-foreground">{item.interviewer}</span>
-                              {isVerified(item.interviewer) ? (
+                              {item.verified ? (
                                 <CheckCircle className="w-3.5 h-3.5 text-blue-500" title="Verified" />
                               ) : (
                                 <XCircle className="w-3.5 h-3.5 text-red-500" title="Not Verified" />
@@ -518,13 +603,13 @@ export default function SuperAdminInterviewerSchedules() {
                       <div>
                         <div className="flex items-center gap-1.5">
                           <h4 className="font-bold text-foreground text-sm leading-tight">{item.interviewer}</h4>
-                          {isVerified(item.interviewer) ? (
+                          {item.verified ? (
                             <CheckCircle className="w-4 h-4 text-blue-500" title="Verified" />
                           ) : (
                             <XCircle className="w-4 h-4 text-red-500" title="Not Verified" />
                           )}
                         </div>
-                        <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{item.id}</p>
+                        <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{item.shortId}</p>
                       </div>
                     </div>
                     {/* Actions */}

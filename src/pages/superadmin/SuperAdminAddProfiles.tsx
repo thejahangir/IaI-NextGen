@@ -1,30 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Download, Plus, FileText, Calendar as CalendarIcon, History, Edit, X, User, Star, Briefcase, Users, FileCheck, Target, AlertCircle, Calendar, MessageSquare, ChevronDown } from "lucide-react";
+import { Search, RotateCcw, Download, Plus, FileText, Calendar as CalendarIcon, History, Edit, X, User, Star, Briefcase, Users, FileCheck, Target, AlertCircle, Calendar, MessageSquare, ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
+import { supabase, unwrapRel } from "../../../lib/supabase";
 
-const MOCK_COMPANIES = [
-  { label: "Tech Mahindra", value: "techmahindra" },
-  { label: "HCLTech", value: "hcltech" }
-];
+type AddProfileItem = {
+  id: string;
+  name: string;
+  jobCode: string;
+  interviewDate: string;
+  rating: string;
+  status: string;
+  company: string;
+  recruiter: string;
+  skills: string[];
+};
 
-const MOCK_RECRUITERS = [
-  { label: "Rohan Gupta", value: "john" },
-  { label: "Priya Desai", value: "jane" }
-];
-
-const MOCK_JOBCODES = [
-  { label: "DEV-01", value: "dev_01" },
-  { label: "QA-02", value: "qa_02" }
-];
-
-const MOCK_VENDORS = [
-  { label: "Vendor A", value: "vendor_a" },
-  { label: "Vendor B", value: "vendor_b" }
-];
+const STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  in_process: "In Progress",
+  hired: "Selected",
+  rejected: "Rejected",
+};
 
 const MOCK_RATINGS = [
   { label: "5 Stars", value: "5" },
@@ -34,38 +34,28 @@ const MOCK_RATINGS = [
   { label: "1+ Stars", value: "1" }
 ];
 
-const MOCK_SKILLS = [
-  { label: "React", value: "react" },
-  { label: "Node.js", value: "nodejs" },
-  { label: "Python", value: "python" },
-  { label: "Java", value: "java" },
-  { label: "AWS", value: "aws" }
+const MOCK_VENDORS = [
+  { label: "Direct Source", value: "direct" },
+  { label: "Referral", value: "referral" }
 ];
 
-const initialData = [
-  { 
-    id: "P001", name: "Aarohi Patel", jobCode: "dev_01", interviewDate: "2026-06-25", 
-    rating: "3.5", status: "In Progress", company: "techmahindra", recruiter: "jane", 
-    skills: ["react", "nodejs"] 
-  },
-  { 
-    id: "P002", name: "Rahul Sharma", jobCode: "qa_02", interviewDate: "2026-06-26", 
-    rating: "4.0", status: "Selected", company: "hcltech", recruiter: "john", 
-    skills: ["java", "aws"] 
-  },
+const MOCK_JOBCODES = [
+  { label: "REQ-1001", value: "REQ-1001" },
+  { label: "REQ-1002", value: "REQ-1002" }
 ];
 
 const mockEscalationHistory = [
-  { id: 1, date: "14 Oct 2026", status: "Medium", comments: "Not receiving enough quality profiles for this role." },
-  { id: 2, date: "15 Oct 2026", status: "High", comments: "Still waiting on vendor responses. Requirement is critical." },
-  { id: 3, date: "16 Oct 2026", status: "Resolved", comments: "Vendor strategy updated. New profiles expected by Friday." },
-  { id: 4, date: "18 Oct 2026", status: "Medium", comments: "Profiles received but do not match the required skill set." },
-  { id: 5, date: "20 Oct 2026", status: "Resolved", comments: "Conducted a sync with the recruitment team to recalibrate the requirement." },
+  { id: 1, date: "16 Dec 2026", status: "Medium", comments: "Awaiting final round feedback." },
+  { id: 2, date: "17 Dec 2026", status: "High", comments: "Urgent panel confirmation requested." },
 ];
 
 export default function SuperAdminAddProfiles() {
   const navigate = useNavigate();
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<AddProfileItem[]>([]);
+  const [companies, setCompanies] = useState<{ label: string; value: string }[]>([]);
+  const [recruiters, setRecruiters] = useState<{ label: string; value: string }[]>([]);
+  const [skills, setSkills] = useState<{ label: string; value: string }[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterCompany, setFilterCompany] = useState("");
   const [filterRecruiter, setFilterRecruiter] = useState("");
   const [filterJobCode, setFilterJobCode] = useState("");
@@ -80,7 +70,7 @@ export default function SuperAdminAddProfiles() {
   const [showAddCandidateModal, setShowAddCandidateModal] = useState(false);
   const [showEscalationModal, setShowEscalationModal] = useState(false);
   
-  const [selectedProfile, setSelectedProfile] = useState<any>(null);
+  const [selectedProfile, setSelectedProfile] = useState<AddProfileItem | null>(null);
   const [selectedDateRange, setSelectedDateRange] = useState("this_month");
 
   // Escalation Manager state
@@ -89,6 +79,65 @@ export default function SuperAdminAddProfiles() {
   const [escalationFollowUpDate, setEscalationFollowUpDate] = useState("");
   const [escalationComments, setEscalationComments] = useState("");
   const [escalationError, setEscalationError] = useState("");
+
+  const loadProfiles = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [candRes, compRes, userRes, skillRes] = await Promise.all([
+      supabase
+        .from("candidates")
+        .select(`
+          id,
+          full_name,
+          status,
+          company:companies(id, name, account_manager_id),
+          skill:skills(id, name),
+          interviews(scheduled_at, rating)
+        `)
+        .order("created_at", { ascending: false }),
+      supabase.from("companies").select("id, name").order("name"),
+      supabase.from("iai_users").select("id, full_name").order("full_name"),
+      supabase.from("skills").select("id, name").order("name"),
+    ]);
+
+    if (!compRes.error && compRes.data) {
+      setCompanies(compRes.data.map((c) => ({ label: c.name, value: c.id })));
+    }
+    if (!userRes.error && userRes.data) {
+      setRecruiters(userRes.data.map((u) => ({ label: u.full_name, value: u.id })));
+    }
+    if (!skillRes.error && skillRes.data) {
+      setSkills(skillRes.data.map((s) => ({ label: s.name, value: s.id })));
+    }
+    if (!candRes.error && candRes.data) {
+      const mapped: AddProfileItem[] = candRes.data.map((row: any, idx: number) => {
+        const comp = unwrapRel<any>(row.company);
+        const skl = unwrapRel<any>(row.skill);
+        const intvList: any[] = Array.isArray(row.interviews) ? row.interviews : row.interviews ? [row.interviews] : [];
+        const latestIntv = intvList[0];
+        return {
+          id: row.id,
+          name: row.full_name,
+          jobCode: `REQ-${1001 + idx}`,
+          interviewDate: latestIntv?.scheduled_at ? latestIntv.scheduled_at.slice(0, 10) : "Pending",
+          rating: latestIntv?.rating ? String(latestIntv.rating) : "0",
+          status: STATUS_LABELS[row.status] ?? row.status,
+          company: comp?.id ?? "",
+          recruiter: comp?.account_manager_id ?? "",
+          skills: skl?.id ? [skl.id] : [],
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadProfiles();
+  }, []);
 
   const handleSubmitEscalation = (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,6 +173,7 @@ export default function SuperAdminAddProfiles() {
 
   const handleReload = () => {
     handleReset();
+    loadProfiles();
   };
 
   const handleDownloadGrid = () => {
@@ -149,9 +199,9 @@ export default function SuperAdminAddProfiles() {
       >
         <div className="flex items-center w-full md:w-auto overflow-x-auto pb-2 md:pb-0" style={{ scrollbarWidth: 'none' }}>
           {[
-            { label: "Related Profiles", icon: Users, value: "124", color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
-            { label: "Applied Profiles", icon: FileCheck, value: "68", color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
-            { label: "Shortlisted Profiles", icon: Target, value: "24", color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
+            { label: "Related Profiles", icon: Users, value: String(data.length), color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
+            { label: "Applied Profiles", icon: FileCheck, value: String(data.filter((d) => d.status === "In Progress" || d.status === "Active").length), color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
+            { label: "Shortlisted Profiles", icon: Target, value: String(data.filter((d) => d.status === "Selected").length), color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
           ].map((item, idx, arr) => (
             <div key={idx} className="flex items-center shrink-0">
               <button 
@@ -190,17 +240,17 @@ export default function SuperAdminAddProfiles() {
       >
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 w-full xl:w-auto">
           <SearchableSelect
-            options={MOCK_COMPANIES}
+            options={companies}
             value={filterCompany}
             onChange={(val) => setFilterCompany(val)}
             placeholder="Company"
             className="w-full lg:w-[180px] h-[42px]"
           />
           <SearchableSelect
-            options={MOCK_RECRUITERS}
+            options={recruiters}
             value={filterRecruiter}
             onChange={(val) => setFilterRecruiter(val)}
-            placeholder="Recruiter"
+            placeholder="Account Manager"
             className="w-full lg:w-[180px] h-[42px]"
           />
           <SearchableSelect
@@ -218,7 +268,7 @@ export default function SuperAdminAddProfiles() {
             className="w-full lg:w-[120px] h-[42px]"
           />
           <SearchableSelect
-            options={MOCK_SKILLS}
+            options={skills}
             value={filterSkill}
             onChange={(val) => setFilterSkill(val)}
             placeholder="Skill"
@@ -292,7 +342,16 @@ export default function SuperAdminAddProfiles() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50">
-              {filteredData.map((item, idx) => (
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
+                    <div className="flex items-center justify-center gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                      <span>Loading candidate profiles from Supabase...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredData.map((item, idx) => (
                 <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">

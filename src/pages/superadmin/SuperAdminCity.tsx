@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, Plus, RotateCcw, Pencil, Trash2, X, AlertTriangle, MapPin } from "lucide-react";
+import { Search, Plus, RotateCcw, Pencil, Trash2, X, AlertTriangle, MapPin, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, type CityRow } from "../../../lib/supabase";
 
 const MOCK_COUNTRIES = [
   { id: "us", name: "United States", flag: "https://flagcdn.com/w20/us.png" },
@@ -26,41 +27,70 @@ const MOCK_COUNTRIES = [
   { id: "nz", name: "New Zealand", flag: "https://flagcdn.com/w20/nz.png" },
 ];
 
-const initialData = [
-  {
-    id: "CT-001",
-    name: "New York",
-    description: "Major financial and cultural hub.",
-    countryId: "us",
-  },
-  {
-    id: "CT-002",
-    name: "London",
-    description: "Capital city of England.",
-    countryId: "uk",
-  },
-  {
-    id: "CT-003",
-    name: "Mumbai",
-    description: "Financial capital of India.",
-    countryId: "in",
-  },
-];
+type CityItem = {
+  id: string;
+  name: string;
+  state: string;
+  description: string;
+  countryId: string;
+};
+
+function findCountryId(countryName: string): string {
+  const lower = countryName.trim().toLowerCase();
+  const match = MOCK_COUNTRIES.find(
+    (c) => c.name.toLowerCase() === lower || c.id.toLowerCase() === lower
+  );
+  return match?.id ?? countryName;
+}
 
 export default function SuperAdminCity() {
-  const [data, setData] = useState(initialData);
-  const [filteredData, setFilteredData] = useState(initialData);
+  const [data, setData] = useState<CityItem[]>([]);
+  const [filteredData, setFilteredData] = useState<CityItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterCountry, setFilterCountry] = useState("");
   
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [selectedCity, setSelectedCity] = useState<any>(null);
+  const [selectedCity, setSelectedCity] = useState<CityItem | null>(null);
 
   // Form state
-  const [form, setForm] = useState({ countryId: "", name: "", description: "" });
+  const [form, setForm] = useState({ countryId: "", name: "", state: "", description: "" });
   const [formErrors, setFormErrors] = useState({ countryId: "", name: "", description: "" });
+
+  const loadCities = async (activeCountryFilter = filterCountry) => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const { data: rows, error } = await supabase
+      .from("cities")
+      .select("id, name, state, country, description, created_at")
+      .order("name", { ascending: true });
+
+    if (!error && rows) {
+      const mapped: CityItem[] = (rows as CityRow[]).map((r) => ({
+        id: r.id,
+        name: r.name,
+        state: r.state,
+        description: r.description ?? `${r.state}, ${r.country}`,
+        countryId: findCountryId(r.country),
+      }));
+      setData(mapped);
+      setFilteredData(
+        activeCountryFilter
+          ? mapped.filter((item) => item.countryId === activeCountryFilter)
+          : mapped
+      );
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadCities("");
+  }, []);
 
   const handleSearch = () => {
     if (!filterCountry) {
@@ -72,7 +102,7 @@ export default function SuperAdminCity() {
 
   const handleReload = () => {
     setFilterCountry("");
-    setFilteredData(data);
+    loadCities("");
   };
 
   const validateForm = () => {
@@ -96,56 +126,64 @@ export default function SuperAdminCity() {
     return isValid;
   };
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
-    
-    const newCity = {
-      id: `CT-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`,
-      countryId: form.countryId,
-      name: form.name,
-      description: form.description,
-    };
-    
-    const newData = [...data, newCity];
-    setData(newData);
-    setFilteredData(newData);
+
+    const countryName = getCountryName(form.countryId);
+    if (supabase) {
+      const { data: inserted, error } = await supabase
+        .from("cities")
+        .insert({
+          name: form.name.trim(),
+          state: form.state.trim() || countryName,
+          country: countryName,
+          description: form.description.trim(),
+        })
+        .select("id, name, state, country, description, created_at")
+        .single();
+
+      if (!error && inserted) {
+        await loadCities(filterCountry);
+      }
+    }
     setShowAddModal(false);
-    setForm({ countryId: "", name: "", description: "" });
+    setForm({ countryId: "", name: "", state: "", description: "" });
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
+  const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm() || !selectedCity) return;
 
-    const newData = data.map(item => item.id === selectedCity.id ? { 
-      ...item, 
-      countryId: form.countryId,
-      name: form.name, 
-      description: form.description 
-    } : item);
-    
-    setData(newData);
-    
-    // Update filtered view if applicable
-    if (filterCountry) {
-      setFilteredData(newData.filter(item => item.countryId === filterCountry));
-    } else {
-      setFilteredData(newData);
+    const countryName = getCountryName(form.countryId);
+    if (supabase) {
+      const { error } = await supabase
+        .from("cities")
+        .update({
+          name: form.name.trim(),
+          state: form.state.trim() || selectedCity.state || countryName,
+          country: countryName,
+          description: form.description.trim(),
+        })
+        .eq("id", selectedCity.id);
+
+      if (!error) {
+        await loadCities(filterCountry);
+      }
     }
-    
+
     setShowEditModal(false);
     setSelectedCity(null);
-    setForm({ countryId: "", name: "", description: "" });
+    setForm({ countryId: "", name: "", state: "", description: "" });
   };
 
-  const handleDelete = () => {
-    const newData = data.filter(item => item.id !== selectedCity.id);
-    setData(newData);
-    if (filterCountry) {
-      setFilteredData(newData.filter(item => item.countryId === filterCountry));
-    } else {
-      setFilteredData(newData);
+  const handleDelete = async () => {
+    if (!selectedCity) return;
+    if (supabase) {
+      const { error } = await supabase.from("cities").delete().eq("id", selectedCity.id);
+      if (!error) {
+        await loadCities(filterCountry);
+      }
     }
     setShowDeleteModal(false);
     setSelectedCity(null);
@@ -204,7 +242,7 @@ export default function SuperAdminCity() {
           </button>
           <button 
             onClick={() => {
-              setForm({ countryId: "", name: "", description: "" });
+              setForm({ countryId: "", name: "", state: "", description: "" });
               setFormErrors({ countryId: "", name: "", description: "" });
               setShowAddModal(true);
             }}
@@ -223,7 +261,12 @@ export default function SuperAdminCity() {
         transition={{ delay: 0.1 }}
         className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
       >
-        {filteredData.length === 0 ? (
+        {loading ? (
+          <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading cities from Supabase...</p>
+          </div>
+        ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
               <MapPin className="w-8 h-8 text-muted-foreground" />
@@ -260,9 +303,9 @@ export default function SuperAdminCity() {
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-2">
                       <button 
-                        onClick={() => {
+                          onClick={() => {
                           setSelectedCity(item);
-                          setForm({ countryId: item.countryId, name: item.name, description: item.description });
+                          setForm({ countryId: item.countryId, name: item.name, state: item.state, description: item.description });
                           setFormErrors({ countryId: "", name: "", description: "" });
                           setShowEditModal(true);
                         }}

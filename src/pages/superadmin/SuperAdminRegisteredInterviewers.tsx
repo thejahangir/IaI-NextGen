@@ -1,27 +1,25 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, Trash2, Users, AlertTriangle, Plus, X, Pencil, MapPin, Briefcase, CheckCircle, XCircle, Code2, User, Save, LayoutGrid, List } from "lucide-react";
+import { Search, Trash2, Users, AlertTriangle, Plus, X, Pencil, MapPin, Briefcase, CheckCircle, XCircle, Code2, User, Save, LayoutGrid, List, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, unwrapRel } from "../../../lib/supabase";
 
-// Mock data to load when searched
-const mockData = [
-  { id: "INT-1001", name: "Aarohi Patel", primarySkill: "React", experience: "5 Years", verified: "Yes", location: "New York, NY" },
-  { id: "INT-1002", name: "Rahul Joshi", primarySkill: "React", experience: "3 Years", verified: "No", location: "Austin, TX" },
-  { id: "INT-1003", name: "Chandan Das", primarySkill: "Python", experience: "7 Years", verified: "Yes", location: "San Francisco, CA" },
-  { id: "INT-1004", name: "Dave Wilson", primarySkill: "Python", experience: "4 Years", verified: "Yes", location: "Chicago, IL" },
-  { id: "INT-1005", name: "Eve Brown", primarySkill: "Node.js", experience: "6 Years", verified: "Yes", location: "Seattle, WA" },
-  { id: "INT-1006", name: "Frank Miller", primarySkill: "Node.js", experience: "8 Years", verified: "Yes", location: "Denver, CO" },
-  { id: "INT-1007", name: "Grace Hopper", primarySkill: "Java", experience: "10+ Years", verified: "Yes", location: "Boston, MA" },
-  { id: "INT-1008", name: "James Gosling", primarySkill: "Java", experience: "15 Years", verified: "Yes", location: "Los Angeles, CA" },
-  { id: "INT-1009", name: "Linus Torvalds", primarySkill: "DevOps", experience: "20 Years", verified: "Yes", location: "Helsinki, FI" },
-  { id: "INT-1010", name: "Ken Thompson", primarySkill: "DevOps", experience: "12 Years", verified: "No", location: "Murray Hill, NJ" },
-  { id: "INT-1011", name: "Alice Smith", primarySkill: "React", experience: "2 Years", verified: "No", location: "Portland, OR" },
-  { id: "INT-1012", name: "Bob Martin", primarySkill: "Java", experience: "25 Years", verified: "Yes", location: "Clean Code, FL" },
-  { id: "INT-1013", name: "Charlie Root", primarySkill: "Python", experience: "1 Year", verified: "No", location: "Unknown" },
-  { id: "INT-1014", name: "Diana Prince", primarySkill: "Node.js", experience: "9 Years", verified: "Yes", location: "Themyscira" },
-];
-
-const SKILLS = ["React", "Python", "Node.js", "Java", "DevOps"];
+type InterviewerView = {
+  id: string;
+  shortId: string;
+  name: string;
+  email: string;
+  primarySkill: string;
+  skillId: string;
+  experience: string;
+  experienceYears: number;
+  verified: "Yes" | "No";
+  location: string;
+  cityId: string;
+  companyName: string;
+  ratingAvg: number;
+  totalInterviews: number;
+};
 
 const getBadgeColor = (str: string) => {
   const colors = [
@@ -37,7 +35,11 @@ const getBadgeColor = (str: string) => {
 };
 
 export default function SuperAdminRegisteredInterviewers() {
-  const [data, setData] = useState(mockData);
+  const [allData, setAllData] = useState<InterviewerView[]>([]);
+  const [data, setData] = useState<InterviewerView[]>([]);
+  const [skills, setSkills] = useState<{ id: string; name: string }[]>([]);
+  const [cities, setCities] = useState<{ id: string; name: string }[]>([]);
+  const [loading, setLoading] = useState(true);
   const [hasSearched, setHasSearched] = useState(true);
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [searchSkill, setSearchSkill] = useState("");
@@ -45,7 +47,7 @@ export default function SuperAdminRegisteredInterviewers() {
   // Modals state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [validationError, setValidationError] = useState("");
-  const [selectedInterviewer, setSelectedInterviewer] = useState<any>(null);
+  const [selectedInterviewer, setSelectedInterviewer] = useState<InterviewerView | null>(null);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -53,10 +55,70 @@ export default function SuperAdminRegisteredInterviewers() {
     name: "",
     primarySkill: "",
     experience: "",
-    verified: "No",
+    verified: "Yes",
     location: ""
   });
   const [formErrors, setFormErrors] = useState({ name: "", primarySkill: "", experience: "", location: "" });
+
+  const loadInterviewers = async (activeSkill = searchSkill) => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [intvRes, skillRes, cityRes] = await Promise.all([
+      supabase
+        .from("interviewers")
+        .select(`
+          id,
+          full_name,
+          email,
+          company_name,
+          experience_years,
+          rating_avg,
+          total_interviews,
+          is_verified,
+          skill:skills(id, name),
+          city:cities(id, name)
+        `)
+        .order("created_at", { ascending: false }),
+      supabase.from("skills").select("id, name").order("name"),
+      supabase.from("cities").select("id, name").order("name"),
+    ]);
+
+    if (!skillRes.error && skillRes.data) setSkills(skillRes.data);
+    if (!cityRes.error && cityRes.data) setCities(cityRes.data);
+
+    if (!intvRes.error && intvRes.data) {
+      const mapped: InterviewerView[] = intvRes.data.map((row: any, idx: number) => {
+        const skl = unwrapRel<any>(row.skill);
+        const cty = unwrapRel<any>(row.city);
+        return {
+          id: row.id,
+          shortId: `PNL-${1001 + idx}`,
+          name: row.full_name,
+          email: row.email,
+          primarySkill: skl?.name ?? "General",
+          skillId: skl?.id ?? "",
+          experience: `${row.experience_years ?? 5} Years`,
+          experienceYears: row.experience_years ?? 5,
+          verified: row.is_verified ? "Yes" : "No",
+          location: cty?.name ?? "Remote",
+          cityId: cty?.id ?? "",
+          companyName: row.company_name ?? "",
+          ratingAvg: Number(row.rating_avg ?? 0),
+          totalInterviews: row.total_interviews ?? 0,
+        };
+      });
+      setAllData(mapped);
+      setData(activeSkill ? mapped.filter((i) => i.primarySkill === activeSkill) : mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadInterviewers("");
+  }, []);
 
   const handleSearch = () => {
     if (!searchSkill) {
@@ -64,16 +126,22 @@ export default function SuperAdminRegisteredInterviewers() {
       return;
     }
     setHasSearched(true);
-    setData(mockData.filter(item => item.primarySkill === searchSkill));
+    setData(allData.filter(item => item.primarySkill === searchSkill));
   };
 
-  const handleDelete = () => {
-    setData(data.filter(item => item.id !== selectedInterviewer.id));
+  const handleDelete = async () => {
+    if (!selectedInterviewer) return;
+    if (supabase) {
+      const { error } = await supabase.from("interviewers").delete().eq("id", selectedInterviewer.id);
+      if (!error) {
+        await loadInterviewers(searchSkill);
+      }
+    }
     setShowDeleteModal(false);
     setSelectedInterviewer(null);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     let isValid = true;
     const errors = { name: "", primarySkill: "", experience: "", location: "" };
 
@@ -85,11 +153,35 @@ export default function SuperAdminRegisteredInterviewers() {
     setFormErrors(errors);
     if (!isValid) return;
 
-    if (editingId) {
-      setData(data.map(item => item.id === editingId ? { ...item, ...form } : item));
-    } else {
-      const newId = `INT-${1000 + data.length + 1}`;
-      setData([...data, { id: newId, ...form }]);
+    const skillMatch = skills.find((s) => s.name === form.primarySkill);
+    const cityMatch = cities.find((c) => c.name.toLowerCase() === form.location.trim().toLowerCase()) ?? cities[0];
+    const parsedExp = parseInt(form.experience, 10) || 5;
+
+    if (supabase) {
+      if (editingId) {
+        await supabase
+          .from("interviewers")
+          .update({
+            full_name: form.name.trim(),
+            primary_skill_id: skillMatch?.id ?? null,
+            city_id: cityMatch?.id ?? null,
+            experience_years: parsedExp,
+            is_verified: form.verified === "Yes",
+          })
+          .eq("id", editingId);
+      } else {
+        const slug = form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, ".");
+        await supabase.from("interviewers").insert({
+          full_name: form.name.trim(),
+          email: `${slug}.${Date.now()}@panel.iai.io`,
+          primary_skill_id: skillMatch?.id ?? null,
+          city_id: cityMatch?.id ?? null,
+          experience_years: parsedExp,
+          is_verified: form.verified === "Yes",
+          is_available: true,
+        });
+      }
+      await loadInterviewers(searchSkill);
     }
     
     setIsModalOpen(false);
@@ -180,7 +272,7 @@ export default function SuperAdminRegisteredInterviewers() {
           <div className="flex-1 w-full max-w-md space-y-2">
             <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">Search by Skill</label>
             <SearchableSelect
-              options={SKILLS.map(skill => ({ label: skill, value: skill }))}
+              options={skills.map(skill => ({ label: skill.name, value: skill.name }))}
               value={searchSkill}
               onChange={(val) => setSearchSkill(val)}
               placeholder="Select Primary Skill"
@@ -196,7 +288,7 @@ export default function SuperAdminRegisteredInterviewers() {
             Filter
           </button>
           <button 
-            onClick={() => { setSearchSkill(""); setData(mockData); setHasSearched(true); }}
+            onClick={() => { setSearchSkill(""); setData(allData); setHasSearched(true); }}
             className="flex items-center justify-center gap-2 h-11 px-8 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
           >
             Clear
@@ -293,7 +385,7 @@ export default function SuperAdminRegisteredInterviewers() {
                         : ''
                     }`}>
                       <SearchableSelect 
-                        options={SKILLS.map(skill => ({ label: skill, value: skill }))}
+                        options={skills.map(skill => ({ label: skill.name, value: skill.name }))}
                         value={form.primarySkill}
                         onChange={(val) => {
                           setForm({ ...form, primarySkill: val });
@@ -417,7 +509,12 @@ export default function SuperAdminRegisteredInterviewers() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        {!hasSearched || data.length === 0 ? (
+        {loading ? (
+          <div className="p-20 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading interviewers from Supabase...</p>
+          </div>
+        ) : !hasSearched || data.length === 0 ? (
           <div className="p-20 flex flex-col items-center justify-center text-center bg-white/50 backdrop-blur-sm rounded-3xl border border-dashed border-border">
             <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center mb-6 shadow-inner">
               <Users className="w-10 h-10 text-muted-foreground" />
@@ -451,7 +548,7 @@ export default function SuperAdminRegisteredInterviewers() {
                         exit={{ opacity: 0 }}
                         className="hover:bg-secondary/20 transition-colors group"
                       >
-                        <td className="px-6 py-4 font-mono text-xs text-muted-foreground">{item.id}</td>
+                        <td className="px-6 py-4 font-mono text-xs text-muted-foreground">{item.shortId}</td>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow-inner border ${getBadgeColor(item.name)}`}>
@@ -539,7 +636,7 @@ export default function SuperAdminRegisteredInterviewers() {
                             <XCircle className="w-4 h-4 text-red-500" title="Not Verified" />
                           )}
                         </div>
-                        <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{item.id}</p>
+                        <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{item.shortId}</p>
                       </div>
                     </div>
                     {/* Actions */}

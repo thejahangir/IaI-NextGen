@@ -1,32 +1,47 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Download, Calendar as CalendarIcon, History, Edit, X, User, Star, Briefcase, Eye, Link as LinkIcon, FileSpreadsheet, Copy } from "lucide-react";
+import { Search, Calendar as CalendarIcon, History, Edit, X, User, Star, Briefcase, Eye, Link as LinkIcon, FileSpreadsheet, Copy, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
+import { supabase, unwrapRel } from "../../../lib/supabase";
 
-const MOCK_COMPANIES = [
-  { label: "Tech Mahindra", value: "techmahindra" },
-  { label: "HCLTech", value: "hcltech" }
-];
+type ProfileItem = {
+  id: string;
+  name: string;
+  designation: string;
+  recruiter: string;
+  companyId: string;
+  companyName: string;
+  skillId: string;
+  interviewDate: string;
+  rating: string;
+  status: string;
+  email: string;
+  mobileNo: string;
+  jobCode: string;
+  createdDate: string;
+  meetingUrl: string;
+  recordingUrl: string;
+  iaiRecruiter: string;
+};
 
-const MOCK_PRIMARY_FILTER = [
-  { label: "Developer", value: "developer" },
-  { label: "QA", value: "qa" },
-  { label: "Manager", value: "manager" }
-];
-
-const initialData = [
-  { id: "P001", name: "Aarohi Patel", designation: "Frontend Developer", recruiter: "Rohan Gupta", interviewDate: "2026-06-25", rating: "3.5", status: "In Progress", email: "kavya@example.com", mobileNo: "+91 98765 43210", jobCode: "DEV-001", createdDate: "2026-06-10", meetingUrl: "https://meet.google.com/abc-defg-hij", recordingUrl: "https://drive.google.com/...", iaiRecruiter: "Neha Mehta" },
-  { id: "P002", name: "Rahul Sharma", designation: "QA Engineer", recruiter: "Priya Desai", interviewDate: "2026-06-26", rating: "4.0", status: "Selected", email: "rahul.s@example.com", mobileNo: "+91 87654 32109", jobCode: "QA-002", createdDate: "2026-06-12", meetingUrl: "https://meet.google.com/xyz-uvw-rst", recordingUrl: "https://drive.google.com/...", iaiRecruiter: "Ankit Jain" },
-  { id: "P003", name: "Vikram Singh", designation: "Backend Developer", recruiter: "Rohan Gupta", interviewDate: "2026-06-28", rating: "2.5", status: "Rejected", email: "chandan@example.com", mobileNo: "+91 76543 21098", jobCode: "DEV-002", createdDate: "2026-06-15", meetingUrl: "https://meet.google.com/lmn-opqr-stu", recordingUrl: "https://drive.google.com/...", iaiRecruiter: "Neha Mehta" },
-];
+const STATUS_MAP: Record<string, string> = {
+  active: "Active",
+  in_process: "In Progress",
+  hired: "Selected",
+  rejected: "Rejected",
+};
 
 export default function SuperAdminAllProfiles() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<ProfileItem[]>([]);
+  const [companies, setCompanies] = useState<{ label: string; value: string }[]>([]);
+  const [skills, setSkills] = useState<{ label: string; value: string }[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterCompany, setFilterCompany] = useState("");
   const [filterPrimary, setFilterPrimary] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [applied, setApplied] = useState({ company: "", skill: "", from: "", to: "" });
 
   // Modals state
   const [showUpdateStatusModal, setShowUpdateStatusModal] = useState(false);
@@ -34,10 +49,86 @@ export default function SuperAdminAllProfiles() {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   
-  const [selectedProfile, setSelectedProfile] = useState<any>(null);
+  const [selectedProfile, setSelectedProfile] = useState<ProfileItem | null>(null);
+
+  const loadProfiles = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [candRes, compRes, skillRes] = await Promise.all([
+      supabase
+        .from("candidates")
+        .select(`
+          id,
+          full_name,
+          email,
+          phone,
+          status,
+          created_at,
+          company:companies(id, name),
+          skill:skills(id, name),
+          interviews(scheduled_at, rating, meeting_link)
+        `)
+        .order("created_at", { ascending: false }),
+      supabase.from("companies").select("id, name").order("name"),
+      supabase.from("skills").select("id, name").order("name"),
+    ]);
+
+    if (!compRes.error && compRes.data) {
+      setCompanies(compRes.data.map((c) => ({ label: c.name, value: c.id })));
+    }
+    if (!skillRes.error && skillRes.data) {
+      setSkills(skillRes.data.map((s) => ({ label: s.name, value: s.id })));
+    }
+    if (!candRes.error && candRes.data) {
+      const mapped: ProfileItem[] = candRes.data.map((row: any, idx: number) => {
+        const comp = unwrapRel<any>(row.company);
+        const skl = unwrapRel<any>(row.skill);
+        const intvList: any[] = Array.isArray(row.interviews) ? row.interviews : row.interviews ? [row.interviews] : [];
+        const latestIntv = intvList[0];
+        return {
+          id: row.id,
+          name: row.full_name,
+          designation: skl?.name ? `${skl.name} Engineer` : "Software Engineer",
+          recruiter: comp?.name ?? "Direct",
+          companyId: comp?.id ?? "",
+          companyName: comp?.name ?? "Direct",
+          skillId: skl?.id ?? "",
+          interviewDate: latestIntv?.scheduled_at ? latestIntv.scheduled_at.slice(0, 10) : "Pending",
+          rating: latestIntv?.rating ? String(latestIntv.rating) : "—",
+          status: STATUS_MAP[row.status] ?? row.status,
+          email: row.email,
+          mobileNo: row.phone ?? "—",
+          jobCode: `REQ-${1001 + idx}`,
+          createdDate: row.created_at ? row.created_at.slice(0, 10) : "",
+          meetingUrl: latestIntv?.meeting_link ?? "",
+          recordingUrl: "",
+          iaiRecruiter: "Neha Mehta",
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadProfiles();
+  }, []);
+
+  const filteredData = useMemo(() => {
+    return data.filter((item) => {
+      if (applied.company && item.companyId !== applied.company) return false;
+      if (applied.skill && item.skillId !== applied.skill) return false;
+      if (applied.from && item.createdDate < applied.from) return false;
+      if (applied.to && item.createdDate > applied.to) return false;
+      return true;
+    });
+  }, [data, applied]);
 
   const handleSearch = () => {
-    // Implement search logic
+    setApplied({ company: filterCompany, skill: filterPrimary, from: dateFrom, to: dateTo });
   };
 
   const handleReset = () => {
@@ -45,10 +136,21 @@ export default function SuperAdminAllProfiles() {
     setFilterPrimary("");
     setDateFrom("");
     setDateTo("");
+    setApplied({ company: "", skill: "", from: "", to: "" });
   };
 
   const handleExportToExcel = () => {
-    alert("Exporting to Excel...");
+    const csvHeader = "Name,Designation,Company,Interview Date,Rating,Status,Email\n";
+    const csvRows = filteredData
+      .map((r) => `"${r.name}","${r.designation}","${r.companyName}","${r.interviewDate}","${r.rating}","${r.status}","${r.email}"`)
+      .join("\n");
+    const blob = new Blob([csvHeader + csvRows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "all-profiles.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -66,7 +168,7 @@ export default function SuperAdminAllProfiles() {
       >
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 w-full xl:w-auto">
           <SearchableSelect
-            options={MOCK_COMPANIES}
+            options={companies}
             value={filterCompany}
             onChange={(val) => setFilterCompany(val)}
             placeholder="Company"
@@ -80,7 +182,7 @@ export default function SuperAdminAllProfiles() {
           </div>
 
           <SearchableSelect
-            options={MOCK_PRIMARY_FILTER}
+            options={skills}
             value={filterPrimary}
             onChange={(val) => setFilterPrimary(val)}
             placeholder="Primary Skills"
@@ -136,7 +238,16 @@ export default function SuperAdminAllProfiles() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50">
-              {data.map((item) => (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                    <div className="flex items-center justify-center gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                      <span>Loading profiles from Supabase...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredData.map((item) => (
                 <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
@@ -194,9 +305,9 @@ export default function SuperAdminAllProfiles() {
                   </td>
                 </tr>
               ))}
-              {data.length === 0 && (
+              {!loading && filteredData.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">
                     No profiles found.
                   </td>
                 </tr>

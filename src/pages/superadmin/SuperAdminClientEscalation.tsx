@@ -1,51 +1,51 @@
 import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
-  Search, RotateCcw, Pencil, History, Building2, Calendar, 
-  Briefcase, FileText, X, AlertCircle, CheckCircle2, 
-  Clock, Flame, MoreVertical, MessageSquare, Plus, Filter,
-  ChevronLeft, ChevronRight
+  Search, RotateCcw, History, Building2, Calendar, 
+  Briefcase, X, AlertCircle, CheckCircle2, 
+  Clock, Flame, MessageSquare, Filter, MoreVertical,
+  ChevronLeft, ChevronRight, Loader2
 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase, unwrapRel, type EscalationStatus } from "../../../lib/supabase";
 
-const initialData = [
-  { id: "ESC-001", jobCode: "JC-1001", company: "Wipro", followUpDate: "2026-06-25", status: "Open", comments: "Client requested an urgent update on candidate pipeline.", escalatedBy: "Kavya Nair", escalatedDate: "2026-06-18" },
-  { id: "ESC-002", jobCode: "JC-1002", company: "TCS", followUpDate: "2026-06-21", status: "In Progress", comments: "Discussing technical requirements mismatch.", escalatedBy: "Sameer Verma", escalatedDate: "2026-06-15" },
-  { id: "ESC-003", jobCode: "JC-1005", company: "Infosys", followUpDate: "2026-06-20", status: "Resolved", comments: "Interview scheduled for top 3 candidates.", escalatedBy: "Kavya Nair", escalatedDate: "2026-06-10" },
-  { id: "ESC-004", jobCode: "JC-1009", company: "Tech Mahindra", followUpDate: "2026-06-22", status: "Open", comments: "Client is unhappy with the candidate quality.", escalatedBy: "Divya Prasad", escalatedDate: "2026-06-21" },
-  { id: "ESC-005", jobCode: "JC-1001", company: "Wipro", followUpDate: "2026-06-26", status: "In Progress", comments: "Awaiting feedback on second round interviews.", escalatedBy: "Sameer Verma", escalatedDate: "2026-06-20" },
-  { id: "ESC-006", jobCode: "JC-1002", company: "TCS", followUpDate: "2026-06-24", status: "Open", comments: "Need 5 more profiles by EOD.", escalatedBy: "Divya Prasad", escalatedDate: "2026-06-22" },
-  { id: "ESC-007", jobCode: "JC-1005", company: "Infosys", followUpDate: "2026-06-27", status: "In Progress", comments: "Offer rolled out, waiting for acceptance.", escalatedBy: "Kavya Nair", escalatedDate: "2026-06-19" },
-  { id: "ESC-008", jobCode: "JC-1009", company: "Tech Mahindra", followUpDate: "2026-06-23", status: "Resolved", comments: "Candidate joined successfully.", escalatedBy: "Sameer Verma", escalatedDate: "2026-06-05" },
-  { id: "ESC-009", jobCode: "JC-1001", company: "Wipro", followUpDate: "2026-06-28", status: "Open", comments: "No shows for scheduled interviews.", escalatedBy: "Divya Prasad", escalatedDate: "2026-06-21" },
-  { id: "ESC-010", jobCode: "JC-1002", company: "TCS", followUpDate: "2026-06-25", status: "Resolved", comments: "Issue closed by client.", escalatedBy: "Kavya Nair", escalatedDate: "2026-06-12" },
-  { id: "ESC-011", jobCode: "JC-1005", company: "Infosys", followUpDate: "2026-06-29", status: "In Progress", comments: "Sourcing new candidates for niche skill.", escalatedBy: "Sameer Verma", escalatedDate: "2026-06-22" },
-  { id: "ESC-012", jobCode: "JC-1009", company: "Tech Mahindra", followUpDate: "2026-06-30", status: "Open", comments: "Budget mismatch highlighted by client.", escalatedBy: "Divya Prasad", escalatedDate: "2026-06-23" },
-];
+type EscalationView = {
+  id: string;
+  shortId: string;
+  jobCode: string;
+  company: string;
+  companyId: string;
+  followUpDate: string;
+  status: "Open" | "In Progress" | "Resolved";
+  rawStatus: EscalationStatus;
+  severity: string;
+  title: string;
+  comments: string;
+  escalatedBy: string;
+  escalatedDate: string;
+};
 
-const mockCompanies = [
-  { id: "C-01", name: "Wipro" },
-  { id: "C-02", name: "TCS" },
-  { id: "C-03", name: "Infosys" },
-  { id: "C-04", name: "Tech Mahindra" },
-];
+const ESCALATION_STATUS_LABEL: Record<EscalationStatus, EscalationView["status"]> = {
+  open: "Open",
+  in_progress: "In Progress",
+  resolved: "Resolved",
+};
 
-const mockJobCodes = [
-  { id: "JC-1001", name: "JC-1001" },
-  { id: "JC-1002", name: "JC-1002" },
-  { id: "JC-1005", name: "JC-1005" },
-  { id: "JC-1009", name: "JC-1009" },
-];
+const ESCALATION_STATUS_DB: Record<string, EscalationStatus> = {
+  Open: "open",
+  "In Progress": "in_progress",
+  Resolved: "resolved",
+};
 
 const mockHistoryData = [
-  { id: "H-001", date: "2026-06-20 14:30", status: "Open", user: "Kavya Nair", comment: "Client escalated the issue regarding slow pipeline." },
-  { id: "H-002", date: "2026-06-21 09:15", status: "In Progress", user: "System", comment: "Ticket assigned to recruitment team." },
-  { id: "H-003", date: "2026-06-22 16:45", status: "In Progress", user: "Sameer Verma", comment: "Spoke with client, promised new profiles by tomorrow." },
-  { id: "H-004", date: "2026-06-24 11:00", status: "Resolved", user: "Kavya Nair", comment: "Profiles shared and approved. Interviews scheduled." },
+  { id: "H-001", date: "2026-12-16 14:30", status: "Open", user: "Account Manager", comment: "Client escalated the issue regarding pipeline turnaround." },
+  { id: "H-002", date: "2026-12-17 09:15", status: "In Progress", user: "Coordinator", comment: "Assigned panelist backup and notified client." },
 ];
 
 export default function SuperAdminClientEscalation() {
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState<EscalationView[]>([]);
+  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
     startDate: "",
     endDate: "",
@@ -55,7 +55,7 @@ export default function SuperAdminClientEscalation() {
   });
   
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 6;
   
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
@@ -69,7 +69,7 @@ export default function SuperAdminClientEscalation() {
   // Modals state
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
-  const [selectedEscalation, setSelectedEscalation] = useState<any>(null);
+  const [selectedEscalation, setSelectedEscalation] = useState<EscalationView | null>(null);
 
   const [updateForm, setUpdateForm] = useState({ status: "", nextFollowUpDate: "", comments: "" });
 
@@ -80,6 +80,62 @@ export default function SuperAdminClientEscalation() {
     startDate: "",
     endDate: ""
   });
+
+  const loadEscalations = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [escRes, compRes] = await Promise.all([
+      supabase
+        .from("client_escalations")
+        .select(`
+          id,
+          title,
+          description,
+          severity,
+          status,
+          follow_up_date,
+          created_at,
+          company:companies(id, name),
+          assignee:iai_users(full_name)
+        `)
+        .order("created_at", { ascending: false }),
+      supabase.from("companies").select("id, name").order("name"),
+    ]);
+
+    if (!compRes.error && compRes.data) setCompanies(compRes.data);
+
+    if (!escRes.error && escRes.data) {
+      const mapped: EscalationView[] = escRes.data.map((row: any, idx: number) => {
+        const comp = unwrapRel<any>(row.company);
+        const assignee = unwrapRel<any>(row.assignee);
+        const rawStatus = row.status as EscalationStatus;
+        return {
+          id: row.id,
+          shortId: `ESC-${String(idx + 1).padStart(3, "0")}`,
+          jobCode: row.severity.toUpperCase(),
+          company: comp?.name ?? "Unknown Company",
+          companyId: comp?.id ?? "",
+          followUpDate: row.follow_up_date ?? row.created_at.slice(0, 10),
+          status: ESCALATION_STATUS_LABEL[rawStatus] ?? "Open",
+          rawStatus,
+          severity: row.severity,
+          title: row.title,
+          comments: row.description ? `${row.title} — ${row.description}` : row.title,
+          escalatedBy: assignee?.full_name ?? "Unassigned",
+          escalatedDate: row.created_at ? row.created_at.slice(0, 10) : "",
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadEscalations();
+  }, []);
 
   const stats = useMemo(() => {
     return {
@@ -92,26 +148,25 @@ export default function SuperAdminClientEscalation() {
   const filteredData = useMemo(() => {
     return data.filter(item => {
       const companyMatch = appliedFilters.company 
-        ? item.company === mockCompanies.find(c => c.id === appliedFilters.company)?.name 
+        ? item.companyId === appliedFilters.company 
         : true;
       const jobCodeMatch = appliedFilters.jobCode 
-        ? item.jobCode === mockJobCodes.find(jc => jc.id === appliedFilters.jobCode)?.name 
+        ? item.severity === appliedFilters.jobCode 
         : true;
       const statusMatch = appliedFilters.status
         ? item.status === appliedFilters.status
         : true;
         
-      const escalatedDate = new Date(item.escalatedDate);
       const startMatch = appliedFilters.startDate 
-        ? escalatedDate >= new Date(appliedFilters.startDate) 
+        ? item.escalatedDate >= appliedFilters.startDate 
         : true;
       const endMatch = appliedFilters.endDate 
-        ? escalatedDate <= new Date(appliedFilters.endDate) 
+        ? item.escalatedDate <= appliedFilters.endDate 
         : true;
       
       return companyMatch && jobCodeMatch && statusMatch && startMatch && endMatch;
     });
-  }, [data, appliedFilters.company, appliedFilters.jobCode, appliedFilters.status, appliedFilters.startDate, appliedFilters.endDate]);
+  }, [data, appliedFilters]);
 
   const handleSearch = () => {
     setAppliedFilters({
@@ -130,18 +185,22 @@ export default function SuperAdminClientEscalation() {
     setCurrentPage(1);
   };
 
-  const handleUpdateSubmit = (e: React.FormEvent) => {
+  const handleUpdateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setData(prev => prev.map(item => {
-      if (item.id === selectedEscalation.id) {
-        return {
-          ...item,
-          status: updateForm.status || item.status,
-          followUpDate: updateForm.nextFollowUpDate || item.followUpDate,
-        };
+    if (supabase && selectedEscalation) {
+      const nextDbStatus = ESCALATION_STATUS_DB[updateForm.status] ?? selectedEscalation.rawStatus;
+      const { error } = await supabase
+        .from("client_escalations")
+        .update({
+          status: nextDbStatus,
+          follow_up_date: updateForm.nextFollowUpDate || selectedEscalation.followUpDate,
+          description: updateForm.comments.trim() || undefined,
+        })
+        .eq("id", selectedEscalation.id);
+      if (!error) {
+        await loadEscalations();
       }
-      return item;
-    }));
+    }
     setShowUpdateModal(false);
     setSelectedEscalation(null);
     setUpdateForm({ status: "", nextFollowUpDate: "", comments: "" });
@@ -275,7 +334,7 @@ export default function SuperAdminClientEscalation() {
 
             <div className="xl:col-span-3">
               <SearchableSelect
-                options={mockCompanies.map(c => ({ label: c.name, value: c.id }))}
+                options={companies.map(c => ({ label: c.name, value: c.id }))}
                 value={filters.company}
                 onChange={(val) => setFilters({ ...filters, company: val })}
                 placeholder="Company"
@@ -286,10 +345,15 @@ export default function SuperAdminClientEscalation() {
 
             <div className="xl:col-span-3">
               <SearchableSelect
-                options={mockJobCodes.map(jc => ({ label: jc.name, value: jc.id }))}
+                options={[
+                  { label: "Critical", value: "critical" },
+                  { label: "High", value: "high" },
+                  { label: "Medium", value: "medium" },
+                  { label: "Low", value: "low" },
+                ]}
                 value={filters.jobCode}
                 onChange={(val) => setFilters({ ...filters, jobCode: val })}
-                placeholder="Job Code"
+                placeholder="Severity"
                 icon={<Briefcase className="w-4 h-4 text-muted-foreground" />}
                 className="w-full h-12 rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
               />
@@ -342,7 +406,12 @@ export default function SuperAdminClientEscalation() {
         className="space-y-4"
       >
         <AnimatePresence>
-          {filteredData.length === 0 ? (
+          {loading ? (
+            <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
+              <Loader2 className="w-7 h-7 animate-spin text-primary" />
+              <p className="text-sm text-muted-foreground font-medium">Loading client escalations from Supabase...</p>
+            </div>
+          ) : filteredData.length === 0 ? (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -376,7 +445,7 @@ export default function SuperAdminClientEscalation() {
                           <div className="flex flex-wrap items-center gap-3">
                             <h4 className="text-lg font-bold text-foreground">{item.company}</h4>
                             <span className="text-xs font-bold text-muted-foreground bg-secondary px-2 py-1 rounded-md">
-                              {item.id}
+                              {item.shortId}
                             </span>
                             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${getStatusColor(item.status)}`}>
                               {getStatusIcon(item.status)}

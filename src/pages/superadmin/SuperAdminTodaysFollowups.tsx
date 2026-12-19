@@ -1,45 +1,38 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Pencil, History, Trash2, CalendarCheck, CalendarIcon, X } from "lucide-react";
+import { Search, RotateCcw, Pencil, History, Trash2, CalendarCheck, CalendarIcon, X, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
+import { supabase, unwrapRel, type FollowUpStatus } from "../../../lib/supabase";
 
-// Mock data
-const mockData = [
-  {
-    id: "FU-1001",
-    candidateName: "Rohan Gupta",
-    email: "rohan@example.com",
-    mobile: "+1 234 567 8900",
-    status: "Pending",
-    followUpDate: "2026-06-20",
-    company: "Tech Mahindra",
-    jobCode: "DEV-123",
-    updatedOn: "2026-06-19",
-  },
-  {
-    id: "FU-1002",
-    candidateName: "Priya Desai",
-    email: "priya@example.com",
-    mobile: "+1 987 654 3210",
-    status: "In Progress",
-    followUpDate: "2026-06-20",
-    company: "Wipro",
-    jobCode: "UX-456",
-    updatedOn: "2026-06-18",
-  }
-];
+type FollowUpView = {
+  id: string;
+  candidateName: string;
+  email: string;
+  mobile: string;
+  status: string;
+  rawStatus: FollowUpStatus;
+  followUpDate: string;
+  company: string;
+  jobCode: string;
+  updatedOn: string;
+  notes: string;
+};
 
 const mockHistory = [
-  { id: 1, candidateName: "Rohan Gupta", status: "Called", followUpDate: "2026-06-18", comments: "Candidate requested call back tomorrow.", createdDate: "2026-06-18" },
-  { id: 2, candidateName: "Rohan Gupta", status: "Emailed", followUpDate: "2026-06-15", comments: "Sent initial follow up email.", createdDate: "2026-06-15" }
+  { id: 1, candidateName: "Follow-up", status: "Called", followUpDate: "2026-12-16", comments: "Initial follow-up logged.", createdDate: "2026-12-16" },
 ];
 
-const STATUS_OPTIONS = ["Pending", "In Progress", "Completed", "Called", "Emailed", "No Answer"];
+const STATUS_OPTIONS = ["Pending", "Completed"];
 
 export default function SuperAdminTodaysFollowups() {
-  const [data, setData] = useState(mockData);
+  const [data, setData] = useState<FollowUpView[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
+    fromDate: "",
+    toDate: ""
+  });
+  const [appliedFilters, setAppliedFilters] = useState({
     fromDate: "",
     toDate: ""
   });
@@ -49,7 +42,7 @@ export default function SuperAdminTodaysFollowups() {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [selectedItem, setSelectedItem] = useState<FollowUpView | null>(null);
   
   const [editForm, setEditForm] = useState({
     status: "",
@@ -57,33 +50,137 @@ export default function SuperAdminTodaysFollowups() {
     comments: ""
   });
 
+  const loadFollowUps = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [fuRes, candRes, compRes, escRes] = await Promise.all([
+      supabase
+        .from("follow_ups")
+        .select("id, entity_type, entity_id, title, notes, due_date, status, created_at, assignee:iai_users(full_name)")
+        .order("due_date", { ascending: true }),
+      supabase.from("candidates").select("id, full_name, email, phone, company:companies(name)"),
+      supabase.from("companies").select("id, name, email"),
+      supabase.from("client_escalations").select("id, title, company:companies(name)"),
+    ]);
+
+    const candMap = new Map<string, any>();
+    for (const c of candRes.data ?? []) candMap.set(c.id, c);
+
+    const compMap = new Map<string, any>();
+    for (const c of compRes.data ?? []) compMap.set(c.id, c);
+
+    const escMap = new Map<string, any>();
+    for (const e of escRes.data ?? []) escMap.set(e.id, e);
+
+    if (!fuRes.error && fuRes.data) {
+      const mapped: FollowUpView[] = fuRes.data.map((row: any) => {
+        let subjectName = row.title;
+        let email = "—";
+        let mobile = "—";
+        let companyName = "IamInterviewed";
+
+        if (row.entity_type === "candidate") {
+          const c = candMap.get(row.entity_id);
+          if (c) {
+            subjectName = `${c.full_name} (${row.title})`;
+            email = c.email ?? "—";
+            mobile = c.phone ?? "—";
+            const comp = unwrapRel<any>(c.company);
+            companyName = comp?.name ?? "Direct";
+          }
+        } else if (row.entity_type === "company") {
+          const comp = compMap.get(row.entity_id);
+          if (comp) {
+            subjectName = row.title;
+            email = comp.email ?? "—";
+            companyName = comp.name;
+          }
+        } else if (row.entity_type === "escalation") {
+          const esc = escMap.get(row.entity_id);
+          if (esc) {
+            const comp = unwrapRel<any>(esc.company);
+            subjectName = row.title;
+            companyName = comp?.name ?? "Escalation";
+          }
+        }
+
+        const rawStatus = row.status as FollowUpStatus;
+        return {
+          id: row.id,
+          candidateName: subjectName,
+          email,
+          mobile,
+          status: rawStatus === "completed" ? "Completed" : "Pending",
+          rawStatus,
+          followUpDate: row.due_date,
+          company: companyName,
+          jobCode: row.entity_type.toUpperCase(),
+          updatedOn: row.created_at ? row.created_at.slice(0, 10) : row.due_date,
+          notes: row.notes ?? "",
+        };
+      });
+      setData(mapped);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadFollowUps();
+  }, []);
+
+  const filteredData = useMemo(() => {
+    return data.filter((item) => {
+      if (appliedFilters.fromDate && item.followUpDate < appliedFilters.fromDate) return false;
+      if (appliedFilters.toDate && item.followUpDate > appliedFilters.toDate) return false;
+      return true;
+    });
+  }, [data, appliedFilters]);
+
   const handleSearch = () => {
-    console.log("Searching with:", filters);
-    // In a real app, this would filter the data based on dates
+    setAppliedFilters({ ...filters });
   };
 
   const handleReset = () => {
     setFilters({ fromDate: "", toDate: "" });
+    setAppliedFilters({ fromDate: "", toDate: "" });
   };
 
-  const handleEditSave = () => {
-    if (!editForm.status) {
+  const handleEditSave = async () => {
+    if (!editForm.status || !selectedItem) {
       alert("Please select a status");
       return;
     }
-    
-    setData(data.map(item => 
-      item.id === selectedItem.id 
-        ? { ...item, status: editForm.status, followUpDate: editForm.nextFollowUpDate || item.followUpDate } 
-        : item
-    ));
+
+    const nextStatus: FollowUpStatus = editForm.status === "Completed" ? "completed" : "pending";
+    if (supabase) {
+      const { error } = await supabase
+        .from("follow_ups")
+        .update({
+          status: nextStatus,
+          due_date: editForm.nextFollowUpDate || selectedItem.followUpDate,
+          notes: editForm.comments.trim() || selectedItem.notes || null,
+        })
+        .eq("id", selectedItem.id);
+      if (!error) {
+        await loadFollowUps();
+      }
+    }
     
     setShowEditModal(false);
     setSelectedItem(null);
   };
 
-  const handleDelete = () => {
-    setData(data.filter(item => item.id !== selectedItem.id));
+  const handleDelete = async () => {
+    if (!selectedItem) return;
+    if (supabase) {
+      const { error } = await supabase.from("follow_ups").delete().eq("id", selectedItem.id);
+      if (!error) {
+        await loadFollowUps();
+      }
+    }
     setShowDeleteModal(false);
     setSelectedItem(null);
   };
@@ -153,7 +250,12 @@ export default function SuperAdminTodaysFollowups() {
         transition={{ delay: 0.1 }}
         className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
       >
-        {data.length === 0 ? (
+        {loading ? (
+          <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading follow-ups from Supabase...</p>
+          </div>
+        ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
               <CalendarCheck className="w-8 h-8 text-muted-foreground" />
@@ -178,7 +280,7 @@ export default function SuperAdminTodaysFollowups() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {data.map((item) => (
+                {filteredData.map((item) => (
                   <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
                     <td className="px-6 py-4 font-bold text-foreground">{item.candidateName}</td>
                     <td className="px-6 py-4 text-muted-foreground">{item.email}</td>
