@@ -36,6 +36,7 @@ import {
   appendAuditHistory,
   resolveVendorContext,
   type VendorContext,
+  storeResume,
 } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 import { useAuth } from "../../lib/auth";
@@ -381,9 +382,9 @@ export default function VendorAllProfiles() {
     setIsSaving(true);
     setErrorMsg("");
     try {
-      await updateCandidateStatusInDb(selectedProfile.dbId, newStatus);
+      if (!(await updateCandidateStatusInDb(selectedProfile.dbId, newStatus))) return;
       if (followUpDate) {
-        const { error: fuErr } = await supabase.from("follow_ups").insert({
+        await supabase.from("follow_ups").insert({
           entity_type: "candidate",
           entity_id: selectedProfile.dbId,
           title: `Follow up: ${selectedProfile.name} (${newStatus})`,
@@ -391,7 +392,6 @@ export default function VendorAllProfiles() {
           due_date: followUpDate,
           status: "pending",
         });
-        if (fuErr) setErrorMsg(fuErr.message);
       }
       await appendAuditHistory({
         entityType: "candidate",
@@ -436,11 +436,9 @@ export default function VendorAllProfiles() {
         status: "scheduled",
       });
 
-      if (intErr) {
-        setErrorMsg(intErr.message);
-        return;
-      }
+      if (intErr) return;
 
+      // Already saved above: stopping here would add it twice on the next try.
       await updateCandidateStatusInDb(selectedProfile.dbId, "Interview Scheduled");
       await appendAuditHistory({
         entityType: "candidate",
@@ -477,12 +475,9 @@ export default function VendorAllProfiles() {
       if (resumeFile) {
         const cleanName = resumeFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const storagePath = `vendor/${vendorCtx?.vendorId || "shared"}/${Date.now()}_${cleanName}`;
-        const { error: upErr } = await supabase.storage
-          .from("resumes")
-          .upload(storagePath, resumeFile, { upsert: true });
-        if (!upErr) {
-          uploadedResumeUrl = storagePath;
-        }
+        const stored = await storeResume(storagePath, resumeFile);
+        if (!stored) return;
+        uploadedResumeUrl = stored;
       }
 
       const chosenJob = jobsList.find((j) => j.id === submitForm.jobId);
@@ -507,12 +502,10 @@ export default function VendorAllProfiles() {
         .select("id")
         .single();
 
-      if (candErr) {
-        setSubmitError(candErr.message);
-        return;
-      }
+      if (candErr) return;
 
       if (chosenJob?.id) {
+        // Already saved above: stopping here would add it twice on the next try.
         await supabase.from("applications").insert({
           job_id: chosenJob.id,
           candidate_email: submitForm.email.trim(),

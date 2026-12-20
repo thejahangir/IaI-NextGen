@@ -59,7 +59,7 @@ export default function AnternRecruiterProfile() {
             .from("accounts")
             .update({ full_name: tempData.fullName.trim() })
             .eq("id", user.id);
-          if (accErr) throw accErr;
+          if (accErr) return;
         }
         const { error: profErr } = await supabase.from("client_profiles").upsert({
           id: user.id,
@@ -71,7 +71,7 @@ export default function AnternRecruiterProfile() {
           logo_url: tempData.logoUrl,
           updated_at: new Date().toISOString(),
         });
-        if (profErr) throw profErr;
+        if (profErr) return;
       }
       if (tempData.logoUrl) {
         try {

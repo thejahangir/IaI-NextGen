@@ -92,10 +92,7 @@ export default function AnternClientDepartments() {
   const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this department?")) {
       const { error } = await supabase.from("company_departments").delete().eq("id", id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setDepartments(departments.filter(d => d.id !== id));
       setBanner({ type: "success", text: "Department removed." });
     }
@@ -137,19 +134,13 @@ export default function AnternClientDepartments() {
         .from("company_departments")
         .update({ company_id: clientCompanyId, name: formData.name.trim(), description: formData.description.trim() })
         .eq("id", formData.id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Updated department ${formData.name.trim()}.` });
     } else {
       const { error } = await supabase
         .from("company_departments")
         .insert({ company_id: clientCompanyId, name: formData.name.trim(), description: formData.description.trim() });
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Created department ${formData.name.trim()}.` });
     }
     await loadDepartments();
@@ -532,10 +523,7 @@ export default function AnternClientDepartments() {
             name: item.title,
             description: item.description,
           });
-          if (error) {
-            setBanner({ type: "error", text: error.message });
-            return;
-          }
+          if (error) return false;
           await loadDepartments();
           setBanner({ type: "success", text: `Added department "${item.title}" to Supabase.` });
         }}

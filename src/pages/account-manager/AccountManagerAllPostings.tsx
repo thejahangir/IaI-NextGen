@@ -128,13 +128,16 @@ export default function AccountManagerAllPostings() {
   const [comments, setComments] = useState("");
   const [escalationError, setEscalationError] = useState("");
 
+  /** False when it was not saved. */
   const handleStatusChange = async (id: string, newStatus: string) => {
     const target = postings.find((p) => p.id === id);
-    setPostings(prev => prev.map(p => p.id === id ? { ...p, status: newStatus } : p));
     if (supabase && target?.dbId) {
       const dbStatus = newStatus === "Open" ? "Active" : newStatus === "On-Hold" ? "Pending" : "Inactive";
-      await supabase.from("jobs").update({ status: dbStatus }).eq("id", target.dbId);
+      const { error } = await supabase.from("jobs").update({ status: dbStatus }).eq("id", target.dbId);
+      if (error) return false;
     }
+    setPostings(prev => prev.map(p => p.id === id ? { ...p, status: newStatus } : p));
+    return true;
   };
 
   const openModal = (posting: any) => {
@@ -159,7 +162,7 @@ export default function AccountManagerAllPostings() {
     if (supabase && selectedPosting?.companyId) {
       const severity = newStatus === "High" ? "high" : "medium";
       const dbStatus = newStatus === "Resolved" ? "resolved" : "open";
-      const { data: inserted } = await supabase
+      const { data: inserted, error } = await supabase
         .from("client_escalations")
         .insert({
           company_id: selectedPosting.companyId,
@@ -173,6 +176,7 @@ export default function AccountManagerAllPostings() {
         })
         .select("id")
         .single();
+      if (error) return;
       if (inserted?.id) {
         await appendAuditHistory({
           entityType: "escalation",
@@ -731,12 +735,13 @@ export default function AccountManagerAllPostings() {
                       setStatusErrors(newErrors);
                       return;
                     }
-                    await handleStatusChange(selectedStatusPosting.id, updateStatusVal);
+                    if (!(await handleStatusChange(selectedStatusPosting.id, updateStatusVal))) return;
                     if (supabase && selectedStatusPosting.dbId) {
-                      await supabase
+                      const { error } = await supabase
                         .from("jobs")
                         .update({ posted_by: assignee })
                         .eq("id", selectedStatusPosting.dbId);
+                      if (error) return;
                       await appendAuditHistory({
                         entityType: "job",
                         entityId: selectedStatusPosting.dbId,

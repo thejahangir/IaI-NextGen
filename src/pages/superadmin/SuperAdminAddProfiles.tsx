@@ -217,7 +217,7 @@ export default function SuperAdminAddProfiles() {
       const targetCompanyId = filterCompany || companies[0]?.value;
       const severity = newEscalationStatus === "High" ? "high" : "medium";
       const status = newEscalationStatus === "Resolved" ? "resolved" : "open";
-      const { data: inserted } = await supabase
+      const { data: inserted, error } = await supabase
         .from("client_escalations")
         .insert({
           company_id: targetCompanyId,
@@ -230,6 +230,7 @@ export default function SuperAdminAddProfiles() {
         })
         .select("id")
         .single();
+      if (error) return;
       if (inserted?.id) {
         await appendAuditHistory({
           entityType: "escalation",
@@ -272,10 +273,7 @@ export default function SuperAdminAddProfiles() {
       .select("id")
       .single();
     setSavingCandidate(false);
-    if (error) {
-      setCandError(error.message);
-      return;
-    }
+    if (error) return;
     if (inserted?.id) {
       await appendAuditHistory({
         entityType: "candidate",
@@ -292,7 +290,7 @@ export default function SuperAdminAddProfiles() {
 
   const handleSaveStatusUpdate = async () => {
     if (!selectedProfile || !statusForm.status) return;
-    await updateCandidateStatusInDb(selectedProfile.id, statusForm.status);
+    if (!(await updateCandidateStatusInDb(selectedProfile.id, statusForm.status))) return;
     await appendAuditHistory({
       entityType: "candidate",
       entityId: selectedProfile.id,
@@ -308,7 +306,7 @@ export default function SuperAdminAddProfiles() {
   const handleScheduleNewRound = async () => {
     if (!supabase || !selectedProfile || !newScheduleDate) return;
     const iso = new Date(`${newScheduleDate}T10:00:00`).toISOString();
-    const { data: inserted } = await supabase
+    const { data: inserted, error } = await supabase
       .from("interviews")
       .insert({
         candidate_id: selectedProfile.id,
@@ -319,6 +317,7 @@ export default function SuperAdminAddProfiles() {
       })
       .select("id")
       .single();
+    if (error) return;
     if (inserted) {
       await appendAuditHistory({
         entityType: "candidate",

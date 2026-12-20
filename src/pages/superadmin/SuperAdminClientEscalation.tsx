@@ -205,17 +205,16 @@ export default function SuperAdminClientEscalation() {
           description: updateForm.comments.trim() || undefined,
         })
         .eq("id", selectedEscalation.id);
-      if (!error) {
-        await appendAuditHistory({
-          entityType: "escalation",
-          entityId: selectedEscalation.id,
-          statusLabel: updateForm.status || selectedEscalation.status,
-          followUpDate: nextDate,
-          notes: updateForm.comments.trim() || `Status updated to ${updateForm.status}.`,
-          actorName: "SuperAdmin",
-        });
-        await loadEscalations();
-      }
+      if (error) return;
+      await appendAuditHistory({
+        entityType: "escalation",
+        entityId: selectedEscalation.id,
+        statusLabel: updateForm.status || selectedEscalation.status,
+        followUpDate: nextDate,
+        notes: updateForm.comments.trim() || `Status updated to ${updateForm.status}.`,
+        actorName: "SuperAdmin",
+      });
+      await loadEscalations();
     }
     setShowUpdateModal(false);
     setSelectedEscalation(null);

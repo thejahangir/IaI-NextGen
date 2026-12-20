@@ -139,7 +139,6 @@ export default function AnternRecruiterAllPostings() {
 
   const handleStatusChange = async (id: string, nextStatus: string, selectedAssigneeVal?: string, notes?: string) => {
     const target = postings.find((p) => p.id === id);
-    setPostings(prev => prev.map(p => p.id === id ? { ...p, status: nextStatus } : p));
     if (target?.dbId) {
       const dbStatus = nextStatus === "Open" ? "Active" : nextStatus === "On-Hold" ? "Pending" : "Inactive";
       const matchedOpt = assigneeOptions.find((a) => a.value === selectedAssigneeVal);
@@ -150,10 +149,7 @@ export default function AnternRecruiterAllPostings() {
           ...(matchedOpt?.userId ? { assigned_to: matchedOpt.userId } : {}),
         })
         .eq("id", target.dbId);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return false;
       await appendAuditHistory({
         entityType: "job",
         entityId: target.dbId,
@@ -168,6 +164,8 @@ export default function AnternRecruiterAllPostings() {
       });
       setBanner({ type: "success", text: `Updated ${target.id} status to ${nextStatus}.` });
     }
+    setPostings(prev => prev.map(p => p.id === id ? { ...p, status: nextStatus } : p));
+    return true;
   };
 
   const openModal = (posting: any) => {
@@ -233,10 +231,7 @@ export default function AnternRecruiterAllPostings() {
         })
         .select("id")
         .single();
-      if (error) {
-        setEscalationError(error.message);
-        return;
-      }
+      if (error) return;
       if (inserted?.id) {
         await appendAuditHistory({
           entityType: "escalation",
@@ -872,7 +867,7 @@ export default function AnternRecruiterAllPostings() {
 
               <div className="p-6">
                 <form 
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     let hasError = false;
                     const newErrors = { status: "", assignee: "" };
@@ -889,7 +884,7 @@ export default function AnternRecruiterAllPostings() {
                       return;
                     }
                     if (selectedStatusPosting?.id) {
-                      void handleStatusChange(selectedStatusPosting.id, updateStatusVal, assignee, statusComments);
+                      if (!(await handleStatusChange(selectedStatusPosting.id, updateStatusVal, assignee, statusComments))) return;
                     }
                     setIsStatusModalOpen(false);
                   }} 

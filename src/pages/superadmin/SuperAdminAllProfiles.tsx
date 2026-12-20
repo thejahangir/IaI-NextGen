@@ -151,7 +151,7 @@ export default function SuperAdminAllProfiles() {
 
   const handleSaveStatusUpdate = async () => {
     if (!selectedProfile || !statusForm.status) return;
-    await updateCandidateStatusInDb(selectedProfile.id, statusForm.status);
+    if (!(await updateCandidateStatusInDb(selectedProfile.id, statusForm.status))) return;
     await appendAuditHistory({
       entityType: "candidate",
       entityId: selectedProfile.id,
@@ -167,7 +167,7 @@ export default function SuperAdminAllProfiles() {
   const handleCreateSchedule = async () => {
     if (!supabase || !selectedProfile || !scheduleDate) return;
     const iso = new Date(`${scheduleDate}T10:00:00`).toISOString();
-    const { data: inserted } = await supabase
+    const { data: inserted, error } = await supabase
       .from("interviews")
       .insert({
         candidate_id: selectedProfile.id,
@@ -178,6 +178,7 @@ export default function SuperAdminAllProfiles() {
       })
       .select("id")
       .single();
+    if (error) return;
     if (inserted) {
       await appendAuditHistory({
         entityType: "candidate",

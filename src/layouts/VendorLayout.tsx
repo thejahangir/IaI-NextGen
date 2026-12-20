@@ -83,14 +83,15 @@ export default function VendorLayout() {
     reader.onload = async () => {
       const dataUrl = typeof reader.result === "string" ? reader.result : "";
       if (!dataUrl) return;
+      if (vendorId && supabase) {
+        const { error } = await supabase.from("vendors").update({ logo_url: dataUrl }).eq("id", vendorId);
+        if (error) return;
+      }
       setCompanyLogo(dataUrl);
       try {
         localStorage.setItem("iai_vendor_brand_logo", dataUrl);
       } catch {
         // ignore
-      }
-      if (vendorId && supabase) {
-        await supabase.from("vendors").update({ logo_url: dataUrl }).eq("id", vendorId);
       }
     };
     reader.readAsDataURL(file);

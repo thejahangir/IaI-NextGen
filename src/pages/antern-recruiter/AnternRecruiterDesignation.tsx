@@ -102,10 +102,7 @@ export default function AnternRecruiterDesignation() {
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("company_designations").delete().eq("id", id);
-    if (error) {
-      setBanner({ type: "error", text: error.message });
-      return;
-    }
+    if (error) return;
     const newData = data.filter(item => item.id !== id);
     setData(newData);
     setFilteredData(filterDesignation ? newData.filter(item => item.name === filterDesignation) : newData);
@@ -126,11 +123,11 @@ export default function AnternRecruiterDesignation() {
     }
     if (editingId) {
       const { error } = await supabase.from("company_designations").update({ company_id: clientCompanyId, name: addName.trim(), description: addDescription.trim() }).eq("id", editingId);
-      if (error) { setBanner({ type: "error", text: error.message }); return; }
+      if (error) return;
       setBanner({ type: "success", text: `Updated designation ${addName.trim()}.` });
     } else {
       const { error } = await supabase.from("company_designations").insert({ company_id: clientCompanyId, name: addName.trim(), description: addDescription.trim() });
-      if (error) { setBanner({ type: "error", text: error.message }); return; }
+      if (error) return;
       setBanner({ type: "success", text: `Added designation ${addName.trim()} to Supabase.` });
     }
     await loadDesignations();
@@ -552,10 +549,7 @@ export default function AnternRecruiterDesignation() {
             name: item.title,
             description: item.description,
           });
-          if (error) {
-            setBanner({ type: "error", text: error.message });
-            return;
-          }
+          if (error) return false;
           await loadDesignations();
           setBanner({ type: "success", text: `Added designation "${item.title}" to Supabase.` });
         }}

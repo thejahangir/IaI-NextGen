@@ -77,10 +77,11 @@ export default function VendorRecruiterProfile() {
     setBanner(null);
     try {
       if (user?.id && tempData.fullName.trim()) {
-        await supabase
+        const { error } = await supabase
           .from("accounts")
           .update({ full_name: tempData.fullName.trim() })
           .eq("id", user.id);
+        if (error) return;
       }
 
       if (vendorUserId) {
@@ -92,16 +93,17 @@ export default function VendorRecruiterProfile() {
             phone: tempData.phone.trim(),
           })
           .eq("id", vendorUserId);
-        if (error) throw error;
+        if (error) return;
       } else {
         throw new Error("Your login is not linked to an agency yet. Ask your agency to add your email address on its Users page.");
       }
 
       if (vendorId && tempData.logoUrl && tempData.logoUrl !== profileData.logoUrl) {
-        await supabase
+        const { error } = await supabase
           .from("vendors")
           .update({ logo_url: tempData.logoUrl })
           .eq("id", vendorId);
+        if (error) return;
       }
 
       if (tempData.logoUrl) {

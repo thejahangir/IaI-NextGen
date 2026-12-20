@@ -103,7 +103,7 @@ export default function AccountManagerClientEscalation() {
     e.preventDefault();
     if (!editStatus || !selectedEscalation) return;
 
-    await updateEscalationInDb(selectedEscalation.id, editStatus, editDate, editComments);
+    if (!(await updateEscalationInDb(selectedEscalation.id, editStatus, editDate, editComments))) return;
     await appendAuditHistory({
       entityType: "escalation",
       entityId: selectedEscalation.id,

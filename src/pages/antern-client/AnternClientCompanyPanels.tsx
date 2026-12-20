@@ -124,10 +124,7 @@ export default function AnternClientCompanyPanels() {
   const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this panel?")) {
       const { error } = await supabase.from("company_panels").delete().eq("id", id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setPanels(panels.filter(p => p.id !== id));
       setBanner({ type: "success", text: "Panel member removed." });
     }
@@ -178,10 +175,7 @@ export default function AnternClientCompanyPanels() {
       city: formData.city,
       experience: formData.experience,
     });
-    if (error) {
-      setBanner({ type: "error", text: error.message });
-      return;
-    }
+    if (error) return;
     setBanner({ type: "success", text: `Added ${formData.name.trim()} to company panels.` });
     await loadPanels();
     setIsAddModalOpen(false);
@@ -200,10 +194,7 @@ export default function AnternClientCompanyPanels() {
         city: formData.city,
         experience: formData.experience,
       }).eq("id", formData.id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Updated ${formData.name.trim()}.` });
     }
     await loadPanels();

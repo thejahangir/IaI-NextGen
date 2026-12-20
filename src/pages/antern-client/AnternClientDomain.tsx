@@ -86,10 +86,7 @@ export default function AnternClientDomain() {
   const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this domain?")) {
       const { error } = await supabase.from("company_domains").delete().eq("id", id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setDomains(domains.filter(d => d.id !== id));
       setBanner({ type: "success", text: "Domain removed." });
     }
@@ -415,10 +412,7 @@ export default function AnternClientDomain() {
                               name: domainData.name.trim(),
                               description: domainData.description.trim(),
                             });
-                            if (error) {
-                              setBanner({ type: "error", text: error.message });
-                              return;
-                            }
+                            if (error) return;
                             setBanner({ type: "success", text: `Added domain ${domainData.name.trim()}.` });
                             await loadDomains();
                           }
@@ -536,10 +530,7 @@ export default function AnternClientDomain() {
                               name: editDomainData.name.trim(),
                               description: editDomainData.description.trim(),
                             }).eq("id", editDomainData.id);
-                            if (error) {
-                              setBanner({ type: "error", text: error.message });
-                              return;
-                            }
+                            if (error) return;
                             setBanner({ type: "success", text: `Updated domain ${editDomainData.name.trim()}.` });
                             await loadDomains();
                           }
@@ -616,10 +607,7 @@ export default function AnternClientDomain() {
             name: item.title,
             description: item.description,
           });
-          if (error) {
-            setBanner({ type: "error", text: error.message });
-            return;
-          }
+          if (error) return false;
           await loadDomains();
           setBanner({ type: "success", text: `Added domain "${item.title}" to Supabase.` });
         }}

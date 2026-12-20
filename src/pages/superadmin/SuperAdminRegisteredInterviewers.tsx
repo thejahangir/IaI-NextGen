@@ -134,9 +134,8 @@ export default function SuperAdminRegisteredInterviewers() {
     if (!selectedInterviewer) return;
     if (supabase) {
       const { error } = await supabase.from("interviewers").delete().eq("id", selectedInterviewer.id);
-      if (!error) {
-        await loadInterviewers(searchSkill);
-      }
+      if (error) return;
+      await loadInterviewers(searchSkill);
     }
     setShowDeleteModal(false);
     setSelectedInterviewer(null);
@@ -160,7 +159,7 @@ export default function SuperAdminRegisteredInterviewers() {
 
     if (supabase) {
       if (editingId) {
-        await supabase
+        const { error } = await supabase
           .from("interviewers")
           .update({
             full_name: form.name.trim(),
@@ -170,9 +169,10 @@ export default function SuperAdminRegisteredInterviewers() {
             is_verified: form.verified === "Yes",
           })
           .eq("id", editingId);
+        if (error) return;
       } else {
         const slug = form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, ".");
-        await supabase.from("interviewers").insert({
+        const { error } = await supabase.from("interviewers").insert({
           full_name: form.name.trim(),
           email: `${slug}.${Date.now()}@panel.iai.io`,
           primary_skill_id: skillMatch?.id ?? null,
@@ -181,6 +181,7 @@ export default function SuperAdminRegisteredInterviewers() {
           is_verified: form.verified === "Yes",
           is_available: true,
         });
+        if (error) return;
       }
       await loadInterviewers(searchSkill);
     }

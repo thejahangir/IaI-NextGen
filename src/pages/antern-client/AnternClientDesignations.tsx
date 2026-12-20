@@ -92,10 +92,7 @@ export default function AnternClientDesignations() {
   const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this designation?")) {
       const { error } = await supabase.from("company_designations").delete().eq("id", id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setDesignations(designations.filter(d => d.id !== id));
       setBanner({ type: "success", text: "Designation removed." });
     }
@@ -137,19 +134,13 @@ export default function AnternClientDesignations() {
         .from("company_designations")
         .update({ company_id: clientCompanyId, name: formData.name.trim(), description: formData.description.trim() })
         .eq("id", formData.id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Updated designation ${formData.name.trim()}.` });
     } else {
       const { error } = await supabase
         .from("company_designations")
         .insert({ company_id: clientCompanyId, name: formData.name.trim(), description: formData.description.trim() });
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Created designation ${formData.name.trim()}.` });
     }
     await loadDesignations();
@@ -532,10 +523,7 @@ export default function AnternClientDesignations() {
             name: item.title,
             description: item.description,
           });
-          if (error) {
-            setBanner({ type: "error", text: error.message });
-            return;
-          }
+          if (error) return false;
           await loadDesignations();
           setBanner({ type: "success", text: `Added designation "${item.title}" to Supabase.` });
         }}

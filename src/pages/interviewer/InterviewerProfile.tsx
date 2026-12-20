@@ -134,7 +134,8 @@ export default function InterviewerProfile() {
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this profile?")) {
-      await supabase.from('interviewer_skill_profiles').delete().eq('id', id);
+      const { error } = await supabase.from('interviewer_skill_profiles').delete().eq('id', id);
+      if (error) return;
       setProfiles(prev => prev.filter(p => p.id !== id));
     }
   };
@@ -152,10 +153,7 @@ export default function InterviewerProfile() {
       secondary_skills: formSecondarySkills.filter(s => s !== ''),
       interviews_count: 0,
     });
-    if (error) {
-      alert(error.message);
-      return;
-    }
+    if (error) return;
     await loadProfiles();
     setIsModalOpen(false);
     

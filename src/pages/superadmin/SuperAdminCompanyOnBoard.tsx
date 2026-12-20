@@ -122,9 +122,8 @@ export default function SuperAdminCompanyOnBoard() {
           contract_end: configForm.endDate || null,
         })
         .eq("id", selectedCompany.id);
-      if (!error) {
-        await loadCompanies();
-      }
+      if (error) return;
+      await loadCompanies();
     }
     setShowConfigModal(false);
   };

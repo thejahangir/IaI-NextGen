@@ -128,10 +128,8 @@ export default function SuperAdminRegisteredCandidates() {
   const handleDelete = async (id: string) => {
     if (supabase) {
       const { error } = await supabase.from("candidates").delete().eq("id", id);
-      if (!error) {
-        await loadCandidates();
-        return;
-      }
+      if (!error) await loadCandidates();
+      return;
     }
     setData(data.filter(item => item.id !== id));
   };

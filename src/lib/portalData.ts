@@ -9,6 +9,7 @@ import {
   type CandidateStatus,
   type EscalationStatus,
 } from '../../lib/supabase';
+import { reportSaveProblem } from '../../lib/saves';
 
 export interface PortalNotification {
   id: string;
@@ -489,8 +490,9 @@ export async function fetchCandidateProfilesPool(): Promise<CandidateProfileReco
   });
 }
 
-export async function updateCandidateStatusInDb(candidateId: string, labelStatus: string) {
-  if (!supabase) return;
+/** False when it was not saved. SaveNotice then shows why. */
+export async function updateCandidateStatusInDb(candidateId: string, labelStatus: string): Promise<boolean> {
+  if (!supabase) return false;
   const map: Record<string, CandidateStatus> = {
     Active: 'active',
     Applied: 'active',
@@ -511,7 +513,16 @@ export async function updateCandidateStatusInDb(candidateId: string, labelStatus
     'Candidate Rejected': 'rejected',
   };
   const nextStatus = map[labelStatus] ?? 'in_process';
-  await supabase.from('candidates').update({ status: nextStatus }).eq('id', candidateId);
+  const { error } = await supabase.from('candidates').update({ status: nextStatus }).eq('id', candidateId);
+  return !error;
+}
+
+/** Stores a resume file. Gives its path, or null when it was not stored. SaveNotice then shows why. */
+export async function storeResume(path: string, file: File): Promise<string | null> {
+  const { error } = (await supabase?.storage.from('resumes').upload(path, file)) ?? { error: true };
+  if (!error) return path;
+  reportSaveProblem('The resume was not uploaded', 'Nothing was saved. Check the file and your connection, then try again, or continue without the file.');
+  return null;
 }
 
 /** Opens a resume that an agency or recruiter uploaded. The link works for five minutes. */
@@ -586,8 +597,8 @@ export async function updateEscalationInDb(
   statusLabel: string,
   followUpDate?: string,
   comments?: string
-) {
-  if (!supabase) return;
+): Promise<boolean> {
+  if (!supabase) return false;
   const statusMap: Record<string, EscalationStatus> = {
     Open: 'open',
     High: 'open',
@@ -595,7 +606,7 @@ export async function updateEscalationInDb(
     'In Progress': 'in_progress',
     Resolved: 'resolved',
   };
-  await supabase
+  const { error } = await supabase
     .from('client_escalations')
     .update({
       status: statusMap[statusLabel] ?? 'in_progress',
@@ -603,6 +614,21 @@ export async function updateEscalationInDb(
       ...(comments ? { description: comments } : {}),
     })
     .eq('id', id);
+  return !error;
+}
+
+/** Shares a job with exactly these agencies. Adds first, so a failure never leaves the job without any. */
+export async function shareJob(jobId: string, vendorIds: string[]): Promise<boolean> {
+  if (!supabase) return false;
+  if (vendorIds.length > 0) {
+    const { error } = await supabase
+      .from('job_vendors')
+      .upsert(vendorIds.map((id) => ({ job_id: jobId, vendor_id: id })), { onConflict: 'job_id,vendor_id', ignoreDuplicates: true });
+    if (error) return false;
+  }
+  const others = supabase.from('job_vendors').delete().eq('job_id', jobId);
+  const { error } = await (vendorIds.length > 0 ? others.not('vendor_id', 'in', `(${vendorIds.join(',')})`) : others);
+  return !error;
 }
 
 export async function fetchLookupOptions() {

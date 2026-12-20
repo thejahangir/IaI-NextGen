@@ -8,6 +8,7 @@ import JobFormModal from "../../components/JobFormModal";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 import { useApplicantCounts } from "../../lib/applications";
+import { shareJob } from "../../lib/portalData";
 import { experienceText, locationText, payText, statusText, usePostedJobs, type PostedJob } from "../../lib/jobs";
 import { getStatusBadgeClasses } from "../../../lib/utils";
 import { supabase, unwrapRel } from "../../../lib/supabase";
@@ -286,13 +287,9 @@ export default function AccountManagerPostJob() {
   const handleSaveVendors = async () => {
     if (supabase && vendorJob) {
       setSavingVendors(true);
-      await supabase.from("job_vendors").delete().eq("job_id", vendorJob.id);
-      if (addedVendors.length > 0) {
-        await supabase.from("job_vendors").insert(
-          addedVendors.map((v) => ({ job_id: vendorJob.id, vendor_id: v.id }))
-        );
-      }
+      const saved = await shareJob(vendorJob.id, addedVendors.map((v) => v.id));
       setSavingVendors(false);
+      if (!saved) return;
       setSavedMessage(`Assigned ${addedVendors.length} vendor(s) to ${vendorJob.jobCode}.`);
     }
     setShowVendorModal(false);
@@ -836,7 +833,7 @@ export default function AccountManagerPostJob() {
                           if (!newEscalationComments.trim() || !supabase || !escalationJob) return;
                           const dbStatus = newEscalationStatus === "Resolved" ? "resolved" : newEscalationStatus === "In Progress" ? "in_progress" : "open";
                           if (editingEscId) {
-                            await supabase
+                            const { error } = await supabase
                               .from("client_escalations")
                               .update({
                                 status: dbStatus,
@@ -844,8 +841,9 @@ export default function AccountManagerPostJob() {
                                 description: newEscalationComments.trim(),
                               })
                               .eq("id", editingEscId);
+                            if (error) return;
                           } else {
-                            await supabase.from("client_escalations").insert({
+                            const { error } = await supabase.from("client_escalations").insert({
                               company_id: escalationJob.companyId,
                               job_id: escalationJob.id,
                               job_code: escalationJob.jobCode,
@@ -855,6 +853,7 @@ export default function AccountManagerPostJob() {
                               status: dbStatus,
                               follow_up_date: newEscalationDate || null,
                             });
+                            if (error) return;
                           }
                           setShowAddEscalationForm(false);
                           setEditingEscId(null);
@@ -924,7 +923,8 @@ export default function AccountManagerPostJob() {
                                   type="button"
                                   onClick={async () => {
                                     if (!supabase) return;
-                                    await supabase.from("client_escalations").delete().eq("id", esc.id);
+                                    const { error } = await supabase.from("client_escalations").delete().eq("id", esc.id);
+                                    if (error) return;
                                     await loadJobEscalations(escalationJob);
                                   }}
                                   className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors"

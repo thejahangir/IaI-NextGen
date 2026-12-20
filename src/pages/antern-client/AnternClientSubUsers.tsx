@@ -141,10 +141,7 @@ export default function AnternClientSubUsers() {
   const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this sub-user?")) {
       const { error } = await supabase.from("company_sub_users").delete().eq("id", id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setSubUsers(subUsers.filter(u => u.id !== id));
       setBanner({ type: "success", text: "Sub-user removed." });
     }
@@ -201,17 +198,11 @@ export default function AnternClientSubUsers() {
 
     if (isEditMode && formData.id) {
       const { error } = await supabase.from("company_sub_users").update(payload).eq("id", formData.id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Updated ${formData.name.trim()}.` });
     } else {
       const { error } = await supabase.from("company_sub_users").insert(payload);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Added ${formData.name.trim()} to workspace team.` });
     }
     await loadSubUsers();

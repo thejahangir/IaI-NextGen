@@ -132,9 +132,8 @@ export default function SuperAdminCity() {
         .select("id, name, state, country, description, created_at")
         .single();
 
-      if (!error && inserted) {
-        await loadCities(filterCountry);
-      }
+      if (error) return;
+      await loadCities(filterCountry);
     }
     setShowAddModal(false);
     setForm({ countryId: "", name: "", state: "", description: "" });
@@ -156,9 +155,8 @@ export default function SuperAdminCity() {
         })
         .eq("id", selectedCity.id);
 
-      if (!error) {
-        await loadCities(filterCountry);
-      }
+      if (error) return;
+      await loadCities(filterCountry);
     }
 
     setShowEditModal(false);
@@ -170,9 +168,8 @@ export default function SuperAdminCity() {
     if (!selectedCity) return;
     if (supabase) {
       const { error } = await supabase.from("cities").delete().eq("id", selectedCity.id);
-      if (!error) {
-        await loadCities(filterCountry);
-      }
+      if (error) return;
+      await loadCities(filterCountry);
     }
     setShowDeleteModal(false);
     setSelectedCity(null);
@@ -687,12 +684,13 @@ export default function SuperAdminCity() {
         onAcceptItem={async (item) => {
           if (!supabase) return;
           const countryName = filterCountry ? getCountryName(filterCountry) : (countries[0]?.name || "India");
-          await supabase.from("cities").insert({
+          const { error } = await supabase.from("cities").insert({
             name: item.title.trim(),
             state: item.subtitle || countryName,
             country: countryName,
             description: item.description,
           });
+          if (error) return false;
           await loadCities(filterCountry);
         }}
       />

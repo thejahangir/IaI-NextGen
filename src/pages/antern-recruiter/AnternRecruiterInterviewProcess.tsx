@@ -95,7 +95,7 @@ export default function AnternRecruiterInterviewProcess() {
         .from("interview_processes")
         .update({ round_name: selectedRound, description: desc })
         .eq("id", editingId);
-      if (error) { setBanner({ type: "error", text: error.message }); return; }
+      if (error) return;
       setBanner({ type: "success", text: `Updated interview step "${selectedRound}".` });
     } else {
       const { error } = await supabase.from("interview_processes").insert({
@@ -104,7 +104,7 @@ export default function AnternRecruiterInterviewProcess() {
         round_type: selectedRound.toLowerCase().includes("hr") || selectedRound.toLowerCase().includes("manager") ? "Managerial" : "Technical",
         description: desc,
       });
-      if (error) { setBanner({ type: "error", text: error.message }); return; }
+      if (error) return;
       setBanner({ type: "success", text: `Added interview step "${selectedRound}".` });
     }
     await loadProcesses();
@@ -113,7 +113,7 @@ export default function AnternRecruiterInterviewProcess() {
 
   const handleDeleteProcess = async (id: string) => {
     const { error } = await supabase.from("interview_processes").delete().eq("id", id);
-    if (error) { setBanner({ type: "error", text: error.message }); return; }
+    if (error) return;
     setBanner({ type: "success", text: "Interview round deleted." });
     await loadProcesses();
   };
@@ -374,10 +374,7 @@ export default function AnternRecruiterInterviewProcess() {
             round_type: item.subtitle || "Technical",
             description: item.description,
           });
-          if (error) {
-            setBanner({ type: "error", text: error.message });
-            return;
-          }
+          if (error) return false;
           await loadProcesses();
           setBanner({ type: "success", text: `Added round "${item.title}" to Supabase.` });
         }}

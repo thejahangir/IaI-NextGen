@@ -361,7 +361,7 @@ export default function AccountManagerAddProfiles() {
         .select("id")
         .single();
 
-      if (error) throw error;
+      if (error) return;
 
       if (inserted?.id) {
         const noteParts = [

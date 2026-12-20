@@ -221,17 +221,16 @@ export default function SuperAdminInterviews() {
         .from("interviews")
         .update({ scheduled_at: newIso, status: "scheduled" })
         .eq("id", selectedInterview.id);
-      if (!error) {
-        await appendAuditHistory({
-          entityType: "interview",
-          entityId: selectedInterview.id,
-          statusLabel: "Scheduled",
-          followUpDate: rescheduleForm.date,
-          notes: `Rescheduled to ${rescheduleForm.date} (${rescheduleForm.timeSlot || "10:00"}).`,
-          actorName: "SuperAdmin",
-        });
-        await loadInterviews();
-      }
+      if (error) return;
+      await appendAuditHistory({
+        entityType: "interview",
+        entityId: selectedInterview.id,
+        statusLabel: "Scheduled",
+        followUpDate: rescheduleForm.date,
+        notes: `Rescheduled to ${rescheduleForm.date} (${rescheduleForm.timeSlot || "10:00"}).`,
+        actorName: "SuperAdmin",
+      });
+      await loadInterviews();
     }
     setShowRescheduleModal(false);
   };
@@ -255,17 +254,16 @@ export default function SuperAdminInterviews() {
           feedback: updateForm.comments.trim() || selectedInterview.feedback || null,
         })
         .eq("id", selectedInterview.id);
-      if (!error) {
-        await appendAuditHistory({
-          entityType: "interview",
-          entityId: selectedInterview.id,
-          statusLabel: updateForm.status,
-          followUpDate: updateForm.followUpDate || null,
-          notes: updateForm.comments.trim() || `Interview status updated to ${updateForm.status}.`,
-          actorName: "SuperAdmin",
-        });
-        await loadInterviews();
-      }
+      if (error) return;
+      await appendAuditHistory({
+        entityType: "interview",
+        entityId: selectedInterview.id,
+        statusLabel: updateForm.status,
+        followUpDate: updateForm.followUpDate || null,
+        notes: updateForm.comments.trim() || `Interview status updated to ${updateForm.status}.`,
+        actorName: "SuperAdmin",
+      });
+      await loadInterviews();
     }
     setShowUpdateModal(false);
   };

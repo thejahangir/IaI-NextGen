@@ -88,17 +88,19 @@ export default function SuperAdminInterviewProcess() {
 
     if (supabase) {
       if (modalMode === "edit" && editingId) {
-        await supabase
+        const { error } = await supabase
           .from("interview_processes")
           .update({ round_name: selectedRound, description: desc })
           .eq("id", editingId);
+        if (error) return;
       } else {
-        await supabase.from("interview_processes").insert({
+        const { error } = await supabase.from("interview_processes").insert({
           round_number: data.length + 1,
           round_name: selectedRound,
           round_type: selectedRound.toLowerCase().includes("hr") || selectedRound.toLowerCase().includes("manager") ? "Managerial" : "Technical",
           description: desc,
         });
+        if (error) return;
       }
       await loadProcesses();
     }
@@ -108,7 +110,8 @@ export default function SuperAdminInterviewProcess() {
 
   const handleDelete = async (id: string) => {
     if (!supabase) return;
-    await supabase.from("interview_processes").delete().eq("id", id);
+    const { error } = await supabase.from("interview_processes").delete().eq("id", id);
+    if (error) return;
     await loadProcesses();
   };
 
@@ -359,12 +362,13 @@ export default function SuperAdminInterviewProcess() {
         acceptLabel="Add Round"
         onAcceptItem={async (item) => {
           if (!supabase) return;
-          await supabase.from("interview_processes").insert({
+          const { error } = await supabase.from("interview_processes").insert({
             round_number: data.length + 1,
             round_name: item.title.slice(0, 120),
             round_type: item.subtitle.toLowerCase().includes("manager") || item.subtitle.toLowerCase().includes("hr") ? "Managerial" : "Technical",
             description: item.description,
           });
+          if (error) return false;
           await loadProcesses();
         }}
       />

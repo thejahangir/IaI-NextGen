@@ -129,11 +129,12 @@ export default function InterviewerSchedule() {
   const handleAddRecommendedSlot = async (slot: RecommendedSlot) => {
     const alreadyExists = setSchedules.some((s) => s.date === slot.date && s.timeSlot === slot.timeSlot);
     if (alreadyExists) return;
-    await supabase.from('interviewer_availability').insert({
+    const { error } = await supabase.from('interviewer_availability').insert({
       account_id: user?.id || null,
       available_date: slot.date,
       time_slot: slot.timeSlot,
     });
+    if (error) return;
     await loadSchedules();
   };
 
@@ -145,11 +146,12 @@ export default function InterviewerSchedule() {
 
   const handleSetSave = async () => {
     if (!setDate || !setTimeSlot) return;
-    await supabase.from('interviewer_availability').insert({
+    const { error } = await supabase.from('interviewer_availability').insert({
       account_id: user?.id || null,
       available_date: setDate,
       time_slot: setTimeSlot,
     });
+    if (error) return;
     await loadSchedules();
     handleSetClear();
   };
@@ -162,7 +164,8 @@ export default function InterviewerSchedule() {
 
   const handleDeleteSet = async (id: string) => {
     if (confirm("Are you sure you want to delete this schedule?")) {
-      await supabase.from('interviewer_availability').delete().eq('id', id);
+      const { error } = await supabase.from('interviewer_availability').delete().eq('id', id);
+      if (error) return;
       setSetSchedules(prev => prev.filter(s => s.id !== id));
       setSearchedSchedules(prev => prev.filter(s => s.id !== id));
     }
@@ -184,7 +187,8 @@ export default function InterviewerSchedule() {
         }
       }
       if (inserts.length > 0) {
-        await supabase.from('interviewer_availability').insert(inserts);
+        const { error } = await supabase.from('interviewer_availability').insert(inserts);
+        if (error) return;
         await loadSchedules();
       }
     }

@@ -107,10 +107,7 @@ export default function AnternClientVendors() {
   const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this vendor?")) {
       const { error } = await supabase.from("vendors").delete().eq("id", id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setVendors(vendors.filter(v => v.id !== id));
       setBanner({ type: "success", text: "Vendor removed." });
     }
@@ -172,17 +169,11 @@ export default function AnternClientVendors() {
 
     if (isEditMode && formData.id) {
       const { error } = await supabase.from("vendors").update(payload).eq("id", formData.id);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Updated vendor ${formData.name.trim()}.` });
     } else {
       const { error } = await supabase.from("vendors").insert(payload);
-      if (error) {
-        setBanner({ type: "error", text: error.message });
-        return;
-      }
+      if (error) return;
       setBanner({ type: "success", text: `Added vendor ${formData.name.trim()}.` });
     }
     await loadVendors();

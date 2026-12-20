@@ -150,11 +150,12 @@ export default function SuperAdminSecondarySkills() {
     if (!validateForm()) return;
 
     if (supabase) {
-      await supabase.from("secondary_skills").insert({
+      const { error } = await supabase.from("secondary_skills").insert({
         primary_skill_id: form.primarySkillId,
         name: form.name.trim(),
         description: form.description.trim(),
       });
+      if (error) return;
       await loadPrimarySkills();
     }
     setShowAddModal(false);
@@ -166,7 +167,7 @@ export default function SuperAdminSecondarySkills() {
     if (!validateForm() || !selectedSkill) return;
 
     if (supabase) {
-      await supabase
+      const { error } = await supabase
         .from("secondary_skills")
         .update({
           primary_skill_id: form.primarySkillId,
@@ -174,6 +175,7 @@ export default function SuperAdminSecondarySkills() {
           description: form.description.trim(),
         })
         .eq("id", selectedSkill.id);
+      if (error) return;
       await loadPrimarySkills();
     }
 
@@ -185,7 +187,8 @@ export default function SuperAdminSecondarySkills() {
   const handleDelete = async () => {
     if (!selectedSkill) return;
     if (supabase) {
-      await supabase.from("secondary_skills").delete().eq("id", selectedSkill.id);
+      const { error } = await supabase.from("secondary_skills").delete().eq("id", selectedSkill.id);
+      if (error) return;
       await loadPrimarySkills();
     }
     setShowDeleteModal(false);
@@ -197,11 +200,12 @@ export default function SuperAdminSecondarySkills() {
     if (!validateTopicForm() || !selectedSkill) return;
 
     if (supabase) {
-      await supabase.from("secondary_skill_topics").insert({
+      const { error } = await supabase.from("secondary_skill_topics").insert({
         secondary_skill_id: selectedSkill.id,
         name: topicForm.name.trim(),
         description: topicForm.description.trim(),
       });
+      if (error) return;
       await loadPrimarySkills();
     }
     setTopicForm({ name: "", description: "" });
@@ -210,7 +214,8 @@ export default function SuperAdminSecondarySkills() {
   const handleDeleteTopic = async (topicId: string) => {
     if (!selectedSkill) return;
     if (supabase) {
-      await supabase.from("secondary_skill_topics").delete().eq("id", topicId);
+      const { error } = await supabase.from("secondary_skill_topics").delete().eq("id", topicId);
+      if (error) return;
       await loadPrimarySkills();
     }
   };
@@ -935,11 +940,12 @@ export default function SuperAdminSecondarySkills() {
           const targetPrimary =
             primarySkills.find((p) => `${item.subtitle} ${item.title}`.toLowerCase().includes(p.name.toLowerCase())) ??
             primarySkills[0];
-          await supabase.from("secondary_skills").insert({
+          const { error } = await supabase.from("secondary_skills").insert({
             primary_skill_id: targetPrimary.id,
             name: item.title.slice(0, 80),
             description: item.description,
           });
+          if (error) return false;
           await loadPrimarySkills();
         }}
       />
@@ -954,11 +960,12 @@ export default function SuperAdminSecondarySkills() {
         acceptLabel="Add Topic"
         onAcceptItem={async (item) => {
           if (!supabase || !selectedSkill) return;
-          await supabase.from("secondary_skill_topics").insert({
+          const { error } = await supabase.from("secondary_skill_topics").insert({
             secondary_skill_id: selectedSkill.id,
             name: item.title.slice(0, 80),
             description: item.description,
           });
+          if (error) return false;
           await loadPrimarySkills();
         }}
       />
