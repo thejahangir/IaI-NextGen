@@ -62,6 +62,7 @@ const navItems: NavItem[] = [
 export default function AnternClientLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  const [unlinked, setUnlinked] = useState(false);
   const [companyLogo, setCompanyLogo] = useState<string>(() => {
     try {
       return localStorage.getItem("iai_client_brand_logo") || "";
@@ -116,6 +117,7 @@ export default function AnternClientLayout() {
 
   useEffect(() => {
     resolveClientCompany(user?.id).then((ctx) => {
+      setUnlinked(!ctx.companyId);
       if (ctx.companyName) setWorkspaceName(ctx.companyName);
       if (ctx.logoUrl) {
         setCompanyLogo(ctx.logoUrl);
@@ -426,6 +428,11 @@ export default function AnternClientLayout() {
 
         {/* Page Content */}
         <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+          {unlinked && (
+            <p role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+              Your login is not linked to a company yet, so there is nothing to show. Ask the IAmInterviewed team to link it.
+            </p>
+          )}
           <Outlet />
         </div>
       </main>

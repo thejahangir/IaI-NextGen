@@ -53,7 +53,12 @@ ALTER TABLE public.interviews
   ADD COLUMN IF NOT EXISTS did_well text CHECK (char_length(did_well) <= 2000),
   ADD COLUMN IF NOT EXISTS work_on text CHECK (char_length(work_on) <= 2000);
 -- The rating is the average of the scores, such as 4.3.
-ALTER TABLE public.interviews ALTER COLUMN rating TYPE numeric(2, 1);
+DO $$ BEGIN
+  -- Only the first time: access_rules.sql uses this column, so it cannot change later.
+  IF (SELECT numeric_scale FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'interviews' AND column_name = 'rating') IS DISTINCT FROM 1 THEN
+    ALTER TABLE public.interviews ALTER COLUMN rating TYPE numeric(2, 1);
+  END IF;
+END $$;
 
 -- From tomorrow up to 60 days ahead, at one of the four start times in India.
 CREATE OR REPLACE FUNCTION public.is_interview_time(at timestamptz)

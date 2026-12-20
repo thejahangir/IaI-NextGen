@@ -270,19 +270,7 @@ DROP POLICY IF EXISTS "SuperAdmin manages secondary_skill_topics" ON public.seco
 CREATE POLICY "SuperAdmin manages secondary_skill_topics" ON public.secondary_skill_topics FOR ALL TO authenticated
   USING ((SELECT public.my_role()) = 'SuperAdmin') WITH CHECK ((SELECT public.my_role()) = 'SuperAdmin');
 
-DROP POLICY IF EXISTS "Staff manages job_vendors" ON public.job_vendors;
-CREATE POLICY "Staff manages job_vendors" ON public.job_vendors FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-DROP POLICY IF EXISTS "Staff manages audit_history" ON public.audit_history;
-CREATE POLICY "Staff manages audit_history" ON public.audit_history FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-DROP POLICY IF EXISTS "SuperAdmin manages accounts" ON public.accounts;
-CREATE POLICY "SuperAdmin manages accounts" ON public.accounts FOR ALL TO authenticated
-  USING ((SELECT public.my_role()) = 'SuperAdmin') WITH CHECK ((SELECT public.my_role()) = 'SuperAdmin');
-
-GRANT UPDATE, DELETE ON public.accounts TO authenticated;
+-- Who may read and change these tables is in access_rules.sql. Run that file last.
 
 COMMIT;
 

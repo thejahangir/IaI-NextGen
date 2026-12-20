@@ -514,6 +514,15 @@ export async function updateCandidateStatusInDb(candidateId: string, labelStatus
   await supabase.from('candidates').update({ status: nextStatus }).eq('id', candidateId);
 }
 
+/** Opens a resume that an agency or recruiter uploaded. The link works for five minutes. */
+export async function openStoredResume(stored: string) {
+  // Older rows hold a full address instead of the path.
+  const path = decodeURIComponent(stored.split('/resumes/').pop() ?? stored);
+  const { data } = (await supabase?.storage.from('resumes').createSignedUrl(path, 300)) ?? { data: null };
+  if (!data?.signedUrl) throw new Error('This resume could not be opened.');
+  window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+}
+
 export interface EscalationRecord {
   id: string;
   shortId: string;

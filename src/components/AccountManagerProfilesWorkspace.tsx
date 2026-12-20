@@ -184,9 +184,8 @@ export default function AccountManagerProfilesWorkspace({
           )
           .order("scheduled_at", { ascending: false }),
         supabase
-          .from("interviewers")
+          .from("interviewer_directory")
           .select("id, full_name")
-          .eq("is_available", true)
           .order("full_name"),
       ]);
 
