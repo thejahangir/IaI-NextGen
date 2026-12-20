@@ -19,33 +19,7 @@ ALTER TABLE public.candidates
 ALTER TABLE public.interviews
   ADD COLUMN IF NOT EXISTS round_name text NOT NULL DEFAULT 'Technical Round 1';
 
--- -----------------------------------------------------------------------------
--- 2. RLS & Grants for Antern Recruiter Profile, Jobs, and Candidate Resumes
--- -----------------------------------------------------------------------------
-
--- Allow users to update their own display name safely
-DROP POLICY IF EXISTS "Users update own full_name" ON public.accounts;
-CREATE POLICY "Users update own full_name" ON public.accounts
-  FOR UPDATE TO authenticated
-  USING (id = (SELECT auth.uid()))
-  WITH CHECK (id = (SELECT auth.uid()));
-
-GRANT UPDATE (full_name) ON public.accounts TO authenticated;
-
--- Allow Antern Recruiter to delete jobs from their postings board
-DROP POLICY IF EXISTS "Recruiter deletes jobs" ON public.jobs;
-CREATE POLICY "Recruiter deletes jobs" ON public.jobs
-  FOR DELETE TO authenticated
-  USING (public.my_role() = 'Antern Recruiter');
-
-GRANT DELETE ON public.jobs TO authenticated;
-
--- Allow hiring staff (SuperAdmin, Account Manager, Antern Recruiter) to store/read candidate resumes
-DROP POLICY IF EXISTS "Hiring staff manage resumes" ON storage.objects;
-CREATE POLICY "Hiring staff manage resumes" ON storage.objects
-  FOR ALL TO authenticated
-  USING (bucket_id = 'resumes' AND public.is_hiring_staff())
-  WITH CHECK (bucket_id = 'resumes' AND public.is_hiring_staff());
+-- Who may read and change these tables is in access_rules.sql. Run that file last.
 
 COMMIT;
 

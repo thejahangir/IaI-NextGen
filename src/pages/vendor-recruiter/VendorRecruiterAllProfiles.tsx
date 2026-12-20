@@ -32,6 +32,7 @@ import {
   fetchLookupOptions,
   updateCandidateStatusInDb,
   fetchAuditHistory,
+  openStoredResume,
   appendAuditHistory,
   resolveVendorRecruiterContext,
   type VendorRecruiterContext,
@@ -146,7 +147,7 @@ export default function VendorRecruiterAllProfiles() {
               .order("scheduled_at", { ascending: false })
           : Promise.resolve({ data: [], error: null } as any),
         supabase
-          ? supabase.from("interviewers").select("id, full_name").order("full_name")
+          ? supabase.from("interviewer_directory").select("id, full_name").order("full_name")
           : Promise.resolve({ data: [], error: null } as any),
       ]);
 
@@ -482,8 +483,7 @@ export default function VendorRecruiterAllProfiles() {
           .from("resumes")
           .upload(storagePath, resumeFile, { upsert: true });
         if (!upErr) {
-          const { data: pub } = supabase.storage.from("resumes").getPublicUrl(storagePath);
-          uploadedResumeUrl = pub?.publicUrl || storagePath;
+          uploadedResumeUrl = storagePath;
           uploadedResumeName = resumeFile.name;
         }
       }
@@ -1051,15 +1051,14 @@ export default function VendorRecruiterAllProfiles() {
                   </div>
                   <div className="flex flex-wrap gap-3 pt-2">
                     {selectedProfile.resumeUrl && (
-                      <a
-                        href={selectedProfile.resumeUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => openStoredResume(selectedProfile.resumeUrl).catch((err: Error) => setErrorMsg(err.message))}
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         Open Resume
-                      </a>
+                      </button>
                     )}
                     {selectedProfile.recordingUrl && (
                       <a

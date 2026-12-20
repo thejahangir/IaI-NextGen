@@ -22,7 +22,7 @@ WHERE vu.account_id IS NULL
   AND lower(vu.email) = lower(a.email)
   AND a.role IN ('Vendor Recruiter', 'Vendor');
 
--- Ensure every 'Vendor Recruiter' auth account has a linked vendor_users row
+-- Give the demo vendor recruiter a place in the first agency
 INSERT INTO public.vendor_users (vendor_id, account_id, full_name, email, phone, assigned_job_id)
 SELECT
   (SELECT v.id FROM public.vendors v ORDER BY v.created_at ASC LIMIT 1),
@@ -32,7 +32,7 @@ SELECT
   '+91 98100 30099',
   (SELECT j.id FROM public.jobs j ORDER BY j.created_at ASC LIMIT 1)
 FROM public.accounts a
-WHERE a.role = 'Vendor Recruiter'
+WHERE a.role = 'Vendor Recruiter' AND a.email = 'vendorrecruiter@iaminterviewed.com'
   AND NOT EXISTS (
     SELECT 1 FROM public.vendor_users vu WHERE vu.account_id = a.id OR lower(vu.email) = lower(a.email)
   );
@@ -84,18 +84,7 @@ ALTER TABLE public.follow_ups
   ADD CONSTRAINT follow_ups_entity_type_check
   CHECK (entity_type IN ('candidate', 'company', 'escalation', 'job', 'general'));
 
--- -----------------------------------------------------------------------------
--- 3. RLS Policies for Vendor Recruiter Self-Profile & Activity Updates
--- -----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Vendor Recruiter updates activity_logs" ON public.activity_logs;
-CREATE POLICY "Vendor Recruiter updates activity_logs" ON public.activity_logs
-  FOR UPDATE TO authenticated
-  USING (public.my_role() IN ('Vendor', 'Vendor Recruiter'))
-  WITH CHECK (public.my_role() IN ('Vendor', 'Vendor Recruiter'));
-
-GRANT UPDATE ON public.activity_logs TO authenticated;
-GRANT INSERT, UPDATE, SELECT ON public.vendor_users TO authenticated;
-GRANT UPDATE ON public.vendors TO authenticated;
+-- Who may read and change these tables is in access_rules.sql. Run that file last.
 
 COMMIT;
 

@@ -94,19 +94,7 @@ export default function VendorRecruiterProfile() {
           .eq("id", vendorUserId);
         if (error) throw error;
       } else {
-        const { data: inserted, error } = await supabase
-          .from("vendor_users")
-          .insert({
-            vendor_id: vendorId,
-            account_id: user?.id ?? null,
-            full_name: tempData.fullName.trim() || "Vendor Recruiter",
-            email: tempData.email.trim(),
-            phone: tempData.phone.trim(),
-          })
-          .select("id")
-          .single();
-        if (error) throw error;
-        if (inserted?.id) setVendorUserId(inserted.id);
+        throw new Error("Your login is not linked to an agency yet. Ask your agency to add your email address on its Users page.");
       }
 
       if (vendorId && tempData.logoUrl && tempData.logoUrl !== profileData.logoUrl) {

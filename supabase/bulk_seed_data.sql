@@ -624,20 +624,6 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.activity_logs al WHERE al.description = a.description
 );
 
--- Allow Candidate & Interviewer roles to read & mark-read notifications in activity_logs
-DROP POLICY IF EXISTS "Authenticated reads activity_logs" ON public.activity_logs;
-CREATE POLICY "Authenticated reads activity_logs" ON public.activity_logs
-  FOR SELECT TO authenticated
-  USING (true);
-
-DROP POLICY IF EXISTS "Authenticated updates activity_logs read" ON public.activity_logs;
-CREATE POLICY "Authenticated updates activity_logs read" ON public.activity_logs
-  FOR UPDATE TO authenticated
-  USING (true)
-  WITH CHECK (true);
-
-GRANT SELECT, UPDATE ON public.activity_logs TO authenticated;
-
 COMMIT;
 
 NOTIFY pgrst, 'reload schema';

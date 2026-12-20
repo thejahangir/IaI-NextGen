@@ -50,6 +50,7 @@ const navItems: NavItem[] = [
 export default function VendorRecruiterLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  const [unlinked, setUnlinked] = useState(false);
   const [vendorId, setVendorId] = useState<string | null>(null);
   const [agencyName, setAgencyName] = useState("Vendor Recruiter Workspace");
   const [recruiterDisplayName, setRecruiterDisplayName] = useState("");
@@ -86,6 +87,7 @@ export default function VendorRecruiterLayout() {
   useEffect(() => {
     fetchPortalNotifications(6).then(setNotifications);
     resolveVendorRecruiterContext(user?.id, user?.email).then((ctx) => {
+      setUnlinked(!ctx.vendorId);
       setVendorId(ctx.vendorId);
       if (ctx.recruiterName) setRecruiterDisplayName(ctx.recruiterName);
       if (ctx.vendorName) setAgencyName(`${ctx.vendorName} · Recruiter`);
@@ -399,6 +401,11 @@ export default function VendorRecruiterLayout() {
 
         {/* Page Content */}
         <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+          {unlinked && (
+            <p role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+              Your login is not linked to an agency yet. Ask your agency to add your email address on its Users page.
+            </p>
+          )}
           <Outlet />
         </div>
       </main>

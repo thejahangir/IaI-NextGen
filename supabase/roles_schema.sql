@@ -1,7 +1,7 @@
 -- =============================================================================
 -- IamInterviewed (IaI) Extended Schema & RLS for All 8 User Roles
 -- Run in Supabase SQL Editor AFTER schema.sql, seed.sql, jobs.sql,
--- applications.sql, auth.sql, and interviews.sql.
+-- applications.sql, auth.sql, and interviews.sql. Run access_rules.sql last.
 -- Safe to run multiple times (idempotent).
 -- =============================================================================
 
@@ -202,98 +202,7 @@ $$;
 REVOKE ALL ON FUNCTION public.is_portal_staff() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_portal_staff() TO authenticated;
 
--- Allow portal staff (Account Manager, Antern Recruiter, Antern Client, Vendor, Vendor Recruiter)
--- to read core recruitment tables & manage postings/escalations/profiles as required by their UIs.
-DO $$
-DECLARE tbl text;
-BEGIN
-  FOREACH tbl IN ARRAY ARRAY[
-    'companies', 'candidates', 'interviewers', 'interviews',
-    'client_escalations', 'follow_ups', 'activity_logs', 'iai_users',
-    'jobs', 'applications'
-  ]
-  LOOP
-    EXECUTE format('DROP POLICY IF EXISTS "Portal staff read %1$s" ON public.%1$s', tbl);
-    EXECUTE format(
-      'CREATE POLICY "Portal staff read %1$s" ON public.%1$s FOR SELECT TO authenticated USING (public.is_portal_staff())',
-      tbl
-    );
-  END LOOP;
-END $$;
-
--- Allow Account Manager & Antern Recruiter to write operational recruitment tables
-DO $$
-DECLARE tbl text;
-BEGIN
-  FOREACH tbl IN ARRAY ARRAY['candidates', 'interviews', 'client_escalations', 'follow_ups', 'activity_logs']
-  LOOP
-    EXECUTE format('DROP POLICY IF EXISTS "Hiring staff write %1$s" ON public.%1$s', tbl);
-    EXECUTE format(
-      'CREATE POLICY "Hiring staff write %1$s" ON public.%1$s FOR ALL TO authenticated USING (public.is_hiring_staff()) WITH CHECK (public.is_hiring_staff())',
-      tbl
-    );
-  END LOOP;
-END $$;
-
--- Allow Antern Client to create/update jobs & applications for their postings
-DROP POLICY IF EXISTS "Client manages jobs" ON public.jobs;
-CREATE POLICY "Client manages jobs" ON public.jobs FOR ALL TO authenticated
-  USING (public.my_role() = 'Antern Client')
-  WITH CHECK (public.my_role() = 'Antern Client');
-
--- Allow Vendor & Vendor Recruiter to submit candidates and update application pipeline
-DROP POLICY IF EXISTS "Vendor submits candidates" ON public.candidates;
-CREATE POLICY "Vendor submits candidates" ON public.candidates FOR INSERT TO authenticated
-  WITH CHECK (public.my_role() IN ('Vendor', 'Vendor Recruiter'));
-
-DROP POLICY IF EXISTS "Vendor manages applications" ON public.applications;
-CREATE POLICY "Vendor manages applications" ON public.applications FOR INSERT TO authenticated
-  WITH CHECK (public.my_role() IN ('Vendor', 'Vendor Recruiter', 'Account Manager', 'Antern Recruiter', 'SuperAdmin'));
-
--- Policies for the new role-specific tables
-CREATE POLICY "Authenticated role access" ON public.company_departments FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-CREATE POLICY "Authenticated role access" ON public.company_designations FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-CREATE POLICY "Authenticated role access" ON public.company_domains FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-CREATE POLICY "Authenticated role access" ON public.company_sub_users FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-CREATE POLICY "Authenticated role access" ON public.vendors FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-CREATE POLICY "Authenticated role access" ON public.vendor_users FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-CREATE POLICY "Authenticated role access" ON public.company_panels FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-CREATE POLICY "Authenticated role access" ON public.interview_processes FOR ALL TO authenticated
-  USING (public.is_portal_staff()) WITH CHECK (public.is_portal_staff());
-
-CREATE POLICY "Authenticated role access" ON public.client_profiles FOR ALL TO authenticated
-  USING (id = (SELECT auth.uid()) OR public.my_role() = 'SuperAdmin')
-  WITH CHECK (id = (SELECT auth.uid()) OR public.my_role() = 'SuperAdmin');
-
-CREATE POLICY "Authenticated role access" ON public.interviewer_profiles FOR ALL TO authenticated
-  USING (id = (SELECT auth.uid()) OR public.my_role() = 'SuperAdmin')
-  WITH CHECK (id = (SELECT auth.uid()) OR public.my_role() = 'SuperAdmin');
-
-CREATE POLICY "Authenticated role access" ON public.interviewer_skill_profiles FOR ALL TO authenticated
-  USING (account_id = (SELECT auth.uid()) OR account_id IS NULL OR public.my_role() = 'SuperAdmin')
-  WITH CHECK (account_id = (SELECT auth.uid()) OR public.my_role() = 'SuperAdmin');
-
-CREATE POLICY "Authenticated role access" ON public.interviewer_availability FOR ALL TO authenticated
-  USING (account_id = (SELECT auth.uid()) OR account_id IS NULL OR public.my_role() = 'SuperAdmin')
-  WITH CHECK (account_id = (SELECT auth.uid()) OR public.my_role() = 'SuperAdmin');
-
-CREATE POLICY "Authenticated role access" ON public.candidate_profile_views FOR ALL TO authenticated
-  USING (candidate_account_id = (SELECT auth.uid()) OR candidate_account_id IS NULL OR public.is_portal_staff())
-  WITH CHECK (public.is_portal_staff() OR candidate_account_id = (SELECT auth.uid()));
+-- Who may read and change these tables is in access_rules.sql. Run that file last.
 
 COMMIT;
 

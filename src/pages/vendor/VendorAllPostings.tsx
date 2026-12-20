@@ -756,20 +756,6 @@ export default function VendorAllPostings() {
                           .eq("id", chosenRecruiter.id);
                         if (vuErr) setErrorMsg(vuErr.message);
                       }
-                      if (vendorCtx?.vendorId) {
-                        const { data: existingJv } = await supabase
-                          .from("job_vendors")
-                          .select("job_id")
-                          .eq("vendor_id", vendorCtx.vendorId)
-                          .eq("job_id", target.dbId)
-                          .maybeSingle();
-                        if (!existingJv) {
-                          await supabase.from("job_vendors").insert({
-                            vendor_id: vendorCtx.vendorId,
-                            job_id: target.dbId,
-                          });
-                        }
-                      }
                       await appendAuditHistory({
                         entityType: "job",
                         entityId: target.dbId,

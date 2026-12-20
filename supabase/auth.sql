@@ -8,7 +8,7 @@
 --   Account Manager,
 --   Antern Recruiter     all jobs, and the people who applied
 --   SuperAdmin           everything
--- The other roles have no tables of their own yet.
+-- access_rules.sql adds the other roles and their tables. Run it again after this file.
 --
 -- Everyone who registers is a Candidate. To change a role, run this here:
 --   SELECT public.set_account_role('person@example.com', 'Account Manager');
