@@ -38,6 +38,9 @@
 //   { outreachMessage: {...} }   WhatsApp and email message about a job
 //   { cleanupPriorities: {...} } which data problems to fix first
 //   { platformAnswer: {...} }    answer about the platform from its counts
+//   { nextSteps: {...} }         the 3 most useful steps for a candidate this week
+//   { ratingChange: {...} }      why a candidate's overall rating changed
+//   { compareJobs: {...} }       two applied jobs side by side for a candidate
 //   (Each answer comes back under the same name.)
 //
 // Only signed-in people can call this. It accepts short, checked inputs and counts every call.
@@ -1242,6 +1245,105 @@ const FEATURES: Record<string, { result: string; prepare(input: unknown): Task |
         read: ({ summary, order }) =>
           isText(summary, 800) && Array.isArray(order) && order.every((o) => kinds.includes(o?.kind) && isText(o.why, 600))
             ? { summary, order }
+            : null,
+      };
+    },
+  },
+
+  nextSteps: {
+    result: "nextSteps",
+    prepare(input) {
+      const { options, facts } = asFields(input);
+      if (!Array.isArray(options) || options.length < 1 || options.length > 10) return null;
+      const ids: string[] = [];
+      for (const o of options) {
+        const { id, title, detail } = asFields(o);
+        if (!isText(id, 40) || !isText(title, 150) || !isOptionalText(detail, 300)) return null;
+        ids.push(id);
+      }
+      if (facts !== undefined && !isData(facts, 2000)) return null;
+      return {
+        instruction:
+          "You help a job candidate decide what to do this week. Choose the 3 most useful steps from the options given, most useful first. " +
+          "Use only the options and facts given. An interview coming soon and things that help an application go first. " +
+          "For each step, say in one short sentence why it matters now, speaking to the candidate as 'you'. Do not invent new steps. " +
+          "If there are fewer than 3 options, use all of them. " + STYLE + DATA_ONLY,
+        data: { options, facts },
+        schema: object({
+          summary: text("One short sentence about the week, at most 20 words"),
+          steps: {
+            type: "array", minItems: 1, maxItems: 3,
+            items: object({ id: text("The id of the option, exactly as given"), why: text("Why do it now, at most 20 words") }),
+          },
+        }),
+        read: ({ summary, steps }) =>
+          isText(summary, 600) && Array.isArray(steps) && steps.length > 0 &&
+            steps.every((s) => ids.includes(s?.id) && isText(s.why, 400))
+            ? { summary, steps: steps.filter((s, i) => steps.findIndex((x) => x.id === s.id) === i) }
+            : null,
+      };
+    },
+  },
+
+  ratingChange: {
+    result: "ratingChange",
+    prepare(input) {
+      const { interviews } = asFields(input);
+      if (!Array.isArray(interviews) || interviews.length < 2 || interviews.length > 12 || !isData(interviews, 6000)) return null;
+      for (const i of interviews) {
+        const { date, rating, scores } = asFields(i);
+        if (!isText(date, 10) || !isNumber(rating, 1, 5) || !Array.isArray(scores)) return null;
+      }
+      return {
+        instruction:
+          "Explain to a job candidate why their overall interview rating changed. The overall rating is the average of all their interview ratings. " +
+          "The interviews are given oldest first, with the score for each skill from 1 to 5. " +
+          "Point to the interviews and skill scores that moved the rating most, with the numbers. Then say what would raise it next. " +
+          "Use only the data given. Be honest and encouraging. Speak to the candidate as 'you'. " + STYLE + DATA_ONLY,
+        data: { interviews },
+        schema: object({
+          summary: text("One sentence on how the rating changed, with the numbers, at most 30 words"),
+          reasons: list("One reason, naming the skill or interview and its score, at most 25 words", 3, 1),
+          nextMove: text("What would raise the rating next, at most 30 words"),
+        }),
+        read: ({ summary, reasons, nextMove }) =>
+          isText(summary, 800) && isTextList(reasons) && isText(nextMove, 800) ? { summary, reasons, nextMove } : null,
+      };
+    },
+  },
+
+  compareJobs: {
+    result: "compareJobs",
+    prepare(input) {
+      const { candidate, jobs } = asFields(input);
+      if (!isData(candidate, 2000) || !Array.isArray(jobs) || jobs.length !== 2 || !isData(jobs, 8000)) return null;
+      const labels = jobs.map((j) => asFields(j).label);
+      if (labels.join() !== "1,2") return null;
+      return {
+        instruction:
+          "You help a job candidate compare two jobs they applied for. Each job has a number, 1 or 2. " +
+          "Compare how well each fits the candidate's skills, experience and interview scores, and compare pay, place and type of work from the job details. " +
+          "Refer to the jobs by their title, not by number. Use only the data given; never invent company facts. " +
+          "better is \"1\" or \"2\" for the better fit overall, or empty when they are about equal. Speak to the candidate as 'you'. " + STYLE + DATA_ONLY,
+        data: { candidate, jobs },
+        schema: object({
+          jobs: {
+            type: "array", minItems: 2, maxItems: 2,
+            items: object({
+              label: text("The job's number, 1 or 2"),
+              fit: { type: "string", enum: ["Strong", "Partial", "Weak"] },
+              pros: list("One good point for you, at most 20 words", 3),
+              cons: list("One drawback or gap for you, at most 20 words", 3),
+            }),
+          },
+          better: text("1, 2, or empty when about equal"),
+          summary: text("Which job fits you better and why, at most 40 words"),
+        }),
+        read: ({ jobs: out, better, summary }) =>
+          Array.isArray(out) && out.length === 2 &&
+            out.every((j) => ["1", "2"].includes(j?.label) && ["Strong", "Partial", "Weak"].includes(j.fit) && isTextList(j.pros) && isTextList(j.cons)) &&
+            ["1", "2", ""].includes(better as string) && isText(summary, 1000)
+            ? { jobs: out, better, summary }
             : null,
       };
     },

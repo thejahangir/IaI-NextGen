@@ -17,6 +17,10 @@ import { skillKey } from '../../lib/skills';
 import { profileStrength, useProfile, type Profile } from '../../lib/profile';
 import { experienceText, locationText, rankJobs, useOpenJobs, type Job } from '../../lib/jobs';
 import ResumeSpotlightCard from '../../components/ResumeSpotlightCard';
+import { CompareJobsPanel, RatingChangePanel } from '../../components/CandidateDashboardAI';
+import { candidateFacts } from '../../components/CandidateJobAI';
+import { callAI, useAI } from '../../lib/ai';
+import type { Application } from '../../lib/applications';
 import { supabase, formatRelativeTime } from '../../../lib/supabase';
 
 const CHECKLIST = ['Camera and microphone work', 'Quiet place, stable internet', 'Resume open and up to date'];
@@ -107,6 +111,10 @@ export default function CandidateDashboard() {
   const history = ratingHistory(interviews.items);
   const weakest = skills.reduce((low, s) => (!low || s.score < low.score ? s : low), null as SkillFeedback | null);
   const [roiOpen, setRoiOpen] = useState(false);
+  const [ratingOpen, setRatingOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const rating = history.length > 0 ? history[history.length - 1] : null;
+  const facts = candidateFacts(profile, rating, skills.filter((s) => s.score >= 4).map((s) => `${s.name}: ${s.score} of 5`));
   const [matchCoachJob, setMatchCoachJob] = useState<JobMatchCoachInput | null>(null);
   const [matchCoachOpen, setMatchCoachOpen] = useState(false);
   const topMatchJob = rankJobs(newJobs.length > 0 ? newJobs : openJobs.jobs, mySkills(profile))[0]?.job;
@@ -142,6 +150,13 @@ export default function CandidateDashboard() {
         weakest={weakest && weakest.score < 5 ? weakest : null}
         viewer={views.find((v) => newJobs.some((job) => job.company === v.company))}
         topJob={topMatchJob}
+        upcoming={upcoming[0]}
+        pastCount={past.length}
+        interviewsLoaded={loaded}
+        rating={rating}
+        applications={applications.items}
+        openJobs={openJobs.jobs}
+        skills={mySkills(profile)}
         onCheckTopJob={(job) => {
           setMatchCoachJob({
             id: job.id,
@@ -157,11 +172,11 @@ export default function CandidateDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2 space-y-8 min-w-0">
-          {loaded && (skills.length > 0 ? <MySkills skills={skills} history={history} /> : <NoRating />)}
+          {loaded && (skills.length > 0 ? <MySkills skills={skills} history={history} onExplainRating={() => setRatingOpen(true)} /> : <NoRating />)}
           {loaded && <MyInterviews upcoming={upcoming} past={past} onChanged={interviews.reload} />}
         </div>
         <div className="space-y-8 min-w-0">
-          <Applications {...applications} />
+          <Applications {...applications} onCompare={() => setCompareOpen(true)} />
           <MatchingJobs
             {...openJobs}
             jobs={newJobs}
@@ -178,6 +193,8 @@ export default function CandidateDashboard() {
 
       <SkillRoiPanel open={roiOpen} onOpenChange={setRoiOpen} candidateSkills={mySkills(profile)} openJobs={openJobs.jobs} />
       <JobMatchCoach open={matchCoachOpen} onOpenChange={setMatchCoachOpen} job={matchCoachJob} />
+      <RatingChangePanel open={ratingOpen} onOpenChange={setRatingOpen} interviews={interviews.items} />
+      <CompareJobsPanel open={compareOpen} onOpenChange={setCompareOpen} applications={applications.items} facts={facts} currentPay={profile?.currentPay ?? ''} />
     </div>
   );
 }
@@ -276,11 +293,33 @@ function BookInterview({ first }: { first: boolean }) {
 }
 
 interface ToDoItem {
+  /** Lets the AI choose steps without inventing new ones. */
+  id: string;
   title: string;
   detail: string;
   to?: string;
   onClick?: () => void;
   isAI?: boolean;
+}
+
+interface StepPlan {
+  /** The ids of the options, so a plan is not shown for options that changed. */
+  key: string;
+  summary: string;
+  steps: { id: string; why: string }[];
+}
+
+const STEPS_FALLBACK = 'Could not plan your steps right now. Please try again.';
+const PLAN_STORE = 'iai_next_steps';
+const daysSince = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+
+function savedPlan(key: string): StepPlan | null {
+  try {
+    const plan = JSON.parse(sessionStorage.getItem(PLAN_STORE) ?? 'null') as StepPlan | null;
+    return plan?.key === key ? plan : null;
+  } catch {
+    return null;
+  }
 }
 
 function ToDo({
@@ -289,46 +328,160 @@ function ToDo({
   viewer,
   topJob,
   onCheckTopJob,
+  upcoming,
+  pastCount,
+  interviewsLoaded,
+  rating,
+  applications,
+  openJobs,
+  skills,
 }: {
   profile: Profile | null;
   weakest: SkillFeedback | null;
   viewer?: ProfileViewItem;
   topJob?: Job;
   onCheckTopJob?: (job: Job) => void;
+  upcoming?: MyInterview;
+  pastCount: number;
+  /** False while interviews load or when they failed to load. */
+  interviewsLoaded: boolean;
+  rating: number | null;
+  applications: Application[];
+  openJobs: Job[];
+  skills: string[];
 }) {
   const strength = profile ? profileStrength(profile) : 100;
+  const daysToInterview = upcoming ? Math.max(0, Math.round((upcoming.at.getTime() - Date.now()) / 86_400_000)) : null;
+  const waiting = applications
+    .filter((a) => ['Applied', 'In Review'].includes(a.status) && daysSince(a.appliedAt) >= 7)
+    .sort((a, b) => a.appliedAt.localeCompare(b.appliedAt))[0];
+  // The skill most open jobs ask for that is not in the profile yet.
+  const mine = new Set(skills.map(skillKey));
+  const demand = new Map<string, number>();
+  for (const job of openJobs) for (const s of job.skills) if (!mine.has(skillKey(s))) demand.set(s, (demand.get(s) ?? 0) + 1);
+  const gap = [...demand.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  // In the usual order. Without AI the first 3 are shown.
   const rawItems: Array<ToDoItem | false | undefined | null> = [
+    upcoming && daysToInterview !== null && daysToInterview <= 7 && {
+      id: 'prepare',
+      title: `Prepare for ${listText(upcoming.skills.slice(0, 2))}`,
+      detail: `Your interview is ${dayText(upcoming.at).replace('Today', 'today').replace('Tomorrow', 'tomorrow')}. Practise or read the cram sheet.`,
+      onClick: () => document.getElementById('next-interview')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    },
     strength < 100 && {
+      id: 'profile',
       title: 'Finish your profile',
       detail: `${strength}% done`,
       to: '/dashboard/candidate/profile',
     },
     weakest && {
+      id: 'improve',
       title: `Improve ${weakest.name}`,
       detail: `Your lowest score, ${weakest.score} of 5. Book another interview.`,
       to: '/dashboard/candidate/schedule',
     },
+    interviewsLoaded && !upcoming && !weakest && {
+      id: 'book',
+      title: pastCount === 0 ? 'Book your first interview' : 'Book your next interview',
+      detail: 'A rating helps recruiters trust your skills.',
+      to: '/dashboard/candidate/schedule',
+    },
+    waiting && {
+      id: 'follow-up',
+      title: `Check on ${waiting.job.jobTitle}`,
+      detail: `${waiting.status} for ${daysSince(waiting.appliedAt)} days at ${waiting.job.company}.`,
+      to: '/dashboard/candidate/apply?tab=applied',
+    },
     viewer && {
+      id: 'viewer',
       title: `Apply to ${viewer.company}`,
       detail: `They viewed your profile ${viewer.viewedAt} and are hiring.`,
       to: '/dashboard/candidate/apply',
     },
+    gap && gap[1] >= 2 && {
+      id: 'skill-gap',
+      title: `Add ${gap[0]} if you know it`,
+      detail: `${gap[1]} open jobs ask for it.`,
+      to: '/dashboard/candidate/profile',
+    },
     topJob && onCheckTopJob && {
+      id: 'tailor',
       title: `Tailor for ${topJob.jobTitle}`,
       detail: `Run AI job match check against ${topJob.company} before applying.`,
       onClick: () => onCheckTopJob(topJob),
       isAI: true,
     },
   ];
-  const items = rawItems.filter((item): item is ToDoItem => Boolean(item)).slice(0, 3);
-  if (items.length === 0) return null;
+  const options = rawItems.filter((item): item is ToDoItem => Boolean(item));
+  const key = options.map((o) => o.id).join(',');
+  const [plan, setPlan] = useState(null as StepPlan | null);
+  const ai = useAI(STEPS_FALLBACK);
+  // The saved plan is read again once the data has loaded, so it is kept after a reload.
+  const current = plan?.key === key ? plan : savedPlan(key);
+  const items = current
+    ? current.steps.flatMap(({ id, why }) => {
+      const item = options.find((o) => o.id === id);
+      return item ? [{ ...item, detail: why, isAI: true }] : [];
+    })
+    : options.slice(0, 3);
+  if (options.length === 0) return null;
+
+  const planSteps = () =>
+    ai.run(async () => {
+      const { nextSteps } = await callAI({
+        nextSteps: {
+          options: options.map(({ id, title, detail }) => ({ id, title, detail })),
+          facts: {
+            profileComplete: `${strength}%`,
+            ...(interviewsLoaded && { interviewsDone: pastCount }),
+            ...(rating !== null && { overallRating: rating }),
+            ...(daysToInterview !== null && { daysToNextInterview: daysToInterview }),
+            applications: applications.length,
+            openJobs: openJobs.length,
+          },
+        },
+      }, STEPS_FALLBACK);
+      const next = { key, summary: nextSteps.summary, steps: nextSteps.steps };
+      setPlan(next);
+      try {
+        sessionStorage.setItem(PLAN_STORE, JSON.stringify(next));
+      } catch {
+        // The plan still shows; it is only not kept.
+      }
+    });
 
   return (
     <section aria-labelledby="todo">
-      <h2 id="todo" className={heading}>
-        <ListTodo className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
-        To do
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="todo" className={heading}>
+          <ListTodo className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+          My next steps
+        </h2>
+        {current ? (
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                sessionStorage.removeItem(PLAN_STORE);
+              } catch {
+                // Nothing was kept.
+              }
+              setPlan({ key: '', summary: '', steps: [] });
+            }}
+            className={textLink}
+          >
+            Show the usual list
+          </button>
+        ) : options.length > 1 && (
+          <button type="button" onClick={planSteps} disabled={ai.loading} aria-disabled={ai.loading} className={textLink}>
+            <Sparkles className={cn('w-4 h-4', ai.loading && 'animate-pulse')} aria-hidden="true" />
+            {ai.loading ? 'Planning...' : 'Plan my week with AI'}
+          </button>
+        )}
+      </div>
+      {ai.error && <p role="alert" className="mt-2 text-sm text-red-600">{ai.error}</p>}
+      {current && <p role="status" className="mt-2 text-sm text-slate-600">{current.summary}</p>}
       <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         {items.map((item) => {
           const content = (
@@ -346,7 +499,7 @@ function ToDo({
           );
           const itemClass = cn(card, focusRing, 'flex h-full w-full items-center gap-3.5 rounded-2xl p-5 text-left transition-all hover:shadow-md');
           return (
-            <li key={item.title}>
+            <li key={item.id}>
               {item.to ? (
                 <Link to={item.to} className={itemClass}>
                   {content}
@@ -364,7 +517,7 @@ function ToDo({
   );
 }
 
-function OverallRating({ history }: { history: number[] }) {
+function OverallRating({ history, onExplain }: { history: number[]; onExplain: () => void }) {
   const rating = history[history.length - 1].toFixed(1);
   const stars = (className: string) => [1, 2, 3, 4, 5].map((n) => <Star key={n} className={cn('w-6 h-6 shrink-0', className)} />);
 
@@ -383,12 +536,12 @@ function OverallRating({ history }: { history: number[] }) {
         </div>
       </div>
       <p className="mt-3 text-sm text-slate-600">From {history.length} {history.length === 1 ? 'interview' : 'interviews'}</p>
-      {history.length > 1 && <RatingProgress history={history} />}
+      {history.length > 1 && <RatingProgress history={history} onExplain={onExplain} />}
     </div>
   );
 }
 
-function RatingProgress({ history }: { history: number[] }) {
+function RatingProgress({ history, onExplain }: { history: number[]; onExplain: () => void }) {
   const change = Number((history[history.length - 1] - history[0]).toFixed(1));
   const text =
     change > 0 ? `Up ${change} since your first interview`
@@ -411,6 +564,10 @@ function RatingProgress({ history }: { history: number[] }) {
         {change > 0 && <TrendingUp className="mr-1.5 inline w-4 h-4 align-text-bottom" aria-hidden="true" />}
         {text}
       </p>
+      <button type="button" aria-haspopup="dialog" onClick={onExplain} className={cn(textLink, 'mt-2 min-h-10')}>
+        <Sparkles className="w-4 h-4" aria-hidden="true" />
+        Why it changed
+      </button>
     </div>
   );
 }
@@ -427,7 +584,7 @@ function NoRating() {
   );
 }
 
-function MySkills({ skills, history }: { skills: SkillFeedback[]; history: number[] }) {
+function MySkills({ skills, history, onExplainRating }: { skills: SkillFeedback[]; history: number[]; onExplainRating: () => void }) {
   const [selected, setSelected] = useState(skills[0].name);
   const [planOpen, setPlanOpen] = useState(false);
   const [debriefOpen, setDebriefOpen] = useState(false);
@@ -459,7 +616,7 @@ function MySkills({ skills, history }: { skills: SkillFeedback[]; history: numbe
       <ScorecardDebriefPanel open={debriefOpen} onOpenChange={setDebriefOpen} skills={skills.slice(0, 6).map(({ name, score, workOn }) => ({ name, score, workOn: workOn.slice(0, 300) }))} />
       <div className="@container mt-5">
         <div className="grid gap-5 @lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <OverallRating history={history} />
+          <OverallRating history={history} onExplain={onExplainRating} />
           <SkillScores skills={skills} selected={skill.name} onSelect={setSelected} panelId="skill-feedback" />
           <div
             id="skill-feedback"
@@ -589,9 +746,16 @@ function SideSection({ title, icon: Icon, to, linkText, children }: { title: str
   );
 }
 
-function Applications({ items, loading, error, reload }: ReturnType<typeof useMyApplications>) {
+function Applications({ items, loading, error, reload, onCompare }: ReturnType<typeof useMyApplications> & { onCompare: () => void }) {
+  const comparable = items.filter((a) => a.status !== 'Not Selected').length >= 2;
   return (
     <SideSection title="My applications" icon={Briefcase} to="/dashboard/candidate/apply?tab=applied" linkText="View all">
+      {comparable && (
+        <button type="button" aria-haspopup="dialog" onClick={onCompare} className={cn(textLink, 'mt-2 min-h-10')}>
+          <Sparkles className="w-4 h-4" aria-hidden="true" />
+          Compare two jobs
+        </button>
+      )}
       {items.length > 0 ? (
         <ul className="mt-4 space-y-4">
           {items.slice(0, 3).map(({ id, status, job }) => {
