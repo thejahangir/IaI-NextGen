@@ -65,7 +65,7 @@ function reason(status: number, error: { code?: string; message?: string }, meth
 
 function title(table: string, method: string): string {
   const name = `The ${NAMES[table] ?? 'change'} was not`;
-  if (table === 'activity_logs') return method === 'PATCH' ? `${name} marked as read` : `${name} sent`;
+  if (table === 'activity_logs') return `${name} sent`;
   return method === 'DELETE' ? `${name} deleted` : `${name} saved`;
 }
 
@@ -106,13 +106,13 @@ export const saveFetch: typeof fetch = async (input, init) => {
   const quiet = headers.has(OWN_MESSAGE);
   headers.delete(OWN_MESSAGE);
   // A blocked change is not an error for the database: it just changes 0 rows. So ask for the number.
-  const mustChange = method !== 'POST' && !quiet && table !== 'activity_logs' && table !== 'job_vendors';
+  const mustChange = method !== 'POST' && !quiet && table !== 'job_vendors';
   if (mustChange) headers.set('Prefer', [headers.get('Prefer'), 'count=exact'].filter(Boolean).join(','));
 
   const failed = (status: number, error: { code?: string; message?: string }) => {
     const extra = EXTRAS.includes(table);
     if (quiet || (extra && current)) return;
-    show({ table, title: title(table, method), text: extra && method === 'POST' ? 'Your change itself was saved.' : reason(status, error, method) });
+    show({ table, title: title(table, method), text: extra ? 'Your change itself was saved.' : reason(status, error, method) });
   };
 
   let response: Response;

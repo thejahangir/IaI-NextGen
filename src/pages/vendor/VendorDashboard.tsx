@@ -72,7 +72,7 @@ export default function VendorDashboard() {
           : supabase.from("vendor_users").select("id", { count: "exact", head: true }),
         supabase
           .from("activity_logs")
-          .select("id, action_type, description, entity_id, is_read, created_at")
+          .select("id, action_type, description, entity_id, created_at")
           .order("created_at", { ascending: false })
           .limit(8),
       ]);

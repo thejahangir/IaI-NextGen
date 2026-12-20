@@ -47,7 +47,7 @@ export default function PortalNotifications({
     try {
       const { data } = await supabase
         .from("activity_logs")
-        .select("id, action_type, description, created_at, is_read")
+        .select("id, action_type, description, created_at, is_read:read_by_me")
         .order("created_at", { ascending: false })
         .limit(50);
 
