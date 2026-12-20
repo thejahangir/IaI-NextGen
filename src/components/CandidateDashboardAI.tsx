@@ -48,7 +48,7 @@ export function RatingChangePanel({ open, onOpenChange, interviews }: {
       <div className="flex-1 overflow-y-auto p-6" aria-busy={loading}>
         {!result && !loading && (
           <>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-900 leading-relaxed">
               AI looks at the scores of your {rated.length} rated interviews, oldest first, and explains what moved your overall rating.
             </p>
             <button type="button" onClick={explain} disabled={rated.length < 2} className={cn(primaryButton, 'mt-5 w-full disabled:opacity-50')}>
@@ -66,7 +66,7 @@ export function RatingChangePanel({ open, onOpenChange, interviews }: {
               <PointList title="What moved it" className="text-slate-800" points={result.reasons} />
               <PointList title="What would raise it next" className="text-emerald-700" points={[result.nextMove]} />
             </dl>
-            <p className="mt-6 text-xs text-slate-500">Based only on your interview scores. AI can make mistakes.</p>
+            <p className="mt-6 text-xs text-slate-900">Based only on your interview scores. AI can make mistakes.</p>
           </>
         )}
       </div>
@@ -155,7 +155,7 @@ export function CompareJobsPanel({ open, onOpenChange, applications, facts, curr
       <div className="flex-1 overflow-y-auto p-6" aria-busy={loading}>
         {!result && !loading && (
           <fieldset>
-            <legend className="text-sm text-slate-600 leading-relaxed">Choose two jobs you applied for. AI compares how each fits your skills, experience, interview scores and current pay. Your name and contact details are not sent.</legend>
+            <legend className="text-sm text-slate-900 leading-relaxed">Choose two jobs you applied for. AI compares how each fits your skills, experience, interview scores and current pay. Your name and contact details are not sent.</legend>
             <ul className="mt-4 space-y-2">
               {choices.map((a) => (
                 <li key={a.id}>
@@ -168,7 +168,7 @@ export function CompareJobsPanel({ open, onOpenChange, applications, facts, curr
                     />
                     <span className="min-w-0 text-sm">
                       <span className="block font-bold">{a.job.jobTitle}</span>
-                      <span className="block text-slate-500">{a.job.company} · {payText(a.job)} · {a.status}</span>
+                      <span className="block text-slate-900">{a.job.company} · {payText(a.job)} · {a.status}</span>
                     </span>
                   </label>
                 </li>
@@ -187,14 +187,14 @@ export function CompareJobsPanel({ open, onOpenChange, applications, facts, curr
                   <h3 className="font-bold text-slate-800">{titleOf(j.label)}</h3>
                   <span className={cn('px-2.5 py-1 rounded-full text-xs font-bold', FIT_TONE[j.fit])}>{j.fit} fit</span>
                 </div>
-                <p className="text-slate-500">{chosen[Number(j.label) - 1]?.job.company}{result.better === j.label ? ' · Better fit for you' : ''}</p>
+                <p className="text-slate-900">{chosen[Number(j.label) - 1]?.job.company}{result.better === j.label ? ' · Better fit for you' : ''}</p>
                 <dl className="mt-3 space-y-3">
                   <PointList title="Good for you" className="text-emerald-700" points={j.pros} empty="Nothing stands out." />
                   <PointList title="Watch out" className="text-rose-700" points={j.cons} empty="Nothing stands out." />
                 </dl>
               </div>
             ))}
-            <p className="text-xs text-slate-500">Based only on the job details and your profile. The choice is yours. AI can make mistakes.</p>
+            <p className="text-xs text-slate-900">Based only on the job details and your profile. The choice is yours. AI can make mistakes.</p>
           </div>
         )}
       </div>

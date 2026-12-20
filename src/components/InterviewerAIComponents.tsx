@@ -79,7 +79,7 @@ export function InterviewerGuidePanel({
               Structured Evaluation Kit
             </p>
             <h3 className="text-base font-bold text-slate-800 mt-1">{interview.candidateName}</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-900 mt-0.5">
               {interview.skills.join(', ')} {interview.experience ? `• ${interview.experience}` : ''}
             </p>
           </div>
@@ -91,7 +91,7 @@ export function InterviewerGuidePanel({
         {data && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">60-Min Pacing Plan</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">60-Min Pacing Plan</h4>
               <button type="button" onClick={generate} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Regenerate
@@ -194,7 +194,7 @@ export function PickupScopePanel({
               Candidate Request Brief
             </p>
             <p className="text-sm font-bold text-slate-800">{request.skills.join(', ')}</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-900">
               Experience: {request.experience || 'Not specified'} • {bookedCountOnDay} existing {bookedCountOnDay === 1 ? 'slot' : 'slots'} on this date
             </p>
           </div>

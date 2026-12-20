@@ -70,7 +70,7 @@ export default function ImprovementPlan({ open, onOpenChange, skills }: { open: 
         {plan && !loading && (
           <div className={error ? 'mt-6' : undefined}>
             <div className="flex items-center justify-between gap-4">
-              <p className="text-sm font-bold text-slate-500">{plan.done.length} of {total} tasks done</p>
+              <p className="text-sm font-bold text-slate-900">{plan.done.length} of {total} tasks done</p>
               <button
                 type="button"
                 onClick={() => {
@@ -90,7 +90,7 @@ export default function ImprovementPlan({ open, onOpenChange, skills }: { open: 
               {plan.weeks.map((week, w) => (
                 <li key={w} className="rounded-2xl border border-slate-200 p-5">
                   <h3 className="font-bold">Week {w + 1}: {week.focus}</h3>
-                  <p className="text-sm text-slate-500">{week.skill}</p>
+                  <p className="text-sm text-slate-900">{week.skill}</p>
                   <div className="mt-2">
                     {week.tasks.map((task, t) => {
                       const id = `${w}-${t}`;
@@ -98,7 +98,7 @@ export default function ImprovementPlan({ open, onOpenChange, skills }: { open: 
                       return (
                         <label key={id} className="flex cursor-pointer items-start gap-3 py-2 text-sm leading-relaxed">
                           <input type="checkbox" checked={done} onChange={() => toggle(id)} className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-[#0085F7]', focusRing)} />
-                          <span className={done ? 'text-slate-500 line-through' : 'text-slate-700'}>{task}</span>
+                          <span className={done ? 'text-slate-900 line-through' : 'text-slate-700'}>{task}</span>
                         </label>
                       );
                     })}
@@ -110,7 +110,7 @@ export default function ImprovementPlan({ open, onOpenChange, skills }: { open: 
         )}
       </div>
       {plan && !loading && (
-        <p className="border-t border-slate-200/60 bg-slate-50 p-4 text-center text-xs text-slate-500 shrink-0">Written by AI from your interviewers' feedback. Saved in this browser.</p>
+        <p className="border-t border-slate-200/60 bg-slate-50 p-4 text-center text-xs text-slate-900 shrink-0">Written by AI from your interviewers' feedback. Saved in this browser.</p>
       )}
     </SidePanel>
   );

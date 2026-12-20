@@ -99,7 +99,7 @@ export default function InterviewActions({ interview, canChange, onChanged }: { 
           </button>
         )}
       </div>
-      <p role="status" className={interview.newTime ? 'mt-1 text-sm text-slate-600' : 'sr-only'}>
+      <p role="status" className={interview.newTime ? 'mt-1 text-sm text-slate-900' : 'sr-only'}>
         {interview.newTime && `New time requested: ${dayText(interview.newTime)}, ${timeText(interview.newTime)}. Keep the current time until it is confirmed.`}
       </p>
       {error && <p role="alert" className="mt-1 text-sm text-red-600">{error}</p>}
@@ -151,11 +151,11 @@ function RescheduleForm({ interview, onSent }: { interview: MyInterview; onSent:
       }}
     >
       <div className="flex-1 space-y-6 overflow-y-auto p-6">
-        <p className="text-sm text-slate-600 leading-relaxed">{interview.interviewer ? `Choose a new time. Your interview stays at the current time until ${interview.interviewer} confirms the new one.` : 'Choose a new time. It changes at once, because no interviewer has picked up this interview yet.'}</p>
+        <p className="text-sm text-slate-900 leading-relaxed">{interview.interviewer ? `Choose a new time. Your interview stays at the current time until ${interview.interviewer} confirms the new one.` : 'Choose a new time. It changes at once, because no interviewer has picked up this interview yet.'}</p>
         <PanelLoading show={openTimes.loading && freeDays.length === 0} text="Loading free times..." />
         <PanelError error={openTimes.error} onRetry={openTimes.reload} />
         {!openTimes.loading && !openTimes.error && freeDays.length === 0 && (
-          <p className="rounded-2xl bg-slate-50 border border-slate-100 p-5 text-sm text-slate-600">
+          <p className="rounded-2xl bg-slate-50 border border-slate-100 p-5 text-sm text-slate-900">
             {interview.interviewer
               ? `${interview.interviewer} has no other free time at the moment. Keep this time, or cancel this interview and book a new one.`
               : 'No interviewer is free at another time. Please check again later.'}

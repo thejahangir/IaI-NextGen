@@ -102,7 +102,7 @@ export default function InterviewTipsCoach() {
           <h2 className="text-2xl font-bold font-heading text-slate-900 mt-2">
             Practice Your Pitch & STAR Stories
           </h2>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-900 mt-1">
             Generate tailored 60-second intros from your profile or turn rough project notes into structured STAR answers.
           </p>
         </div>
@@ -113,7 +113,7 @@ export default function InterviewTipsCoach() {
             onClick={() => setTab('pitch')}
             className={cn(
               'px-4 py-2 rounded-lg text-sm font-bold transition-all inline-flex items-center gap-2',
-              tab === 'pitch' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              tab === 'pitch' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-900 hover:text-[#0085F7]'
             )}
           >
             <Mic className="w-4 h-4" />
@@ -124,7 +124,7 @@ export default function InterviewTipsCoach() {
             onClick={() => setTab('star')}
             className={cn(
               'px-4 py-2 rounded-lg text-sm font-bold transition-all inline-flex items-center gap-2',
-              tab === 'star' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              tab === 'star' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-900 hover:text-[#0085F7]'
             )}
           >
             <Target className="w-4 h-4" />
@@ -173,7 +173,7 @@ export default function InterviewTipsCoach() {
                       <button
                         type="button"
                         onClick={() => void copyScript(idx, item.script)}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-blue-600"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-slate-900 hover:text-blue-600"
                       >
                         {copiedIdx === idx ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                         {copiedIdx === idx ? 'Copied' : 'Copy'}
@@ -258,7 +258,7 @@ export default function InterviewTipsCoach() {
                   </ul>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl p-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Behavioral questions this answers</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Behavioral questions this answers</h4>
                   <ul className="space-y-1 text-sm text-slate-700 list-disc pl-4">
                     {star.answersQuestions.map((q, i) => <li key={i}>{q}</li>)}
                   </ul>

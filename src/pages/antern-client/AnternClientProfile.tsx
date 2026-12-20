@@ -119,7 +119,7 @@ export default function AnternClientProfile() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            className="text-slate-900 mt-2 font-medium"
           >
             Manage your company information and contact details.
           </motion.p>
@@ -206,7 +206,7 @@ export default function AnternClientProfile() {
                 <>
                   <button 
                     onClick={handleCancel}
-                    className="px-5 py-2.5 bg-white border border-slate-200 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-50 transition-colors"
+                    className="px-5 py-2.5 bg-white border border-slate-200 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-50 transition-colors"
                   >
                     Cancel
                   </button>
@@ -237,7 +237,7 @@ export default function AnternClientProfile() {
               <h4 className="text-sm font-bold text-slate-800 border-b border-slate-100 pb-2 mb-6">Company Details</h4>
               
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+                <label className="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-2">
                   <Phone className="w-4 h-4" /> Mobile
                 </label>
                 {isEditing ? (
@@ -254,7 +254,7 @@ export default function AnternClientProfile() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+                <label className="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-2">
                   <Globe className="w-4 h-4" /> Website
                 </label>
                 {isEditing ? (
@@ -277,7 +277,7 @@ export default function AnternClientProfile() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+                <label className="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-2">
                   <MapPin className="w-4 h-4" /> Address
                 </label>
                 {isEditing ? (
@@ -301,7 +301,7 @@ export default function AnternClientProfile() {
               <h4 className="text-sm font-bold text-slate-800 border-b border-slate-100 pb-2 mb-6">Contact Person Details</h4>
               
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+                <label className="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-2">
                   <User className="w-4 h-4" /> Name
                 </label>
                 {isEditing ? (
@@ -318,7 +318,7 @@ export default function AnternClientProfile() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+                <label className="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-2">
                   <Phone className="w-4 h-4" /> Mobile
                 </label>
                 {isEditing ? (
@@ -335,7 +335,7 @@ export default function AnternClientProfile() {
               </div>
               
               <div>
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-2">
+                <label className="text-xs font-bold text-slate-900 uppercase tracking-widest flex items-center gap-2 mb-2">
                   <Mail className="w-4 h-4" /> Email Address
                 </label>
                 {isEditing ? (

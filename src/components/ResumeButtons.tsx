@@ -34,7 +34,7 @@ export default function ResumeButtons({ profile, onChange }: ResumeButtonsProps)
 
   return (
     <>
-      <p role="status" className="mt-1 text-sm text-slate-500 break-words">
+      <p role="status" className="mt-1 text-sm text-slate-900 break-words">
         {busy === 'upload' ? 'Uploading your resume...' : resumeName ? `${resumeName}, updated ${formatRelativeTime(resumeUpdatedAt ?? '').toLowerCase()}` : 'No resume yet. Add a PDF or DOCX, up to 5 MB.'}
       </p>
       <div className="mt-4 flex gap-3">

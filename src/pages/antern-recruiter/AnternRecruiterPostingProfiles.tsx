@@ -569,7 +569,7 @@ export default function AnternRecruiterPostingProfiles() {
         <div>
           <button
             onClick={() => navigate("/dashboard/antern-recruiter/postings")}
-            className="flex items-center text-sm font-medium text-slate-500 hover:text-primary mb-2 transition-colors"
+            className="flex items-center text-sm font-medium text-slate-900 hover:text-primary mb-2 transition-colors"
           >
             <ChevronLeft className="w-4 h-4 mr-1" />
             Back to All Postings
@@ -579,9 +579,9 @@ export default function AnternRecruiterPostingProfiles() {
             animate={{ opacity: 1, y: 0 }}
             className="text-2xl font-bold font-heading text-foreground flex items-center gap-2"
           >
-            Posting Profiles <span className="text-slate-400 font-normal text-lg">({id || "All"})</span>
+            Posting Profiles <span className="text-slate-900 font-normal text-lg">({id || "All"})</span>
           </motion.h1>
-          <p className="text-slate-500 mt-1 font-medium">
+          <p className="text-slate-900 mt-1 font-medium">
             {postingMeta?.title ? `${postingMeta.title} — ` : ""}Manage sourced candidates, interviews, and escalations.
           </p>
         </div>
@@ -704,13 +704,13 @@ export default function AnternRecruiterPostingProfiles() {
             <h3 className="text-lg font-bold text-slate-800 mb-1">
               {isLoading ? "Loading Candidates..." : "No Profiles Found"}
             </h3>
-            <p className="text-sm text-slate-500">No candidates are linked to {id || "this posting"} yet. Click &ldquo;Add Candidate&rdquo; to submit one.</p>
+            <p className="text-sm text-slate-900">No candidates are linked to {id || "this posting"} yet. Click &ldquo;Add Candidate&rdquo; to submit one.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] uppercase text-slate-400">
+                <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] uppercase text-slate-900">
                   <th className="px-6 py-4 font-bold tracking-widest">Candidate Name</th>
                   <th className="px-6 py-4 font-bold tracking-widest">Interview Date</th>
                   <th className="px-6 py-4 font-bold tracking-widest">Vendor</th>
@@ -724,17 +724,17 @@ export default function AnternRecruiterPostingProfiles() {
                   <tr key={p.id} className="hover:bg-slate-50/50 transition-colors group">
                     <td className="px-6 py-4">
                       <div className="font-bold text-slate-800">{p.name}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{p.id} • {p.primarySkill}</div>
+                      <div className="text-[11px] text-slate-900 mt-0.5">{p.id} • {p.primarySkill}</div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-1.5 text-slate-600 font-medium">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <div className="flex items-center gap-1.5 text-slate-900 font-medium">
+                        <Calendar className="w-3.5 h-3.5 text-slate-900" />
                         {p.interviewDate}
                       </div>
-                      <div className="text-xs text-slate-400 pl-5">{p.interviewTime}</div>
+                      <div className="text-xs text-slate-900 pl-5">{p.interviewTime}</div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="px-2.5 py-1 bg-slate-100 text-slate-600 font-medium rounded-md text-[11px]">
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-900 font-medium rounded-md text-[11px]">
                         {p.vendor}
                       </span>
                     </td>
@@ -749,7 +749,7 @@ export default function AnternRecruiterPostingProfiles() {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={cn("px-2.5 py-1 rounded-md text-[11px] font-bold border", STATUS_COLORS[p.status] || "bg-slate-50 text-slate-600 border-slate-200")}>
+                      <span className={cn("px-2.5 py-1 rounded-md text-[11px] font-bold border", STATUS_COLORS[p.status] || "bg-slate-50 text-slate-900 border-slate-200")}>
                         {p.status}
                       </span>
                     </td>
@@ -798,7 +798,7 @@ export default function AnternRecruiterPostingProfiles() {
                         </button>
                         <button
                           onClick={() => void handleOpenHistory(p)}
-                          className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                          className="p-1.5 text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
                           title="View History"
                         >
                           <History className="w-4 h-4" />
@@ -822,16 +822,16 @@ export default function AnternRecruiterPostingProfiles() {
 
       {totalPages > 1 && profiles.length > 0 && (
         <div className="flex items-center justify-between bg-white px-4 py-3 sm:px-6 rounded-2xl border border-slate-200 shadow-sm">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-900">
             Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
             <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, profiles.length)}</span> of{" "}
             <span className="font-medium text-slate-900">{profiles.length}</span> results
           </p>
           <div className="flex gap-1">
-            <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50">
+            <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className="p-1.5 rounded-lg border border-slate-200 text-slate-900 hover:bg-slate-50 disabled:opacity-50">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50">
+            <button onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-lg border border-slate-200 text-slate-900 hover:bg-slate-50 disabled:opacity-50">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -845,7 +845,7 @@ export default function AnternRecruiterPostingProfiles() {
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="flex items-center justify-between p-6 border-b border-slate-100">
                 <h2 className="text-xl font-bold text-slate-800 font-heading">Candidate Details</h2>
-                <button onClick={() => setViewProfileModal(null)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
+                <button onClick={() => setViewProfileModal(null)} className="p-2 text-slate-900 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 overflow-y-auto space-y-6">
                 <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
@@ -854,10 +854,10 @@ export default function AnternRecruiterPostingProfiles() {
                   </div>
                   <div>
                     <h3 className="text-xl font-bold text-slate-800">{viewProfileModal.name}</h3>
-                    <p className="text-sm font-medium text-slate-500">{viewProfileModal.id} • {viewProfileModal.designation}</p>
+                    <p className="text-sm font-medium text-slate-900">{viewProfileModal.id} • {viewProfileModal.designation}</p>
                   </div>
                   <div className="ml-auto">
-                    <span className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border", STATUS_COLORS[viewProfileModal.status] || "bg-slate-50 text-slate-600 border-slate-200")}>
+                    <span className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border", STATUS_COLORS[viewProfileModal.status] || "bg-slate-50 text-slate-900 border-slate-200")}>
                       {viewProfileModal.status}
                     </span>
                   </div>
@@ -865,27 +865,27 @@ export default function AnternRecruiterPostingProfiles() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Email ID</label>
-                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Mail className="w-4 h-4 text-slate-400" /> {viewProfileModal.email}</p>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Email ID</label>
+                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Mail className="w-4 h-4 text-slate-900" /> {viewProfileModal.email}</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Mobile Number</label>
-                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Phone className="w-4 h-4 text-slate-400" /> {viewProfileModal.mobile}</p>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Mobile Number</label>
+                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Phone className="w-4 h-4 text-slate-900" /> {viewProfileModal.mobile}</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Created Date</label>
-                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Calendar className="w-4 h-4 text-slate-400" /> {viewProfileModal.createdDate}</p>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Created Date</label>
+                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Calendar className="w-4 h-4 text-slate-900" /> {viewProfileModal.createdDate}</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Interview Date</label>
-                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Clock className="w-4 h-4 text-slate-400" /> {viewProfileModal.interviewDate} ({viewProfileModal.interviewTime})</p>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Interview Date</label>
+                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Clock className="w-4 h-4 text-slate-900" /> {viewProfileModal.interviewDate} ({viewProfileModal.interviewTime})</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Vendor</label>
-                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><User className="w-4 h-4 text-slate-400" /> {viewProfileModal.vendor}</p>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Vendor</label>
+                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><User className="w-4 h-4 text-slate-900" /> {viewProfileModal.vendor}</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Rating</label>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Rating</label>
                     <div className="flex items-center gap-1">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <Star key={star} className={cn("w-4 h-4", star <= Math.round(viewProfileModal.rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
@@ -893,13 +893,13 @@ export default function AnternRecruiterPostingProfiles() {
                     </div>
                   </div>
                   <div className="space-y-1 sm:col-span-2">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Meeting URL</label>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Meeting URL</label>
                     {viewProfileModal.meetingUrl ? (
                       <a href={viewProfileModal.meetingUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-bold text-primary hover:underline w-fit">
                         <LinkIcon className="w-4 h-4" /> {viewProfileModal.meetingUrl}
                       </a>
                     ) : (
-                      <p className="text-sm text-slate-500">Not scheduled yet</p>
+                      <p className="text-sm text-slate-900">Not scheduled yet</p>
                     )}
                   </div>
                 </div>
@@ -916,9 +916,9 @@ export default function AnternRecruiterPostingProfiles() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">{isRescheduling ? "Schedule / Reschedule Interview" : "Interview Details"}</h2>
-                  <p className="text-sm font-bold text-slate-600 mt-0.5">{selectedScheduleProfile.name}</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">{selectedScheduleProfile.name}</p>
                 </div>
-                <button onClick={() => setScheduleModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
+                <button onClick={() => setScheduleModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
               </div>
 
               <div className="p-6">
@@ -926,20 +926,20 @@ export default function AnternRecruiterPostingProfiles() {
                   <div className="space-y-6">
                     <div className="grid grid-cols-2 gap-6">
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Interview Round</label>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Interview Round</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.roundName}</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Interviewer</label>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Interviewer</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewerName}</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date & Time</label>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Date & Time</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewDate}</div>
-                        <div className="text-sm text-slate-500">{selectedScheduleProfile.interviewTime}</div>
+                        <div className="text-sm text-slate-900">{selectedScheduleProfile.interviewTime}</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Candidate Rating</label>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Candidate Rating</label>
                         <div className="mt-1.5 flex items-center">
                           {[1, 2, 3, 4, 5].map((star) => (
                             <Star key={star} className={cn("w-3.5 h-3.5", star <= Math.round(selectedScheduleProfile.rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
@@ -948,19 +948,19 @@ export default function AnternRecruiterPostingProfiles() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Meeting Link</label>
+                      <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Meeting Link</label>
                       <div className="mt-1.5">
                         {selectedScheduleProfile.meetingUrl ? (
                           <a href={selectedScheduleProfile.meetingUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-medium break-all">
                             {selectedScheduleProfile.meetingUrl}
                           </a>
                         ) : (
-                          <span className="text-sm text-slate-500">No meeting link added yet.</span>
+                          <span className="text-sm text-slate-900">No meeting link added yet.</span>
                         )}
                       </div>
                     </div>
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
-                      <button onClick={() => setScheduleModalOpen(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Close</button>
+                      <button onClick={() => setScheduleModalOpen(false)} className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Close</button>
                       <button onClick={() => setIsRescheduling(true)} className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl">Schedule / Reschedule</button>
                     </div>
                   </div>
@@ -970,12 +970,12 @@ export default function AnternRecruiterPostingProfiles() {
                       <CalendarClock className="w-8 h-8" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-800">Confirm Schedule</h3>
-                    <p className="text-slate-600 font-medium">
+                    <p className="text-slate-900 font-medium">
                       Schedule <span className="font-bold text-slate-800">{rescheduleData.roundName}</span> on{" "}
                       <span className="font-bold text-slate-800">{rescheduleData.date}</span> at <span className="font-bold text-slate-800">{rescheduleData.time}</span>?
                     </p>
                     <div className="pt-6 flex gap-3 mt-4">
-                      <button onClick={() => setIsConfirmingReschedule(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Cancel</button>
+                      <button onClick={() => setIsConfirmingReschedule(false)} className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Cancel</button>
                       <button
                         disabled={isSaving}
                         onClick={handleConfirmReschedule}
@@ -1023,7 +1023,7 @@ export default function AnternRecruiterPostingProfiles() {
                             key={slot.label}
                             type="button"
                             onClick={() => setRescheduleData({ ...rescheduleData, time: slot.label })}
-                            className={`py-2 px-2 text-xs font-semibold rounded-xl border ${rescheduleData.time === slot.label ? "bg-primary/10 border-primary text-primary font-bold" : "bg-transparent text-slate-600 border-slate-200"}`}
+                            className={`py-2 px-2 text-xs font-semibold rounded-xl border ${rescheduleData.time === slot.label ? "bg-primary/10 border-primary text-primary font-bold" : "bg-transparent text-slate-900 border-slate-200"}`}
                           >
                             {slot.label}
                           </button>
@@ -1035,7 +1035,7 @@ export default function AnternRecruiterPostingProfiles() {
                       <input type="url" value={rescheduleData.meetingLink} onChange={(e) => setRescheduleData({ ...rescheduleData, meetingLink: e.target.value })} placeholder="https://meet.google.com/..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium" />
                     </div>
                     <div className="pt-4 flex gap-3 border-t border-slate-100">
-                      <button onClick={() => setIsRescheduling(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl">Back</button>
+                      <button onClick={() => setIsRescheduling(false)} className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Back</button>
                       <button onClick={() => setIsConfirmingReschedule(true)} disabled={!rescheduleData.date} className="flex-1 py-3 text-sm font-bold text-white bg-primary rounded-xl disabled:opacity-50">Confirm Schedule</button>
                     </div>
                   </div>
@@ -1053,9 +1053,9 @@ export default function AnternRecruiterPostingProfiles() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Update Status</h2>
-                  <p className="text-sm font-bold text-slate-600 mt-0.5">{selectedStatusProfile.name}</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">{selectedStatusProfile.name}</p>
                 </div>
-                <button onClick={() => setStatusModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
+                <button onClick={() => setStatusModalOpen(false)} className="p-2 text-slate-900 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 space-y-6">
                 {isConfirmingStatusUpdate ? (
@@ -1064,12 +1064,12 @@ export default function AnternRecruiterPostingProfiles() {
                       <FileEdit className="w-8 h-8" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-800">Confirm Status Update</h3>
-                    <p className="text-slate-600 font-medium">
+                    <p className="text-slate-900 font-medium">
                       Update <span className="font-bold text-slate-800">{selectedStatusProfile.name}</span> to{" "}
                       <span className="font-bold text-slate-800">{statusUpdateData.status}</span>?
                     </p>
                     <div className="pt-6 flex gap-3 mt-4">
-                      <button onClick={() => setIsConfirmingStatusUpdate(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button onClick={() => setIsConfirmingStatusUpdate(false)} className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
                       <button disabled={isSaving} onClick={handleConfirmStatusUpdate} className="flex-1 py-3 text-sm font-bold text-white bg-primary rounded-xl flex items-center justify-center gap-2 disabled:opacity-60">
                         {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                         Yes, Update Status
@@ -1091,7 +1091,7 @@ export default function AnternRecruiterPostingProfiles() {
                       <textarea value={statusUpdateData.comments} onChange={(e) => setStatusUpdateData({ ...statusUpdateData, comments: e.target.value })} placeholder="Enter follow-up notes..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium min-h-[100px]" />
                     </div>
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
-                      <button onClick={() => setStatusModalOpen(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button onClick={() => setStatusModalOpen(false)} className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
                       <button onClick={() => statusUpdateData.status && setIsConfirmingStatusUpdate(true)} disabled={!statusUpdateData.status} className="flex-1 py-3 text-sm font-bold text-white bg-primary rounded-xl disabled:opacity-50">Save Changes</button>
                     </div>
                   </>
@@ -1109,20 +1109,20 @@ export default function AnternRecruiterPostingProfiles() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Status History</h2>
-                  <p className="text-sm font-bold text-slate-600 mt-0.5">{selectedHistoryProfile.name}</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">{selectedHistoryProfile.name}</p>
                 </div>
-                <button onClick={() => setHistoryModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
+                <button onClick={() => setHistoryModalOpen(false)} className="p-2 text-slate-900 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 overflow-y-auto min-h-[300px]">
                 {historyLoading ? (
-                  <div className="py-12 flex items-center justify-center gap-2 text-slate-500 text-sm font-medium">
+                  <div className="py-12 flex items-center justify-center gap-2 text-slate-900 text-sm font-medium">
                     <Loader2 className="w-4 h-4 animate-spin" /> Loading audit history...
                   </div>
                 ) : (
                   <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                        <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
                           <tr>
                             <th className="px-4 py-3">Status Name</th>
                             <th className="px-4 py-3">Follow Up Date</th>
@@ -1136,9 +1136,9 @@ export default function AnternRecruiterPostingProfiles() {
                             .map((hist) => (
                               <tr key={hist.id} className="hover:bg-slate-50/50 transition-colors">
                                 <td className="px-4 py-3"><span className="px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">{hist.statusName}</span></td>
-                                <td className="px-4 py-3 font-medium text-slate-600">{hist.followUpDate}</td>
-                                <td className="px-4 py-3 text-slate-600">{hist.comments}</td>
-                                <td className="px-4 py-3 font-medium text-slate-600">{hist.createdDate}</td>
+                                <td className="px-4 py-3 font-medium text-slate-900">{hist.followUpDate}</td>
+                                <td className="px-4 py-3 text-slate-900">{hist.comments}</td>
+                                <td className="px-4 py-3 font-medium text-slate-900">{hist.createdDate}</td>
                               </tr>
                             ))}
                         </tbody>
@@ -1159,7 +1159,7 @@ export default function AnternRecruiterPostingProfiles() {
                 <h2 className="text-xl font-bold text-slate-800 font-heading flex items-center gap-2">
                   <PieChart className="w-5 h-5 text-purple-500" /> Pipeline Summary
                 </h2>
-                <button onClick={() => setSummaryModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
+                <button onClick={() => setSummaryModalOpen(false)} className="p-2 text-slate-900 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 space-y-4">
                 <div className="flex justify-between items-center p-3 bg-blue-50/50 border border-blue-100 rounded-xl">
@@ -1191,7 +1191,7 @@ export default function AnternRecruiterPostingProfiles() {
                 <h2 className="text-xl font-bold text-slate-800 font-heading flex items-center gap-2">
                   <UserPlus className="w-5 h-5 text-indigo-500" /> Add Candidate
                 </h2>
-                <button onClick={() => setAddCandidateModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
+                <button onClick={() => setAddCandidateModalOpen(false)} className="p-2 text-slate-900 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 space-y-4 overflow-y-auto">
                 <div className="space-y-1.5">
@@ -1236,7 +1236,7 @@ export default function AnternRecruiterPostingProfiles() {
                 </div>
               </div>
               <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 shrink-0">
-                <button onClick={() => setAddCandidateModalOpen(false)} className="px-6 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-200 rounded-xl">Cancel</button>
+                <button onClick={() => setAddCandidateModalOpen(false)} className="px-6 py-2.5 text-sm font-bold text-slate-900 hover:bg-slate-200 rounded-xl">Cancel</button>
                 <button disabled={isSaving} onClick={() => void handleSaveNewCandidate()} className="px-6 py-2.5 text-sm font-bold bg-primary text-white hover:bg-primary/90 rounded-xl flex items-center gap-2 disabled:opacity-60">
                   {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                   Add Candidate
@@ -1254,24 +1254,24 @@ export default function AnternRecruiterPostingProfiles() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Escalation Manager</h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">Manage escalations for {id || "this posting"}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">Manage escalations for {id || "this posting"}</p>
                 </div>
-                <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
+                <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-900 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
               </div>
               <div className="px-6 flex gap-6 border-b border-slate-100">
-                <button onClick={() => setEscalationTab("history")} className={cn("py-4 text-sm font-bold border-b-2", escalationTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-500")}>History ({escalationHistory.length})</button>
-                <button onClick={() => setEscalationTab("add")} className={cn("py-4 text-sm font-bold border-b-2 flex items-center gap-1.5", escalationTab === "add" ? "border-primary text-primary" : "border-transparent text-slate-500")}><Plus className="w-4 h-4" /> Add Escalation</button>
+                <button onClick={() => setEscalationTab("history")} className={cn("py-4 text-sm font-bold border-b-2", escalationTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-900")}>History ({escalationHistory.length})</button>
+                <button onClick={() => setEscalationTab("add")} className={cn("py-4 text-sm font-bold border-b-2 flex items-center gap-1.5", escalationTab === "add" ? "border-primary text-primary" : "border-transparent text-slate-900")}><Plus className="w-4 h-4" /> Add Escalation</button>
               </div>
               <div className="p-6 overflow-y-auto">
                 {escalationTab === "history" ? (
                   <div className="space-y-4">
                     {escalationHistory.length === 0 ? (
-                      <div className="py-8 text-center text-sm text-slate-500 bg-slate-50 rounded-2xl border border-slate-100">No escalations logged for {id || "this posting"} yet.</div>
+                      <div className="py-8 text-center text-sm text-slate-900 bg-slate-50 rounded-2xl border border-slate-100">No escalations logged for {id || "this posting"} yet.</div>
                     ) : (
                       escalationHistory.map((item) => (
                         <div key={item.id} className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {item.date}</span>
+                            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {item.date}</span>
                             <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-lg bg-amber-100 text-amber-700">{item.status}</span>
                           </div>
                           <p className="text-sm text-slate-700 font-medium">{item.comments}</p>
@@ -1302,7 +1302,7 @@ export default function AnternRecruiterPostingProfiles() {
                       <textarea value={escalationComments} onChange={(e) => setEscalationComments(e.target.value)} rows={4} placeholder="Describe the escalation..." className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium" required />
                     </div>
                     <div className="flex gap-3 pt-2">
-                      <button type="button" onClick={() => setEscalationTab("history")} className="flex-1 py-2.5 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button type="button" onClick={() => setEscalationTab("history")} className="flex-1 py-2.5 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
                       <button disabled={isSaving} type="submit" className="flex-1 py-2.5 text-sm font-bold text-white bg-primary rounded-xl disabled:opacity-60">Submit Escalation</button>
                     </div>
                   </form>

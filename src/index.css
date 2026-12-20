@@ -69,7 +69,7 @@
     --secondary: oklch(0.96 0.01 240);
     --secondary-foreground: #000000;
     --muted: oklch(0.96 0.01 240);
-    --muted-foreground: hsl(215 15% 45%); 
+    --muted-foreground: #0f172a; /* slate-900: body text is near black for easy reading */
     --accent: #00A94B; 
     --accent-foreground: #ffffff; 
     --success: #00A94B;

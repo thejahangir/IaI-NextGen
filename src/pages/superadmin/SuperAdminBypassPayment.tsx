@@ -206,7 +206,7 @@ export default function SuperAdminBypassPayment() {
                           Bypassed {item.bypassedAt ? `(${item.bypassedAt})` : ""}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-900 text-xs font-semibold">
                           Standard Checkout
                         </span>
                       )}

@@ -96,10 +96,10 @@ export function ResumeFill({ file, jobId, form, skills, cities, onFill }: {
         {loading ? 'Reading the resume...' : jobId ? 'Fill from resume and check the fit' : 'Fill from resume'}
       </button>
       {!readable && !error && (
-        <p className="text-xs text-slate-500">{file ? 'AI can read PDF and DOCX files only.' : 'Choose a PDF or DOCX resume above to fill the form with AI.'}</p>
+        <p className="text-xs text-slate-900">{file ? 'AI can read PDF and DOCX files only.' : 'Choose a PDF or DOCX resume above to fill the form with AI.'}</p>
       )}
       {readable && !error && filled.length === 0 && !fit && !loading && (
-        <p className="text-xs text-slate-500">Email and phone are found on this device. AI only gets the resume text without them, and fills empty fields only.</p>
+        <p className="text-xs text-slate-900">Email and phone are found on this device. AI only gets the resume text without them, and fills empty fields only.</p>
       )}
       {error && <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>}
       {!loading && !error && (filled.length > 0 || fit) && (
@@ -118,7 +118,7 @@ export function ResumeFill({ file, jobId, form, skills, cities, onFill }: {
               </dl>
             </>
           )}
-          <p className="text-slate-500">AI can make mistakes.</p>
+          <p className="text-slate-900">AI can make mistakes.</p>
         </div>
       )}
     </div>
@@ -191,12 +191,12 @@ export function OutreachPanel({ open, onOpenChange, job, agency }: {
         {job && (
           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 text-sm">
             <p className="font-bold text-slate-800">{job.title}</p>
-            <p className="text-slate-500">{[job.id, job.companyName, job.cityName].filter(Boolean).join(' · ')}</p>
+            <p className="text-slate-900">{[job.id, job.companyName, job.cityName].filter(Boolean).join(' · ')}</p>
           </div>
         )}
         {!shown && !loading && (
           <>
-            <p className="mt-5 text-sm text-slate-600 leading-relaxed">
+            <p className="mt-5 text-sm text-slate-900 leading-relaxed">
               AI writes a short WhatsApp message and an email about this job, from its details only. Replace {NAME_SPOT} with the candidate's name before you send.
             </p>
             <button type="button" onClick={write} disabled={!job} className={cn(primaryButton, 'mt-5 w-full')}>
@@ -223,11 +223,11 @@ export function OutreachPanel({ open, onOpenChange, job, agency }: {
                 <CopyButton text={`${shown.emailSubject}\n\n${shown.emailBody}`} label="Copy" />
               </div>
               <div className="mt-2 rounded-2xl bg-slate-50 border border-slate-100 p-4">
-                <p><span className="text-slate-500">Subject: </span><span className="font-bold text-slate-800">{shown.emailSubject}</span></p>
+                <p><span className="text-slate-900">Subject: </span><span className="font-bold text-slate-800">{shown.emailSubject}</span></p>
                 <p className="mt-3 text-slate-700 leading-relaxed whitespace-pre-line">{shown.emailBody}</p>
               </div>
             </section>
-            <p className="text-xs text-slate-500">Check the details before you send. AI can make mistakes.</p>
+            <p className="text-xs text-slate-900">Check the details before you send. AI can make mistakes.</p>
           </div>
         )}
       </div>

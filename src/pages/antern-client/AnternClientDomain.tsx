@@ -120,7 +120,7 @@ export default function AnternClientDomain() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            className="text-slate-900 mt-2 font-medium"
           >
             Manage industry domains and functional areas
           </motion.p>
@@ -170,7 +170,7 @@ export default function AnternClientDomain() {
       >
         <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
           <div className="relative w-full sm:w-80 shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
             <input 
               type="text"
               placeholder="Search by Domain Name..."
@@ -183,7 +183,7 @@ export default function AnternClientDomain() {
           <div className="flex gap-2">
             <button 
               onClick={handleReload}
-              className="flex items-center justify-center gap-2 h-[42px] px-4 bg-slate-100 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all"
+              className="flex items-center justify-center gap-2 h-[42px] px-4 bg-slate-100 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all"
               title="Reload Data"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -228,12 +228,12 @@ export default function AnternClientDomain() {
                   </h3>
                 </div>
                 <div className="w-10 h-10 rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100">
-                  <Globe className="w-5 h-5 text-slate-400" />
+                  <Globe className="w-5 h-5 text-slate-900" />
                 </div>
               </div>
 
               <div className="flex-1">
-                <p className="text-sm font-medium text-slate-500 leading-relaxed line-clamp-3">
+                <p className="text-sm font-medium text-slate-900 leading-relaxed line-clamp-3">
                   {dom.description}
                 </p>
               </div>
@@ -257,7 +257,7 @@ export default function AnternClientDomain() {
             </motion.div>
           ))}
           {filteredDomains.length === 0 && (
-            <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-100">
+            <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-slate-100">
               <p>No domains found matching your search.</p>
             </div>
           )}
@@ -272,7 +272,7 @@ export default function AnternClientDomain() {
         >
           <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-900">
                 Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredDomains.length)}</span> of{' '}
                 <span className="font-medium text-slate-900">{filteredDomains.length}</span> results
               </p>
@@ -282,7 +282,7 @@ export default function AnternClientDomain() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Previous</span>
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -315,7 +315,7 @@ export default function AnternClientDomain() {
                     pageNumber === currentPage + 2
                   ) {
                     return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-500 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
+                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
                         ...
                       </span>
                     );
@@ -326,7 +326,7 @@ export default function AnternClientDomain() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Next</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -343,7 +343,7 @@ export default function AnternClientDomain() {
             >
               Previous
             </button>
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-sm font-medium text-slate-900">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -381,7 +381,7 @@ export default function AnternClientDomain() {
                 </h2>
                 <button 
                   onClick={() => setIsAddModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -394,13 +394,13 @@ export default function AnternClientDomain() {
                       <Globe className="w-8 h-8" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-800">Confirm Creation</h3>
-                    <p className="text-slate-600 font-medium">
+                    <p className="text-slate-900 font-medium">
                       Are you sure you want to add the <span className="font-bold text-slate-800">{domainData.name}</span> domain?
                     </p>
                     <div className="pt-6 flex gap-3 mt-4">
                       <button 
                         onClick={() => setIsConfirmingSave(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -452,7 +452,7 @@ export default function AnternClientDomain() {
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
                       <button 
                         onClick={() => setIsAddModalOpen(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -499,7 +499,7 @@ export default function AnternClientDomain() {
                 </h2>
                 <button 
                   onClick={() => setIsEditModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -512,13 +512,13 @@ export default function AnternClientDomain() {
                       <FileEdit className="w-8 h-8" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-800">Confirm Updates</h3>
-                    <p className="text-slate-600 font-medium">
+                    <p className="text-slate-900 font-medium">
                       Are you sure you want to save changes to the <span className="font-bold text-slate-800">{editDomainData.name}</span> domain?
                     </p>
                     <div className="pt-6 flex gap-3 mt-4">
                       <button 
                         onClick={() => setIsConfirmingEdit(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -570,7 +570,7 @@ export default function AnternClientDomain() {
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
                       <button 
                         onClick={() => setIsEditModalOpen(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>

@@ -12,7 +12,7 @@ export const field = 'block w-full px-4 py-3 bg-slate-50 border border-slate-200
 export function PanelLoading({ show, text }: { show: boolean; text: string }) {
   return (
     <>
-      <p role="status" className={show ? 'text-sm text-slate-500' : 'sr-only'}>{show ? text : ''}</p>
+      <p role="status" className={show ? 'text-sm text-slate-900' : 'sr-only'}>{show ? text : ''}</p>
       {show && (
         <div className="mt-6 space-y-4 animate-pulse motion-reduce:animate-none" aria-hidden="true">
           <div className="h-6 w-24 rounded-lg bg-slate-100" />
@@ -41,8 +41,8 @@ export function PointList({ title, className, points, empty }: { title: string; 
     <div>
       <dt className={`font-bold ${className}`}>{title}</dt>
       {points.length > 0
-        ? points.map((point, i) => <dd key={i} className="mt-1 text-slate-600">{point}</dd>)
-        : <dd className="mt-1 text-slate-600">{empty}</dd>}
+        ? points.map((point, i) => <dd key={i} className="mt-1 text-slate-900">{point}</dd>)
+        : <dd className="mt-1 text-slate-900">{empty}</dd>}
     </div>
   );
 }

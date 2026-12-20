@@ -126,7 +126,7 @@ export default function VendorProfile() {
     <div className="w-full space-y-8">
       <div>
         <h1 className="text-2xl font-bold font-heading text-foreground">Agency Profile</h1>
-        <p className="text-slate-500 mt-1">Manage your vendor organization details, branding, and point of contact</p>
+        <p className="text-slate-900 mt-1">Manage your vendor organization details, branding, and point of contact</p>
       </div>
 
       {banner && (
@@ -198,7 +198,7 @@ export default function VendorProfile() {
                 <h3 className="text-2xl font-bold text-slate-800">{profileData.agencyName || "Staffing Partner"}</h3>
               )}
               {(profileData.contractStart || profileData.contractEnd) && (
-                <p className="text-xs font-semibold text-slate-500 mt-1 flex items-center gap-1.5">
+                <p className="text-xs font-semibold text-slate-900 mt-1 flex items-center gap-1.5">
                   <CalendarDays className="w-3.5 h-3.5 text-primary" />
                   Contract: {profileData.contractStart || "—"} to {profileData.contractEnd || "—"}
                 </p>
@@ -213,7 +213,7 @@ export default function VendorProfile() {
                       setTempData(profileData);
                       setIsEditing(false);
                     }}
-                    className="px-5 py-2.5 bg-white border border-slate-200 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-50"
+                    className="px-5 py-2.5 bg-white border border-slate-200 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-50"
                   >
                     Cancel
                   </button>
@@ -239,7 +239,7 @@ export default function VendorProfile() {
 
           <div className="grid md:grid-cols-2 gap-6 mt-10 pt-8 border-t border-slate-100">
             <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 mb-2">
                 <User className="w-3.5 h-3.5" /> Primary Contact
               </label>
               {isEditing ? (
@@ -255,14 +255,14 @@ export default function VendorProfile() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 mb-2">
                 <Mail className="w-3.5 h-3.5" /> Email
               </label>
               <div className="text-slate-700 font-medium">{profileData.email || "Not set"}</div>
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 mb-2">
                 <Phone className="w-3.5 h-3.5" /> Phone Number
               </label>
               {isEditing ? (
@@ -278,7 +278,7 @@ export default function VendorProfile() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 mb-2">
                 <Globe className="w-3.5 h-3.5" /> Website
               </label>
               {isEditing ? (
@@ -303,7 +303,7 @@ export default function VendorProfile() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 mb-2">
                 <MapPin className="w-3.5 h-3.5" /> City / Hub
               </label>
               {isEditing ? (
@@ -319,7 +319,7 @@ export default function VendorProfile() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 mb-2">
                 <MapPin className="w-3.5 h-3.5" /> Office Address
               </label>
               {isEditing ? (

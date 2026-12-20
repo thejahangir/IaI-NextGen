@@ -21,13 +21,13 @@ export default function SaveNotice() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-slate-900">{problem.title}</p>
-            <p className="mt-0.5 break-words text-sm text-slate-600">{problem.text}</p>
+            <p className="mt-0.5 break-words text-sm text-slate-900">{problem.text}</p>
           </div>
           <button
             type="button"
             onClick={dismissSaveProblem}
             aria-label="Close this message"
-            className="-mr-1 -mt-1 shrink-0 rounded-lg p-2 text-slate-500 outline-none transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+            className="-mr-1 -mt-1 shrink-0 rounded-lg p-2 text-slate-900 outline-none transition-colors hover:bg-slate-100 hover:text-[#0085F7] focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

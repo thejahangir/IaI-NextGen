@@ -148,7 +148,7 @@ export default function AccountManagerClientEscalation() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Client Escalations</h1>
-          <p className="text-slate-500 mt-1">Manage and track client issues and follow-ups</p>
+          <p className="text-slate-900 mt-1">Manage and track client issues and follow-ups</p>
         </div>
         
         <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
@@ -156,7 +156,7 @@ export default function AccountManagerClientEscalation() {
             onClick={() => setViewMode("card")}
             className={cn(
               "p-2 rounded-lg transition-colors flex items-center justify-center",
-              viewMode === "card" ? "bg-slate-100 text-slate-800" : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+              viewMode === "card" ? "bg-slate-100 text-slate-800" : "text-slate-900 hover:text-[#0085F7] hover:bg-slate-50"
             )}
             title="Card View"
           >
@@ -166,7 +166,7 @@ export default function AccountManagerClientEscalation() {
             onClick={() => setViewMode("grid")}
             className={cn(
               "p-2 rounded-lg transition-colors flex items-center justify-center",
-              viewMode === "grid" ? "bg-slate-100 text-slate-800" : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+              viewMode === "grid" ? "bg-slate-100 text-slate-800" : "text-slate-900 hover:text-[#0085F7] hover:bg-slate-50"
             )}
             title="List View"
           >
@@ -193,7 +193,7 @@ export default function AccountManagerClientEscalation() {
       {/* Filter Panel */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
         <div className="relative w-full sm:w-64 shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
           <input
             type="text"
             placeholder="Search Job Code or Company..."
@@ -226,7 +226,7 @@ export default function AccountManagerClientEscalation() {
               setFilterStatus("");
               void loadEscalations();
             }}
-            className="w-[42px] shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center transition-colors" 
+            className="w-[42px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors" 
             title="Reload Data"
           >
             <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
@@ -242,7 +242,7 @@ export default function AccountManagerClientEscalation() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+            <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
               <tr>
                 <th className="px-6 py-4">Job Code</th>
                 <th className="px-6 py-4">Company</th>
@@ -255,9 +255,9 @@ export default function AccountManagerClientEscalation() {
               {filteredEscalations.length > 0 ? filteredEscalations.map((esc) => (
                 <tr key={esc.id} className="hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-4 font-semibold text-slate-800">{esc.jobCode}</td>
-                  <td className="px-6 py-4 font-medium text-slate-600">
+                  <td className="px-6 py-4 font-medium text-slate-900">
                     <div className="flex items-center gap-2">
-                      <Building className="w-4 h-4 text-slate-400" />
+                      <Building className="w-4 h-4 text-slate-900" />
                       {esc.company}
                     </div>
                   </td>
@@ -269,9 +269,9 @@ export default function AccountManagerClientEscalation() {
                       {esc.status}
                     </span>
                   </td>
-                  <td className="px-6 py-4 font-medium text-slate-600">
+                  <td className="px-6 py-4 font-medium text-slate-900">
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-slate-400" />
+                      <Calendar className="w-4 h-4 text-slate-900" />
                       {esc.followedUpDate}
                     </div>
                   </td>
@@ -293,7 +293,7 @@ export default function AccountManagerClientEscalation() {
                       </button>
                       <button 
                         onClick={() => openModal("history", esc)}
-                        className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                        className="p-1.5 text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
                         title="View History"
                       >
                         <History className="w-4 h-4" />
@@ -303,7 +303,7 @@ export default function AccountManagerClientEscalation() {
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-500 font-medium">
+                  <td colSpan={5} className="px-6 py-12 text-center text-slate-900 font-medium">
                     No escalations found matching your criteria.
                   </td>
                 </tr>
@@ -325,7 +325,7 @@ export default function AccountManagerClientEscalation() {
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="font-bold text-slate-800 text-lg">{esc.jobCode}</h3>
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-slate-500 mt-1">
+                    <div className="flex items-center gap-1.5 text-sm font-medium text-slate-900 mt-1">
                       <Building className="w-3.5 h-3.5" />
                       {esc.company}
                     </div>
@@ -339,25 +339,25 @@ export default function AccountManagerClientEscalation() {
                 </div>
                 
                 <div className="space-y-3 mb-4">
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <User className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-sm text-slate-900">
+                    <User className="w-4 h-4 text-slate-900 shrink-0" />
                     <span className="font-medium">Escalated by <span className="text-slate-800">{esc.escalatedBy}</span></span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-sm text-slate-900">
+                    <Calendar className="w-4 h-4 text-slate-900 shrink-0" />
                     <span className="font-medium">Follow-up on <span className="text-slate-800">{esc.followedUpDate}</span></span>
                   </div>
                 </div>
 
                 <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                  <p className="text-sm font-medium text-slate-600 line-clamp-2">
+                  <p className="text-sm font-medium text-slate-900 line-clamp-2">
                     {esc.comments}
                   </p>
                 </div>
               </div>
               
               <div className="bg-slate-50/80 px-5 py-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{esc.id}</span>
+                <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">{esc.id}</span>
                 <div className="flex items-center gap-2">
                   <button 
                     onClick={() => openModal("view", esc)}
@@ -375,7 +375,7 @@ export default function AccountManagerClientEscalation() {
                   </button>
                   <button 
                     onClick={() => openModal("history", esc)}
-                    className="p-1.5 text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
+                    className="p-1.5 text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
                     title="View History"
                   >
                     <History className="w-4 h-4" />
@@ -384,7 +384,7 @@ export default function AccountManagerClientEscalation() {
               </div>
             </motion.div>
           )) : (
-            <div className="col-span-full py-12 text-center text-slate-500 font-medium bg-white rounded-2xl border border-slate-200">
+            <div className="col-span-full py-12 text-center text-slate-900 font-medium bg-white rounded-2xl border border-slate-200">
               No escalations found matching your criteria.
             </div>
           )}
@@ -418,15 +418,15 @@ export default function AccountManagerClientEscalation() {
                   <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
                     {activeModal === "view" && <Eye className="w-5 h-5 text-blue-500" />}
                     {activeModal === "edit" && <Edit2 className="w-5 h-5 text-amber-500" />}
-                    {activeModal === "history" && <History className="w-5 h-5 text-slate-500" />}
+                    {activeModal === "history" && <History className="w-5 h-5 text-slate-900" />}
                     {activeModal === "view" ? "Escalation Details" : 
                      activeModal === "edit" ? "Update Escalation" : "Escalation History"}
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">{selectedEscalation.id}</p>
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedEscalation.id}</p>
                 </div>
                 <button 
                   onClick={closeModal}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -437,23 +437,23 @@ export default function AccountManagerClientEscalation() {
                 <div className="p-6 overflow-y-auto space-y-6">
                   <div className="grid grid-cols-2 gap-6">
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Briefcase className="w-3.5 h-3.5"/> Job Code</p>
+                      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Briefcase className="w-3.5 h-3.5"/> Job Code</p>
                       <p className="font-semibold text-slate-800">{selectedEscalation.jobCode}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Building className="w-3.5 h-3.5"/> Company</p>
+                      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Building className="w-3.5 h-3.5"/> Company</p>
                       <p className="font-semibold text-slate-800">{selectedEscalation.company}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><User className="w-3.5 h-3.5"/> Escalated By</p>
+                      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><User className="w-3.5 h-3.5"/> Escalated By</p>
                       <p className="font-semibold text-slate-800">{selectedEscalation.escalatedBy}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Escalated Date</p>
+                      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Escalated Date</p>
                       <p className="font-semibold text-slate-800">{selectedEscalation.escalatedDate}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><AlertCircle className="w-3.5 h-3.5"/> Current Status</p>
+                      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><AlertCircle className="w-3.5 h-3.5"/> Current Status</p>
                       <span className={cn(
                         "inline-block px-2.5 py-1 text-xs font-bold rounded-lg border mt-1",
                         STATUS_COLORS[selectedEscalation.status]
@@ -462,12 +462,12 @@ export default function AccountManagerClientEscalation() {
                       </span>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Last Follow Up</p>
+                      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Last Follow Up</p>
                       <p className="font-semibold text-slate-800">{selectedEscalation.followedUpDate}</p>
                     </div>
                   </div>
                   <div className="pt-4 border-t border-slate-100">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-2"><MessageSquare className="w-3.5 h-3.5"/> Comments</p>
+                    <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 mb-2"><MessageSquare className="w-3.5 h-3.5"/> Comments</p>
                     <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl text-sm font-medium text-slate-700 leading-relaxed">
                       {selectedEscalation.comments}
                     </div>
@@ -532,7 +532,7 @@ export default function AccountManagerClientEscalation() {
                             </button>
                           </div>
                           <p className="text-slate-700"><span className="font-bold">Root cause:</span> {triageResult.rootCause}</p>
-                          <p className="text-slate-600 italic">"{triageResult.clientReplyDraft}"</p>
+                          <p className="text-slate-900 italic">"{triageResult.clientReplyDraft}"</p>
                         </div>
                       )}
                       <textarea 
@@ -549,7 +549,7 @@ export default function AccountManagerClientEscalation() {
                     <button 
                       type="button"
                       onClick={closeModal}
-                      className="px-6 py-2.5 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="px-6 py-2.5 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
@@ -567,11 +567,11 @@ export default function AccountManagerClientEscalation() {
               {activeModal === "history" && (
                 <div className="p-6 overflow-y-auto">
                   {historyLoading ? (
-                    <div className="py-10 flex items-center justify-center gap-2 text-slate-500 text-sm">
+                    <div className="py-10 flex items-center justify-center gap-2 text-slate-900 text-sm">
                       <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading escalation history...
                     </div>
                   ) : historyRows.length === 0 ? (
-                    <div className="py-10 text-center text-sm text-slate-500">
+                    <div className="py-10 text-center text-sm text-slate-900">
                       No timeline history logged yet for this escalation.
                     </div>
                   ) : (
@@ -581,7 +581,7 @@ export default function AccountManagerClientEscalation() {
                           <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
                           <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
                             <div className="flex items-center justify-between mb-3">
-                              <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                                 <Calendar className="w-3.5 h-3.5" /> {new Date(item.created_at).toLocaleString()}
                               </span>
                               <span className={cn(
@@ -593,7 +593,7 @@ export default function AccountManagerClientEscalation() {
                               </span>
                             </div>
                             <div className="flex gap-2">
-                              <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                              <MessageSquare className="w-4 h-4 text-slate-900 mt-0.5 shrink-0" />
                               <p className="text-sm text-slate-700 font-medium leading-relaxed">
                                 {item.notes}
                               </p>

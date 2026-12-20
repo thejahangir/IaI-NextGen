@@ -116,7 +116,7 @@ export default function CandidateGrid() {
         <div>
           <button 
             onClick={() => navigate(-1)}
-            className="flex items-center text-sm font-medium text-slate-500 hover:text-primary mb-2 transition-colors"
+            className="flex items-center text-sm font-medium text-slate-900 hover:text-primary mb-2 transition-colors"
           >
             <ChevronLeft className="w-4 h-4 mr-1" />
             Back
@@ -126,13 +126,13 @@ export default function CandidateGrid() {
             animate={{ opacity: 1, y: 0 }}
             className="text-2xl font-bold font-heading text-foreground flex items-center gap-2"
           >
-            {pageTitle} {id && <span className="text-slate-400 font-normal text-lg">({id})</span>}
+            {pageTitle} {id && <span className="text-slate-900 font-normal text-lg">({id})</span>}
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-1 font-medium"
+            className="text-slate-900 mt-1 font-medium"
           >
             View and manage all {type?.toLowerCase() || 'candidate'} profiles.
           </motion.p>
@@ -147,7 +147,7 @@ export default function CandidateGrid() {
       >
         <div className="flex items-center w-full md:w-auto overflow-x-auto pb-2 md:pb-0" style={{ scrollbarWidth: 'none' }}>
           {[
-            { label: "Add Profile", icon: UserPlus, value: "All", color: "text-slate-500", bg: "bg-slate-500/10", border: "border-slate-200", path: location.pathname.includes("/antern-recruiter/") ? (id ? `/dashboard/antern-recruiter/postings/${id}/profiles` : "/dashboard/antern-recruiter/all-profiles") : "/dashboard/superadmin/company/add", isBack: true },
+            { label: "Add Profile", icon: UserPlus, value: "All", color: "text-slate-900", bg: "bg-slate-500/10", border: "border-slate-200", path: location.pathname.includes("/antern-recruiter/") ? (id ? `/dashboard/antern-recruiter/postings/${id}/profiles` : "/dashboard/antern-recruiter/all-profiles") : "/dashboard/superadmin/company/add", isBack: true },
             { label: "Related Profiles", icon: Users, value: String(counts.related), color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
             { label: "Applied Profiles", icon: FileCheck, value: String(counts.applied), color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
             { label: "Shortlisted Profiles", icon: Target, value: String(counts.shortlisted), color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
@@ -211,7 +211,7 @@ export default function CandidateGrid() {
       >
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 w-full xl:w-auto">
           <div className="relative w-full lg:w-[250px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
             <input
               type="text"
               placeholder="Search candidates..."
@@ -290,7 +290,7 @@ export default function CandidateGrid() {
                         "px-2.5 py-1 text-xs font-bold rounded-md border",
                         item.noticePeriod === "Immediate" ? "bg-emerald-50 text-emerald-600 border-emerald-200" :
                         item.noticePeriod === "15 Days" ? "bg-blue-50 text-blue-600 border-blue-200" :
-                        "bg-slate-100 text-slate-600 border-slate-200"
+                        "bg-slate-100 text-slate-900 border-slate-200"
                       )}>
                         {item.noticePeriod}
                       </span>

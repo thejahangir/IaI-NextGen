@@ -131,18 +131,18 @@ export default function CandidateScheduleInterview() {
           </div>
           <div>
             <h2 className="text-3xl font-bold font-heading text-slate-800">Interview booked</h2>
-            <p className="text-slate-500 mt-2 text-sm leading-relaxed">
+            <p className="text-slate-900 mt-2 text-sm leading-relaxed">
               We are matching you with a specialist interviewer. Their name and your video link will appear on your dashboard as soon as confirmed.
             </p>
           </div>
 
           <div className="bg-slate-50 border border-slate-200/70 rounded-2xl p-4 text-left text-sm space-y-2">
             <div className="flex justify-between gap-2">
-              <span className="text-slate-500">Date & Time</span>
+              <span className="text-slate-900">Date & Time</span>
               <span className="font-bold text-slate-800">{formatReadableDate(date)} • {selectedSlotLabel}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-slate-500">Primary Focus</span>
+              <span className="text-slate-900">Primary Focus</span>
               <span className="font-bold text-[#0085F7]">{formData.primarySkill}</span>
             </div>
           </div>
@@ -186,7 +186,7 @@ export default function CandidateScheduleInterview() {
             60-Min Live Technical Evaluation
           </span>
           <h1 className="text-3xl font-bold font-heading text-slate-800 mt-2">Schedule Interview</h1>
-          <p className="text-slate-500 mt-1">Pick a convenient slot in IST and choose the skills you want evaluated.</p>
+          <p className="text-slate-900 mt-1">Pick a convenient slot in IST and choose the skills you want evaluated.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -201,7 +201,7 @@ export default function CandidateScheduleInterview() {
                 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors',
                 step.done
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-white text-slate-500 border-slate-200'
+                  : 'bg-white text-slate-900 border-slate-200'
               )}
             >
               {step.done && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -223,7 +223,7 @@ export default function CandidateScheduleInterview() {
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">1. Choose Date & Time (IST)</h2>
-                  <p className="text-sm text-slate-500">Only days and times when an interviewer is free are shown.</p>
+                  <p className="text-sm text-slate-900">Only days and times when an interviewer is free are shown.</p>
                 </div>
               </div>
 
@@ -247,7 +247,7 @@ export default function CandidateScheduleInterview() {
                 </button>
               </p>
             ) : freeDays.length === 0 && (
-              <div role="status" className="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 text-sm text-slate-600">
+              <div role="status" className="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 text-sm text-slate-900">
                 {openTimes.loading ? 'Loading free times...' : (
                   <>
                     <p className="font-bold text-slate-800">No interviewer is free at the moment</p>
@@ -273,11 +273,11 @@ export default function CandidateScheduleInterview() {
                         : 'bg-slate-50/70 hover:bg-blue-50/50 text-slate-700 border-slate-200/80 hover:border-blue-200'
                     )}
                   >
-                    <span className={cn('text-[11px] font-bold uppercase tracking-wider', active ? 'text-blue-100' : 'text-slate-400')}>
+                    <span className={cn('text-[11px] font-bold uppercase tracking-wider', active ? 'text-blue-100' : 'text-slate-900')}>
                       {d.name}
                     </span>
                     <span className="text-xl font-bold font-heading leading-tight mt-0.5">{d.dayNum}</span>
-                    <span className={cn('text-xs font-medium', active ? 'text-blue-100' : 'text-slate-500')}>{d.month}</span>
+                    <span className={cn('text-xs font-medium', active ? 'text-blue-100' : 'text-slate-900')}>{d.month}</span>
                   </button>
                 );
               })}
@@ -291,7 +291,7 @@ export default function CandidateScheduleInterview() {
                   <Clock className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
                   Available 60-minute slots <span className="text-red-500">*</span>
                 </p>
-                <span className="text-xs font-medium text-slate-400">Asia/Kolkata (IST)</span>
+                <span className="text-xs font-medium text-slate-900">Asia/Kolkata (IST)</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -310,7 +310,7 @@ export default function CandidateScheduleInterview() {
                       )}
                     >
                       <span className="flex items-center gap-2.5 text-sm font-bold">
-                        <Clock className={cn('w-4 h-4', active ? 'text-[#0085F7]' : 'text-slate-400')} aria-hidden="true" />
+                        <Clock className={cn('w-4 h-4', active ? 'text-[#0085F7]' : 'text-slate-900')} aria-hidden="true" />
                         {slot.label}
                       </span>
                       <span
@@ -338,7 +338,7 @@ export default function CandidateScheduleInterview() {
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">2. Skill Assessment Stack</h2>
-                  <p className="text-sm text-slate-500">Choose 1 primary deep-dive skill and 3–5 supporting skills.</p>
+                  <p className="text-sm text-slate-900">Choose 1 primary deep-dive skill and 3–5 supporting skills.</p>
                 </div>
               </div>
 
@@ -359,7 +359,7 @@ export default function CandidateScheduleInterview() {
                     onClick={() =>
                       setFormData((prev) => ({ ...prev, primarySkill: '', secondarySkills: ['', '', '', '', ''] }))
                     }
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors"
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     Reset
@@ -397,7 +397,7 @@ export default function CandidateScheduleInterview() {
                 </label>
                 <span className="text-xs font-semibold text-blue-600">~60% of interview time</span>
               </div>
-              <p className="text-xs text-slate-500">Your interviewer will be matched primarily on this specialty.</p>
+              <p className="text-xs text-slate-900">Your interviewer will be matched primarily on this specialty.</p>
               <div className="max-w-md pt-1">
                 <SearchableSelect
                   options={skillOptions(formData.primarySkill)}
@@ -413,7 +413,7 @@ export default function CandidateScheduleInterview() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">Supporting Skills</h3>
-                  <p className="text-xs text-slate-500">Pick 3 mandatory skills and up to 2 optional extras.</p>
+                  <p className="text-xs text-slate-900">Pick 3 mandatory skills and up to 2 optional extras.</p>
                 </div>
                 <span
                   className={cn(
@@ -432,9 +432,9 @@ export default function CandidateScheduleInterview() {
                   const isMandatory = index < 3;
                   return (
                     <div key={index} className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-600 ml-1">
+                      <label className="text-xs font-semibold text-slate-900 ml-1">
                         Skill {index + 1} {isMandatory && <span className="text-red-500">*</span>}
-                        {!isMandatory && <span className="text-slate-400 font-normal ml-1">(Optional)</span>}
+                        {!isMandatory && <span className="text-slate-900 font-normal ml-1">(Optional)</span>}
                       </label>
                       <SearchableSelect
                         options={skillOptions(formData.secondarySkills[index])}
@@ -455,23 +455,23 @@ export default function CandidateScheduleInterview() {
           <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/70 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <h2 className="text-lg font-bold font-heading text-slate-800">Booking Summary</h2>
-              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">60 mins</span>
+              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-900 text-xs font-bold">60 mins</span>
             </div>
 
             <dl className="space-y-3 text-sm">
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500">Date</dt>
+                <dt className="text-slate-900">Date</dt>
                 <dd className="font-bold text-slate-800 text-right">{formatReadableDate(date)}</dd>
               </div>
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500">Time (IST)</dt>
-                <dd className={cn('font-bold text-right', selectedSlotLabel ? 'text-slate-800' : 'text-slate-400')}>
+                <dt className="text-slate-900">Time (IST)</dt>
+                <dd className={cn('font-bold text-right', selectedSlotLabel ? 'text-slate-800' : 'text-slate-900')}>
                   {selectedSlotLabel || 'Choose a slot'}
                 </dd>
               </div>
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-slate-500">Primary focus</dt>
-                <dd className={cn('font-bold text-right', formData.primarySkill ? 'text-[#0085F7]' : 'text-slate-400')}>
+                <dt className="text-slate-900">Primary focus</dt>
+                <dd className={cn('font-bold text-right', formData.primarySkill ? 'text-[#0085F7]' : 'text-slate-900')}>
                   {formData.primarySkill || 'Not chosen'}
                 </dd>
               </div>
@@ -479,7 +479,7 @@ export default function CandidateScheduleInterview() {
 
             {formData.secondarySkills.some(Boolean) && (
               <div className="pt-2 border-t border-slate-100">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Supporting Skills</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Supporting Skills</p>
                 <div className="flex flex-wrap gap-1.5">
                   {formData.secondarySkills.filter(Boolean).map((sk) => (
                     <span key={sk} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
@@ -513,7 +513,7 @@ export default function CandidateScheduleInterview() {
                 <div className="w-5 h-5 border-2 border-slate-300 rounded-[6px] peer-checked:bg-[#0085F7] peer-checked:border-[#0085F7] transition-all group-hover:border-[#0085F7]" />
                 <CheckCircle2 className="w-3.5 h-3.5 text-white absolute pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity" />
               </div>
-              <span className="text-xs text-slate-600 leading-relaxed">
+              <span className="text-xs text-slate-900 leading-relaxed">
                 <strong className="text-slate-800 block">I confirm availability & agree to interview policy *</strong>
                 You will join on time with working camera/mic.
               </span>
@@ -533,7 +533,7 @@ export default function CandidateScheduleInterview() {
                 'w-full py-3.5 px-6 rounded-xl font-bold transition-all shadow-sm flex items-center justify-center gap-2',
                 isFormValid
                   ? 'bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20'
-                  : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                  : 'bg-slate-100 text-slate-900 cursor-not-allowed'
               )}
             >
               {isSubmitting ? (
@@ -555,7 +555,7 @@ export default function CandidateScheduleInterview() {
               </div>
               <h3 className="text-base font-bold text-slate-800">What to Expect</h3>
             </div>
-            <ul className="space-y-2.5 text-sm text-slate-600">
+            <ul className="space-y-2.5 text-sm text-slate-900">
               <li className="flex items-start gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 shrink-0" />
                 <span>60-minute live video round scored independently per skill.</span>

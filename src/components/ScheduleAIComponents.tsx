@@ -127,7 +127,7 @@ export function ScheduleAIAssistantBar({
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             Gemini Stack Assistants
           </p>
-          <p className="text-sm font-medium text-slate-600 mt-0.5">
+          <p className="text-sm font-medium text-slate-900 mt-0.5">
             Let AI choose your highest-impact skill stack or match skills to a specific open job.
           </p>
         </div>
@@ -166,7 +166,7 @@ export function ScheduleAIAssistantBar({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {openJobs.length > 0 && (
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Pick an open job on IamInterviewed</label>
+                <label className="block text-xs font-bold text-slate-900 mb-1">Pick an open job on IamInterviewed</label>
                 <SearchableSelect
                   options={openJobs.map((j) => ({ value: j.id, label: `${j.jobTitle} — ${j.company}` }))}
                   value={selectedJobId}
@@ -179,7 +179,7 @@ export function ScheduleAIAssistantBar({
               </div>
             )}
             <div className={openJobs.length > 0 ? '' : 'md:col-span-2'}>
-              <label htmlFor="target-role-preset" className="block text-xs font-bold text-slate-600 mb-1">
+              <label htmlFor="target-role-preset" className="block text-xs font-bold text-slate-900 mb-1">
                 Or enter any target role title
               </label>
               <input
@@ -237,7 +237,7 @@ export function ScheduleAIAssistantBar({
               {applied ? 'Applied to form!' : 'Apply this stack'}
             </button>
           </div>
-          <p className="text-sm text-slate-600 leading-relaxed">{recommendation.rationale}</p>
+          <p className="text-sm text-slate-900 leading-relaxed">{recommendation.rationale}</p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="px-3 py-1 rounded-lg bg-[#0085F7] text-white text-xs font-bold">
               Primary: {recommendation.primarySkill}
@@ -302,7 +302,7 @@ export function ScopeBlueprintPanel({
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600">Selected Scope</p>
           <p className="text-base font-bold text-slate-800 mt-1">{primarySkill}</p>
           {secondarySkills.filter(Boolean).length > 0 && (
-            <p className="text-xs text-slate-500 mt-1">+ {secondarySkills.filter(Boolean).join(', ')}</p>
+            <p className="text-xs text-slate-900 mt-1">+ {secondarySkills.filter(Boolean).join(', ')}</p>
           )}
         </div>
 
@@ -312,7 +312,7 @@ export function ScopeBlueprintPanel({
         {data && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Time Allocation</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">Time Allocation</h4>
               <button type="button" onClick={load} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Refresh
@@ -326,13 +326,13 @@ export function ScopeBlueprintPanel({
                     <span className="font-bold text-sm text-slate-800">{blk.segment}</span>
                     <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">{blk.minutes}</span>
                   </div>
-                  <p className="text-sm text-slate-600">{blk.focus}</p>
+                  <p className="text-sm text-slate-900">{blk.focus}</p>
                 </div>
               ))}
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Sample Focus Areas</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">Sample Focus Areas</h4>
               <ul className="space-y-2 text-sm text-slate-700">
                 {data.sampleTopics.map((topic, idx) => (
                   <li key={idx} className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100">
@@ -403,7 +403,7 @@ export function BookedPrepRoadmap({
             <h3 className="text-lg font-bold text-slate-800">
               AI Countdown Prep Roadmap ({daysUntil} {daysUntil === 1 ? 'day' : 'days'} to go)
             </h3>
-            <p className="text-xs text-slate-500">Personalized plan leading up to your {primarySkill} round</p>
+            <p className="text-xs text-slate-900">Personalized plan leading up to your {primarySkill} round</p>
           </div>
         </div>
         {!loading && roadmap && (
@@ -429,7 +429,7 @@ export function BookedPrepRoadmap({
                   {d.dayLabel}
                 </span>
                 <h4 className="font-bold text-sm text-slate-800">{d.focus}</h4>
-                <ul className="space-y-1.5 text-xs text-slate-600">
+                <ul className="space-y-1.5 text-xs text-slate-900">
                   {d.checklist.map((item, j) => (
                     <li key={j} className="flex items-start gap-2">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />

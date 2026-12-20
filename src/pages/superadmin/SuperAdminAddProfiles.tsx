@@ -669,7 +669,7 @@ export default function SuperAdminAddProfiles() {
               ))}
               {!loading && filteredData.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-slate-900">
                     No profiles found matching the selected filters.
                   </td>
                 </tr>
@@ -999,9 +999,9 @@ export default function SuperAdminAddProfiles() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Escalation Manager</h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">Manage escalations stored in Supabase</p>
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">Manage escalations stored in Supabase</p>
                 </div>
-                <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1009,13 +1009,13 @@ export default function SuperAdminAddProfiles() {
               <div className="px-6 flex gap-6 border-b border-slate-100">
                 <button
                   onClick={() => setEscalationTab("history")}
-                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors", escalationTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-700")}
+                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors", escalationTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-900 hover:text-[#0085F7]")}
                 >
                   History
                 </button>
                 <button
                   onClick={() => setEscalationTab("add")}
-                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5", escalationTab === "add" ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-700")}
+                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5", escalationTab === "add" ? "border-primary text-primary" : "border-transparent text-slate-900 hover:text-[#0085F7]")}
                 >
                   <Plus className="w-4 h-4" /> Add Escalation
                 </button>
@@ -1025,13 +1025,13 @@ export default function SuperAdminAddProfiles() {
                 {escalationTab === "history" ? (
                   <div className="space-y-4">
                     {escalationHistory.length === 0 ? (
-                      <p className="text-sm text-center text-slate-500 py-6">No escalations recorded yet.</p>
+                      <p className="text-sm text-center text-slate-900 py-6">No escalations recorded yet.</p>
                     ) : escalationHistory.map((item) => (
                       <div key={item.id} className="relative pl-6 pb-4 border-l-2 border-slate-100 last:border-transparent last:pb-0">
                         <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
                         <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5" /> {item.date}
                             </span>
                             <span className={cn("px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg", item.status === "Resolved" ? "bg-emerald-100 text-emerald-700" : item.status === "High" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700")}>
@@ -1039,7 +1039,7 @@ export default function SuperAdminAddProfiles() {
                             </span>
                           </div>
                           <div className="flex gap-2">
-                            <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                            <MessageSquare className="w-4 h-4 text-slate-900 mt-0.5 shrink-0" />
                             <p className="text-sm text-slate-700 font-medium leading-relaxed">{item.comments}</p>
                           </div>
                         </div>
@@ -1092,7 +1092,7 @@ export default function SuperAdminAddProfiles() {
                     </div>
 
                     <div className="pt-2 flex gap-3">
-                      <button type="button" onClick={() => setEscalationTab("history")} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">Cancel</button>
+                      <button type="button" onClick={() => setEscalationTab("history")} className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">Cancel</button>
                       <button type="submit" className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20">Submit Escalation</button>
                     </div>
                   </form>

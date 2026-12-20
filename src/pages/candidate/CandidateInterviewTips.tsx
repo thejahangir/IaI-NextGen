@@ -28,7 +28,7 @@ export default function CandidateInterviewTips() {
       
       {/* Navigation */}
       <div className="px-4 sm:px-6 lg:px-8 pt-4">
-        <Link to="/dashboard/candidate" className="inline-flex items-center text-sm font-medium text-slate-500 hover:text-[#0085F7] transition-colors group">
+        <Link to="/dashboard/candidate" className="inline-flex items-center text-sm font-medium text-slate-900 hover:text-[#0085F7] transition-colors group">
           <ChevronLeft className="w-4 h-4 mr-1 group-hover:-translate-x-1 transition-transform" />
           Back to Dashboard
         </Link>
@@ -43,7 +43,7 @@ export default function CandidateInterviewTips() {
         <h1 className="text-3xl md:text-4xl font-bold font-heading mb-4 text-slate-900 tracking-tight">
           Master Your Interviews.
         </h1>
-        <p className="text-base md:text-lg text-slate-500 leading-relaxed max-w-3xl">
+        <p className="text-base md:text-lg text-slate-900 leading-relaxed max-w-3xl">
           A definitive, in-depth guide to conquering every stage of the hiring pipeline. We've compiled expert advice, proven frameworks, and actionable strategies to help you secure offers from top-tier companies.
         </p>
       </div>
@@ -66,7 +66,7 @@ export default function CandidateInterviewTips() {
                 </div>
                 <h2 className="text-3xl font-bold text-slate-900 font-heading">1. The "Tell Me About Yourself" Formula</h2>
               </div>
-              <div className="prose prose-lg prose-slate max-w-none text-slate-600">
+              <div className="prose prose-lg prose-slate max-w-none text-slate-900">
                 <p>
                   This is almost always the first question you will face, and it sets the tone for the entire interview. Do not recite your resume chronologically. Instead, use the <strong>Present-Past-Future</strong> framework.
                 </p>
@@ -90,7 +90,7 @@ export default function CandidateInterviewTips() {
                 </div>
                 <h2 className="text-3xl font-bold text-slate-900 font-heading">2. Asking the Right Questions</h2>
               </div>
-              <div className="prose prose-lg prose-slate max-w-none text-slate-600">
+              <div className="prose prose-lg prose-slate max-w-none text-slate-900">
                 <p>
                   When the interviewer asks, "Do you have any questions for me?", never say no. This is your opportunity to interview them and demonstrate your deep interest in the role and company culture.
                 </p>
@@ -123,7 +123,7 @@ export default function CandidateInterviewTips() {
                 </div>
                 <h2 className="text-3xl font-bold text-slate-900 font-heading">3. Mastering Behavioral Questions</h2>
               </div>
-              <div className="prose prose-lg prose-slate max-w-none text-slate-600">
+              <div className="prose prose-lg prose-slate max-w-none text-slate-900">
                 <p>
                   Companies use behavioral interviews to assess your soft skills, leadership, and conflict resolution abilities. You must use the <strong>STAR Method</strong> (Situation, Task, Action, Result) to structure your stories.
                 </p>
@@ -155,7 +155,7 @@ export default function CandidateInterviewTips() {
                 </div>
                 <h2 className="text-3xl font-bold text-slate-900 font-heading">4. Following Up & Negotiation</h2>
               </div>
-              <div className="prose prose-lg prose-slate max-w-none text-slate-600">
+              <div className="prose prose-lg prose-slate max-w-none text-slate-900">
                 <p>
                   The interview isn't over when you leave the room. How you follow up and handle the offer stage is just as critical as your performance during the interview itself.
                 </p>
@@ -196,21 +196,21 @@ export default function CandidateInterviewTips() {
                     <div className="w-8 h-8 rounded-lg bg-green-50 text-green-600 flex items-center justify-center"><Library className="w-4 h-4"/></div>
                     <span className="font-medium text-slate-700">Glassdoor</span>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-[#0085F7]" />
+                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-[#0085F7]" />
                 </a>
                 <a href="#" className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-colors group">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><Users className="w-4 h-4"/></div>
                     <span className="font-medium text-slate-700">LinkedIn Learning</span>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-[#0085F7]" />
+                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-[#0085F7]" />
                 </a>
                 <a href="#" className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-colors group">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><FileText className="w-4 h-4"/></div>
                     <span className="font-medium text-slate-700">Harvard Business Review</span>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-[#0085F7]" />
+                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-[#0085F7]" />
                 </a>
               </div>
             </div>

@@ -68,7 +68,7 @@ export default function ResumeSpotlightCard({
             </div>
             <div>
               <h2 id="my-resume-top" className="text-base font-bold text-slate-800">My resume</h2>
-              <p role={profileError ? 'alert' : 'status'} className="text-sm text-slate-500">
+              <p role={profileError ? 'alert' : 'status'} className="text-sm text-slate-900">
                 {profileError || 'Loading your resume details...'}
               </p>
             </div>
@@ -136,12 +136,12 @@ export default function ResumeSpotlightCard({
                     Upload needed
                   </span>
                 )}
-                <span className="text-xs font-semibold text-slate-400">
+                <span className="text-xs font-semibold text-slate-900">
                   Profile {strength}% complete
                 </span>
               </div>
 
-              <p role="status" className="text-sm text-slate-600 truncate">
+              <p role="status" className="text-sm text-slate-900 truncate">
                 {busy === 'upload'
                   ? 'Uploading your resume...'
                   : resumeName

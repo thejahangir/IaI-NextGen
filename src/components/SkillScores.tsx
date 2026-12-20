@@ -60,7 +60,7 @@ export default function SkillScores({ skills, selected, onSelect, panelId }: Ski
                 {s.name}
                 {s.primary && <span className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700">Primary</span>}
               </span>
-              <span className="shrink-0 text-slate-500"><span className="font-bold text-slate-800">{s.score}</span> / 5</span>
+              <span className="shrink-0 text-slate-900"><span className="font-bold text-slate-800">{s.score}</span> / 5</span>
             </span>
             <span className={cn('mt-2 block h-2 overflow-hidden rounded-full', active ? 'bg-blue-100' : 'bg-slate-100')} aria-hidden="true">
               <span className="block h-full rounded-full bg-[#0085F7]" style={{ width: `${s.score * 20}%` }} />

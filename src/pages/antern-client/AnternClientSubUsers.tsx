@@ -225,7 +225,7 @@ export default function AnternClientSubUsers() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            className="text-slate-900 mt-2 font-medium"
           >
             Manage access, roles, and organizational assignments for your team
           </motion.p>
@@ -269,7 +269,7 @@ export default function AnternClientSubUsers() {
       >
         <div className="flex flex-col sm:flex-row gap-4 w-full xl:w-auto flex-1">
           <div className="relative w-full sm:max-w-xs shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
             <input 
               type="text"
               placeholder="Search by name or email..."
@@ -310,14 +310,14 @@ export default function AnternClientSubUsers() {
           <div className="flex bg-slate-100 p-1 rounded-xl">
             <button
               onClick={() => setViewMode("card")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
               title="Card View"
             >
               <LayoutGrid className="w-5 h-5" />
             </button>
             <button
               onClick={() => setViewMode("grid")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
               title="Grid View"
             >
               <List className="w-5 h-5" />
@@ -325,7 +325,7 @@ export default function AnternClientSubUsers() {
           </div>
           <button 
             onClick={handleReload}
-            className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-500 hover:text-slate-800 rounded-xl transition-all hover:bg-slate-200 shrink-0"
+            className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-xl transition-all hover:bg-slate-200 shrink-0"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
@@ -346,7 +346,7 @@ export default function AnternClientSubUsers() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
                 <tr>
                   <th className="px-6 py-4">Name</th>
                   <th className="px-6 py-4">Email</th>
@@ -371,21 +371,21 @@ export default function AnternClientSubUsers() {
                       <td className="px-6 py-4 font-bold text-slate-800 max-w-[150px] truncate" title={user.name}>
                         {user.name}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         {user.email}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-600 whitespace-nowrap">
                           {user.role}
                         </span>
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         {user.department}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         {user.location}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         {user.reportingTo}
                       </td>
                       <td className="px-6 py-4">
@@ -410,7 +410,7 @@ export default function AnternClientSubUsers() {
                   ))}
                   {filteredUsers.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-6 py-8 text-center text-slate-500">
+                      <td colSpan={7} className="px-6 py-8 text-center text-slate-900">
                         No sub-users found matching your search.
                       </td>
                     </tr>
@@ -463,25 +463,25 @@ export default function AnternClientSubUsers() {
                 </div>
 
                 <div className="space-y-3 mt-auto">
-                  <div className="flex items-center gap-3 text-sm text-slate-600 font-medium">
+                  <div className="flex items-center gap-3 text-sm text-slate-900 font-medium">
                     <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <Mail className="w-4 h-4 text-slate-400" />
+                      <Mail className="w-4 h-4 text-slate-900" />
                     </div>
                     <span className="truncate">{user.email}</span>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-slate-600 font-medium">
+                  <div className="flex items-center gap-3 text-sm text-slate-900 font-medium">
                     <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <Briefcase className="w-4 h-4 text-slate-400" />
+                      <Briefcase className="w-4 h-4 text-slate-900" />
                     </div>
                     <span className="truncate">{user.department}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 mt-3">
-                    <div className="flex items-center gap-2 text-sm text-slate-600 font-medium truncate">
-                      <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div className="flex items-center gap-2 text-sm text-slate-900 font-medium truncate">
+                      <MapPin className="w-4 h-4 text-slate-900 shrink-0" />
                       <span className="truncate" title={user.location}>{user.location}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-slate-600 font-medium truncate">
-                      <UserCheck className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div className="flex items-center gap-2 text-sm text-slate-900 font-medium truncate">
+                      <UserCheck className="w-4 h-4 text-slate-900 shrink-0" />
                       <span className="truncate" title={user.reportingTo}>{user.reportingTo}</span>
                     </div>
                   </div>
@@ -489,7 +489,7 @@ export default function AnternClientSubUsers() {
               </motion.div>
             ))}
             {filteredUsers.length === 0 && (
-              <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-100">
+              <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-slate-100">
                 <p>No sub-users found matching your search.</p>
               </div>
             )}
@@ -505,7 +505,7 @@ export default function AnternClientSubUsers() {
         >
           <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-900">
                 Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</span> of{' '}
                 <span className="font-medium text-slate-900">{filteredUsers.length}</span> results
               </p>
@@ -515,7 +515,7 @@ export default function AnternClientSubUsers() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Previous</span>
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -548,7 +548,7 @@ export default function AnternClientSubUsers() {
                     pageNumber === currentPage + 2
                   ) {
                     return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-500 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
+                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
                         ...
                       </span>
                     );
@@ -559,7 +559,7 @@ export default function AnternClientSubUsers() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Next</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -576,7 +576,7 @@ export default function AnternClientSubUsers() {
             >
               Previous
             </button>
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-sm font-medium text-slate-900">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -613,13 +613,13 @@ export default function AnternClientSubUsers() {
                   <h2 className="text-xl font-bold text-slate-800">
                     {isEditMode ? "View / Edit Sub User" : "Add Sub User"}
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">
                     {isEditMode ? `Managing User ID: ${formData.id}` : "Create a new user account for your organization"}
                   </p>
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -796,7 +796,7 @@ export default function AnternClientSubUsers() {
                     <button 
                       type="button"
                       onClick={() => setIsModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>

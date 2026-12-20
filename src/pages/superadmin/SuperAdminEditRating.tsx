@@ -591,7 +591,7 @@ export default function SuperAdminEditRating() {
                                     onChange={(e) => setTechCommentInput(e.target.value)}
                                     rows={2} 
                                     placeholder="Add comments on this skill..."
-                                    className="w-full p-3 bg-white border border-border/50 rounded-xl text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50"
+                                    className="w-full p-3 bg-white border border-border/50 rounded-xl text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-slate-400/50"
                                   />
                                 </div>
                               </div>
@@ -652,7 +652,7 @@ export default function SuperAdminEditRating() {
                                     onChange={(e) => setSoftCommentInput(e.target.value)}
                                     rows={2} 
                                     placeholder="Add comments on this skill..."
-                                    className="w-full p-3 bg-white border border-border/50 rounded-xl text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50"
+                                    className="w-full p-3 bg-white border border-border/50 rounded-xl text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-slate-400/50"
                                   />
                                 </div>
                               </div>
@@ -694,7 +694,7 @@ export default function SuperAdminEditRating() {
                           {auditResult.flags.map((f, i) => <li key={i}>{f}</li>)}
                         </ul>
                       )}
-                      <p className="text-slate-600">Tip: {auditResult.calibrationTip}</p>
+                      <p className="text-slate-900">Tip: {auditResult.calibrationTip}</p>
                     </div>
                   )}
                   <textarea 
@@ -702,7 +702,7 @@ export default function SuperAdminEditRating() {
                     onChange={(e) => setOverallFeedbackInput(e.target.value)}
                     rows={3}
                     placeholder="Provide a final summary or overall feedback..."
-                    className="w-full p-4 bg-secondary/20 border border-border/50 rounded-xl text-[14px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50 leading-relaxed"
+                    className="w-full p-4 bg-secondary/20 border border-border/50 rounded-xl text-[14px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-slate-400/50 leading-relaxed"
                   />
                 </div>
 

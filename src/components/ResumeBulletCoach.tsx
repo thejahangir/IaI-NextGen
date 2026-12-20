@@ -125,7 +125,7 @@ export default function ResumeBulletCoach({
               <p className="text-sm text-slate-700 leading-relaxed">{result.targetRoleSummary}</p>
               {result.highlightSkills.length > 0 && (
                 <div className="pt-2 flex flex-wrap gap-1.5">
-                  <span className="text-xs font-bold text-slate-500 mr-1 self-center">Spotlight:</span>
+                  <span className="text-xs font-bold text-slate-900 mr-1 self-center">Spotlight:</span>
                   {result.highlightSkills.map((sk) => (
                     <span key={sk} className={`${aiButton} px-2.5 py-1 text-xs rounded-lg`}>
                       {sk}
@@ -139,7 +139,7 @@ export default function ResumeBulletCoach({
               {result.rewrites.map((item, idx) => (
                 <div key={idx} className="rounded-2xl border border-slate-200 p-4 space-y-2 bg-white">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs text-slate-400 line-through">{item.original}</p>
+                    <p className="text-xs text-slate-900 line-through">{item.original}</p>
                     <button
                       type="button"
                       onClick={() => void copyBullet(idx, item.improved)}

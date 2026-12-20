@@ -117,10 +117,10 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
       >
         <div className="flex-1 overflow-y-auto p-6" aria-busy={loading}>
           <h3 className="text-xl font-bold">{interview.candidateName}</h3>
-          <p className="text-sm text-slate-500">{interview.skills.join(', ')}</p>
+          <p className="text-sm text-slate-900">{interview.skills.join(', ')}</p>
 
           <h4 className="mt-6 text-sm font-bold">Scores</h4>
-          <p className="mt-0.5 text-sm text-slate-500">1 is weak, 3 is good enough for the job, 5 is excellent.</p>
+          <p className="mt-0.5 text-sm text-slate-900">1 is weak, 3 is good enough for the job, 5 is excellent.</p>
           <div className="mt-3 space-y-4">
             {interview.skills.map((skill) => (
               <ScoreInput key={skill} skill={skill} score={scores[skill]} onChange={(score) => setScores((all) => ({ ...all, [skill]: score }))} />
@@ -128,7 +128,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
           </div>
 
           <label htmlFor="feedback-notes" className="mt-6 block text-sm font-bold">Your notes</label>
-          <p id="feedback-notes-help" className="mt-0.5 text-sm text-slate-500">Short points are fine. AI writes them up clearly and adds nothing new.</p>
+          <p id="feedback-notes-help" className="mt-0.5 text-sm text-slate-900">Short points are fine. AI writes them up clearly and adds nothing new.</p>
           <textarea
             id="feedback-notes"
             aria-describedby="feedback-notes-help feedback-notes-privacy"
@@ -140,7 +140,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
             placeholder="good with hooks, slow to find render bug, did not test edge cases"
             className={cn(field, 'mt-3')}
           />
-          <p id="feedback-notes-privacy" className="mt-2 text-xs text-slate-500">Your notes are sent to Google Gemini without the candidate's name. Leave out other personal details.</p>
+          <p id="feedback-notes-privacy" className="mt-2 text-xs text-slate-900">Your notes are sent to Google Gemini without the candidate's name. Leave out other personal details.</p>
           <button type="button" aria-disabled={loading} onClick={write} className={cn(aiButton, 'mt-4 w-full')}>
             <Sparkles className="w-4 h-4" aria-hidden="true" />
             {loading ? 'Writing...' : 'Write with AI'}
@@ -191,7 +191,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
         <div className="border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
           {saveError && <p role="alert" className="mb-3 text-center text-sm font-medium text-red-600">{saveError}</p>}
           <button type="submit" aria-disabled={loading || saving} className={cn(primaryButton, 'w-full')}>{saving ? 'Saving...' : 'Approve and save'}</button>
-          <p className="mt-3 text-center text-xs text-slate-500">Check every sentence. The candidate sees it as soon as you save.</p>
+          <p className="mt-3 text-center text-xs text-slate-900">Check every sentence. The candidate sees it as soon as you save.</p>
         </div>
       </form>
     </SidePanel>

@@ -58,7 +58,7 @@ const getStatusColor = (status: Status) => {
     case 'Needs feedback': return 'bg-amber-50 text-amber-700 border-amber-200';
     case 'Cancelled':
     case 'Missed': return 'bg-rose-50 text-rose-600 border-rose-200';
-    default: return 'bg-slate-50 text-slate-600 border-slate-200';
+    default: return 'bg-slate-50 text-slate-900 border-slate-200';
   }
 };
 
@@ -205,7 +205,7 @@ export default function InterviewerDashboard() {
                 type="date" 
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="pl-3 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all min-w-[140px]"
+                className="pl-3 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all min-w-[140px]"
               />
             </div>
             <span className="text-muted-foreground text-sm font-medium">to</span>
@@ -214,7 +214,7 @@ export default function InterviewerDashboard() {
                 type="date" 
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="pl-3 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all min-w-[140px]"
+                className="pl-3 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all min-w-[140px]"
               />
             </div>
             
@@ -256,7 +256,7 @@ export default function InterviewerDashboard() {
 
           <button 
             onClick={reload}
-            className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#0085F7] hover:bg-[#0085F7]/5 transition-colors group"
+            className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 hover:text-[#0085F7] hover:bg-[#0085F7]/5 transition-colors group"
             title="Reload Data"
           >
             <RefreshCw className={cn("w-5 h-5", loading && "animate-spin text-[#0085F7]")} />
@@ -265,7 +265,7 @@ export default function InterviewerDashboard() {
       </div>
 
       {loadError && (
-        <div role="alert" className="bg-white rounded-2xl border border-border/50 p-6 text-sm text-slate-600 shadow-sm">
+        <div role="alert" className="bg-white rounded-2xl border border-border/50 p-6 text-sm text-slate-900 shadow-sm">
           {loadError} <button type="button" onClick={reload} className="font-bold text-[#0085F7] hover:underline">Try again</button>
         </div>
       )}
@@ -299,7 +299,7 @@ export default function InterviewerDashboard() {
                   <div>
                     <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-0.5">Skills</p>
                     <p className="text-sm font-bold text-slate-800">{interview.skills[0]}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{interview.skills.slice(1).join(', ')}</p>
+                    <p className="text-xs text-slate-900 mt-0.5">{interview.skills.slice(1).join(', ')}</p>
                   </div>
                 </div>
 
@@ -310,7 +310,7 @@ export default function InterviewerDashboard() {
                   <div>
                     <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-0.5">Schedule</p>
                     <p className="text-sm font-bold text-slate-800">{dateText(interview.at)}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-900 mt-0.5">
                       <Clock className="w-3.5 h-3.5" />
                       {slotText(interview.at)}
                     </div>
@@ -330,7 +330,7 @@ export default function InterviewerDashboard() {
                        <span className="text-sm font-bold text-slate-800">{interview.rating}/5</span>
                      </div>
                    ) : (
-                     <span className="text-sm font-semibold text-slate-400 italic">Not rated</span>
+                     <span className="text-sm font-semibold text-slate-900 italic">Not rated</span>
                    )}
                 </div>
 
@@ -340,7 +340,7 @@ export default function InterviewerDashboard() {
                   {feedbackButton(interview, 'w-5 h-5')}
                   <button 
                     onClick={() => openDetails(interview)}
-                    className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors"
+                    className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-lg transition-colors"
                     title="View Details"
                   >
                     <Eye className="w-5 h-5" />
@@ -365,7 +365,7 @@ export default function InterviewerDashboard() {
               </div>
               <h3 className="text-lg font-bold text-slate-700">{loading ? 'Loading your interviews...' : items.length === 0 ? 'No interviews yet' : 'No interviews found'}</h3>
               {!loading && (
-                <p className="text-slate-500 max-w-sm mt-1">{items.length === 0 ? 'Pick up an interview in Pickup Schedule. It then appears here.' : 'Try adjusting your search query or date range filters.'}</p>
+                <p className="text-slate-900 max-w-sm mt-1">{items.length === 0 ? 'Pick up an interview in Pickup Schedule. It then appears here.' : 'Try adjusting your search query or date range filters.'}</p>
               )}
             </div>
           )}
@@ -375,7 +375,7 @@ export default function InterviewerDashboard() {
         <div className="bg-white rounded-3xl shadow-sm border border-border/50 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="text-xs text-slate-500 uppercase bg-slate-50/80 border-b border-border/50">
+              <thead className="text-xs text-slate-900 uppercase bg-slate-50/80 border-b border-border/50">
                 <tr>
                   <th className="px-6 py-4 font-bold tracking-wider">Candidate</th>
                   <th className="px-6 py-4 font-bold tracking-wider">Date & Time</th>
@@ -393,7 +393,7 @@ export default function InterviewerDashboard() {
                         <div aria-hidden="true" className="w-9 h-9 rounded-full bg-slate-500 text-white text-xs font-bold flex items-center justify-center shrink-0">{initials(interview.candidateName)}</div>
                         <div>
                           <p className="font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors">{interview.candidateName}</p>
-                          {interview.experience && <p className="text-xs text-slate-500">{interview.experience}</p>}
+                          {interview.experience && <p className="text-xs text-slate-900">{interview.experience}</p>}
                         </div>
                       </div>
                     </td>
@@ -402,7 +402,7 @@ export default function InterviewerDashboard() {
                         <span className="font-bold text-slate-700">
                           {dateText(interview.at)}
                         </span>
-                        <div className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
+                        <div className="flex items-center gap-1 text-xs text-slate-900 mt-0.5">
                           <Clock className="w-3.5 h-3.5" />
                           {slotText(interview.at)}
                         </div>
@@ -412,7 +412,7 @@ export default function InterviewerDashboard() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex flex-col">
                         <span className="font-bold text-slate-700">{interview.skills[0]}</span>
-                        <span className="text-slate-500 text-xs mt-0.5">{interview.skills.slice(1).join(', ')}</span>
+                        <span className="text-slate-900 text-xs mt-0.5">{interview.skills.slice(1).join(', ')}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -434,7 +434,7 @@ export default function InterviewerDashboard() {
                           Join
                         </a>
                       ) : (
-                        <span className="text-slate-400 text-xs italic">--</span>
+                        <span className="text-slate-900 text-xs italic">--</span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
@@ -443,7 +443,7 @@ export default function InterviewerDashboard() {
                         {feedbackButton(interview, 'w-4 h-4')}
                         <button 
                           onClick={() => openDetails(interview)}
-                          className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors"
+                          className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-lg transition-colors"
                           title="View Details"
                         >
                           <Eye className="w-4 h-4" />
@@ -463,7 +463,7 @@ export default function InterviewerDashboard() {
                 ))}
                 {filteredInterviews.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={8} className="px-6 py-12 text-center text-slate-900">
                       {loading ? 'Loading your interviews...' : items.length === 0 ? 'No interviews yet. Pick one up in Pickup Schedule.' : 'No interviews found matching your criteria.'}
                     </td>
                   </tr>
@@ -482,7 +482,7 @@ export default function InterviewerDashboard() {
         >
           <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-900">
                 Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredInterviews.length)}</span> of{' '}
                 <span className="font-medium text-slate-900">{filteredInterviews.length}</span> results
               </p>
@@ -492,7 +492,7 @@ export default function InterviewerDashboard() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Previous</span>
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -525,7 +525,7 @@ export default function InterviewerDashboard() {
                     pageNumber === currentPage + 2
                   ) {
                     return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-500 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
+                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
                         ...
                       </span>
                     );
@@ -536,7 +536,7 @@ export default function InterviewerDashboard() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Next</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -553,7 +553,7 @@ export default function InterviewerDashboard() {
             >
               Previous
             </button>
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-sm font-medium text-slate-900">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -616,7 +616,7 @@ export default function InterviewerDashboard() {
                   <div aria-hidden="true" className="w-16 h-16 rounded-2xl bg-slate-500 text-white text-xl font-bold flex items-center justify-center shrink-0">{initials(viewInterview.candidateName)}</div>
                   <div>
                     <h3 className="text-2xl font-bold text-foreground leading-tight">{viewInterview.candidateName}</h3>
-                    {viewInterview.experience && <p className="text-slate-500 text-sm font-semibold mt-1">{viewInterview.experience}</p>}
+                    {viewInterview.experience && <p className="text-slate-900 text-sm font-semibold mt-1">{viewInterview.experience}</p>}
                   </div>
                 </div>
 
@@ -624,12 +624,12 @@ export default function InterviewerDashboard() {
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                     <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Date & Time</p>
                     <p className="text-sm font-bold text-slate-800">{dateText(viewInterview.at)}</p>
-                    <p className="text-sm text-slate-600">{slotText(viewInterview.at)}</p>
+                    <p className="text-sm text-slate-900">{slotText(viewInterview.at)}</p>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                     <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Skills</p>
                     <p className="text-sm font-bold text-slate-800">{viewInterview.skills[0]}</p>
-                    <p className="text-sm text-slate-600">{viewInterview.skills.slice(1).join(', ')}</p>
+                    <p className="text-sm text-slate-900">{viewInterview.skills.slice(1).join(', ')}</p>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                     <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Rating</p>
@@ -639,7 +639,7 @@ export default function InterviewerDashboard() {
                         <span className="font-bold text-slate-800">{viewInterview.rating}/5</span>
                       </div>
                     ) : (
-                      <span className="text-sm font-medium text-slate-500 italic">Not rated yet</span>
+                      <span className="text-sm font-medium text-slate-900 italic">Not rated yet</span>
                     )}
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-2">
@@ -657,7 +657,7 @@ export default function InterviewerDashboard() {
                       <button type="button" onClick={() => { setLinkFor(viewInterview); setViewId(null); setLinkOpen(true); }} className="text-sm font-bold text-blue-600 hover:underline underline-offset-4">Change link</button>
                       </>
                     ) : (
-                      <span className="text-sm text-slate-500 italic">No link available</span>
+                      <span className="text-sm text-slate-900 italic">No link available</span>
                     )}
                   </div>
                 </div>
@@ -674,12 +674,12 @@ export default function InterviewerDashboard() {
               {viewInterview.didWell && (
                 <div className="px-6 pb-6 -mt-2 max-h-60 overflow-y-auto text-sm leading-relaxed">
                   <ul className="mb-3 space-y-1">
-                    {viewInterview.scores.map(({ skill, score }) => <li key={skill} className="flex justify-between gap-4"><span className="text-slate-600">{skill}</span><span className="font-bold">{score} / 5</span></li>)}
+                    {viewInterview.scores.map(({ skill, score }) => <li key={skill} className="flex justify-between gap-4"><span className="text-slate-900">{skill}</span><span className="font-bold">{score} / 5</span></li>)}
                   </ul>
                   <p className="font-bold text-emerald-600">What went well</p>
-                  <p className="text-slate-600 whitespace-pre-line">{viewInterview.didWell}</p>
+                  <p className="text-slate-900 whitespace-pre-line">{viewInterview.didWell}</p>
                   <p className="mt-3 font-bold text-red-600">What to work on</p>
-                  <p className="text-slate-600 whitespace-pre-line">{viewInterview.workOn}</p>
+                  <p className="text-slate-900 whitespace-pre-line">{viewInterview.workOn}</p>
                 </div>
               )}
               {actionError && <p role="alert" className="px-6 pb-4 text-sm font-medium text-red-600">{actionError}</p>}

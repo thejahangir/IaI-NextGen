@@ -257,7 +257,7 @@ export default function VendorDashboard() {
               </span>
             )}
           </div>
-          <p className="text-slate-500 mt-1 text-sm">
+          <p className="text-slate-900 mt-1 text-sm">
             {isScopedToVendor
               ? `Live agency performance across assigned requisitions (${recruitersCount} active recruiters).`
               : `Showing shared open requisitions and submission metrics (${recruitersCount} recruiters configured).`}
@@ -266,8 +266,8 @@ export default function VendorDashboard() {
 
         <div className="flex flex-wrap items-center gap-3 bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm">
           <div className="flex items-center gap-2 px-2">
-            <Calendar className="w-4 h-4 text-slate-400" />
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">From</span>
+            <Calendar className="w-4 h-4 text-slate-900" />
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">From</span>
             <input
               type="date"
               value={fromDate}
@@ -276,7 +276,7 @@ export default function VendorDashboard() {
             />
           </div>
           <div className="flex items-center gap-2 px-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">To</span>
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">To</span>
             <input
               type="date"
               value={toDate}
@@ -345,7 +345,7 @@ export default function VendorDashboard() {
               <h3 className="text-3xl font-bold text-slate-800 tracking-tight">
                 {isLoading ? "—" : metric.value}
               </h3>
-              <p className="text-sm font-medium text-slate-500 mt-1 flex items-center justify-between">
+              <p className="text-sm font-medium text-slate-900 mt-1 flex items-center justify-between">
                 <span>{metric.title}</span>
                 <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
               </p>
@@ -361,7 +361,7 @@ export default function VendorDashboard() {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-lg font-bold text-slate-800">Submission & Interview Velocity</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-900 mt-0.5">
                 Day-of-week distribution across {fromDate} – {toDate}
               </p>
             </div>
@@ -388,8 +388,8 @@ export default function VendorDashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "#0f172a", fontSize: 12 }} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#0f172a", fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
                     borderRadius: "14px",
@@ -426,7 +426,7 @@ export default function VendorDashboard() {
           <div>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-slate-800">Recent Activity</h3>
-              <span className="text-xs font-semibold text-slate-400">Live feed</span>
+              <span className="text-xs font-semibold text-slate-900">Live feed</span>
             </div>
 
             {isLoading ? (
@@ -438,8 +438,8 @@ export default function VendorDashboard() {
             ) : recentActivity.length === 0 ? (
               <div className="py-12 text-center border border-dashed border-slate-200 rounded-2xl">
                 <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-slate-600">No recent activity logged</p>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-sm font-semibold text-slate-900">No recent activity logged</p>
+                <p className="text-xs text-slate-900 mt-1">
                   Submissions and recruiter updates will appear here.
                 </p>
               </div>
@@ -454,7 +454,7 @@ export default function VendorDashboard() {
                       <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
                         {(item.action_type || "update").replace(/_/g, " ")}
                       </span>
-                      <span className="text-[11px] font-medium text-slate-400 shrink-0">
+                      <span className="text-[11px] font-medium text-slate-900 shrink-0">
                         {formatRelativeTime(item.created_at)}
                       </span>
                     </div>

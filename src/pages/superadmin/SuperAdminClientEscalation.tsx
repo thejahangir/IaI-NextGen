@@ -744,7 +744,7 @@ export default function SuperAdminClientEscalation() {
                           </button>
                         </div>
                         <p className="text-slate-700"><span className="font-bold">Root cause:</span> {triageResult.rootCause}</p>
-                        <p className="text-slate-600 italic">"{triageResult.clientReplyDraft}"</p>
+                        <p className="text-slate-900 italic">"{triageResult.clientReplyDraft}"</p>
                       </div>
                     )}
                     <textarea 
@@ -752,7 +752,7 @@ export default function SuperAdminClientEscalation() {
                       rows={4}
                       value={updateForm.comments}
                       onChange={e => setUpdateForm({...updateForm, comments: e.target.value})}
-                      className="w-full px-4 py-3 bg-secondary/30 border border-transparent rounded-2xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-foreground placeholder:text-muted-foreground"
+                      className="w-full px-4 py-3 bg-secondary/30 border border-transparent rounded-2xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-foreground placeholder:text-slate-400"
                       placeholder="Describe what action was taken..."
                     />
                   </div>

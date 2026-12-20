@@ -196,7 +196,7 @@ export default function AnternClientVendors() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            className="text-slate-900 mt-2 font-medium"
           >
             Manage and track third-party vendors and partners
           </motion.p>
@@ -248,7 +248,7 @@ export default function AnternClientVendors() {
       >
         <div className="flex flex-col sm:flex-row gap-4 w-full xl:w-auto flex-1">
           <div className="relative w-full sm:max-w-md shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
             <input 
               type="text"
               placeholder="Search by vendor name or email..."
@@ -263,14 +263,14 @@ export default function AnternClientVendors() {
           <div className="flex bg-slate-100 p-1 rounded-xl">
             <button
               onClick={() => setViewMode("card")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
               title="Card View"
             >
               <LayoutGrid className="w-5 h-5" />
             </button>
             <button
               onClick={() => setViewMode("grid")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
               title="Grid View"
             >
               <List className="w-5 h-5" />
@@ -278,7 +278,7 @@ export default function AnternClientVendors() {
           </div>
           <button 
             onClick={handleReload}
-            className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-500 hover:text-slate-800 rounded-xl transition-all hover:bg-slate-200 shrink-0"
+            className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-xl transition-all hover:bg-slate-200 shrink-0"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
@@ -299,7 +299,7 @@ export default function AnternClientVendors() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
                 <tr>
                   <th className="px-6 py-4">Vendor Name</th>
                   <th className="px-6 py-4">Vendor Email</th>
@@ -323,10 +323,10 @@ export default function AnternClientVendors() {
                       <td className="px-6 py-4 font-bold text-slate-800 max-w-[200px] truncate" title={vendor.name}>
                         {vendor.name}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         {vendor.email}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         <div 
                           className="flex items-center gap-2 group/copy cursor-pointer w-fit px-2 py-1 -ml-2 rounded-lg hover:bg-slate-100 transition-colors"
                           onClick={(e) => handleCopyMobile(vendor.id, vendor.mobile, e)}
@@ -336,14 +336,14 @@ export default function AnternClientVendors() {
                           {copiedId === vendor.id ? (
                             <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
                           ) : (
-                            <Copy className="w-3.5 h-3.5 opacity-0 group-hover/copy:opacity-100 transition-opacity text-slate-400 group-hover/copy:text-primary" />
+                            <Copy className="w-3.5 h-3.5 opacity-0 group-hover/copy:opacity-100 transition-opacity text-slate-900 group-hover/copy:text-primary" />
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         {vendor.startDate}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         {vendor.endDate}
                       </td>
                       <td className="px-6 py-4">
@@ -368,7 +368,7 @@ export default function AnternClientVendors() {
                   ))}
                   {filteredVendors.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-6 py-8 text-center text-slate-500">
+                      <td colSpan={6} className="px-6 py-8 text-center text-slate-900">
                         No vendors found matching your search.
                       </td>
                     </tr>
@@ -398,16 +398,16 @@ export default function AnternClientVendors() {
                       {vendor.name}
                     </h3>
                     <div 
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 mt-2 cursor-pointer group/copy hover:bg-slate-200 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-900 mt-2 cursor-pointer group/copy hover:bg-slate-200 transition-colors"
                       onClick={(e) => handleCopyMobile(vendor.id, vendor.mobile, e)}
                       title="Copy Mobile"
                     >
-                      <Phone className="w-3 h-3 text-slate-400" />
+                      <Phone className="w-3 h-3 text-slate-900" />
                       {vendor.mobile}
                       {copiedId === vendor.id ? (
                         <CheckCircle2 className="w-3 h-3 text-green-500 ml-1" />
                       ) : (
-                        <Copy className="w-3 h-3 opacity-0 group-hover/copy:opacity-100 transition-opacity ml-1 text-slate-400 group-hover/copy:text-slate-600" />
+                        <Copy className="w-3 h-3 opacity-0 group-hover/copy:opacity-100 transition-opacity ml-1 text-slate-900 group-hover/copy:text-slate-600" />
                       )}
                     </div>
                   </div>
@@ -430,18 +430,18 @@ export default function AnternClientVendors() {
                 </div>
 
                 <div className="space-y-3 mt-auto">
-                  <div className="flex items-center gap-3 text-sm text-slate-600 font-medium">
+                  <div className="flex items-center gap-3 text-sm text-slate-900 font-medium">
                     <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <Mail className="w-4 h-4 text-slate-400" />
+                      <Mail className="w-4 h-4 text-slate-900" />
                     </div>
                     <span className="truncate">{vendor.email}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 mt-3">
-                    <div className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+                    <div className="flex flex-col gap-1 text-xs font-medium text-slate-900">
                       <span className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5"/> Start Date</span>
                       <span className="text-slate-800 font-bold text-sm">{vendor.startDate}</span>
                     </div>
-                    <div className="flex flex-col gap-1 text-xs font-medium text-slate-500 border-l border-slate-100 pl-3">
+                    <div className="flex flex-col gap-1 text-xs font-medium text-slate-900 border-l border-slate-100 pl-3">
                       <span className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5"/> End Date</span>
                       <span className="text-slate-800 font-bold text-sm">{vendor.endDate}</span>
                     </div>
@@ -450,7 +450,7 @@ export default function AnternClientVendors() {
               </motion.div>
             ))}
             {filteredVendors.length === 0 && (
-              <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-100">
+              <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-slate-100">
                 <p>No vendors found matching your search.</p>
               </div>
             )}
@@ -466,7 +466,7 @@ export default function AnternClientVendors() {
         >
           <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-900">
                 Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredVendors.length)}</span> of{' '}
                 <span className="font-medium text-slate-900">{filteredVendors.length}</span> results
               </p>
@@ -476,7 +476,7 @@ export default function AnternClientVendors() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Previous</span>
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -509,7 +509,7 @@ export default function AnternClientVendors() {
                     pageNumber === currentPage + 2
                   ) {
                     return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-500 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
+                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
                         ...
                       </span>
                     );
@@ -520,7 +520,7 @@ export default function AnternClientVendors() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Next</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -537,7 +537,7 @@ export default function AnternClientVendors() {
             >
               Previous
             </button>
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-sm font-medium text-slate-900">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -574,13 +574,13 @@ export default function AnternClientVendors() {
                   <h2 className="text-xl font-bold text-slate-800">
                     {isEditMode ? "View / Edit Vendor" : "Add Vendor"}
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">
                     {isEditMode ? `Managing Vendor ID: ${formData.id}` : "Register a new vendor or partner"}
                   </p>
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -737,7 +737,7 @@ export default function AnternClientVendors() {
                     <button 
                       type="button"
                       onClick={() => setIsModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>

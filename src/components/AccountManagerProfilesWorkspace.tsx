@@ -576,7 +576,7 @@ export default function AccountManagerProfilesWorkspace({
   };
 
   const renderStars = (rating: number) => {
-    if (!rating || rating <= 0) return <span className="text-slate-400 text-xs font-bold">Unrated</span>;
+    if (!rating || rating <= 0) return <span className="text-slate-900 text-xs font-bold">Unrated</span>;
     return (
       <div className="flex items-center">
         {[1, 2, 3, 4, 5].map((star) => (
@@ -632,7 +632,7 @@ export default function AccountManagerProfilesWorkspace({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            className="text-slate-900 mt-2 font-medium"
           >
             {pageSubtitle}
           </motion.p>
@@ -701,7 +701,7 @@ export default function AccountManagerProfilesWorkspace({
         )}
         <div className="flex flex-col lg:flex-row gap-4 lg:items-center">
           <div className="relative w-full lg:w-64 shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
             <input
               type="text"
               placeholder="Search name, company, job..."
@@ -760,14 +760,14 @@ export default function AccountManagerProfilesWorkspace({
             <div className="flex bg-slate-100 p-1 rounded-xl">
               <button
                 onClick={() => setViewMode("card")}
-                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
                 title="Card View"
               >
                 <LayoutGrid className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setViewMode("grid")}
-                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
                 title="Grid View"
               >
                 <List className="w-5 h-5" />
@@ -775,7 +775,7 @@ export default function AccountManagerProfilesWorkspace({
             </div>
             <button
               onClick={handleReload}
-              className="flex items-center justify-center gap-2 h-[42px] px-4 bg-slate-100 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all"
+              className="flex items-center justify-center gap-2 h-[42px] px-4 bg-slate-100 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all"
               title="Reset Filters & Reload"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -792,7 +792,7 @@ export default function AccountManagerProfilesWorkspace({
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
           <div className="overflow-x-auto min-h-[360px]">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
                 <tr>
                   <th className="px-6 py-4">Name</th>
                   <th className="px-6 py-4">Company / Recruiter</th>
@@ -820,21 +820,21 @@ export default function AccountManagerProfilesWorkspace({
                           onClick={(e) => handleCopyMobile(prof.id, prof.mobile, e)}
                           title="Copy Mobile Number"
                         >
-                          <span className="text-xs text-slate-500 group-hover/copy:text-primary transition-colors">{prof.mobile}</span>
+                          <span className="text-xs text-slate-900 group-hover/copy:text-primary transition-colors">{prof.mobile}</span>
                           {copiedId === prof.id ? (
                             <CheckCircle2 className="w-3 h-3 text-green-500" />
                           ) : (
-                            <Copy className="w-3 h-3 opacity-0 group-hover/copy:opacity-100 transition-opacity text-slate-400 group-hover/copy:text-primary" />
+                            <Copy className="w-3 h-3 opacity-0 group-hover/copy:opacity-100 transition-opacity text-slate-900 group-hover/copy:text-primary" />
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         <div className="font-semibold text-slate-700">{prof.companyName}</div>
-                        <div className="text-xs text-slate-500">{prof.recruiter}</div>
+                        <div className="text-xs text-slate-900">{prof.recruiter}</div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="font-medium text-slate-800">{prof.interviewDate}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">{prof.interviewTime}</div>
+                        <div className="text-xs text-slate-900 mt-0.5">{prof.interviewTime}</div>
                       </td>
                       <td className="px-6 py-4">{renderStars(prof.rating)}</td>
                       <td className="px-6 py-4 font-medium">
@@ -845,7 +845,7 @@ export default function AccountManagerProfilesWorkspace({
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-center gap-1.5">
                           {isClient && (
-                            <label className="inline-flex items-center gap-1 px-1.5 text-xs font-bold text-slate-600 cursor-pointer" title="Choose up to 4 candidates to compare">
+                            <label className="inline-flex items-center gap-1 px-1.5 text-xs font-bold text-slate-900 cursor-pointer" title="Choose up to 4 candidates to compare">
                               <input
                                 type="checkbox"
                                 checked={compareIds.includes(prof.id)}
@@ -878,7 +878,7 @@ export default function AccountManagerProfilesWorkspace({
                           <button onClick={() => openStatusModal(prof)} className="p-1.5 rounded-lg text-indigo-500 hover:bg-indigo-50 transition-all" title="Update Status">
                             <FileEdit className="w-4 h-4" />
                           </button>
-                          <button onClick={() => openHistoryModal(prof)} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-all" title="View History">
+                          <button onClick={() => openHistoryModal(prof)} className="p-1.5 rounded-lg text-slate-900 hover:bg-slate-100 transition-all" title="View History">
                             <History className="w-4 h-4" />
                           </button>
                         </div>
@@ -887,7 +887,7 @@ export default function AccountManagerProfilesWorkspace({
                   ))}
                   {filteredProfiles.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-6 py-10 text-center text-slate-500">
+                      <td colSpan={6} className="px-6 py-10 text-center text-slate-900">
                         {isLoading ? "Loading candidate profiles..." : "No profiles found matching your search."}
                       </td>
                     </tr>
@@ -915,11 +915,11 @@ export default function AccountManagerProfilesWorkspace({
                       {prof.name}
                     </h3>
                     <div
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 mt-0.5 cursor-pointer group/copy hover:text-primary transition-colors w-fit"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-900 mt-0.5 cursor-pointer group/copy hover:text-primary transition-colors w-fit"
                       onClick={(e) => handleCopyMobile(prof.id, prof.mobile, e)}
                       title="Copy Mobile"
                     >
-                      <Phone className="w-3 h-3 text-slate-400 group-hover/copy:text-primary" />
+                      <Phone className="w-3 h-3 text-slate-900 group-hover/copy:text-primary" />
                       {prof.mobile}
                       {copiedId === prof.id ? (
                         <CheckCircle2 className="w-3 h-3 text-green-500 ml-0.5" />
@@ -937,7 +937,7 @@ export default function AccountManagerProfilesWorkspace({
 
                 <div className="grid grid-cols-2 gap-2 mb-3">
                   <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                    <div className="text-[10px] font-bold text-slate-400 mb-0.5 flex items-center gap-1"><Briefcase className="w-3 h-3" /> Role • Client</div>
+                    <div className="text-[10px] font-bold text-slate-900 mb-0.5 flex items-center gap-1"><Briefcase className="w-3 h-3" /> Role • Client</div>
                     <div className="text-xs font-semibold text-slate-700 truncate">{prof.primarySkill} • {prof.companyName}</div>
                   </div>
                   <div className="bg-primary/5 p-2 rounded-lg border border-primary/10">
@@ -961,7 +961,7 @@ export default function AccountManagerProfilesWorkspace({
                   ) : (
                     <button
                       onClick={() => openScheduleModal(prof)}
-                      className="text-[11px] font-semibold flex justify-center items-center gap-1.5 text-slate-600 hover:bg-slate-100 bg-slate-50 px-2 py-1.5 rounded-lg border border-slate-200 flex-1 transition-colors"
+                      className="text-[11px] font-semibold flex justify-center items-center gap-1.5 text-slate-900 hover:bg-slate-100 bg-slate-50 px-2 py-1.5 rounded-lg border border-slate-200 flex-1 transition-colors"
                     >
                       <CalendarClock className="w-3 h-3" /> Schedule Slot
                     </button>
@@ -993,11 +993,11 @@ export default function AccountManagerProfilesWorkspace({
                       {prof.rating.toFixed(1)}
                     </div>
                   ) : (
-                    <span className="text-[10px] font-semibold text-slate-400">Unrated</span>
+                    <span className="text-[10px] font-semibold text-slate-900">Unrated</span>
                   )}
                   <div className="flex items-center gap-0.5">
                     {isClient && (
-                      <label className="inline-flex items-center gap-1 px-1.5 text-[11px] font-bold text-slate-600 cursor-pointer" title="Choose up to 4 candidates to compare">
+                      <label className="inline-flex items-center gap-1 px-1.5 text-[11px] font-bold text-slate-900 cursor-pointer" title="Choose up to 4 candidates to compare">
                         <input
                           type="checkbox"
                           checked={compareIds.includes(prof.id)}
@@ -1009,17 +1009,17 @@ export default function AccountManagerProfilesWorkspace({
                       </label>
                     )}
                     <button onClick={() => { setTriageProfile(prof); setTriageOpen(true); }} className="p-1.5 rounded-md text-purple-500 hover:bg-purple-50 transition-all" title="AI Candidate Triage"><Sparkles className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openViewModal(prof)} className="p-1.5 rounded-md text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-all" title="View Details"><Eye className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openFeedbackModal(prof)} className="p-1.5 rounded-md text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition-all" title="Feedback Report"><Star className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openScheduleModal(prof)} className="p-1.5 rounded-md text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition-all" title="Schedule / Reschedule"><CalendarClock className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openStatusModal(prof)} className="p-1.5 rounded-md text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 transition-all" title="Update Status"><FileEdit className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openHistoryModal(prof)} className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all" title="View History"><History className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => openViewModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-blue-500 hover:bg-blue-50 transition-all" title="View Details"><Eye className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => openFeedbackModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-amber-500 hover:bg-amber-50 transition-all" title="Feedback Report"><Star className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => openScheduleModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-teal-600 hover:bg-teal-50 transition-all" title="Schedule / Reschedule"><CalendarClock className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => openStatusModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-indigo-500 hover:bg-indigo-50 transition-all" title="Update Status"><FileEdit className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => openHistoryModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 transition-all" title="View History"><History className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
               </motion.div>
             ))}
             {filteredProfiles.length === 0 && (
-              <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-100">
+              <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-slate-100">
                 <p>{isLoading ? "Loading candidate profiles..." : "No profiles found matching your search."}</p>
               </div>
             )}
@@ -1031,10 +1031,10 @@ export default function AccountManagerProfilesWorkspace({
         <div className="sticky bottom-4 z-40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-blue-100 shadow-lg">
           <p className="text-sm text-slate-700">
             <span className="font-bold">{compareProfiles.length} chosen:</span> {compareProfiles.map((p: any) => p.name).join(", ")}
-            {compareProfiles.length < 2 && <span className="text-slate-500"> · Choose at least 2 to compare.</span>}
+            {compareProfiles.length < 2 && <span className="text-slate-900"> · Choose at least 2 to compare.</span>}
           </p>
           <div className="flex gap-2 shrink-0">
-            <button type="button" onClick={() => setCompareIds([])} className="h-10 px-4 bg-slate-100 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all">
+            <button type="button" onClick={() => setCompareIds([])} className="h-10 px-4 bg-slate-100 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all">
               Clear
             </button>
             <button
@@ -1061,7 +1061,7 @@ export default function AccountManagerProfilesWorkspace({
         >
           <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-900">
                 Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
                 <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredProfiles.length)}</span> of{" "}
                 <span className="font-medium text-slate-900">{filteredProfiles.length}</span> results
@@ -1072,7 +1072,7 @@ export default function AccountManagerProfilesWorkspace({
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1092,7 +1092,7 @@ export default function AccountManagerProfilesWorkspace({
                     );
                   } else if (pageNumber === currentPage - 2 || pageNumber === currentPage + 2) {
                     return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">
+                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200">
                         ...
                       </span>
                     );
@@ -1102,7 +1102,7 @@ export default function AccountManagerProfilesWorkspace({
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1117,7 +1117,7 @@ export default function AccountManagerProfilesWorkspace({
             >
               Previous
             </button>
-            <span className="text-sm font-medium text-slate-500">{currentPage} / {totalPages}</span>
+            <span className="text-sm font-medium text-slate-900">{currentPage} / {totalPages}</span>
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
@@ -1152,11 +1152,11 @@ export default function AccountManagerProfilesWorkspace({
                   <h2 className="text-xl font-bold text-slate-800">
                     {isRescheduling ? "Schedule / Reschedule Interview" : "Interview Details"}
                   </h2>
-                  <p className="text-sm font-bold text-slate-600 mt-0.5">
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">
                     {selectedScheduleProfile.name} • {selectedScheduleProfile.primarySkill}
                   </p>
                 </div>
-                <button onClick={() => setIsScheduleModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setIsScheduleModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1166,33 +1166,33 @@ export default function AccountManagerProfilesWorkspace({
                   <div className="space-y-6">
                     <div className="grid grid-cols-2 gap-6">
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Client & Job</label>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Client & Job</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.companyName} ({selectedScheduleProfile.jobCode})</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Interviewer</label>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Interviewer</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewerName}</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date & Time</label>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Date & Time</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewDate}</div>
-                        <div className="text-sm text-slate-500">{selectedScheduleProfile.interviewTime}</div>
+                        <div className="text-sm text-slate-900">{selectedScheduleProfile.interviewTime}</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Candidate Rating</label>
+                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Candidate Rating</label>
                         <div className="mt-1.5">{renderStars(selectedScheduleProfile.rating)}</div>
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Meeting Link</label>
+                      <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Meeting Link</label>
                       <div className="mt-1.5">
                         {selectedScheduleProfile.meetingUrl ? (
                           <a href={selectedScheduleProfile.meetingUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-medium break-all">
                             {selectedScheduleProfile.meetingUrl}
                           </a>
                         ) : (
-                          <span className="text-sm text-slate-500">No meeting link added yet.</span>
+                          <span className="text-sm text-slate-900">No meeting link added yet.</span>
                         )}
                       </div>
                     </div>
@@ -1200,7 +1200,7 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
                       <button
                         onClick={() => setIsScheduleModalOpen(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Close
                       </button>
@@ -1218,7 +1218,7 @@ export default function AccountManagerProfilesWorkspace({
                       <CalendarClock className="w-8 h-8" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-800">Confirm Schedule</h3>
-                    <p className="text-slate-600 font-medium">
+                    <p className="text-slate-900 font-medium">
                       Save interview schedule for <span className="font-bold text-slate-800">{selectedScheduleProfile.name}</span> on{" "}
                       <span className="font-bold text-slate-800">{rescheduleData.date}</span> at{" "}
                       <span className="font-bold text-slate-800">{rescheduleData.time}</span>?
@@ -1226,7 +1226,7 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-6 flex gap-3 mt-4">
                       <button
                         onClick={() => setIsConfirmingReschedule(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -1277,7 +1277,7 @@ export default function AccountManagerProfilesWorkspace({
                             className={`py-2 px-2 text-xs font-semibold rounded-xl border transition-all ${
                               rescheduleData.time === slot.label
                                 ? "bg-primary/10 border-primary text-primary font-bold"
-                                : "bg-transparent text-slate-600 border-slate-200 hover:bg-slate-50"
+                                : "bg-transparent text-slate-900 border-slate-200 hover:bg-slate-50"
                             }`}
                           >
                             {slot.label}
@@ -1300,7 +1300,7 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-4 flex gap-3 border-t border-slate-100">
                       <button
                         onClick={() => setIsRescheduling(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Back
                       </button>
@@ -1341,11 +1341,11 @@ export default function AccountManagerProfilesWorkspace({
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Update Status</h2>
-                  <p className="text-sm font-bold text-slate-600 mt-0.5">
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">
                     {selectedStatusProfile.name} • {selectedStatusProfile.primarySkill}
                   </p>
                 </div>
-                <button onClick={() => setIsStatusModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setIsStatusModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1357,14 +1357,14 @@ export default function AccountManagerProfilesWorkspace({
                       <FileEdit className="w-8 h-8" />
                     </div>
                     <h3 className="text-xl font-bold text-slate-800">Confirm Status Update</h3>
-                    <p className="text-slate-600 font-medium">
+                    <p className="text-slate-900 font-medium">
                       Update <span className="font-bold text-slate-800">{selectedStatusProfile.name}</span> to{" "}
                       <span className="font-bold text-slate-800">{statusUpdateData.status}</span>?
                     </p>
                     <div className="pt-6 flex gap-3 mt-4">
                       <button
                         onClick={() => setIsConfirmingStatusUpdate(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -1427,7 +1427,7 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-4 border-t border-slate-100 flex gap-3 relative z-[30]">
                       <button
                         onClick={() => setIsStatusModalOpen(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -1467,40 +1467,40 @@ export default function AccountManagerProfilesWorkspace({
             >
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <h2 className="text-xl font-bold text-slate-800">Profile Details</h2>
-                <button onClick={() => setIsViewModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setIsViewModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="p-6 overflow-y-auto max-h-[70vh]">
                 <div className="grid grid-cols-2 gap-y-6 gap-x-8">
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Name</label><div className="font-semibold text-slate-800">{selectedViewProfile.name}</div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Primary Skill / Exp</label><div className="font-semibold text-slate-800">{selectedViewProfile.primarySkill} • {selectedViewProfile.experience}</div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Email ID</label><div className="font-semibold text-slate-800">{selectedViewProfile.email}</div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Mobile No</label><div className="font-semibold text-slate-800">{selectedViewProfile.mobile}</div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Company / Recruiter</label><div className="font-semibold text-slate-800">{selectedViewProfile.companyName} • {selectedViewProfile.recruiter}</div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Job Code / Vendor</label><div className="font-semibold text-slate-800">{selectedViewProfile.jobCode} • {selectedViewProfile.vendorSource}</div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Interview Date</label><div className="font-semibold text-slate-800">{selectedViewProfile.interviewDate} ({selectedViewProfile.interviewTime})</div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Rating</label><div className="mt-1">{renderStars(selectedViewProfile.rating)}</div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Status</label><div className="mt-1"><span className={`inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold shrink-0 ${getStatusColor(selectedViewProfile.status)}`}>{selectedViewProfile.status}</span></div></div>
-                  <div><label className="text-xs font-bold text-slate-400 uppercase">Created Date</label><div className="font-semibold text-slate-800">{selectedViewProfile.createdDate}</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Name</label><div className="font-semibold text-slate-800">{selectedViewProfile.name}</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Primary Skill / Exp</label><div className="font-semibold text-slate-800">{selectedViewProfile.primarySkill} • {selectedViewProfile.experience}</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Email ID</label><div className="font-semibold text-slate-800">{selectedViewProfile.email}</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Mobile No</label><div className="font-semibold text-slate-800">{selectedViewProfile.mobile}</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Company / Recruiter</label><div className="font-semibold text-slate-800">{selectedViewProfile.companyName} • {selectedViewProfile.recruiter}</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Job Code / Vendor</label><div className="font-semibold text-slate-800">{selectedViewProfile.jobCode} • {selectedViewProfile.vendorSource}</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Interview Date</label><div className="font-semibold text-slate-800">{selectedViewProfile.interviewDate} ({selectedViewProfile.interviewTime})</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Rating</label><div className="mt-1">{renderStars(selectedViewProfile.rating)}</div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Status</label><div className="mt-1"><span className={`inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold shrink-0 ${getStatusColor(selectedViewProfile.status)}`}>{selectedViewProfile.status}</span></div></div>
+                  <div><label className="text-xs font-bold text-slate-900 uppercase">Created Date</label><div className="font-semibold text-slate-800">{selectedViewProfile.createdDate}</div></div>
                   <div className="col-span-2">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Meeting URL</label>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Meeting URL</label>
                     <div className="font-semibold break-all">
                       {selectedViewProfile.meetingUrl ? (
                         <a href={selectedViewProfile.meetingUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{selectedViewProfile.meetingUrl}</a>
                       ) : (
-                        <span className="text-slate-500">Not scheduled yet</span>
+                        <span className="text-slate-900">Not scheduled yet</span>
                       )}
                     </div>
                   </div>
                   <div className="col-span-2">
-                    <label className="text-xs font-bold text-slate-400 uppercase">Recording URL</label>
+                    <label className="text-xs font-bold text-slate-900 uppercase">Recording URL</label>
                     <div className="font-semibold break-all">
                       {selectedViewProfile.recordingUrl ? (
                         <a href={selectedViewProfile.recordingUrl} target="_blank" rel="noopener noreferrer" className="text-purple-600 hover:underline">{selectedViewProfile.recordingUrl}</a>
                       ) : (
-                        <span className="text-slate-500">No recording uploaded</span>
+                        <span className="text-slate-900">No recording uploaded</span>
                       )}
                     </div>
                   </div>
@@ -1537,25 +1537,25 @@ export default function AccountManagerProfilesWorkspace({
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Status & Audit History</h2>
-                  <p className="text-sm font-bold text-slate-600 mt-0.5">
+                  <p className="text-sm font-bold text-slate-900 mt-0.5">
                     {selectedHistoryProfile.name} • {selectedHistoryProfile.companyName}
                   </p>
                 </div>
-                <button onClick={() => setIsHistoryModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setIsHistoryModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="p-6 overflow-y-auto min-h-[320px]">
                 {historyLoading ? (
-                  <div className="py-12 flex items-center justify-center gap-2 text-slate-500 text-sm font-medium">
+                  <div className="py-12 flex items-center justify-center gap-2 text-slate-900 text-sm font-medium">
                     <Loader2 className="w-4 h-4 animate-spin" /> Loading audit history from Supabase...
                   </div>
                 ) : (
                   <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                        <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
                           <tr>
                             <th className="px-4 py-3">Status Name</th>
                             <th className="px-4 py-3">Follow Up Date</th>
@@ -1573,9 +1573,9 @@ export default function AccountManagerProfilesWorkspace({
                                     {hist.statusName}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 font-medium text-slate-600 whitespace-nowrap">{hist.followUpDate}</td>
-                                <td className="px-4 py-3 text-slate-600 min-w-[200px]">{hist.comments}</td>
-                                <td className="px-4 py-3 font-medium text-slate-600 whitespace-nowrap">{hist.createdDate}</td>
+                                <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">{hist.followUpDate}</td>
+                                <td className="px-4 py-3 text-slate-900 min-w-[200px]">{hist.comments}</td>
+                                <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">{hist.createdDate}</td>
                               </tr>
                             ))}
                         </tbody>
@@ -1586,7 +1586,7 @@ export default function AccountManagerProfilesWorkspace({
 
                 {Math.ceil(historyRows.length / historyItemsPerPage) > 1 && (
                   <div className="flex items-center justify-between mt-4">
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-slate-900">
                       Showing <span className="font-medium text-slate-900">{(historyPage - 1) * historyItemsPerPage + 1}</span> to{" "}
                       <span className="font-medium text-slate-900">{Math.min(historyPage * historyItemsPerPage, historyRows.length)}</span> of{" "}
                       <span className="font-medium text-slate-900">{historyRows.length}</span> results
@@ -1595,7 +1595,7 @@ export default function AccountManagerProfilesWorkspace({
                       <button
                         onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
                         disabled={historyPage === 1}
-                        className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+                        className="p-1.5 rounded-lg text-slate-900 hover:bg-slate-100 disabled:opacity-50"
                       >
                         <ChevronLeft className="w-5 h-5" />
                       </button>
@@ -1605,7 +1605,7 @@ export default function AccountManagerProfilesWorkspace({
                       <button
                         onClick={() => setHistoryPage((p) => Math.min(Math.ceil(historyRows.length / historyItemsPerPage), p + 1))}
                         disabled={historyPage >= Math.ceil(historyRows.length / historyItemsPerPage)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+                        className="p-1.5 rounded-lg text-slate-900 hover:bg-slate-100 disabled:opacity-50"
                       >
                         <ChevronRight className="w-5 h-5" />
                       </button>
@@ -1641,7 +1641,7 @@ export default function AccountManagerProfilesWorkspace({
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/60">
                   <div>
                     <h2 className="text-xl font-bold text-slate-800 tracking-tight">Interview Feedback Report</h2>
-                    <p className="text-xs font-medium text-slate-500 mt-0.5">
+                    <p className="text-xs font-medium text-slate-900 mt-0.5">
                       {selectedFeedbackProfile.companyName} ({selectedFeedbackProfile.jobCode}) • Panelist: {selectedFeedbackProfile.interviewerName}
                     </p>
                   </div>
@@ -1654,7 +1654,7 @@ export default function AccountManagerProfilesWorkspace({
                       {vendorLogoUrl ? (
                         <img src={vendorLogoUrl} alt="Client Logo" className="h-7 w-auto object-contain" />
                       ) : (
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                           <Building2 className="w-3.5 h-3.5 text-primary" />
                           {selectedFeedbackProfile.companyName.slice(0, 12)}
                         </span>
@@ -1667,7 +1667,7 @@ export default function AccountManagerProfilesWorkspace({
 
                     <button
                       onClick={() => handleDownloadScorecard(selectedFeedbackProfile)}
-                      className="p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="p-2 rounded-xl text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 transition-colors"
                       title="Download Scorecard Summary"
                     >
                       <Download className="w-5 h-5" />
@@ -1685,7 +1685,7 @@ export default function AccountManagerProfilesWorkspace({
                     </button>
                     <button
                       onClick={() => setIsFeedbackModalOpen(false)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="p-2 rounded-xl text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 transition-colors"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -1705,9 +1705,9 @@ export default function AccountManagerProfilesWorkspace({
                         </div>
                         <div className="flex flex-col gap-1 min-w-0">
                           <h3 className="text-lg font-bold text-slate-800 truncate">{selectedFeedbackProfile.name}</h3>
-                          <div className="flex items-center gap-2 text-xs text-slate-600"><Phone className="w-3.5 h-3.5 text-slate-400" /> {selectedFeedbackProfile.mobile}</div>
-                          <div className="flex items-center gap-2 text-xs text-slate-600"><Mail className="w-3.5 h-3.5 text-slate-400" /> {selectedFeedbackProfile.email}</div>
-                          <div className="flex items-center gap-2 text-xs text-slate-600"><MapPin className="w-3.5 h-3.5 text-slate-400" /> {selectedFeedbackProfile.city}</div>
+                          <div className="flex items-center gap-2 text-xs text-slate-900"><Phone className="w-3.5 h-3.5 text-slate-900" /> {selectedFeedbackProfile.mobile}</div>
+                          <div className="flex items-center gap-2 text-xs text-slate-900"><Mail className="w-3.5 h-3.5 text-slate-900" /> {selectedFeedbackProfile.email}</div>
+                          <div className="flex items-center gap-2 text-xs text-slate-900"><MapPin className="w-3.5 h-3.5 text-slate-900" /> {selectedFeedbackProfile.city}</div>
                         </div>
                       </div>
 
@@ -1731,7 +1731,7 @@ export default function AccountManagerProfilesWorkspace({
                           </svg>
                           <div className="absolute text-center">
                             <span className="text-lg font-black text-slate-800">{pct}%</span>
-                            <div className="text-[10px] font-bold text-slate-400">{selectedFeedbackProfile.rating > 0 ? `${selectedFeedbackProfile.rating.toFixed(1)}/5` : "Unrated"}</div>
+                            <div className="text-[10px] font-bold text-slate-900">{selectedFeedbackProfile.rating > 0 ? `${selectedFeedbackProfile.rating.toFixed(1)}/5` : "Unrated"}</div>
                           </div>
                         </div>
                       </div>
@@ -1746,22 +1746,22 @@ export default function AccountManagerProfilesWorkspace({
                               Watch Session Recording
                             </a>
                           ) : (
-                            <span className="text-slate-500 font-medium">Recording unavailable</span>
+                            <span className="text-slate-900 font-medium">Recording unavailable</span>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
                           <div className={`p-1 rounded ${selectedFeedbackProfile.isGenuine ? "bg-emerald-100 text-emerald-600" : "bg-rose-100 text-rose-600"}`}>
                             <ShieldCheck className="w-4 h-4" />
                           </div>
-                          <span className="text-slate-600">
+                          <span className="text-slate-900">
                             Is Genuine: <span className="font-bold text-slate-900">{selectedFeedbackProfile.isGenuine ? "Yes" : "Flagged"}</span>
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <div className={`p-1 rounded ${selectedFeedbackProfile.recommendNextRound ? "bg-emerald-100 text-emerald-600" : "bg-slate-200 text-slate-500"}`}>
+                          <div className={`p-1 rounded ${selectedFeedbackProfile.recommendNextRound ? "bg-emerald-100 text-emerald-600" : "bg-slate-200 text-slate-900"}`}>
                             {selectedFeedbackProfile.recommendNextRound ? <ThumbsUp className="w-4 h-4" /> : <ThumbsDown className="w-4 h-4" />}
                           </div>
-                          <span className="text-slate-600">
+                          <span className="text-slate-900">
                             Recommend Next Round: <span className="font-bold text-slate-900">{selectedFeedbackProfile.recommendNextRound ? "Yes" : "No"}</span>
                           </span>
                         </div>
@@ -1794,12 +1794,12 @@ export default function AccountManagerProfilesWorkspace({
                             <span className="text-sm font-bold text-slate-800">{item.skill}</span>
                             <div className="flex items-center gap-2">
                               {renderStars(Number(item.score || 0))}
-                              <span className="text-xs font-bold text-slate-500">{item.score}/5</span>
+                              <span className="text-xs font-bold text-slate-900">{item.score}/5</span>
                             </div>
                           </div>
                         ))
                       ) : (
-                        <div className="bg-white rounded-xl p-4 border border-slate-200/70 text-sm text-slate-500">
+                        <div className="bg-white rounded-xl p-4 border border-slate-200/70 text-sm text-slate-900">
                           No individual skill breakdown was submitted for this session.
                         </div>
                       )}
@@ -1817,13 +1817,13 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="p-4 space-y-4 bg-slate-50/40 flex-1">
                       <div className="bg-white rounded-xl p-3.5 border border-slate-200/70">
                         <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">What Went Well</h4>
-                        <p className="text-sm text-slate-600 leading-relaxed">
+                        <p className="text-sm text-slate-900 leading-relaxed">
                           {selectedFeedbackProfile.didWell || "No specific strengths noted yet."}
                         </p>
                       </div>
                       <div className="bg-white rounded-xl p-3.5 border border-slate-200/70">
                         <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1">Areas to Improve</h4>
-                        <p className="text-sm text-slate-600 leading-relaxed">
+                        <p className="text-sm text-slate-900 leading-relaxed">
                           {selectedFeedbackProfile.workOn || "No improvement areas noted yet."}
                         </p>
                       </div>
@@ -1836,7 +1836,7 @@ export default function AccountManagerProfilesWorkspace({
                   <div className="bg-slate-100/50 px-5 py-3 border-b border-slate-100 font-bold text-slate-800">
                     Interviewer Comments & Recommendation
                   </div>
-                  <div className="p-5 text-sm text-slate-600 leading-relaxed">
+                  <div className="p-5 text-sm text-slate-900 leading-relaxed">
                     {selectedFeedbackProfile.feedback || "No detailed interviewer comments submitted for this candidate yet."}
                   </div>
                 </div>
