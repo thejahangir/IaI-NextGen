@@ -45,6 +45,31 @@ import {
 } from "../lib/portalData";
 import { SearchableSelect } from "./SearchableSelect";
 import { AdminBriefingCard, AdminTriagePanel } from "./SuperAdminAIComponents";
+import {
+  CandidateMessageDraft,
+  ComparePanel,
+  ExtraFilterChips,
+  HiringSummary,
+  PlainSearchBox,
+  type InterviewFacts,
+} from "./HiringAIComponents";
+
+const NO_EXTRA_FILTERS = { status: "", minRating: 0, minExperience: 0 };
+
+/** One interview as the AI features use it. */
+const toInterviewFacts = (iv: any): InterviewFacts => ({
+  date: iv.scheduled_at ? toLocalDateString(new Date(iv.scheduled_at)) : "",
+  skills: Array.isArray(iv.skills) ? iv.skills : [],
+  rating: iv.rating === null || iv.rating === undefined ? null : Number(iv.rating),
+  scores: Array.isArray(iv.scores)
+    ? iv.scores.filter((s: any) => s && typeof s.skill === "string" && typeof s.score === "number").map((s: any) => ({ skill: s.skill, score: s.score }))
+    : [],
+  didWell: iv.did_well || "",
+  workOn: iv.work_on || "",
+  feedback: iv.feedback || "",
+  recommendNextRound: typeof iv.recommend_next_round === "boolean" ? iv.recommend_next_round : null,
+  isGenuine: typeof iv.is_genuine === "boolean" ? iv.is_genuine : null,
+});
 
 const UPDATE_STATUS_OPTIONS = [
   "Active",
@@ -91,6 +116,8 @@ export default function AccountManagerProfilesWorkspace({
   actorName = "Account Manager",
   scopePrefix = "account_manager",
 }: AccountManagerProfilesWorkspaceProps) {
+  // Clients compare candidates and get a hiring summary; staff search in plain English and draft messages.
+  const isClient = scopePrefix === "antern_client";
   const [profiles, setProfiles] = useState<any[]>([]);
   const [skillsList, setSkillsList] = useState<string[]>([]);
   const [interviewers, setInterviewers] = useState<Array<{ id: string; full_name: string }>>([]);
@@ -103,6 +130,9 @@ export default function AccountManagerProfilesWorkspace({
   const [endDate, setEndDate] = useState("");
   const [filterSkill, setFilterSkill] = useState("");
   const [isRated, setIsRated] = useState(mode === "rating");
+  const [extraFilters, setExtraFilters] = useState(NO_EXTRA_FILTERS);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   const [viewMode, setViewMode] = useState<"card" | "grid">("card");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -181,7 +211,7 @@ export default function AccountManagerProfilesWorkspace({
         supabase
           .from("interviews")
           .select(
-            "id, candidate_id, interviewer_id, company_id, skill_id, scheduled_at, status, rating, feedback, meeting_link, recording_url, scores, did_well, work_on, is_genuine, recommend_next_round, interviewer:interviewers(full_name)"
+            "id, candidate_id, interviewer_id, company_id, skill_id, skills, scheduled_at, status, rating, feedback, meeting_link, recording_url, scores, did_well, work_on, is_genuine, recommend_next_round, interviewer:interviewers(full_name)"
           )
           .order("scheduled_at", { ascending: false }),
         supabase
@@ -194,9 +224,14 @@ export default function AccountManagerProfilesWorkspace({
       setInterviewers((panelRes.data || []) as Array<{ id: string; full_name: string }>);
 
       const interviewByCandidate = new Map<string, any>();
+      // Every interview, newest first, for the hiring summary and the comparison.
+      const allByCandidate = new Map<string, InterviewFacts[]>();
       (intRes.data || []).forEach((iv: any) => {
         if (iv.candidate_id && !interviewByCandidate.has(iv.candidate_id)) {
           interviewByCandidate.set(iv.candidate_id, iv);
+        }
+        if (iv.candidate_id && iv.status === "completed") {
+          allByCandidate.set(iv.candidate_id, [...(allByCandidate.get(iv.candidate_id) || []), toInterviewFacts(iv)]);
         }
       });
 
@@ -245,6 +280,7 @@ export default function AccountManagerProfilesWorkspace({
             scores: parsedScores,
             isGenuine: iv?.is_genuine ?? true,
             recommendNextRound: iv?.recommend_next_round ?? numericRating >= 3.5,
+            interviews: allByCandidate.get(p.id) || [],
           };
         })
       );
@@ -265,7 +301,7 @@ export default function AccountManagerProfilesWorkspace({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, startDate, endDate, filterSkill, isRated]);
+  }, [searchTerm, startDate, endDate, filterSkill, isRated, extraFilters]);
 
   const filteredProfiles = useMemo(() => {
     return profiles.filter((p) => {
@@ -277,6 +313,10 @@ export default function AccountManagerProfilesWorkspace({
         p.jobCode.toLowerCase().includes(q);
       const matchSkill = filterSkill ? p.primarySkill === filterSkill : true;
       const matchRated = isRated ? p.rating > 0 : true;
+      const matchExtra =
+        (!extraFilters.status || p.status === extraFilters.status) &&
+        (!extraFilters.minRating || p.rating >= extraFilters.minRating) &&
+        (!extraFilters.minExperience || (parseFloat(p.experience) || 0) >= extraFilters.minExperience);
 
       let matchDate = true;
       if (startDate && endDate) {
@@ -287,9 +327,24 @@ export default function AccountManagerProfilesWorkspace({
         matchDate = p.interviewDate <= endDate;
       }
 
-      return matchSearch && matchSkill && matchRated && matchDate;
+      return matchSearch && matchSkill && matchRated && matchDate && matchExtra;
     });
-  }, [profiles, searchTerm, filterSkill, isRated, startDate, endDate]);
+  }, [profiles, searchTerm, filterSkill, isRated, startDate, endDate, extraFilters]);
+
+  const statusOptions = useMemo(() => [...new Set<string>(profiles.map((p) => p.status).filter(Boolean))].sort(), [profiles]);
+  const compareProfiles = compareIds.map((id) => profiles.find((p) => p.id === id)).filter(Boolean);
+  const toggleCompare = (id: string) =>
+    setCompareIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < 4 ? [...ids, id] : ids));
+  const toCompareSubject = (p: any) => ({
+    id: p.id,
+    name: p.name,
+    skill: p.primarySkill,
+    experience: p.experience,
+    status: p.status,
+    jobCode: p.jobCode,
+    rating: p.rating,
+    interviews: p.interviews || [],
+  });
 
   const totalPages = Math.max(1, Math.ceil(filteredProfiles.length / itemsPerPage));
   const paginatedProfiles = filteredProfiles.slice(
@@ -303,6 +358,7 @@ export default function AccountManagerProfilesWorkspace({
     setEndDate("");
     setFilterSkill("");
     setIsRated(mode === "rating");
+    setExtraFilters(NO_EXTRA_FILTERS);
     loadData();
   };
 
@@ -629,6 +685,20 @@ export default function AccountManagerProfilesWorkspace({
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-col gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"
       >
+        {!isClient && (
+          <PlainSearchBox
+            skills={skillsList}
+            statuses={statusOptions}
+            onApply={(f) => {
+              setSearchTerm(f.search);
+              setFilterSkill(f.skill);
+              setStartDate(f.from);
+              setEndDate(f.to);
+              setIsRated(f.ratedOnly || mode === "rating");
+              setExtraFilters({ status: f.status, minRating: f.minRating, minExperience: f.minExperience });
+            }}
+          />
+        )}
         <div className="flex flex-col lg:flex-row gap-4 lg:items-center">
           <div className="relative w-full lg:w-64 shrink-0">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -715,6 +785,8 @@ export default function AccountManagerProfilesWorkspace({
         </div>
       </motion.div>
 
+      <ExtraFilterChips filters={extraFilters} onChange={setExtraFilters} />
+
       {/* Grid / Table View Content */}
       {viewMode === "grid" ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
@@ -772,6 +844,18 @@ export default function AccountManagerProfilesWorkspace({
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-center gap-1.5">
+                          {isClient && (
+                            <label className="inline-flex items-center gap-1 px-1.5 text-xs font-bold text-slate-600 cursor-pointer" title="Choose up to 4 candidates to compare">
+                              <input
+                                type="checkbox"
+                                checked={compareIds.includes(prof.id)}
+                                disabled={!compareIds.includes(prof.id) && compareIds.length >= 4}
+                                onChange={() => toggleCompare(prof.id)}
+                                className="w-4 h-4 rounded accent-[#0085F7]"
+                              />
+                              Compare
+                            </label>
+                          )}
                           <button
                             onClick={() => { setTriageProfile(prof); setTriageOpen(true); }}
                             className="p-1.5 rounded-lg text-purple-600 hover:bg-purple-50 transition-all"
@@ -912,6 +996,18 @@ export default function AccountManagerProfilesWorkspace({
                     <span className="text-[10px] font-semibold text-slate-400">Unrated</span>
                   )}
                   <div className="flex items-center gap-0.5">
+                    {isClient && (
+                      <label className="inline-flex items-center gap-1 px-1.5 text-[11px] font-bold text-slate-600 cursor-pointer" title="Choose up to 4 candidates to compare">
+                        <input
+                          type="checkbox"
+                          checked={compareIds.includes(prof.id)}
+                          disabled={!compareIds.includes(prof.id) && compareIds.length >= 4}
+                          onChange={() => toggleCompare(prof.id)}
+                          className="w-3.5 h-3.5 rounded accent-[#0085F7]"
+                        />
+                        Compare
+                      </label>
+                    )}
                     <button onClick={() => { setTriageProfile(prof); setTriageOpen(true); }} className="p-1.5 rounded-md text-purple-500 hover:bg-purple-50 transition-all" title="AI Candidate Triage"><Sparkles className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openViewModal(prof)} className="p-1.5 rounded-md text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-all" title="View Details"><Eye className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openFeedbackModal(prof)} className="p-1.5 rounded-md text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition-all" title="Feedback Report"><Star className="w-3.5 h-3.5" /></button>
@@ -929,6 +1025,32 @@ export default function AccountManagerProfilesWorkspace({
             )}
           </AnimatePresence>
         </div>
+      )}
+
+      {isClient && compareIds.length > 0 && (
+        <div className="sticky bottom-4 z-40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-blue-100 shadow-lg">
+          <p className="text-sm text-slate-700">
+            <span className="font-bold">{compareProfiles.length} chosen:</span> {compareProfiles.map((p: any) => p.name).join(", ")}
+            {compareProfiles.length < 2 && <span className="text-slate-500"> · Choose at least 2 to compare.</span>}
+          </p>
+          <div className="flex gap-2 shrink-0">
+            <button type="button" onClick={() => setCompareIds([])} className="h-10 px-4 bg-slate-100 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all">
+              Clear
+            </button>
+            <button
+              type="button"
+              disabled={compareProfiles.length < 2}
+              onClick={() => setCompareOpen(true)}
+              className="h-10 px-4 inline-flex items-center gap-2 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50"
+            >
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              Compare with AI
+            </button>
+          </div>
+        </div>
+      )}
+      {isClient && (
+        <ComparePanel open={compareOpen} onOpenChange={setCompareOpen} subjects={compareProfiles.map(toCompareSubject)} />
       )}
 
       {/* Pagination Controls */}
@@ -1228,7 +1350,7 @@ export default function AccountManagerProfilesWorkspace({
                 </button>
               </div>
 
-              <div className="p-6 space-y-6">
+              <div className="p-6 space-y-6 overflow-y-auto max-h-[75vh]">
                 {isConfirmingStatusUpdate ? (
                   <div className="space-y-6 text-center py-4">
                     <div className="w-16 h-16 bg-indigo-100 text-indigo-500 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -1288,6 +1410,19 @@ export default function AccountManagerProfilesWorkspace({
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[100px] resize-y"
                       />
                     </div>
+
+                    {!isClient && (
+                      <CandidateMessageDraft
+                        key={selectedStatusProfile.id}
+                        status={statusUpdateData.status}
+                        job={selectedStatusProfile.designation || ""}
+                        company={selectedStatusProfile.companyName || ""}
+                        comments={statusUpdateData.comments}
+                        followUp={statusUpdateData.nextFollowUp}
+                        name={selectedStatusProfile.name}
+                        email={selectedStatusProfile.email}
+                      />
+                    )}
 
                     <div className="pt-4 border-t border-slate-100 flex gap-3 relative z-[30]">
                       <button
@@ -1370,6 +1505,11 @@ export default function AccountManagerProfilesWorkspace({
                     </div>
                   </div>
                 </div>
+                {isClient && (
+                  <div className="mt-6">
+                    <HiringSummary key={selectedViewProfile.id} subject={toCompareSubject(selectedViewProfile)} />
+                  </div>
+                )}
               </div>
             </motion.div>
           </div>
