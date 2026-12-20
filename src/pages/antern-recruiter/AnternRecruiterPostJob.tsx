@@ -9,7 +9,7 @@ import { SearchableSelect } from "../../components/SearchableSelect";
 import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 import { useApplicantCounts } from "../../lib/applications";
 import { experienceText, locationText, payText, statusText, usePostedJobs, type PostedJob } from "../../lib/jobs";
-import { appendAuditHistory, fetchEscalationsList, fetchLookupOptions, updateEscalationInDb } from "../../lib/portalData";
+import { appendAuditHistory, fetchEscalationsList, fetchLookupOptions, shareJob, updateEscalationInDb } from "../../lib/portalData";
 import { useAuth } from "../../lib/auth";
 import { supabase, toLocalDateString } from "../../../lib/supabase";
 import { getStatusBadgeClasses } from "../../../lib/utils";
@@ -212,12 +212,7 @@ export default function AnternRecruiterPostJob() {
     }
     setSavingVendors(true);
     try {
-      await supabase.from("job_vendors").delete().eq("job_id", vendorJob.id);
-      if (addedVendors.length > 0) {
-        await supabase.from("job_vendors").insert(
-          addedVendors.map((v) => ({ job_id: vendorJob.id, vendor_id: v.id }))
-        );
-      }
+      if (!(await shareJob(vendorJob.id, addedVendors.map((v) => v.id)))) return;
       setSavedMessage(`Updated ${addedVendors.length} vendor(s) for ${vendorJob.jobCode}.`);
       setShowVendorModal(false);
     } finally {
@@ -264,7 +259,7 @@ export default function AnternRecruiterPostJob() {
     try {
       if (editingEscalationId) {
         const label = newEscalationStatus === "Closed" ? "Resolved" : "Open";
-        await updateEscalationInDb(editingEscalationId, label, newEscalationFollowUp || undefined, newEscalationComments.trim());
+        if (!(await updateEscalationInDb(editingEscalationId, label, newEscalationFollowUp || undefined, newEscalationComments.trim()))) return;
         await appendAuditHistory({
           entityType: "escalation",
           entityId: editingEscalationId,
@@ -274,7 +269,7 @@ export default function AnternRecruiterPostJob() {
           actorName: user?.name || "Antern Recruiter",
         });
       } else if (supabase) {
-        const { data: ins } = await supabase
+        const { data: ins, error } = await supabase
           .from("client_escalations")
           .insert({
             company_id: escalationJob.companyId,
@@ -288,6 +283,7 @@ export default function AnternRecruiterPostJob() {
           })
           .select("id")
           .single();
+        if (error) return;
         if (ins?.id) {
           await appendAuditHistory({
             entityType: "escalation",
@@ -311,7 +307,8 @@ export default function AnternRecruiterPostJob() {
 
   const handleDeleteJobEscalation = async (escId: string) => {
     if (!supabase || !escalationJob) return;
-    await supabase.from("client_escalations").delete().eq("id", escId);
+    const { error } = await supabase.from("client_escalations").delete().eq("id", escId);
+    if (error) return;
     await loadJobEscalations(escalationJob);
   };
 

@@ -1,3 +1,4 @@
+import { ownMessage } from '../../lib/saves';
 import { supabase } from '../../lib/supabase';
 import { fetchAppliedJobs, useList, type Job } from './jobs';
 
@@ -151,7 +152,9 @@ export async function withdrawApplication(application: Application) {
 
 export async function setApplicantStatus(id: string, status: string) {
   if (!supabase) throw new Error(NOT_SAVED);
-  const { data, error } = await supabase.from('applications').update({ status }).eq('id', id).neq('status', 'Withdrawn').select('id');
+  const { data, error } = await ownMessage(
+    supabase.from('applications').update({ status }).eq('id', id).neq('status', 'Withdrawn').select('id')
+  );
   if (error) throw new Error(NOT_SAVED);
   if (data.length === 0) throw new Error('This candidate has withdrawn. Close and open this list again.');
 }

@@ -91,7 +91,8 @@ export default function CandidateGrid() {
   const handleDelete = async (candidateId: string) => {
     if (confirm("Are you sure you want to delete this candidate?")) {
       if (supabase) {
-        await supabase.from("candidates").delete().eq("id", candidateId);
+        const { error } = await supabase.from("candidates").delete().eq("id", candidateId);
+        if (error) return;
       }
       setData(prev => prev.filter(c => c.id !== candidateId));
     }

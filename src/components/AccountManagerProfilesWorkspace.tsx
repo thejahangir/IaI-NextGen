@@ -451,7 +451,7 @@ export default function AccountManagerProfilesWorkspace({
             status: "scheduled",
           })
           .eq("id", selectedScheduleProfile.interviewId);
-        if (error) throw error;
+        if (error) return;
       } else {
         const { error } = await supabase.from("interviews").insert({
           candidate_id: selectedScheduleProfile.dbId,
@@ -462,7 +462,7 @@ export default function AccountManagerProfilesWorkspace({
           meeting_link: rescheduleData.meetingLink || null,
           status: "scheduled",
         });
-        if (error) throw error;
+        if (error) return;
       }
 
       await appendAuditHistory({
@@ -493,7 +493,7 @@ export default function AccountManagerProfilesWorkspace({
     setIsSaving(true);
     try {
       const mappedDbStatus = mapLabelToCandidateDbStatus(statusUpdateData.status);
-      await updateCandidateStatusInDb(selectedStatusProfile.dbId, mappedDbStatus);
+      if (!(await updateCandidateStatusInDb(selectedStatusProfile.dbId, mappedDbStatus))) return;
       await appendAuditHistory({
         entityType: "candidate",
         entityId: selectedStatusProfile.dbId,
@@ -1732,7 +1732,7 @@ export default function AccountManagerProfilesWorkspace({
         onApplyAction={
           triageProfile
             ? async () => {
-                await updateCandidateStatusInDb(triageProfile.dbId, "Selected");
+                if (!(await updateCandidateStatusInDb(triageProfile.dbId, "Selected"))) return;
                 await appendAuditHistory({
                   entityType: "candidate",
                   entityId: triageProfile.dbId,

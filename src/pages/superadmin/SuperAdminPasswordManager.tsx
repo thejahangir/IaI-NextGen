@@ -93,11 +93,7 @@ export default function SuperAdminPasswordManager() {
     setActionError(null);
     if (supabase) {
       const { error } = await supabase.from("accounts").delete().eq("id", deleteConfirmId);
-      if (error) {
-        setActionError("Could not delete account record. Make sure superadmin_wiring.sql has been applied.");
-        setDeleteConfirmId(null);
-        return;
-      }
+      if (error) return;
     }
     setData((prev) => prev.filter((item) => item.id !== deleteConfirmId));
     setDeleteConfirmId(null);

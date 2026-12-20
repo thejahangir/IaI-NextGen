@@ -258,10 +258,7 @@ export default function VendorRecruiterDashboard() {
     const nextStatus = currentlyDone ? "pending" : "completed";
     setFollowUps((prev) => prev.map((f) => (f.id === taskId ? { ...f, status: nextStatus } : f)));
     const { error } = await supabase.from("follow_ups").update({ status: nextStatus }).eq("id", taskId);
-    if (error) {
-      setErrorMsg(error.message);
-      await loadDashboard();
-    }
+    if (error) await loadDashboard();
   };
 
   const handleConfirmTask = async () => {
@@ -284,10 +281,7 @@ export default function VendorRecruiterDashboard() {
       }
 
       const { error } = await supabase.from("follow_ups").insert(payload);
-      if (error) {
-        setErrorMsg(error.message);
-        return;
-      }
+      if (error) return;
       setFeedbackMsg(`Added "${taskTarget.trim()}" to today's agenda.`);
       setTaskTarget("");
       setTaskDue("");

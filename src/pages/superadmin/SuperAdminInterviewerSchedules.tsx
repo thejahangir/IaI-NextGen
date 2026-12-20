@@ -177,7 +177,7 @@ export default function SuperAdminInterviewerSchedules() {
 
     if (supabase) {
       if (editingId) {
-        await supabase
+        const { error } = await supabase
           .from("interviewer_availability")
           .update({
             interviewer_id: matchedIntv?.id ?? undefined,
@@ -185,13 +185,15 @@ export default function SuperAdminInterviewerSchedules() {
             time_slot: form.timeSlot,
           })
           .eq("id", editingId);
+        if (error) return;
       } else {
-        await supabase.from("interviewer_availability").insert({
+        const { error } = await supabase.from("interviewer_availability").insert({
           interviewer_id: matchedIntv?.id ?? null,
           available_date: form.date,
           time_slot: form.timeSlot,
           notes: `Added by SuperAdmin (${form.primarySkill})`,
         });
+        if (error) return;
       }
       await loadSchedules();
     }
@@ -225,7 +227,8 @@ export default function SuperAdminInterviewerSchedules() {
 
   const handleDelete = async (id: string) => {
     if (supabase) {
-      await supabase.from("interviewer_availability").delete().eq("id", id);
+      const { error } = await supabase.from("interviewer_availability").delete().eq("id", id);
+      if (error) return;
       await loadSchedules();
     } else {
       setData(data.filter(item => item.id !== id));

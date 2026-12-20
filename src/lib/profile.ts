@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ownMessage } from '../../lib/saves';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from './auth';
 
@@ -54,11 +55,11 @@ export async function saveProfile(id: string, form: ProfileForm) {
   if (skills.length > 40) throw new Error('You can add up to 40 skills. Keep the most important ones.');
   if (skills.some((s) => s.length > 60)) throw new Error('One skill is too long. Put a comma between skills.');
   if (!supabase) throw new Error(SAVE_FAILED);
-  const { error } = await supabase.from('candidate_profiles').upsert({
+  const { error } = await ownMessage(supabase.from('candidate_profiles').upsert({
     id, mobile: form.mobile.trim(), linkedin: form.linkedin.trim(), github: form.github.trim(), designation: form.designation,
     experience: form.experience, primary_skill: form.primarySkill, skills, education: form.education.trim(), city: form.city,
     current_pay: form.currentPay.trim(), notice_period: form.noticePeriod, is_confidential: form.isConfidential,
-  });
+  }));
   // 23514: a text is longer than the table allows.
   if (error) throw new Error(error.code === '23514' ? 'One of the details is too long. Shorten it and save again.' : SAVE_FAILED);
 }
@@ -83,7 +84,9 @@ export async function uploadResume(id: string, file: File): Promise<Pick<Profile
   if (stored.error) throw new Error(failed);
   const resumeName = file.name.slice(-255);
   const resumeUpdatedAt = new Date().toISOString();
-  const { error } = await supabase.from('candidate_profiles').upsert({ id, resume_name: resumeName, resume_updated_at: resumeUpdatedAt });
+  const { error } = await ownMessage(
+    supabase.from('candidate_profiles').upsert({ id, resume_name: resumeName, resume_updated_at: resumeUpdatedAt })
+  );
   if (error) throw new Error(failed);
   return { resumeName, resumeUpdatedAt };
 }

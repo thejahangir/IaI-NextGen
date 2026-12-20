@@ -280,7 +280,8 @@ export function AdminTaxonomyPanel({
   mode: string;
   contextLabel: string;
   existingItems: string[];
-  onAcceptItem: (item: TaxonomySuggestionItem) => Promise<void> | void;
+  /** False when the item was not saved, so it can be tried again. */
+  onAcceptItem: (item: TaxonomySuggestionItem) => Promise<boolean | void> | boolean | void;
   acceptLabel?: string;
 }) {
   const [data, setData] = useState<TaxonomySuggestResult | null>(null);
@@ -338,7 +339,7 @@ export function AdminTaxonomyPanel({
                         type="button"
                         disabled={isDone}
                         onClick={async () => {
-                          await onAcceptItem(item);
+                          if ((await onAcceptItem(item)) === false) return;
                           setAdded((prev) => ({ ...prev, [item.title]: true }));
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${

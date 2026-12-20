@@ -88,9 +88,8 @@ export default function SuperAdminPrimarySkills() {
         category: form.category,
         description: form.description.trim(),
       });
-      if (!error) {
-        await loadSkills();
-      }
+      if (error) return;
+      await loadSkills();
     }
     setShowAddModal(false);
     setForm({ name: "", category: "Backend", description: "" });
@@ -109,9 +108,8 @@ export default function SuperAdminPrimarySkills() {
           description: form.description.trim(),
         })
         .eq("id", selectedSkill.id);
-      if (!error) {
-        await loadSkills();
-      }
+      if (error) return;
+      await loadSkills();
     }
     setShowEditModal(false);
     setSelectedSkill(null);
@@ -122,9 +120,8 @@ export default function SuperAdminPrimarySkills() {
     if (!selectedSkill) return;
     if (supabase) {
       const { error } = await supabase.from("skills").delete().eq("id", selectedSkill.id);
-      if (!error) {
-        await loadSkills();
-      }
+      if (error) return;
+      await loadSkills();
     }
     setShowDeleteModal(false);
     setSelectedSkill(null);
@@ -614,11 +611,12 @@ export default function SuperAdminPrimarySkills() {
           const catMatch = SKILL_CATEGORIES.find((c) =>
             `${item.subtitle} ${item.title}`.toLowerCase().includes(c.toLowerCase())
           ) ?? "Full Stack";
-          await supabase.from("skills").insert({
+          const { error } = await supabase.from("skills").insert({
             name: item.title.slice(0, 60),
             category: catMatch,
             description: item.description,
           });
+          if (error) return false;
           await loadSkills();
         }}
       />

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { saveFetch } from './saves';
 
 export type IaiUserRole = 'super_admin' | 'coordinator' | 'account_manager';
 export type SkillCategory = 'Frontend' | 'Backend' | 'Full Stack' | 'DevOps' | 'Data/AI' | 'QA' | 'Mobile';
@@ -201,7 +202,7 @@ const hasValidKey = rawAnonKey.length > 0 && !rawAnonKey.includes('your-supabase
 export const isSupabaseConfigured = hasValidUrl && hasValidKey;
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(rawUrl, rawAnonKey)
+  ? createClient(rawUrl, rawAnonKey, { global: { fetch: saveFetch } })
   : null;
 
 /** Formats an ISO timestamp as a human-readable relative string (e.g. "10 minutes ago"). */

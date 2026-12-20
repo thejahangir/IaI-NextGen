@@ -122,10 +122,11 @@ export default function SuperAdminReleaseCandidates() {
   const confirmRelease = async () => {
     if (releaseCandidate) {
       if (supabase) {
-        await supabase
+        const { error } = await supabase
           .from("candidates")
           .update({ company_id: null, status: "active" })
           .eq("id", releaseCandidate.id);
+        if (error) return;
         await loadAssignedCandidates();
       } else {
         setData(prev => prev.filter(c => c.id !== releaseCandidate.id));

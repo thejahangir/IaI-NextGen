@@ -172,17 +172,16 @@ export default function SuperAdminTodaysFollowups() {
           notes: editForm.comments.trim() || selectedItem.notes || null,
         })
         .eq("id", selectedItem.id);
-      if (!error) {
-        await appendAuditHistory({
-          entityType: "follow_up",
-          entityId: selectedItem.id,
-          statusLabel: editForm.status,
-          followUpDate: nextDate,
-          notes: editForm.comments.trim() || `Follow-up marked ${editForm.status}.`,
-          actorName: "SuperAdmin",
-        });
-        await loadFollowUps();
-      }
+      if (error) return;
+      await appendAuditHistory({
+        entityType: "follow_up",
+        entityId: selectedItem.id,
+        statusLabel: editForm.status,
+        followUpDate: nextDate,
+        notes: editForm.comments.trim() || `Follow-up marked ${editForm.status}.`,
+        actorName: "SuperAdmin",
+      });
+      await loadFollowUps();
     }
     
     setShowEditModal(false);
@@ -223,9 +222,8 @@ export default function SuperAdminTodaysFollowups() {
     if (!selectedItem) return;
     if (supabase) {
       const { error } = await supabase.from("follow_ups").delete().eq("id", selectedItem.id);
-      if (!error) {
-        await loadFollowUps();
-      }
+      if (error) return;
+      await loadFollowUps();
     }
     setShowDeleteModal(false);
     setSelectedItem(null);

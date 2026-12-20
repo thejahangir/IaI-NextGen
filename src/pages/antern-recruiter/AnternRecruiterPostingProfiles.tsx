@@ -44,6 +44,7 @@ import {
   fetchLookupOptions,
   resolveClientCompany,
   updateCandidateStatusInDb,
+  storeResume,
 } from "../../lib/portalData";
 import { useAuth } from "../../lib/auth";
 import { supabase, toLocalDateString, unwrapRel } from "../../../lib/supabase";
@@ -287,8 +288,9 @@ export default function AnternRecruiterPostingProfiles() {
       if (addResume && supabase) {
         const cleanName = addResume.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const path = `candidates/${Date.now()}-${cleanName}`;
-        const { error: upErr } = await supabase.storage.from("resumes").upload(path, addResume);
-        if (!upErr) storedPath = path;
+        const stored = await storeResume(path, addResume);
+        if (!stored) return;
+        storedPath = stored;
       }
 
       const { data: inserted, error } = await supabase
@@ -309,7 +311,7 @@ export default function AnternRecruiterPostingProfiles() {
         })
         .select("id")
         .single();
-      if (error) throw error;
+      if (error) return;
 
       if (inserted?.id) {
         await appendAuditHistory({
@@ -422,7 +424,7 @@ export default function AnternRecruiterPostingProfiles() {
             status: "scheduled",
           })
           .eq("id", selectedScheduleProfile.interviewId);
-        if (error) throw error;
+        if (error) return;
       } else {
         const { error } = await supabase.from("interviews").insert({
           candidate_id: selectedScheduleProfile.dbId,
@@ -434,7 +436,7 @@ export default function AnternRecruiterPostingProfiles() {
           meeting_link: rescheduleData.meetingLink || null,
           status: "scheduled",
         });
-        if (error) throw error;
+        if (error) return;
       }
 
       await appendAuditHistory({
@@ -461,7 +463,7 @@ export default function AnternRecruiterPostingProfiles() {
     if (!selectedStatusProfile?.dbId || !statusUpdateData.status) return;
     setIsSaving(true);
     try {
-      await updateCandidateStatusInDb(selectedStatusProfile.dbId, statusUpdateData.status);
+      if (!(await updateCandidateStatusInDb(selectedStatusProfile.dbId, statusUpdateData.status))) return;
       await appendAuditHistory({
         entityType: "candidate",
         entityId: selectedStatusProfile.dbId,
@@ -539,10 +541,7 @@ export default function AnternRecruiterPostingProfiles() {
         })
         .select("id")
         .single();
-      if (error) {
-        setEscalationError(error.message);
-        return;
-      }
+      if (error) return;
       if (ins?.id) {
         await appendAuditHistory({
           entityType: "escalation",
@@ -1336,7 +1335,7 @@ export default function AnternRecruiterPostingProfiles() {
         onApplyAction={
           triageProfile
             ? async () => {
-                await updateCandidateStatusInDb(triageProfile.dbId, "Selected");
+                if (!(await updateCandidateStatusInDb(triageProfile.dbId, "Selected"))) return;
                 await appendAuditHistory({
                   entityType: "candidate",
                   entityId: triageProfile.dbId,

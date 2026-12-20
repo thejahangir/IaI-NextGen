@@ -62,7 +62,7 @@ export default function AnternClientProfile() {
           logo_url: tempData.logoUrl,
           updated_at: new Date().toISOString(),
         });
-        if (error) throw error;
+        if (error) return;
       }
       if (tempData.logoUrl) {
         try {

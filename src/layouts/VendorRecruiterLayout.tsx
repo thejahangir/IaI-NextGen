@@ -64,14 +64,15 @@ export default function VendorRecruiterLayout() {
     reader.onload = async () => {
       const dataUrl = typeof reader.result === "string" ? reader.result : "";
       if (!dataUrl) return;
+      if (supabase && vendorId) {
+        const { error } = await supabase.from("vendors").update({ logo_url: dataUrl }).eq("id", vendorId);
+        if (error) return;
+      }
       setCompanyLogo(dataUrl);
       try {
         localStorage.setItem("iai_vendor_recruiter_brand_logo", dataUrl);
       } catch {
         // ignore storage quota errors
-      }
-      if (supabase && vendorId) {
-        await supabase.from("vendors").update({ logo_url: dataUrl }).eq("id", vendorId);
       }
     };
     reader.readAsDataURL(file);

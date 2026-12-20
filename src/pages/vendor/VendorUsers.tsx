@@ -158,10 +158,7 @@ export default function VendorUsers() {
         .from("vendor_users")
         .delete()
         .eq("id", deleteTargetUser.id);
-      if (error) {
-        setErrorMsg(error.message);
-        return;
-      }
+      if (error) return;
       setUsers((prev) => prev.filter((u) => u.id !== deleteTargetUser.id));
       setFeedbackMsg(`Removed recruiter ${deleteTargetUser.name}.`);
       setDeleteTargetUser(null);
@@ -205,10 +202,7 @@ export default function VendorUsers() {
         .from("vendor_users")
         .update({ assigned_job_id: selectedRequirementId })
         .eq("id", selectedMapUser);
-      if (error) {
-        setErrorMsg(error.message);
-        return;
-      }
+      if (error) return;
       const targetUser = users.find((u) => u.id === selectedMapUser);
       if (selectedRequirement) {
         await appendAuditHistory({
@@ -272,10 +266,7 @@ export default function VendorUsers() {
             phone: formData.mobile.trim(),
           })
           .eq("id", editingUserId);
-        if (error) {
-          setErrorMsg(error.message);
-          return;
-        }
+        if (error) return;
         setFeedbackMsg(`Updated recruiter ${formData.name.trim()}.`);
       } else {
         const payload: Record<string, any> = {
@@ -287,10 +278,7 @@ export default function VendorUsers() {
           payload.vendor_id = vendorCtx.vendorId;
         }
         const { error } = await supabase.from("vendor_users").insert(payload);
-        if (error) {
-          setErrorMsg(error.message);
-          return;
-        }
+        if (error) return;
         await supabase.from("activity_logs").insert({
           action_type: "vendor_recruiter_added",
           description: `${vendorCtx?.companyName || "Vendor"} added recruiter ${formData.name.trim()} (${formData.email.trim()})`,

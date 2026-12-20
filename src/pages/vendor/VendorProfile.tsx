@@ -63,10 +63,11 @@ export default function VendorProfile() {
     setBanner(null);
     try {
       if (user?.id && tempData.contactPersonName.trim()) {
-        await supabase
+        const { error } = await supabase
           .from("accounts")
           .update({ full_name: tempData.contactPersonName.trim() })
           .eq("id", user.id);
+        if (error) return;
       }
 
       if (vendorId) {
@@ -83,7 +84,7 @@ export default function VendorProfile() {
             logo_url: tempData.logoUrl,
           })
           .eq("id", vendorId);
-        if (error) throw error;
+        if (error) return;
       } else {
         const { data: inserted, error } = await supabase
           .from("vendors")
@@ -100,7 +101,7 @@ export default function VendorProfile() {
           })
           .select("id")
           .single();
-        if (error) throw error;
+        if (error) return;
         if (inserted?.id) setVendorId(inserted.id);
       }
 

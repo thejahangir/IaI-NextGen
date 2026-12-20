@@ -145,9 +145,8 @@ export default function SuperAdminAddIAIUser() {
         role: newUser.role as IaiUserRole,
         is_active: true,
       });
-      if (!error) {
-        await loadData();
-      }
+      if (error) return;
+      await loadData();
     }
     setShowAddModal(false);
     setNewUser({ name: "", email: "", mobile: "", role: "" });
@@ -182,9 +181,8 @@ export default function SuperAdminAddIAIUser() {
           role: editingUser.role as IaiUserRole,
         })
         .eq("id", editingUser.id);
-      if (!error) {
-        await loadData();
-      }
+      if (error) return;
+      await loadData();
     }
     setShowEditModal(false);
   };
@@ -193,9 +191,8 @@ export default function SuperAdminAddIAIUser() {
     if (selectedUser) {
       if (supabase) {
         const { error } = await supabase.from("iai_users").delete().eq("id", selectedUser.id);
-        if (!error) {
-          await loadData();
-        }
+        if (error) return;
+        await loadData();
       }
       setShowDeleteModal(false);
       setSelectedUser(null);
@@ -214,10 +211,11 @@ export default function SuperAdminAddIAIUser() {
 
   const confirmMapping = async () => {
     if (supabase && selectedUser && selectedCompany) {
-      await supabase
+      const { error } = await supabase
         .from("companies")
         .update({ account_manager_id: selectedUser.id })
         .eq("id", selectedCompany);
+      if (error) return;
       await loadData();
     }
     setShowConfirmMapModal(false);

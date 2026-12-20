@@ -93,19 +93,20 @@ export default function AnternClientLayout() {
     reader.onload = async () => {
       const dataUrl = typeof reader.result === "string" ? reader.result : "";
       if (!dataUrl) return;
-      setCompanyLogo(dataUrl);
-      try {
-        localStorage.setItem("iai_client_brand_logo", dataUrl);
-      } catch {
-        // ignore quota errors
-      }
       if (user?.id) {
-        await supabase.from("client_profiles").upsert({
+        const { error } = await supabase.from("client_profiles").upsert({
           id: user.id,
           company_name: workspaceName,
           logo_url: dataUrl,
           updated_at: new Date().toISOString(),
         });
+        if (error) return;
+      }
+      setCompanyLogo(dataUrl);
+      try {
+        localStorage.setItem("iai_client_brand_logo", dataUrl);
+      } catch {
+        // ignore quota errors
       }
     };
     reader.readAsDataURL(file);

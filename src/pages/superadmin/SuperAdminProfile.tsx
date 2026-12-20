@@ -57,12 +57,16 @@ export default function SuperAdminProfile() {
     setSaving(true);
     setSavedNotice(false);
     if (iaiUserId) {
-      await supabase
+      const { error } = await supabase
         .from("iai_users")
         .update({ phone: phone.trim(), city: city.trim(), department: department.trim() })
         .eq("id", iaiUserId);
+      if (error) {
+        setSaving(false);
+        return;
+      }
     } else {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("iai_users")
         .upsert(
           {
@@ -78,6 +82,10 @@ export default function SuperAdminProfile() {
         )
         .select("id")
         .maybeSingle();
+      if (error) {
+        setSaving(false);
+        return;
+      }
       if (data?.id) setIaiUserId(data.id);
     }
     setSaving(false);

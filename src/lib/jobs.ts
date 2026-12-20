@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ownMessage } from '../../lib/saves';
 import { supabase, toLocalDateString, unwrapRel } from '../../lib/supabase';
 import { skillKey } from './skills';
 
@@ -143,8 +144,8 @@ export async function saveJob(job: Omit<PostedJob, 'id' | 'company' | 'city' | '
     internal: job.internal,
   };
   const { data, error } = id
-    ? await supabase.from('jobs').update(row).eq('id', id).select('id')
-    : await supabase.from('jobs').insert(row).select('id');
+    ? await ownMessage(supabase.from('jobs').update(row).eq('id', id).select('id'))
+    : await ownMessage(supabase.from('jobs').insert(row).select('id'));
   if (error?.code === '23505') throw new Error('This Job Code is already used. Choose another one.');
   if (error) throw new Error(failed);
   if (!data?.length) throw new Error('This job no longer exists. Reload the list.');

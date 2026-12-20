@@ -101,9 +101,12 @@ import AccountManagerProfile from "./pages/account-manager/AccountManagerProfile
 import AccountManagerNotifications from "./pages/account-manager/AccountManagerNotifications";
 import PortalNotifications from "./pages/shared/PortalNotifications";
 import PasswordForm from "./components/PasswordForm";
+import SaveNotice from "./components/SaveNotice";
 
 export default function App() {
   return (
+    <>
+    <SaveNotice />
     <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
@@ -243,6 +246,7 @@ export default function App() {
 
           <Route path="/dashboard" element={<DashboardRedirect />} />
         </Routes>
+    </>
   );
 }
 

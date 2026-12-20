@@ -143,10 +143,11 @@ export default function SuperAdminEditRating() {
     const target = data.find((item) => item.id === id);
     if (!target) return;
     const nextEditMode = !target.editMode;
-    setData(data.map((item) => (item.id === id ? { ...item, editMode: nextEditMode } : item)));
     if (supabase) {
-      await supabase.from("interviews").update({ edit_locked: !nextEditMode }).eq("id", id);
+      const { error } = await supabase.from("interviews").update({ edit_locked: !nextEditMode }).eq("id", id);
+      if (error) return;
     }
+    setData((prev) => prev.map((item) => (item.id === id ? { ...item, editMode: nextEditMode } : item)));
   };
 
   const openRatingModal = (item: RatingInterviewItem) => {

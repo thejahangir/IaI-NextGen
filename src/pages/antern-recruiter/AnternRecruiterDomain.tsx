@@ -100,10 +100,7 @@ export default function AnternRecruiterDomain() {
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("company_domains").delete().eq("id", id);
-    if (error) {
-      setBanner({ type: "error", text: error.message });
-      return;
-    }
+    if (error) return;
     const newData = data.filter(item => item.id !== id);
     setData(newData);
     setFilteredData(filterDomain ? newData.filter(item => item.name === filterDomain) : newData);
@@ -124,11 +121,11 @@ export default function AnternRecruiterDomain() {
     }
     if (editingId) {
       const { error } = await supabase.from("company_domains").update({ company_id: clientCompanyId, name: addName.trim(), description: addDescription.trim() }).eq("id", editingId);
-      if (error) { setBanner({ type: "error", text: error.message }); return; }
+      if (error) return;
       setBanner({ type: "success", text: `Updated domain ${addName.trim()}.` });
     } else {
       const { error } = await supabase.from("company_domains").insert({ company_id: clientCompanyId, name: addName.trim(), description: addDescription.trim() });
-      if (error) { setBanner({ type: "error", text: error.message }); return; }
+      if (error) return;
       setBanner({ type: "success", text: `Added domain ${addName.trim()} to Supabase.` });
     }
     await loadDomains();
@@ -550,10 +547,7 @@ export default function AnternRecruiterDomain() {
             name: item.title,
             description: item.description,
           });
-          if (error) {
-            setBanner({ type: "error", text: error.message });
-            return;
-          }
+          if (error) return false;
           await loadDomains();
           setBanner({ type: "success", text: `Added domain "${item.title}" to Supabase.` });
         }}

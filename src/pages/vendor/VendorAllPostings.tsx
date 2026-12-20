@@ -754,7 +754,7 @@ export default function VendorAllPostings() {
                           .from("vendor_users")
                           .update({ assigned_job_id: target.dbId })
                           .eq("id", chosenRecruiter.id);
-                        if (vuErr) setErrorMsg(vuErr.message);
+                        if (vuErr) return;
                       }
                       await appendAuditHistory({
                         entityType: "job",

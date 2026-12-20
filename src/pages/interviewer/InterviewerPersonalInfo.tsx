@@ -167,7 +167,7 @@ export default function InterviewerPersonalInfo() {
     setIsSaving(true);
     try {
       if (user?.id) {
-        await supabase.from('interviewer_profiles').upsert({
+        const { error } = await supabase.from('interviewer_profiles').upsert({
           id: user.id,
           city,
           experience,
@@ -176,6 +176,7 @@ export default function InterviewerPersonalInfo() {
           resume_name: selectedFile?.name || null,
           updated_at: new Date().toISOString(),
         });
+        if (error) return;
       }
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);

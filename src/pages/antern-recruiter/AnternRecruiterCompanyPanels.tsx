@@ -138,10 +138,7 @@ export default function AnternRecruiterCompanyPanels() {
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("company_panels").delete().eq("id", id);
-    if (error) {
-      setBanner({ type: "error", text: error.message });
-      return;
-    }
+    if (error) return;
     const newData = data.filter(item => item.id !== id);
     setData(newData);
     setFilteredData(newData.filter(item =>
@@ -189,11 +186,11 @@ export default function AnternRecruiterCompanyPanels() {
       };
       if (editingId) {
         const { error } = await supabase.from("company_panels").update(payload).eq("id", editingId);
-        if (error) { setBanner({ type: "error", text: error.message }); return; }
+        if (error) return;
         setBanner({ type: "success", text: `Updated panelist ${addName.trim()}.` });
       } else {
         const { error } = await supabase.from("company_panels").insert(payload);
-        if (error) { setBanner({ type: "error", text: error.message }); return; }
+        if (error) return;
         setBanner({ type: "success", text: `Added panelist ${addName.trim()} to Supabase.` });
       }
       await loadPanels();
