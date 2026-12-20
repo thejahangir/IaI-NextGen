@@ -329,7 +329,7 @@ function ToDo({
         <ListTodo className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
         To do
       </h2>
-      <ul className="mt-4 grid gap-4 md:grid-cols-3">
+      <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         {items.map((item) => {
           const content = (
             <>
@@ -337,7 +337,7 @@ function ToDo({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 font-bold">
                   {item.isAI && <Sparkles className="w-4 h-4 shrink-0 text-[#0085F7]" aria-hidden="true" />}
-                  <span className="truncate">{item.title}</span>
+                  <span className="min-w-0 sm:truncate">{item.title}</span>
                 </span>
                 <span className="block text-sm text-slate-500">{item.detail}</span>
               </span>

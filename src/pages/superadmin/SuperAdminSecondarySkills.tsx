@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Pencil, Plus, RotateCcw, X, Code2, Trash2, Map, LayoutList, AlertTriangle, Search, Loader2, Sparkles } from "lucide-react";
+import { Pencil, Plus, RotateCcw, X, Code2, Trash2, Map as MapIcon, LayoutList, AlertTriangle, Search, Loader2, Sparkles } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, type SecondarySkillRow, type SecondarySkillTopicRow, type SkillRow } from "../../../lib/supabase";
 import { AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
@@ -244,8 +244,8 @@ export default function SuperAdminSecondarySkills() {
         </div>
 
         {/* Toolbar */}
-        <div className="md:col-span-8 lg:col-span-9 bg-white/80 backdrop-blur-xl p-4 rounded-3xl shadow-sm border border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="relative w-full sm:max-w-md group/input">
+        <div className="md:col-span-8 lg:col-span-9 bg-white/80 backdrop-blur-xl p-4 rounded-3xl shadow-sm border border-border/50 flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-52 sm:max-w-md group/input">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within/input:text-primary transition-colors">
               <Search className="w-5 h-5" />
             </div>
@@ -258,7 +258,7 @@ export default function SuperAdminSecondarySkills() {
             />
           </div>
           
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setAiSkillOpen(true)}
@@ -280,7 +280,7 @@ export default function SuperAdminSecondarySkills() {
                 setFormErrors({ primarySkillId: "", name: "", description: "" });
                 setShowAddModal(true);
               }}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-12 px-6 bg-primary text-white text-sm font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-12 px-6 bg-primary text-white text-sm font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 whitespace-nowrap"
             >
               <Plus className="w-5 h-5 shrink-0" />
               Add Skill
@@ -347,7 +347,7 @@ export default function SuperAdminSecondarySkills() {
                           className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500 hover:text-white transition-colors"
                           title="Map Topics"
                         >
-                          <Map className="w-3.5 h-3.5" />
+                          <MapIcon className="w-3.5 h-3.5" />
                         </button>
                         <button 
                           onClick={() => {
@@ -756,7 +756,7 @@ export default function SuperAdminSecondarySkills() {
               <div className="flex items-center justify-between p-6 border-b border-border/50 shrink-0">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-indigo-500/10 rounded-lg">
-                    <Map className="w-5 h-5 text-indigo-500" />
+                    <MapIcon className="w-5 h-5 text-indigo-500" />
                   </div>
                   <div>
                     <h3 className="text-xl font-bold font-heading text-foreground">Map Topics</h3>
@@ -866,7 +866,7 @@ export default function SuperAdminSecondarySkills() {
                   {(!selectedSkill.topics || selectedSkill.topics.length === 0) ? (
                     <div className="p-12 flex flex-col items-center justify-center text-center bg-secondary/10 rounded-2xl border border-border/50 mt-4">
                       <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4">
-                        <Map className="w-8 h-8 text-muted-foreground" />
+                        <MapIcon className="w-8 h-8 text-muted-foreground" />
                       </div>
                       <h3 className="text-lg font-bold text-foreground mb-2">No Topics Mapped</h3>
                       <p className="text-muted-foreground max-w-sm">There are no topics mapped to this secondary skill yet.</p>
