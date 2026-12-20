@@ -1,6 +1,8 @@
 // Reads a resume in the browser. Only its text leaves the device, without the contact details found here.
 
 export interface ResumeContact {
+  /** Found here and never sent to the AI. */
+  email: string;
   mobile: string;
   linkedin: string;
   github: string;
@@ -29,6 +31,7 @@ export function separateContact(text: string): { text: string; contact: ResumeCo
   return {
     text: text.replace(EMAIL, '[email]').replace(LINK, '[link]').replace(PHONE, '[phone]').trim().slice(0, MAX_TEXT),
     contact: {
+      email: text.match(EMAIL)?.[0] ?? '',
       mobile: text.match(PHONE)?.[0].trim() ?? '',
       linkedin: cleanLink(links.find((l) => /linkedin\.com\/in\//i.test(l))),
       github: cleanLink(links.find((l) => /github\.com\//i.test(l))),

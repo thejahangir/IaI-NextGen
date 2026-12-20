@@ -17,9 +17,11 @@ import {
 import ResumeCheck from '../../components/ResumeCheck';
 import JobMatchCoach from '../../components/JobMatchCoach';
 import SidePanel from '../../components/SidePanel';
+import { ApplicationNoteField, candidateFacts, PayCheckPanel } from '../../components/CandidateJobAI';
 import {
-  APPLICATION_BADGE, APPLICATION_NEWS, applyForJob, canWithdraw, dateText, useMyApplications, withdrawApplication, type Application
+  APPLICATION_BADGE, APPLICATION_NEWS, applyForJob, canWithdraw, dateText, setApplicationNote, useMyApplications, withdrawApplication, type Application
 } from '../../lib/applications';
+import { skillFeedback, useMyInterviews } from '../../lib/interviews';
 import { useAuth } from '../../lib/auth';
 import { mySkills } from '../../lib/candidateSkills';
 import { useProfile } from '../../lib/profile';
@@ -62,6 +64,17 @@ export default function CandidateApplyJobs() {
   const { jobs, loading, error, reload } = useOpenJobs();
   const { profile } = useProfile();
   const skills = mySkills(profile);
+  // For the AI note and pay check: the average rating and the skills scored 4 or 5.
+  const interviews = useMyInterviews();
+  const rated = interviews.items.filter((i) => i.rating !== null);
+  const myRating = rated.length > 0 ? Math.round((rated.reduce((sum, i) => sum + (i.rating as number), 0) / rated.length) * 10) / 10 : null;
+  const facts = candidateFacts(
+    profile,
+    myRating,
+    skillFeedback(interviews.items, profile?.primarySkill ?? '').filter((s) => s.score >= 4).map((s) => `${s.name}: ${s.score} of 5`),
+  );
+  const [note, setNote] = useState('');
+  const [payOpen, setPayOpen] = useState(false);
   const [filters, setFilters] = useState<JobFilters>(NO_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const matches = rankJobs(filterJobs(jobs, filters), skills);
@@ -100,14 +113,15 @@ export default function CandidateApplyJobs() {
     setSendError('');
   };
 
-  const send = async (save: () => Promise<void>, message: string) => {
+  /** `save` can return a message that replaces the usual one. */
+  const send = async (save: () => Promise<string | void>, message: string) => {
     if (sending) return;
     setSending(true);
     setSendError('');
     try {
-      await save();
+      const other = await save();
       await applications.reload();
-      setSentMessage(message);
+      setSentMessage(other || message);
       setConfirmApplyJob(null);
       setConfirmWithdraw(null);
       setSelectedApplication(null);
@@ -187,6 +201,13 @@ export default function CandidateApplyJobs() {
               className="shrink-0 px-6 py-3 bg-white border border-slate-200 rounded-2xl text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 shadow-sm">
               <Filter className="w-4 h-4" />
               Filters{filterCount > 0 && ` (${filterCount})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPayOpen(true)}
+              className="shrink-0 px-6 py-3 bg-blue-50 border border-blue-100 rounded-2xl text-[#0085F7] font-bold text-sm hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
+              <IndianRupee className="w-4 h-4" aria-hidden="true" />
+              Pay check
             </button>
           </div>
 
@@ -304,7 +325,10 @@ export default function CandidateApplyJobs() {
                         onClick={() => {
                           setSentMessage('');
                           if (application) setConfirmWithdraw(application);
-                          else setConfirmApplyJob(job);
+                          else {
+                            setNote('');
+                            setConfirmApplyJob(job);
+                          }
                         }}
                         className={cn(
                           "w-full px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm disabled:opacity-60",
@@ -453,20 +477,23 @@ export default function CandidateApplyJobs() {
 
       {/* UX Modals */}
       
+      <PayCheckPanel open={payOpen} onOpenChange={setPayOpen} jobs={jobs} facts={facts} city={profile?.city ?? ''} />
+
       {/* Apply Confirmation Modal */}
       {confirmApplyJob && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl p-6 md:p-8 w-full max-w-md shadow-xl border border-slate-200 animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl p-6 md:p-8 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200 animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-blue-50 text-[#0085F7] rounded-full flex items-center justify-center shrink-0">
                 <Briefcase className="w-5 h-5" />
               </div>
               <h3 className="text-xl font-bold text-slate-800">Confirm Application</h3>
             </div>
-            <p className="text-sm text-slate-600 mb-8">
+            <p className="text-sm text-slate-600 mb-6">
               Apply for <b className="text-slate-800">{confirmApplyJob.jobTitle}</b> at {confirmApplyJob.company}? The recruiter will see your name, email, profile, resume and interview rating.
             </p>
-            {sendError && <p role="alert" className="-mt-4 mb-6 text-sm font-medium text-red-600">{sendError}</p>}
+            <ApplicationNoteField job={confirmApplyJob} facts={facts} value={note} onChange={setNote} disabled={sending} />
+            {sendError && <p role="alert" className="-mt-2 mb-6 text-sm font-medium text-red-600">{sendError}</p>}
             <div className="flex gap-3">
               <button 
                 onClick={closeConfirm}
@@ -476,7 +503,21 @@ export default function CandidateApplyJobs() {
               </button>
               <button 
                 disabled={sending}
-                onClick={() => send(() => applyForJob(confirmApplyJob.id), `You applied for ${confirmApplyJob.jobTitle} at ${confirmApplyJob.company}.`)}
+                onClick={() => {
+                  const job = confirmApplyJob;
+                  const applied = `You applied for ${job.jobTitle} at ${job.company}.`;
+                  send(async () => {
+                    await applyForJob(job.id);
+                    if (!note.trim()) return;
+                    // The application is sent even when the note cannot be saved.
+                    try {
+                      await setApplicationNote(job.id, note);
+                      return `${applied} Your note was sent with it.`;
+                    } catch (err) {
+                      return `${applied} Your note was not saved: ${(err as Error).message}`;
+                    }
+                  }, applied);
+                }}
                 className="flex-1 disabled:opacity-60 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
               >
                 {sending ? 'Sending...' : 'Confirm'}

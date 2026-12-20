@@ -32,6 +32,8 @@ import {
   type VendorRecruiterContext,
 } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
+import { OutreachPanel } from "../../components/VendorAIComponents";
+import { Megaphone } from "lucide-react";
 import { useAuth } from "../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 
@@ -64,6 +66,8 @@ export default function VendorRecruiterAllPostings() {
   // Modals
   const [jdModalPosting, setJdModalPosting] = useState<any | null>(null);
   const [aiTriagePosting, setAiTriagePosting] = useState<any | null>(null);
+  const [outreachPosting, setOutreachPosting] = useState<any | null>(null);
+  const [outreachOpen, setOutreachOpen] = useState(false);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [selectedStatusPosting, setSelectedStatusPosting] = useState<any>(null);
   const [updateStatusVal, setUpdateStatusVal] = useState("");
@@ -511,6 +515,18 @@ export default function VendorRecruiterAllPostings() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => {
+                      setOutreachPosting(posting);
+                      setOutreachOpen(true);
+                    }}
+                    className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold border border-blue-100 transition-colors"
+                    title="Write a message to candidates about this job"
+                  >
+                    <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
+                    Message
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setAiTriagePosting(posting)}
                     className="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 text-xs font-bold inline-flex items-center gap-1"
                     title="AI Sourcing Plan"
@@ -684,6 +700,8 @@ export default function VendorRecruiterAllPostings() {
       )}
 
       {/* AI Triage Drawer */}
+      <OutreachPanel open={outreachOpen} onOpenChange={setOutreachOpen} job={outreachPosting} agency={recruiterCtx?.vendorName || ""} />
+
       <AdminTriagePanel
         open={Boolean(aiTriagePosting)}
         onOpenChange={(open) => {

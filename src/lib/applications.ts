@@ -48,6 +48,8 @@ export interface Applicant {
   city: string;
   noticePeriod: string;
   resumeName: string | null;
+  /** The candidate's note to the recruiter, or empty. */
+  note: string;
 }
 
 export const dateText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -83,14 +85,19 @@ async function fetchMyApplications(accountId: string): Promise<Application[]> {
 /** People who applied for one job, newest first. For recruiters. */
 async function fetchApplicants(jobId: string): Promise<Applicant[]> {
   if (!supabase) throw loadError('', 'The applicants');
-  const { data, error } = await supabase
+  const db = supabase;
+  const select = (columns: string) => db
     .from('applications')
-    .select('id, account_id, candidate_name, candidate_email, skills, interview_rating, status, applied_at')
+    .select(columns)
     .eq('job_id', jobId)
     .neq('status', 'Withdrawn')
     .order('applied_at', { ascending: false })
     .limit(500);
-  if (error) throw loadError(error.code, 'The applicants');
+  const columns = 'id, account_id, candidate_name, candidate_email, skills, interview_rating, status, applied_at';
+  let { data, error }: { data: any[] | null; error: { code: string } | null } = await select(`${columns}, note`);
+  // Until supabase/ai_features.sql is run there is no note column.
+  if (error?.code === '42703') ({ data, error } = await select(columns));
+  if (error || !data) throw loadError(error?.code ?? '', 'The applicants');
   const accounts = data.map((row) => row.account_id).filter(Boolean);
   const profiles = await supabase.from('candidate_profiles').select('id, mobile, experience, city, notice_period, resume_name').in('id', accounts);
   if (profiles.error) throw loadError(profiles.error.code, 'The applicants');
@@ -109,6 +116,7 @@ async function fetchApplicants(jobId: string): Promise<Applicant[]> {
     city: profileOf.get(row.account_id)?.city ?? '',
     noticePeriod: profileOf.get(row.account_id)?.notice_period ?? '',
     resumeName: profileOf.get(row.account_id)?.resume_name ?? null,
+    note: row.note ?? '',
   }));
 }
 
@@ -142,6 +150,16 @@ export async function applyForJob(jobId: string) {
   if (!supabase) throw new Error(NOT_SAVED);
   const { error } = await supabase.rpc('apply_for_job', { job: jobId });
   if (error) throw new Error(REFUSALS[error.message] ?? NOT_SAVED);
+}
+
+/** Saves the candidate's note with their application for this job. An empty note removes it. */
+export async function setApplicationNote(jobId: string, note: string) {
+  if (!supabase) throw new Error(NOT_SAVED);
+  const { error } = await supabase.rpc('set_application_note', { job: jobId, message: note });
+  if (!error) return;
+  if (error.code === 'PGRST202') throw new Error('Notes are not set up yet. Run supabase/ai_features.sql in the Supabase SQL Editor.');
+  if (error.message === 'note_too_long') throw new Error('The note is too long. Keep it under 1000 characters.');
+  throw new Error(NOT_SAVED);
 }
 
 export async function withdrawApplication(application: Application) {

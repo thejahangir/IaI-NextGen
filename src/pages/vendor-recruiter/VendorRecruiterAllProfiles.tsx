@@ -40,6 +40,7 @@ import {
   storeResume,
 } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
+import { ResumeFill } from "../../components/VendorAIComponents";
 import { useAuth } from "../../lib/auth";
 import { supabase, type AuditHistoryRow } from "../../../lib/supabase";
 
@@ -1407,6 +1408,15 @@ export default function VendorRecruiterAllProfiles() {
                     />
                   </label>
                 </div>
+
+                <ResumeFill
+                  file={resumeFile}
+                  jobId={submitForm.jobId}
+                  form={submitForm}
+                  skills={skillsList}
+                  cities={citiesList}
+                  onFill={(changes) => setSubmitForm((f) => ({ ...f, ...changes }))}
+                />
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Submission Notes</label>

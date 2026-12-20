@@ -27,6 +27,18 @@
 //   { viewInsight: {...} }  analyze recruiter views vs unlocks       -> { viewInsight }
 //   { cramSheet: {...} }    5-minute pre-interview cram sheet        -> { cramSheet }
 //   { skillRoi: {...} }     skill ROI vs open jobs                   -> { skillRoi }
+//   { applicationNote: {...} }   note to the recruiter with an application
+//   { payCheck: {...} }          fair pay range from the open jobs
+//   { ratingBalance: {...} }     interviewer scores next to other interviewers
+//   { profileSearch: {...} }     plain-English search turned into filters
+//   { candidateMessage: {...} }  status message from a recruiter to a candidate
+//   { compareCandidates: {...} } side-by-side comparison of 2 to 4 candidates
+//   { hiringSummary: {...} }     decision summary from all interview feedback
+//   { resumeSubmission: {...} }  submission form details and job fit from a resume
+//   { outreachMessage: {...} }   WhatsApp and email message about a job
+//   { cleanupPriorities: {...} } which data problems to fix first
+//   { platformAnswer: {...} }    answer about the platform from its counts
+//   (Each answer comes back under the same name.)
 //
 // Only signed-in people can call this. It accepts short, checked inputs and counts every call.
 // The app removes contact details first.
@@ -62,6 +74,16 @@ const isList = (v: unknown, maxItems: number, maxLength: number): v is string[] 
   Array.isArray(v) && v.length <= maxItems && v.every((t) => isText(t, maxLength));
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every((t) => typeof t === "string");
 const asFields = (v: unknown): Fields => (v && typeof v === "object" ? v as Fields : {});
+/** An object or list whose JSON is at most `max` characters. */
+const isData = (v: unknown, max: number): boolean => {
+  if (!v || typeof v !== "object") return false;
+  try {
+    return JSON.stringify(v).length <= max;
+  } catch {
+    return false;
+  }
+};
+const isNumber = (v: unknown, min: number, max: number): v is number => typeof v === "number" && v >= min && v <= max;
 
 interface Skill {
   name: string;
@@ -915,6 +937,335 @@ const FEATURES: Record<string, { result: string; prepare(input: unknown): Task |
           isText(summary, 1000) && isTextList(strengths) && isTextList(watchouts) && isText(recommendation, 800)
             ? { summary, strengths, watchouts, recommendation }
             : null,
+      };
+    },
+  },
+
+  applicationNote: {
+    result: "applicationNote",
+    prepare(input) {
+      const { job, candidate, draft } = asFields(input);
+      const { title, company, skills, experience } = asFields(job);
+      const me = asFields(candidate);
+      if (!isText(title, 150) || !isOptionalText(company, 150) || !isList(skills, 20, 60) || !isOptionalText(experience, 60)) return null;
+      if (!isOptionalText(me.designation, 150) || !isList(me.skills ?? [], 30, 60) || !isList(me.strengths ?? [], 6, 300)) return null;
+      if (me.experienceYears !== undefined && me.experienceYears !== null && !isNumber(me.experienceYears, 0, 60)) return null;
+      if (me.rating !== undefined && me.rating !== null && !isNumber(me.rating, 0, 5)) return null;
+      if (!isOptionalText(draft, 1000)) return null;
+      return {
+        instruction:
+          "Write a short note from a job candidate to the recruiter, sent with their application. Write as the candidate, in the first person. " +
+          "Say why they fit this job, using only the candidate details given: skills that match the job, experience, and interview rating if given. " +
+          "If a draft is given, improve it and keep its facts. Never invent employers, projects, numbers or skills. " +
+          "No greeting line, no sign-off, no name and no contact details. At most 70 words. " + STYLE + DATA_ONLY,
+        data: { job: { title, company, skills, experience }, candidate: me, draft },
+        schema: object({ note: text("The note, at most 70 words") }),
+        read: ({ note }) => (isText(note, 1000) ? { note: note.trim() } : null),
+      };
+    },
+  },
+
+  payCheck: {
+    result: "payCheck",
+    prepare(input) {
+      const { candidate, jobs } = asFields(input);
+      const me = asFields(candidate);
+      if (!isNumber(me.experienceYears, 0, 60) || !isList(me.skills, 30, 60) || !isOptionalText(me.city, 80)) return null;
+      if (me.rating !== undefined && me.rating !== null && !isNumber(me.rating, 0, 5)) return null;
+      if (!Array.isArray(jobs) || jobs.length < 1 || jobs.length > 30 || !isData(jobs, 12_000)) return null;
+      for (const j of jobs) {
+        const { title, skills, minExperience, maxExperience, lowestPay, highestPay } = asFields(j);
+        if (!isText(title, 150) || !isList(skills, 20, 60) || !isNumber(minExperience, 0, 50) || !isNumber(maxExperience, 0, 50)) return null;
+        if (!isNumber(highestPay, 0, 10_000) || (lowestPay !== null && lowestPay !== undefined && !isNumber(lowestPay, 0, 10_000))) return null;
+      }
+      return {
+        instruction:
+          "You help a job candidate in India understand what yearly pay to expect. Pay is in lakhs of rupees per year. " +
+          "Base the range only on the open jobs given: give most weight to jobs whose skills and experience range fit the candidate. " +
+          "Do not use outside salary data and do not promise any pay. If few jobs fit, say so in the summary. " +
+          "Reasons explain the range by referring to the jobs. Tips are things the candidate can do to reach the top of the range. Speak to the candidate as 'you'. " +
+          STYLE + DATA_ONLY,
+        data: { candidate: me, jobs },
+        schema: object({
+          low: { type: "number", description: "Lower end of a fair range, in lakhs per year" },
+          high: { type: "number", description: "Upper end of a fair range, in lakhs per year" },
+          summary: text("One or two sentences on the range and how many jobs it is based on, at most 40 words"),
+          reasons: list("One reason for the range, referring to the jobs, at most 25 words", 3, 1),
+          tips: list("One way to reach the top of the range, at most 25 words", 3, 1),
+        }),
+        read: ({ low, high, summary, reasons, tips }) =>
+          isNumber(low, 0, 10_000) && isNumber(high, 0, 10_000) && low <= high && isText(summary, 800) && isTextList(reasons) && isTextList(tips)
+            ? { low, high, summary, reasons, tips }
+            : null,
+      };
+    },
+  },
+
+  ratingBalance: {
+    result: "ratingBalance",
+    prepare(input) {
+      const { rows } = asFields(input);
+      if (!Array.isArray(rows) || rows.length < 1 || rows.length > 20) return null;
+      for (const r of rows) {
+        const { skill, myCount, myAverage, othersCount, othersAverage } = asFields(r);
+        if (!isText(skill, 60) || !isNumber(myCount, 1, 100_000) || !isNumber(myAverage, 1, 5) || !isNumber(othersCount, 0, 1_000_000)) return null;
+        if (othersAverage !== null && !isNumber(othersAverage, 1, 5)) return null;
+      }
+      return {
+        instruction:
+          "You help an expert interviewer check whether their scores are balanced. Scores are from 1 to 5. " +
+          "For each skill you get their number of scores and average, and the average of all other interviewers (null when there are too few). " +
+          "Point out skills where they score clearly higher or lower than others (a gap of about 0.5 or more), and skills with too few scores to judge. " +
+          "Be neutral: a different average can be right if their candidates were different. Never call them a bad interviewer. Speak to them as 'you'. " +
+          STYLE + DATA_ONLY,
+        data: { rows },
+        schema: object({
+          summary: text("One sentence on how balanced the scores are overall, at most 30 words"),
+          points: list("One observation about one skill, with the numbers, at most 30 words", 4, 1),
+          tip: text("One practical way to keep scores fair, at most 30 words"),
+        }),
+        read: ({ summary, points, tip }) => (isText(summary, 800) && isTextList(points) && isText(tip, 800) ? { summary, points, tip } : null),
+      };
+    },
+  },
+
+  profileSearch: {
+    result: "profileSearch",
+    prepare(input) {
+      const { query, skills, statuses, today } = asFields(input);
+      if (!isText(query, 300) || !isList(skills, 300, 80) || !isList(statuses, 20, 40) || !isText(today, 10)) return null;
+      return {
+        instruction:
+          "Turn a recruiter's search, written in plain English, into filters for a list of candidate profiles. " +
+          "skill must be exactly one of the given skills, or empty. status must be exactly one of the given statuses, or empty. " +
+          "Dates are interview dates as YYYY-MM-DD; work out words like 'last week' from today. " +
+          "search is a name, company or job code to look for, only when the query names one. Use empty text or 0 for anything the query does not ask for. " +
+          "explanation says in a few words which filters you set. " + STYLE + DATA_ONLY,
+        data: { query, skills, statuses, today },
+        schema: object({
+          search: text("Name, company or job code, or empty"),
+          skill: text("One of the given skills, or empty"),
+          status: text("One of the given statuses, or empty"),
+          from: text("Earliest interview date YYYY-MM-DD, or empty"),
+          to: text("Latest interview date YYYY-MM-DD, or empty"),
+          ratedOnly: { type: "boolean", description: "True when only rated candidates are wanted" },
+          minRating: { type: "number", description: "Lowest rating from 1 to 5, or 0" },
+          minExperience: { type: "number", description: "Fewest years of experience, or 0" },
+          explanation: text("Which filters were set, at most 20 words"),
+        }),
+        read: (r) =>
+          ["search", "skill", "status", "from", "to", "explanation"].every((k) => typeof r[k] === "string") &&
+            typeof r.ratedOnly === "boolean" && isNumber(r.minRating, 0, 5) && isNumber(r.minExperience, 0, 60)
+            ? r
+            : null,
+      };
+    },
+  },
+
+  candidateMessage: {
+    result: "candidateMessage",
+    prepare(input) {
+      const { status, job, company, comments, followUp } = asFields(input);
+      if (!isText(status, 60) || !isOptionalText(job, 150) || !isOptionalText(company, 150) || !isOptionalText(comments, 1000) || !isOptionalText(followUp, 20)) return null;
+      return {
+        instruction:
+          "Write a short, friendly message from a recruiter to a candidate about a change in their application status. " +
+          "Start the body with 'Hi {name},' exactly, with {name} as written. Explain the status in plain words and the next step if there is one. " +
+          "Use the comments only when they are useful for the candidate; leave out internal remarks about other candidates, pay or the client. " +
+          "For a rejection be kind and brief, and do not give reasons that are not in the comments. Never promise an offer or a date that is not given. " +
+          "End with 'Regards,' and no name. No contact details. The body is at most 110 words. " + STYLE + DATA_ONLY,
+        data: { status, job, company, comments, followUp },
+        schema: object({
+          subject: text("Email subject, at most 10 words"),
+          body: text("The message, at most 110 words"),
+        }),
+        read: ({ subject, body }) => (isText(subject, 200) && isText(body, 2000) ? { subject, body } : null),
+      };
+    },
+  },
+
+  compareCandidates: {
+    result: "compareCandidates",
+    prepare(input) {
+      const { job, candidates } = asFields(input);
+      if (!isOptionalText(job, 200) || !Array.isArray(candidates) || candidates.length < 2 || candidates.length > 4 || !isData(candidates, 12_000)) return null;
+      const labels = candidates.map((c) => asFields(c).label);
+      if (!labels.every((l) => typeof l === "string" && /^[A-D]$/.test(l)) || new Set(labels).size !== labels.length) return null;
+      return {
+        instruction:
+          "You help a hiring client compare interviewed candidates. Each candidate has a letter instead of a name. " +
+          "In all text, refer to them as 'Candidate A', 'Candidate B' and so on. " +
+          "Compare them only on the interview results and details given: skill scores, ratings, what went well, what to work on, experience and status. " +
+          "Never consider age, gender, names, nationality, college or anything not given. If the data is thin, say so. " +
+          "ranking lists every letter, strongest fit first. The recommendation helps the client decide but leaves the decision to them. " + STYLE + DATA_ONLY,
+        data: { job, candidates },
+        schema: object({
+          candidates: {
+            type: "array", minItems: 2, maxItems: 4,
+            items: object({
+              label: text("The candidate's letter"),
+              strengths: list("One strength from the data, at most 20 words", 3),
+              concerns: list("One concern or gap from the data, at most 20 words", 3),
+            }),
+          },
+          ranking: list("A candidate letter", 4, 2),
+          recommendation: text("Who to move forward and why, at most 50 words"),
+        }),
+        read: ({ candidates: out, ranking, recommendation }) =>
+          Array.isArray(out) && out.every((c) => labels.includes(c?.label) && isTextList(c.strengths) && isTextList(c.concerns)) &&
+            isTextList(ranking) && ranking.every((l) => labels.includes(l)) && isText(recommendation, 1000)
+            ? { candidates: out, ranking, recommendation }
+            : null,
+      };
+    },
+  },
+
+  hiringSummary: {
+    result: "hiringSummary",
+    prepare(input) {
+      const { candidate, interviews } = asFields(input);
+      if (!isData(candidate, 1000) || !Array.isArray(interviews) || interviews.length < 1 || interviews.length > 10 || !isData(interviews, 15_000)) return null;
+      return {
+        instruction:
+          "You help a hiring client decide on one candidate. Summarise all of the candidate's interview feedback into one decision summary. " +
+          "Use only the feedback, scores and ratings given. Never consider age, gender, accent, appearance, health, religion, family or nationality. " +
+          "If rounds disagree, say so. suggestion is one of: Move forward, Another round, Do not move forward. The client makes the final decision. " +
+          STYLE + DATA_ONLY,
+        data: { candidate, interviews },
+        schema: object({
+          summary: text("Two sentences on the candidate's interviews, at most 50 words"),
+          strengths: list("One strength shown in the interviews, at most 20 words", 3),
+          risks: list("One risk or gap shown in the interviews, at most 20 words", 3),
+          suggestion: { type: "string", enum: ["Move forward", "Another round", "Do not move forward"] },
+          nextStep: text("What to check or do next, at most 30 words"),
+        }),
+        read: ({ summary, strengths, risks, suggestion, nextStep }) =>
+          isText(summary, 1000) && isTextList(strengths) && isTextList(risks) &&
+            ["Move forward", "Another round", "Do not move forward"].includes(suggestion as string) && isText(nextStep, 800)
+            ? { summary, strengths, risks, suggestion, nextStep }
+            : null,
+      };
+    },
+  },
+
+  resumeSubmission: {
+    result: "resumeSubmission",
+    prepare(input) {
+      const { text: resume, job } = asFields(input);
+      if (!isText(resume, 20_000)) return null;
+      let target: Fields | undefined;
+      if (job !== undefined) {
+        const { title, skills, experience } = asFields(job);
+        if (!isText(title, 150) || !isList(skills, 20, 60) || !isOptionalText(experience, 60)) return null;
+        target = { title, skills, experience };
+      }
+      return {
+        instruction:
+          "A recruitment agency is submitting a candidate. Read the candidate's resume and return the details the submission form needs. " +
+          "Copy only what the resume says; return empty text or lists when something is missing, and leave out yearsOfExperience if it is not clear. Never guess. " +
+          "If a job is given, also check how well the resume fits it: level is Strong, Partial or Weak, with strengths and gaps from the resume. " +
+          "If no job is given, return an empty level and empty lists. Do not comment on age, gender, nationality, photo or family. " + STYLE + DATA_ONLY,
+        data: { resume, job: target, today: new Date().toISOString().slice(0, 10) },
+        schema: object({
+          fullName: text("The candidate's full name as written at the top of the resume, or empty"),
+          designation: text("Current or latest job title"),
+          yearsOfExperience: { type: "number", description: "Total years of paid work, without counting overlapping jobs twice" },
+          city: text("Current city only, or empty"),
+          primarySkill: text("The one technical skill the resume shows most strongly"),
+          skills: list("One technical skill, by its usual short name", 15),
+          fitLevel: text("Strong, Partial or Weak; empty when no job is given"),
+          fitStrengths: list("One way the resume fits the job, at most 20 words", 3),
+          fitGaps: list("One thing the job asks for that the resume does not show, at most 20 words", 3),
+        }, ["yearsOfExperience"]),
+        read: ({ fullName, designation, yearsOfExperience: years, city, primarySkill, skills, fitLevel, fitStrengths, fitGaps }) =>
+          [fullName, designation, city, primarySkill].every((v) => typeof v === "string") && ["Strong", "Partial", "Weak", ""].includes(fitLevel as string) &&
+            isTextList(skills) && isTextList(fitStrengths) && isTextList(fitGaps)
+            ? {
+              fullName, designation, city, primarySkill, skills, fitLevel, fitStrengths, fitGaps,
+              yearsOfExperience: isNumber(years, 0, 60) ? years : null,
+            }
+            : null,
+      };
+    },
+  },
+
+  outreachMessage: {
+    result: "outreachMessage",
+    prepare(input) {
+      const { job, agency } = asFields(input);
+      if (!isData(job, 6000) || !isOptionalText(agency, 150)) return null;
+      const { title, skills } = asFields(job);
+      if (!isText(title, 150) || !isList(skills, 20, 60)) return null;
+      return {
+        instruction:
+          "Write messages a recruitment agency can send to possible candidates about one open job. " +
+          "Use only the job details given. Never invent pay, benefits, company facts or dates. If pay is given, you may mention it. " +
+          "Start each message with 'Hi {name},' exactly, with {name} as written. Ask the candidate to reply if interested and to share their resume. " +
+          "Sign off with the agency name if given, otherwise 'Regards,'. No phone numbers, emails or links. " +
+          "The WhatsApp message is at most 60 words; the email body is at most 130 words. " + STYLE + DATA_ONLY,
+        data: { job, agency },
+        schema: object({
+          whatsapp: text("Short WhatsApp message, at most 60 words"),
+          emailSubject: text("Email subject, at most 10 words"),
+          emailBody: text("Email body, at most 130 words"),
+        }),
+        read: ({ whatsapp, emailSubject, emailBody }) =>
+          isText(whatsapp, 1500) && isText(emailSubject, 200) && isText(emailBody, 3000) ? { whatsapp, emailSubject, emailBody } : null,
+      };
+    },
+  },
+
+  cleanupPriorities: {
+    result: "cleanupPriorities",
+    prepare(input) {
+      const { counts } = asFields(input);
+      const kinds = Object.keys(asFields(counts));
+      if (!isData(counts, 1000) || kinds.length < 1 || kinds.length > 10 || !kinds.every((k) => isNumber(asFields(counts)[k], 0, 100_000))) return null;
+      return {
+        instruction:
+          "You help the SuperAdmin of an interview platform decide which data problems to fix first. You get how many records of each kind need attention. " +
+          "Kinds: bad_free_time (interviewer free times whose time cannot be read, so candidates cannot book them), " +
+          "client_without_company (client logins that see no jobs or candidates until linked), " +
+          "stale_interview (interviews still marked scheduled two days after their time, which spoils the numbers), " +
+          "duplicate_phone (candidates sharing a phone number, possibly the same person twice), " +
+          "expired_job (jobs still active after their end date, so candidates may apply to closed jobs). " +
+          "Order the kinds that have records by how much they hurt people using the platform, and say why in plain words. Leave out kinds with 0. " +
+          STYLE + DATA_ONLY,
+        data: { counts },
+        schema: object({
+          summary: text("One sentence on the overall state, at most 30 words"),
+          order: {
+            type: "array", minItems: 0, maxItems: 5,
+            items: object({ kind: text("The kind, exactly as given"), why: text("Why fix it at this point, at most 25 words") }),
+          },
+        }),
+        read: ({ summary, order }) =>
+          isText(summary, 800) && Array.isArray(order) && order.every((o) => kinds.includes(o?.kind) && isText(o.why, 600))
+            ? { summary, order }
+            : null,
+      };
+    },
+  },
+
+  platformAnswer: {
+    result: "platformAnswer",
+    prepare(input) {
+      const { question, facts } = asFields(input);
+      if (!isText(question, 300) || !isData(facts, 15_000)) return null;
+      return {
+        instruction:
+          "You answer a SuperAdmin's question about their interview platform, using only the facts given (counts and averages from the database). " +
+          "Give the numbers that answer the question. Do not guess, estimate trends that are not in the facts, or use outside knowledge. " +
+          "If the facts cannot answer the question, set cannotAnswer to true and say which kind of data would be needed. " +
+          "basedOn names the facts you used, in plain words. " + STYLE + DATA_ONLY,
+        data: { question, facts },
+        schema: object({
+          answer: text("The answer with its numbers, at most 70 words"),
+          basedOn: list("One fact used, in plain words, at most 12 words", 4),
+          cannotAnswer: { type: "boolean", description: "True when the facts do not answer the question" },
+        }),
+        read: ({ answer, basedOn, cannotAnswer }) =>
+          isText(answer, 1500) && isTextList(basedOn) && typeof cannotAnswer === "boolean" ? { answer, basedOn, cannotAnswer } : null,
       };
     },
   },

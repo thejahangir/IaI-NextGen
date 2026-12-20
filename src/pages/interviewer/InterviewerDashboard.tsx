@@ -24,6 +24,7 @@ import {
 import FeedbackWriter from '../../components/FeedbackWriter';
 import { InterviewerGuidePanel } from '../../components/InterviewerAIComponents';
 import MeetingLinkPanel from '../../components/MeetingLinkPanel';
+import RatingBalanceCard from '../../components/RatingBalanceCard';
 import { answerNewTime, endOf, giveBackInterview, isUpcoming, markNoShow, saveFeedback, setMeetingLink, timeText, useAssignedInterviews, type AssignedInterview } from '../../lib/interviews';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -179,6 +180,8 @@ export default function InterviewerDashboard() {
           Manage and review your upcoming and past interviews.
         </p>
       </div>
+
+      <RatingBalanceCard />
 
       {/* Search & Filter Panel */}
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 flex flex-col xl:flex-row gap-4 items-end xl:items-center justify-between">

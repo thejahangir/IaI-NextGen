@@ -34,6 +34,7 @@ import {
   type ActivityLogRow,
 } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { AskPlatformCard, DataCleanupCard } from "../../components/PlatformAIComponents";
 
 type MetricCard = {
   title: string;
@@ -670,6 +671,12 @@ export default function SuperAdminDashboard() {
             View All Activity
           </button>
         </div>
+      </div>
+
+      {/* AI: questions and data clean-up */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6 items-start">
+        <AskPlatformCard />
+        <DataCleanupCard />
       </div>
     </div>
   );

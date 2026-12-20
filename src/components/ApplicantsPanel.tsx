@@ -105,6 +105,12 @@ function ApplicantCard({ applicant, shared, total }: { applicant: Applicant; sha
         </ul>
       )}
       <p className="mt-1 text-sm text-slate-500">Applied on {dateText(applicant.appliedAt)}</p>
+      {applicant.note && (
+        <div className="mt-3 rounded-xl bg-slate-50 border border-slate-100 p-3">
+          <p className="text-xs font-bold text-slate-500">Note from the candidate</p>
+          <p className="mt-1 text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">{applicant.note}</p>
+        </div>
+      )}
       {accountId && resumeName && (
         <button
           type="button"
