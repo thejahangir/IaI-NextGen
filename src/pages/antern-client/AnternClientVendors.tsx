@@ -16,26 +16,21 @@ import {
   Store,
   Copy,
   CheckCircle2,
-  CalendarDays
+  CalendarDays,
+  AlertCircle
 } from "lucide-react";
-
-const NAMES = ["Global Tech Solutions", "Apex Innovations", "Quantum Networks", "NexGen Software", "Prime Systems", "Elevate consulting", "Aarav Enterprises", "Priya Logistics", "Vikram IT Services"];
-
-const MOCK_VENDORS = Array.from({ length: 65 }).map((_, i) => {
-  const start = new Date(2023, Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1);
-  const end = new Date(2024, Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1);
-  return {
-    id: `VEN-${1000 + i}`,
-    name: NAMES[i % NAMES.length] + (i >= NAMES.length ? ` - ${Math.floor(i / NAMES.length)}` : ""),
-    email: `contact${1000 + i}@vendor.com`,
-    mobile: `+91 ${Math.floor(Math.random() * 90000) + 10000}${Math.floor(Math.random() * 90000) + 10000}`,
-    startDate: start.toISOString().split('T')[0],
-    endDate: end.toISOString().split('T')[0]
-  };
-});
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 export default function AnternClientVendors() {
-  const [vendors, setVendors] = useState(MOCK_VENDORS);
+  const { user } = useAuth();
+  const [vendors, setVendors] = useState<any[]>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState("Client Organization");
+  const [isLoading, setIsLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState<"card" | "grid">("card");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -60,6 +55,38 @@ export default function AnternClientVendors() {
   
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
+  const loadVendors = async () => {
+    setIsLoading(true);
+    try {
+      const [ctx, res] = await Promise.all([
+        resolveClientCompany(user?.id),
+        supabase
+          .from("vendors")
+          .select("id, name, email, phone, contract_start, contract_end")
+          .order("created_at", { ascending: false }),
+      ]);
+      if (res.error) throw res.error;
+      setClientCompanyId(ctx.companyId);
+      if (ctx.companyName) setCompanyName(ctx.companyName);
+      setVendors((res.data ?? []).map((v: any) => ({
+        id: v.id,
+        name: v.name,
+        email: v.email,
+        mobile: v.phone || "",
+        startDate: v.contract_start || "",
+        endDate: v.contract_end || "",
+      })));
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load vendors." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadVendors();
+  }, [user?.id]);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
@@ -73,13 +100,19 @@ export default function AnternClientVendors() {
   const paginatedVendors = filteredVendors.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const handleReload = () => {
-    setVendors(MOCK_VENDORS);
     setSearchTerm("");
+    void loadVendors();
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this vendor?")) {
+      const { error } = await supabase.from("vendors").delete().eq("id", id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
       setVendors(vendors.filter(v => v.id !== id));
+      setBanner({ type: "success", text: "Vendor removed." });
     }
   };
 
@@ -99,7 +132,7 @@ export default function AnternClientVendors() {
 
   const openAddModal = () => {
     setFormData({
-      id: `VEN-${Math.floor(Math.random() * 9000) + 1000}`,
+      id: "",
       name: "",
       email: "",
       mobile: "",
@@ -124,15 +157,35 @@ export default function AnternClientVendors() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
     
-    if (isEditMode) {
-      setVendors(vendors.map(v => v.id === formData.id ? formData : v));
+    const payload = {
+      company_id: clientCompanyId,
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      phone: formData.mobile.trim(),
+      contract_start: formData.startDate || null,
+      contract_end: formData.endDate || null,
+    };
+
+    if (isEditMode && formData.id) {
+      const { error } = await supabase.from("vendors").update(payload).eq("id", formData.id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Updated vendor ${formData.name.trim()}.` });
     } else {
-      setVendors([formData, ...vendors]);
+      const { error } = await supabase.from("vendors").insert(payload);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Added vendor ${formData.name.trim()}.` });
     }
+    await loadVendors();
     setIsModalOpen(false);
   };
 
@@ -158,6 +211,43 @@ export default function AnternClientVendors() {
           </motion.p>
         </div>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Vendor SLA & Contract Renewal Briefing"
+        subtitle="Gemini summary of active staffing partners, contract expiry windows, and sourcing coverage"
+        scope="antern_client_vendors"
+        summaryData={{
+          companyName,
+          totalVendors: vendors.length,
+          loading: isLoading,
+          expiringWithin30Days: vendors
+            .filter((v) => {
+              if (!v.endDate) return false;
+              const diffDays = (new Date(v.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+              return diffDays >= 0 && diffDays <= 30;
+            })
+            .map((v) => ({ name: v.name, endDate: v.endDate })),
+          expiredContracts: vendors
+            .filter((v) => v.endDate && new Date(v.endDate).getTime() < Date.now())
+            .map((v) => v.name),
+        }}
+      />
 
       {/* Toolbar / Filter Panel */}
       <motion.div 

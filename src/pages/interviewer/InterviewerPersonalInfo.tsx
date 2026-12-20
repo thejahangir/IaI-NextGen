@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   MapPin, 
   Briefcase, 
@@ -9,21 +9,16 @@ import {
   X,
   CheckCircle2,
   Save,
-  Loader2
+  Loader2,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SearchableSelect } from '../../components/SearchableSelect';
-
-const CITY_OPTIONS = [
-  { value: 'New York', label: 'New York, NY' },
-  { value: 'San Francisco', label: 'San Francisco, CA' },
-  { value: 'London', label: 'London, UK' },
-  { value: 'Berlin', label: 'Berlin, DE' },
-  { value: 'Tokyo', label: 'Tokyo, JP' },
-  { value: 'Singapore', label: 'Singapore' },
-  { value: 'Sydney', label: 'Sydney, AU' },
-  { value: 'Remote', label: 'Remote Worldwide' }
-];
+import { useAuth } from '../../lib/auth';
+import { supabase } from '../../../lib/supabase';
+import { fetchLookupOptions } from '../../lib/portalData';
+import { callAI, useAI } from '../../lib/ai';
+import { readResume } from '../../lib/resume';
 
 const EXPERIENCE_OPTIONS = [
   { value: '0-1 Years', label: '0-1 Years (Entry)' },
@@ -35,15 +30,93 @@ const EXPERIENCE_OPTIONS = [
 ];
 
 export default function InterviewerPersonalInfo() {
+  const { user } = useAuth();
+  const [cityOptions, setCityOptions] = useState<{ value: string; label: string }[]>([]);
   const [city, setCity] = useState('');
   const [experience, setExperience] = useState('');
   const [mobile, setMobile] = useState('');
   const [address, setAddress] = useState('');
+
+  useEffect(() => {
+    fetchLookupOptions().then((lookups) => {
+      setCityOptions(lookups.cities.map((c) => ({ value: c.name, label: c.name })));
+    });
+    if (!user?.id) return;
+    supabase
+      .from('interviewer_profiles')
+      .select('city, experience, mobile, address')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setCity(data.city || '');
+          setExperience(data.experience || '');
+          setMobile(data.mobile || '');
+          setAddress(data.address || '');
+        }
+      });
+  }, [user?.id]);
   
   // File Upload State
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const extractAI = useAI('Could not extract details from this resume. Please fill the fields manually.');
+  const [extractedSummary, setExtractedSummary] = useState<{ designation: string; primarySkill: string; skills: string[] } | null>(null);
+
+  const mapExperienceBracket = (years?: number) => {
+    if (years == null || Number.isNaN(years)) return '';
+    if (years < 1) return '0-1 Years';
+    if (years < 3) return '1-3 Years';
+    if (years < 5) return '3-5 Years';
+    if (years < 8) return '5-8 Years';
+    if (years < 12) return '8-12 Years';
+    return '12+ Years';
+  };
+
+  const handleExtractFromResume = () => {
+    if (!selectedFile) return;
+    setExtractedSummary(null);
+    void extractAI.run(async () => {
+      const { text, contact } = await readResume(selectedFile);
+      const res = await callAI(
+        { resume: { text } },
+        'Could not extract details from this resume. Please fill the fields manually.'
+      );
+      const parsed = res.resume as {
+        city?: string;
+        yearsOfExperience?: number;
+        designation?: string;
+        primarySkill?: string;
+        skills?: string[];
+      } | undefined;
+      if (!parsed) return;
+
+      const bracket = mapExperienceBracket(parsed.yearsOfExperience);
+      if (bracket) setExperience(bracket);
+
+      if (parsed.city?.trim()) {
+        const cleanCity = parsed.city.trim();
+        const match = cityOptions.find((c) => c.value.toLowerCase() === cleanCity.toLowerCase());
+        if (match) {
+          setCity(match.value);
+        } else {
+          setCityOptions((prev) => [{ value: cleanCity, label: cleanCity }, ...prev]);
+          setCity(cleanCity);
+        }
+      }
+
+      if (!mobile.trim() && contact.mobile) {
+        setMobile(contact.mobile);
+      }
+
+      setExtractedSummary({
+        designation: parsed.designation || '',
+        primarySkill: parsed.primarySkill || '',
+        skills: Array.isArray(parsed.skills) ? parsed.skills.slice(0, 6) : [],
+      });
+    });
+  };
   
   // Save State
   const [isSaving, setIsSaving] = useState(false);
@@ -76,6 +149,7 @@ export default function InterviewerPersonalInfo() {
 
   const removeFile = () => {
     setSelectedFile(null);
+    setExtractedSummary(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -89,14 +163,25 @@ export default function InterviewerPersonalInfo() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setIsSaving(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsSaving(false);
+    try {
+      if (user?.id) {
+        await supabase.from('interviewer_profiles').upsert({
+          id: user.id,
+          city,
+          experience,
+          mobile,
+          address,
+          resume_name: selectedFile?.name || null,
+          updated_at: new Date().toISOString(),
+        });
+      }
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
-    }, 1500);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -125,7 +210,7 @@ export default function InterviewerPersonalInfo() {
                 City
               </label>
               <SearchableSelect
-                options={CITY_OPTIONS}
+                options={cityOptions}
                 value={city}
                 onChange={setCity}
                 placeholder="Search and select city..."
@@ -201,27 +286,63 @@ export default function InterviewerPersonalInfo() {
 
               {selectedFile ? (
                 /* Selected File State */
-                <div className="flex items-center justify-between p-4 bg-blue-50 border border-blue-100 rounded-2xl flex-1">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                      <FileText className="w-6 h-6" />
+                <div className="space-y-3 flex-1 flex flex-col justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-blue-50 border border-blue-100 rounded-2xl">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                        <FileText className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-800 line-clamp-1">{selectedFile.name}</h4>
+                        <p className="text-xs text-slate-500 font-medium mt-0.5">{formatFileSize(selectedFile.size)} • Uploaded</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-800 line-clamp-1">{selectedFile.name}</h4>
-                      <p className="text-xs text-slate-500 font-medium mt-0.5">{formatFileSize(selectedFile.size)} • Uploaded</p>
+                    
+                    <div className="flex items-center gap-2 self-end sm:self-center">
+                      <button
+                        type="button"
+                        onClick={handleExtractFromResume}
+                        disabled={extractAI.loading}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
+                      >
+                        {extractAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+                        {extractAI.loading ? 'Extracting...' : 'Extract with AI'}
+                      </button>
+                      <button 
+                        type="button"
+                        onClick={removeFile}
+                        className="p-2 bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-500 rounded-xl transition-colors shadow-sm border border-slate-200"
+                        title="Remove file"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-500 hidden sm:block" />
-                    <button 
-                      onClick={removeFile}
-                      className="p-2 bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-500 rounded-xl transition-colors shadow-sm border border-slate-200"
-                      title="Remove file"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
+
+                  {extractAI.error && (
+                    <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3.5 py-2.5">
+                      {extractAI.error}
+                    </p>
+                  )}
+
+                  {extractedSummary && !extractAI.error && (
+                    <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 px-4 py-3 text-xs text-emerald-900 space-y-1">
+                      <p className="font-bold flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                        Auto-filled City &amp; Experience from your resume
+                      </p>
+                      {(extractedSummary.designation || extractedSummary.primarySkill) && (
+                        <p className="text-emerald-800">
+                          Detected: {[extractedSummary.designation, extractedSummary.primarySkill].filter(Boolean).join(' • ')}
+                        </p>
+                      )}
+                      {extractedSummary.skills.length > 0 && (
+                        <p className="text-emerald-700">
+                          Skills: {extractedSummary.skills.join(', ')}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : (
                 /* Empty Dropzone State */

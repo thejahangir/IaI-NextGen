@@ -16,27 +16,28 @@ import {
   Briefcase,
   Users,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { fetchLookupOptions, resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
-const NAMES = ["Aarav Sharma", "Priya Patel", "Vikram Singh", "Neha Gupta", "Rohan Desai", "Anjali Reddy", "Kiran Verma", "Sneha Iyer", "Arjun Nair", "Pooja Joshi"];
 const ROLES = ["Standard User", "Power User", "Coordinator", "Reviewer", "Read-Only"];
-const DEPARTMENTS = ["Engineering", "Human Resources", "Sales", "Marketing", "Finance", "Operations"];
-const LOCATIONS = ["Mumbai", "Bengaluru", "Delhi", "Hyderabad", "Pune", "Chennai"];
-
-const MOCK_SUB_USERS = Array.from({ length: 65 }).map((_, i) => ({
-  id: `USR-${1000 + i}`,
-  name: NAMES[i % NAMES.length],
-  email: `user${1000 + i}@example.com`,
-  role: ROLES[i % ROLES.length],
-  department: DEPARTMENTS[i % DEPARTMENTS.length],
-  location: LOCATIONS[i % LOCATIONS.length],
-  reportingTo: NAMES[(i + 3) % NAMES.length]
-}));
 
 export default function AnternClientSubUsers() {
-  const [subUsers, setSubUsers] = useState(MOCK_SUB_USERS);
+  const { user } = useAuth();
+  const [subUsers, setSubUsers] = useState<any[]>([]);
+  const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
+  const [locationOptions, setLocationOptions] = useState<string[]>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState("Client Organization");
+  const [isLoading, setIsLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("");
   const [filterDepartment, setFilterDepartment] = useState("");
@@ -58,10 +59,58 @@ export default function AnternClientSubUsers() {
     role: "",
     department: "",
     location: "",
-    reportingTo: "" // Keeping it in state but requirement only specifies first 5 fields for modal
+    reportingTo: ""
   });
   
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const loadSubUsers = async () => {
+    setIsLoading(true);
+    try {
+      const [ctx, lookups, deptRes, subRes] = await Promise.all([
+        resolveClientCompany(user?.id),
+        fetchLookupOptions(),
+        supabase.from("company_departments").select("name").order("name"),
+        supabase
+          .from("company_sub_users")
+          .select("id, full_name, email, role, department, location, reporting_to")
+          .order("created_at", { ascending: false }),
+      ]);
+      if (subRes.error) throw subRes.error;
+      setClientCompanyId(ctx.companyId);
+      if (ctx.companyName) setCompanyName(ctx.companyName);
+
+      const loadedUsers = (subRes.data ?? []).map((u: any) => ({
+        id: u.id,
+        name: u.full_name,
+        email: u.email,
+        role: u.role,
+        department: u.department,
+        location: u.location,
+        reportingTo: u.reporting_to || "Founder / Client Admin",
+      }));
+      setSubUsers(loadedUsers);
+
+      const deptSet = new Set<string>([
+        ...(deptRes.data ?? []).map((d: any) => d.name).filter(Boolean),
+        ...loadedUsers.map((u: any) => u.department).filter(Boolean),
+      ]);
+      const locSet = new Set<string>([
+        ...lookups.cities.map((c) => c.name).filter(Boolean),
+        ...loadedUsers.map((u: any) => u.location).filter(Boolean),
+      ]);
+      setDepartmentOptions(Array.from(deptSet).sort());
+      setLocationOptions(Array.from(locSet).sort());
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load sub-users." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadSubUsers();
+  }, [user?.id]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -85,13 +134,19 @@ export default function AnternClientSubUsers() {
   };
 
   const handleReload = () => {
-    setSubUsers(MOCK_SUB_USERS);
     handleReset();
+    void loadSubUsers();
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this sub-user?")) {
+      const { error } = await supabase.from("company_sub_users").delete().eq("id", id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
       setSubUsers(subUsers.filter(u => u.id !== id));
+      setBanner({ type: "success", text: "Sub-user removed." });
     }
   };
 
@@ -104,7 +159,7 @@ export default function AnternClientSubUsers() {
 
   const openAddModal = () => {
     setFormData({
-      id: `USR-${Math.floor(Math.random() * 9000) + 1000}`,
+      id: "",
       name: "",
       email: "",
       role: "",
@@ -130,15 +185,36 @@ export default function AnternClientSubUsers() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
     
-    if (isEditMode) {
-      setSubUsers(subUsers.map(u => u.id === formData.id ? formData : u));
+    const payload = {
+      company_id: clientCompanyId,
+      full_name: formData.name.trim(),
+      email: formData.email.trim(),
+      role: formData.role,
+      department: formData.department,
+      location: formData.location,
+      reporting_to: formData.reportingTo || "Founder / Client Admin",
+    };
+
+    if (isEditMode && formData.id) {
+      const { error } = await supabase.from("company_sub_users").update(payload).eq("id", formData.id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Updated ${formData.name.trim()}.` });
     } else {
-      setSubUsers([formData, ...subUsers]);
+      const { error } = await supabase.from("company_sub_users").insert(payload);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Added ${formData.name.trim()} to workspace team.` });
     }
+    await loadSubUsers();
     setIsModalOpen(false);
   };
 
@@ -164,6 +240,35 @@ export default function AnternClientSubUsers() {
           </motion.p>
         </div>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Team Access & Governance Brief"
+        subtitle="Gemini overview of sub-user permission spread across departments and locations"
+        scope="antern_client_sub_users"
+        summaryData={{
+          companyName,
+          totalSubUsers: subUsers.length,
+          loading: isLoading,
+          roleCounts: ROLES.map((r) => ({ role: r, count: subUsers.filter((u) => u.role === r).length })),
+          departmentsCovered: Array.from(new Set(subUsers.map((u) => u.department))),
+        }}
+      />
 
       {/* Toolbar / Filter Panel */}
       <motion.div 
@@ -202,7 +307,7 @@ export default function AnternClientSubUsers() {
               onChange={setFilterDepartment}
               options={[
                 { value: "", label: "All Departments" },
-                ...DEPARTMENTS.map(d => ({ value: d, label: d }))
+                ...departmentOptions.map(d => ({ value: d, label: d }))
               ]}
               placeholder="Filter by Department"
               className="h-[42px]"
@@ -641,14 +746,14 @@ export default function AnternClientSubUsers() {
                           setFormData({ ...formData, department: val });
                           setFormErrors({ ...formErrors, department: "" });
                         }}
-                        options={DEPARTMENTS.map(d => ({ value: d, label: d }))}
+                        options={departmentOptions.map(d => ({ value: d, label: d }))}
                         placeholder="Select Department"
                         className="h-[42px]"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div className="relative z-40">
                       <div className="flex justify-between items-center mb-2">
                         <label className="block text-sm font-bold text-slate-700">Location</label>
@@ -671,8 +776,26 @@ export default function AnternClientSubUsers() {
                           setFormData({ ...formData, location: val });
                           setFormErrors({ ...formErrors, location: "" });
                         }}
-                        options={LOCATIONS.map(l => ({ value: l, label: l }))}
+                        options={locationOptions.map(l => ({ value: l, label: l }))}
                         placeholder="Select Location"
+                        className="h-[42px]"
+                      />
+                    </div>
+
+                    <div className="relative z-30">
+                      <div className="flex justify-between items-center mb-2">
+                        <label className="block text-sm font-bold text-slate-700">Reporting To</label>
+                      </div>
+                      <SearchableSelect
+                        value={formData.reportingTo}
+                        onChange={(val) => setFormData({ ...formData, reportingTo: val })}
+                        options={[
+                          { value: "Founder / Client Admin", label: "Founder / Client Admin" },
+                          ...subUsers
+                            .filter((su) => su.id !== formData.id)
+                            .map((su) => ({ value: su.name, label: `${su.name} (${su.role})` })),
+                        ]}
+                        placeholder="Select Manager"
                         className="h-[42px]"
                       />
                     </div>

@@ -3,7 +3,9 @@ import { motion, AnimatePresence } from "motion/react";
 import { Search, RotateCcw, Download, Eye, CalendarClock, Pencil, History, X, Video, CheckCircle2, Copy, ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
-import { supabase, unwrapRel, type InterviewStatus } from "../../../lib/supabase";
+import { supabase, unwrapRel, type AuditHistoryRow, type InterviewStatus } from "../../../lib/supabase";
+import { appendAuditHistory, fetchAuditHistory } from "../../lib/portalData";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type InterviewView = {
   id: string;
@@ -38,9 +40,11 @@ const STATUS_LABELS: Record<InterviewStatus, string> = {
   no_show: "No Show",
 };
 
-const mockHistoryData = [
-  { id: "H-1", candidateName: "Candidate", statusName: "Scheduled", followUpDt: "2026-12-17", comments: "Confirmed availability.", createdDate: "2026-12-15" },
-];
+const RESCHEDULE_SLOTS = Array.from({ length: 10 }, (_, idx) => {
+  const mins = 9 * 60 + idx * 30;
+  const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return `${fmt(mins)} - ${fmt(mins + 30)}`;
+});
 
 export default function SuperAdminInterviews() {
   const [data, setData] = useState<InterviewView[]>([]);
@@ -48,6 +52,8 @@ export default function SuperAdminInterviews() {
   const [interviewers, setInterviewers] = useState<{ id: string; name: string }[]>([]);
   const [locations, setLocations] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   const [filters, setFilters] = useState({
     startDate: "",
@@ -99,9 +105,9 @@ export default function SuperAdminInterviews() {
           feedback,
           meeting_link,
           rated_at,
-          candidate:candidates(id, full_name, email, phone, registration_source, city:cities(id, name)),
+          candidate:candidates(id, full_name, email, phone, recruiter_name, registration_source, city:cities(id, name)),
           interviewer:interviewers(id, full_name),
-          company:companies(id, name),
+          company:companies(id, name, account_manager:iai_users(full_name)),
           skill:skills(id, name)
         `)
         .order("scheduled_at", { ascending: false }),
@@ -117,17 +123,18 @@ export default function SuperAdminInterviews() {
     if (!cityRes.error && cityRes.data) setLocations(cityRes.data);
 
     if (!intRes.error && intRes.data) {
-      const mapped: InterviewView[] = intRes.data.map((row: any, idx: number) => {
+      const mapped: InterviewView[] = intRes.data.map((row: any) => {
         const cand = unwrapRel<any>(row.candidate);
         const candCity = unwrapRel<any>(cand?.city);
         const intv = unwrapRel<any>(row.interviewer);
         const comp = unwrapRel<any>(row.company);
+        const mgr = unwrapRel<any>(comp?.account_manager);
         const skl = unwrapRel<any>(row.skill);
         const rawStatus = row.status as InterviewStatus;
 
         return {
           id: row.id,
-          shortId: `INT-${1001 + idx}`,
+          shortId: `INT-${String(row.id).slice(0, 6).toUpperCase()}`,
           date: row.scheduled_at ? row.scheduled_at.slice(0, 10) : "",
           scheduledAt: row.scheduled_at,
           name: cand?.full_name ?? "Unknown Candidate",
@@ -140,13 +147,13 @@ export default function SuperAdminInterviews() {
           location: candCity?.name ?? "Remote",
           rating: row.rating !== null && row.rating !== undefined ? `${row.rating}/5` : "Pending",
           company: comp?.name ?? "—",
-          recruiter: "Platform Coordinator",
-          designation: skl?.name ? `${skl.name} Engineer` : "Software Engineer",
+          recruiter: cand?.recruiter_name || mgr?.full_name || "Unassigned",
+          designation: skl?.name ? `${skl.name} Engineer` : "Engineer",
           status: STATUS_LABELS[rawStatus] ?? rawStatus,
           rawStatus,
           isScheduled: rawStatus === "scheduled" || rawStatus === "completed",
           isSelfRegistered: cand?.registration_source === "self_registered",
-          adminName: "Kavya Nair",
+          adminName: mgr?.full_name || "SuperAdmin",
           meetingLink: row.meeting_link ?? "",
           feedback: row.feedback ?? "",
         };
@@ -215,6 +222,14 @@ export default function SuperAdminInterviews() {
         .update({ scheduled_at: newIso, status: "scheduled" })
         .eq("id", selectedInterview.id);
       if (!error) {
+        await appendAuditHistory({
+          entityType: "interview",
+          entityId: selectedInterview.id,
+          statusLabel: "Scheduled",
+          followUpDate: rescheduleForm.date,
+          notes: `Rescheduled to ${rescheduleForm.date} (${rescheduleForm.timeSlot || "10:00"}).`,
+          actorName: "SuperAdmin",
+        });
         await loadInterviews();
       }
     }
@@ -236,14 +251,32 @@ export default function SuperAdminInterviews() {
         .from("interviews")
         .update({
           status: nextStatus,
-          feedback: updateForm.comments || selectedInterview.feedback || null,
+          follow_up_date: updateForm.followUpDate || null,
+          feedback: updateForm.comments.trim() || selectedInterview.feedback || null,
         })
         .eq("id", selectedInterview.id);
       if (!error) {
+        await appendAuditHistory({
+          entityType: "interview",
+          entityId: selectedInterview.id,
+          statusLabel: updateForm.status,
+          followUpDate: updateForm.followUpDate || null,
+          notes: updateForm.comments.trim() || `Interview status updated to ${updateForm.status}.`,
+          actorName: "SuperAdmin",
+        });
         await loadInterviews();
       }
     }
     setShowUpdateModal(false);
+  };
+
+  const openInterviewHistory = async (item: InterviewView) => {
+    setSelectedInterview(item);
+    setShowHistoryModal(true);
+    setHistoryLoading(true);
+    const rows = await fetchAuditHistory("interview", item.id);
+    setHistoryRows(rows);
+    setHistoryLoading(false);
   };
 
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
@@ -257,6 +290,20 @@ export default function SuperAdminInterviews() {
           <p className="text-muted-foreground mt-1">Manage, reschedule, and update candidate interviews.</p>
         </div>
       </div>
+
+      <AdminBriefingCard
+        title="AI Interview Dispatch & Recovery Briefing"
+        subtitle="Detect unassigned rounds, no-shows, and pending rating backlogs across your filtered schedule."
+        scope="Interviews Dispatch Queue"
+        summaryData={{
+          total: filteredData.length,
+          unassignedCount: filteredData.filter((i) => i.interviewer === "Unassigned").length,
+          unratedCompleted: filteredData.filter((i) => i.rawStatus === "completed" && i.rating === "Pending").length,
+          noShowsOrCancelled: filteredData.filter((i) => i.rawStatus === "no_show" || i.rawStatus === "cancelled").length,
+          topSkills: [...new Set(filteredData.map((i) => i.primarySkill))].slice(0, 6),
+        }}
+        buttonLabel="Analyze Queue"
+      />
 
       {/* Filter Panel */}
       <motion.div 
@@ -436,21 +483,29 @@ export default function SuperAdminInterviews() {
                         <Eye className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => { setSelectedInterview(item); setShowRescheduleModal(true); }}
+                        onClick={() => {
+                          setSelectedInterview(item);
+                          setRescheduleForm({ date: item.date, timeSlot: "" });
+                          setShowRescheduleModal(true);
+                        }}
                         className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 hover:bg-amber-500 hover:text-white transition-colors"
                         title="Reschedule"
                       >
                         <CalendarClock className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => { setSelectedInterview(item); setShowUpdateModal(true); }}
+                        onClick={() => {
+                          setSelectedInterview(item);
+                          setUpdateForm({ status: item.status, followUpDate: item.date, comments: item.feedback || "" });
+                          setShowUpdateModal(true);
+                        }}
                         className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
                         title="Update Status"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => { setSelectedInterview(item); setShowHistoryModal(true); }}
+                        onClick={() => void openInterviewHistory(item)}
                         className="p-1.5 rounded-lg bg-secondary text-secondary-foreground hover:bg-foreground hover:text-white transition-colors border border-border/50"
                         title="View History"
                       >
@@ -729,7 +784,7 @@ export default function SuperAdminInterviews() {
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Time Slot</label>
                     <div className="grid grid-cols-4 gap-2 mt-2">
-                      {["9:00 - 9:30", "9:30 - 10:00", "10:00 - 10:30", "10:30 - 11:00", "11:00 - 11:30", "11:30 - 12:00", "12:00 - 12:30", "12:30 - 13:00", "13:00 - 13:30", "13:30 - 14:00"].map(slot => (
+                      {RESCHEDULE_SLOTS.map(slot => (
                         <button
                           key={slot}
                           type="button"
@@ -904,36 +959,47 @@ export default function SuperAdminInterviews() {
               
               <div className="p-6 overflow-y-auto flex-1 bg-secondary/10">
                 <div className="bg-white rounded-xl border border-border/50 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                      <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-                        <tr>
-                          <th className="px-6 py-4 font-bold tracking-widest whitespace-nowrap">Candidate Name</th>
-                          <th className="px-4 py-4 font-bold tracking-widest whitespace-nowrap w-24">Status</th>
-                          <th className="px-4 py-4 font-bold tracking-widest whitespace-nowrap w-24">Follow up Dt</th>
-                          <th className="px-6 py-4 font-bold tracking-widest">Comments</th>
-                          <th className="px-4 py-4 font-bold tracking-widest whitespace-nowrap w-24">Created Date</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/50">
-                        {mockHistoryData.map((item) => (
-                          <tr key={item.id} className="hover:bg-primary/5 transition-colors">
-                            <td className="px-6 py-4 font-medium text-foreground whitespace-nowrap">{item.candidateName}</td>
-                            <td className="px-4 py-4 whitespace-nowrap">
-                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${getStatusBadgeClasses(item.statusName)}`}>
-                                {item.statusName}
-                              </span>
-                            </td>
-                            <td className="px-4 py-4 text-muted-foreground whitespace-nowrap">{item.followUpDt}</td>
-                            <td className="px-6 py-4 text-muted-foreground whitespace-normal">
-                              {item.comments}
-                            </td>
-                            <td className="px-4 py-4 text-muted-foreground whitespace-nowrap">{item.createdDate}</td>
+                  {historyLoading ? (
+                    <div className="p-10 flex items-center justify-center gap-2 text-muted-foreground">
+                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                      <span className="text-sm font-medium">Loading interview history...</span>
+                    </div>
+                  ) : historyRows.length === 0 ? (
+                    <div className="p-10 text-center text-sm text-muted-foreground">
+                      No status updates logged yet for this interview.
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                        <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+                          <tr>
+                            <th className="px-6 py-4 font-bold tracking-widest whitespace-nowrap">Actor</th>
+                            <th className="px-4 py-4 font-bold tracking-widest whitespace-nowrap w-24">Status</th>
+                            <th className="px-4 py-4 font-bold tracking-widest whitespace-nowrap w-24">Follow up Dt</th>
+                            <th className="px-6 py-4 font-bold tracking-widest">Comments</th>
+                            <th className="px-4 py-4 font-bold tracking-widest whitespace-nowrap w-24">Created Date</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y divide-border/50">
+                          {historyRows.map((item) => (
+                            <tr key={item.id} className="hover:bg-primary/5 transition-colors">
+                              <td className="px-6 py-4 font-medium text-foreground whitespace-nowrap">{item.actor_name}</td>
+                              <td className="px-4 py-4 whitespace-nowrap">
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${getStatusBadgeClasses(item.status_label)}`}>
+                                  {item.status_label}
+                                </span>
+                              </td>
+                              <td className="px-4 py-4 text-muted-foreground whitespace-nowrap">{item.follow_up_date || "—"}</td>
+                              <td className="px-6 py-4 text-muted-foreground whitespace-normal">
+                                {item.notes}
+                              </td>
+                              <td className="px-4 py-4 text-muted-foreground whitespace-nowrap">{item.created_at.slice(0, 10)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>

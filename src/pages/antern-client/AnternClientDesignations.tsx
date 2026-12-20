@@ -10,31 +10,24 @@ import {
   ChevronRight,
   RefreshCw,
   Briefcase,
-  AlignLeft
+  AlignLeft,
+  Sparkles,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
-
-const MOCK_DESIGNATIONS = Array.from({ length: 55 }).map((_, i) => ({
-  id: `DESG-${1000 + i}`,
-  name: [
-    "Software Engineer", "Senior Developer", "Project Manager", "UI/UX Designer", "Data Analyst", 
-    "Quality Assurance", "DevOps Engineer", "Scrum Master", "Product Owner", "System Administrator"
-  ][i % 10] + (i >= 10 ? ` - L${Math.floor(i / 10) + 1}` : ""),
-  description: [
-    "Develops and maintains front-end and back-end application software.",
-    "Leads development teams and architects complex software solutions.",
-    "Oversees project timelines, resources, and stakeholder communication.",
-    "Designs intuitive user interfaces and optimizes the overall user experience.",
-    "Analyzes complex datasets to provide actionable business intelligence.",
-    "Ensures software quality through manual and automated testing procedures.",
-    "Manages CI/CD pipelines, cloud infrastructure, and deployment processes.",
-    "Facilitates agile ceremonies and removes blockers for the development team.",
-    "Defines product vision, manages the backlog, and prioritizes features.",
-    "Maintains and secures IT infrastructure, servers, and corporate networks."
-  ][i % 10]
-}));
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
 export default function AnternClientDesignations() {
-  const [designations, setDesignations] = useState(MOCK_DESIGNATIONS);
+  const { user } = useAuth();
+  const [designations, setDesignations] = useState<{ id: string; name: string; description: string }[]>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState("Client Organization");
+  const [isLoading, setIsLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   
   // Pagination
@@ -54,6 +47,31 @@ export default function AnternClientDesignations() {
   
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
+  const loadDesignations = async () => {
+    setIsLoading(true);
+    try {
+      const [ctx, res] = await Promise.all([
+        resolveClientCompany(user?.id),
+        supabase
+          .from("company_designations")
+          .select("id, name, description")
+          .order("created_at", { ascending: false }),
+      ]);
+      if (res.error) throw res.error;
+      setClientCompanyId(ctx.companyId);
+      if (ctx.companyName) setCompanyName(ctx.companyName);
+      setDesignations((res.data ?? []).map((r: any) => ({ id: r.id, name: r.name, description: r.description || "" })));
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load designations." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadDesignations();
+  }, [user?.id]);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
@@ -67,13 +85,19 @@ export default function AnternClientDesignations() {
   const paginatedDesignations = filteredDesignations.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const handleReload = () => {
-    setDesignations(MOCK_DESIGNATIONS);
     setSearchTerm("");
+    void loadDesignations();
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this designation?")) {
+      const { error } = await supabase.from("company_designations").delete().eq("id", id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
       setDesignations(designations.filter(d => d.id !== id));
+      setBanner({ type: "success", text: "Designation removed." });
     }
   };
 
@@ -86,7 +110,7 @@ export default function AnternClientDesignations() {
 
   const openAddModal = () => {
     setFormData({
-      id: `DESG-${Math.floor(Math.random() * 9000) + 1000}`,
+      id: "",
       name: "",
       description: ""
     });
@@ -104,15 +128,31 @@ export default function AnternClientDesignations() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
     
-    if (isEditMode) {
-      setDesignations(designations.map(d => d.id === formData.id ? formData : d));
+    if (isEditMode && formData.id) {
+      const { error } = await supabase
+        .from("company_designations")
+        .update({ company_id: clientCompanyId, name: formData.name.trim(), description: formData.description.trim() })
+        .eq("id", formData.id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Updated designation ${formData.name.trim()}.` });
     } else {
-      setDesignations([formData, ...designations]);
+      const { error } = await supabase
+        .from("company_designations")
+        .insert({ company_id: clientCompanyId, name: formData.name.trim(), description: formData.description.trim() });
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Created designation ${formData.name.trim()}.` });
     }
+    await loadDesignations();
     setIsModalOpen(false);
   };
 
@@ -137,7 +177,42 @@ export default function AnternClientDesignations() {
             Manage job titles and professional designations
           </motion.p>
         </div>
+        <button
+          onClick={() => setAiOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+        >
+          <Sparkles className="w-4 h-4" />
+          AI Suggest Designations
+        </button>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Role & Leveling Taxonomy Brief"
+        subtitle="Gemini overview of title standardization and seniority clarity across open roles"
+        scope="antern_client_designations"
+        summaryData={{
+          companyName,
+          designationCount: designations.length,
+          loading: isLoading,
+          designations: designations.map((d) => d.name),
+        }}
+      />
 
       {/* Toolbar */}
       <motion.div 
@@ -442,6 +517,29 @@ export default function AnternClientDesignations() {
           </div>
         )}
       </AnimatePresence>
+
+      <AdminTaxonomyPanel
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        title="AI Designation Recommendations"
+        mode="designations"
+        contextLabel={`${companyName} Engineering & Product Roles`}
+        existingItems={designations.map((d) => d.name)}
+        acceptLabel="Add Designation"
+        onAcceptItem={async (item) => {
+          const { error } = await supabase.from("company_designations").insert({
+            company_id: clientCompanyId,
+            name: item.title,
+            description: item.description,
+          });
+          if (error) {
+            setBanner({ type: "error", text: error.message });
+            return;
+          }
+          await loadDesignations();
+          setBanner({ type: "success", text: `Added designation "${item.title}" to Supabase.` });
+        }}
+      />
     </div>
   );
 }

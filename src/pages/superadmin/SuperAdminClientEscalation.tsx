@@ -4,10 +4,12 @@ import {
   Search, RotateCcw, History, Building2, Calendar, 
   Briefcase, X, AlertCircle, CheckCircle2, 
   Clock, Flame, MessageSquare, Filter, MoreVertical,
-  ChevronLeft, ChevronRight, Loader2
+  ChevronLeft, ChevronRight, Loader2, Sparkles
 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
-import { supabase, unwrapRel, type EscalationStatus } from "../../../lib/supabase";
+import { supabase, unwrapRel, type AuditHistoryRow, type EscalationStatus } from "../../../lib/supabase";
+import { appendAuditHistory, fetchAuditHistory } from "../../lib/portalData";
+import { callAI, useAI } from "../../lib/ai";
 
 type EscalationView = {
   id: string;
@@ -37,15 +39,19 @@ const ESCALATION_STATUS_DB: Record<string, EscalationStatus> = {
   Resolved: "resolved",
 };
 
-const mockHistoryData = [
-  { id: "H-001", date: "2026-12-16 14:30", status: "Open", user: "Account Manager", comment: "Client escalated the issue regarding pipeline turnaround." },
-  { id: "H-002", date: "2026-12-17 09:15", status: "In Progress", user: "Coordinator", comment: "Assigned panelist backup and notified client." },
-];
-
 export default function SuperAdminClientEscalation() {
   const [data, setData] = useState<EscalationView[]>([]);
   const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const triageAI = useAI("Could not analyze escalation right now. Please try again.");
+  const [triageResult, setTriageResult] = useState<{
+    severitySuggestion: string;
+    rootCause: string;
+    clientReplyDraft: string;
+    nextSteps: string[];
+  } | null>(null);
   const [filters, setFilters] = useState({
     startDate: "",
     endDate: "",
@@ -96,6 +102,7 @@ export default function SuperAdminClientEscalation() {
           description,
           severity,
           status,
+          job_code,
           follow_up_date,
           created_at,
           company:companies(id, name),
@@ -108,14 +115,14 @@ export default function SuperAdminClientEscalation() {
     if (!compRes.error && compRes.data) setCompanies(compRes.data);
 
     if (!escRes.error && escRes.data) {
-      const mapped: EscalationView[] = escRes.data.map((row: any, idx: number) => {
+      const mapped: EscalationView[] = escRes.data.map((row: any) => {
         const comp = unwrapRel<any>(row.company);
         const assignee = unwrapRel<any>(row.assignee);
         const rawStatus = row.status as EscalationStatus;
         return {
           id: row.id,
-          shortId: `ESC-${String(idx + 1).padStart(3, "0")}`,
-          jobCode: row.severity.toUpperCase(),
+          shortId: `ESC-${String(row.id).slice(0, 6).toUpperCase()}`,
+          jobCode: row.job_code || row.severity.toUpperCase(),
           company: comp?.name ?? "Unknown Company",
           companyId: comp?.id ?? "",
           followUpDate: row.follow_up_date ?? row.created_at.slice(0, 10),
@@ -189,21 +196,62 @@ export default function SuperAdminClientEscalation() {
     e.preventDefault();
     if (supabase && selectedEscalation) {
       const nextDbStatus = ESCALATION_STATUS_DB[updateForm.status] ?? selectedEscalation.rawStatus;
+      const nextDate = updateForm.nextFollowUpDate || selectedEscalation.followUpDate;
       const { error } = await supabase
         .from("client_escalations")
         .update({
           status: nextDbStatus,
-          follow_up_date: updateForm.nextFollowUpDate || selectedEscalation.followUpDate,
+          follow_up_date: nextDate,
           description: updateForm.comments.trim() || undefined,
         })
         .eq("id", selectedEscalation.id);
       if (!error) {
+        await appendAuditHistory({
+          entityType: "escalation",
+          entityId: selectedEscalation.id,
+          statusLabel: updateForm.status || selectedEscalation.status,
+          followUpDate: nextDate,
+          notes: updateForm.comments.trim() || `Status updated to ${updateForm.status}.`,
+          actorName: "SuperAdmin",
+        });
         await loadEscalations();
       }
     }
     setShowUpdateModal(false);
     setSelectedEscalation(null);
+    setTriageResult(null);
     setUpdateForm({ status: "", nextFollowUpDate: "", comments: "" });
+  };
+
+  const openEscalationHistory = async (item: EscalationView) => {
+    setSelectedEscalation(item);
+    setShowHistoryModal(true);
+    setHistoryLoading(true);
+    const rows = await fetchAuditHistory("escalation", item.id);
+    setHistoryRows(rows);
+    setHistoryLoading(false);
+  };
+
+  const runEscalationAI = () => {
+    if (!selectedEscalation) return;
+    setTriageResult(null);
+    void triageAI.run(async () => {
+      const res = await callAI(
+        {
+          escalationTriage: {
+            company: selectedEscalation.company,
+            severity: selectedEscalation.severity,
+            status: selectedEscalation.status,
+            title: selectedEscalation.title,
+            description: selectedEscalation.comments,
+          },
+        },
+        "Could not analyze escalation right now. Please try again."
+      );
+      if (res.escalationTriage) {
+        setTriageResult(res.escalationTriage);
+      }
+    });
   };
 
   const getStatusColor = (status: string) => {
@@ -485,10 +533,7 @@ export default function SuperAdminClientEscalation() {
 
                         <div className="flex items-center gap-2">
                           <button 
-                            onClick={() => {
-                              setSelectedEscalation(item);
-                              setShowHistoryModal(true);
-                            }}
+                            onClick={() => void openEscalationHistory(item)}
                             className="p-2.5 rounded-xl bg-secondary text-foreground hover:bg-black/5 transition-colors border border-transparent hover:border-border/50"
                             title="View Timeline History"
                           >
@@ -497,6 +542,7 @@ export default function SuperAdminClientEscalation() {
                           <button 
                             onClick={() => {
                               setSelectedEscalation(item);
+                              setTriageResult(null);
                               setUpdateForm({ status: item.status, nextFollowUpDate: item.followUpDate, comments: "" });
                               setShowUpdateModal(true);
                             }}
@@ -671,7 +717,37 @@ export default function SuperAdminClientEscalation() {
                   </div>
                   
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Your Reply / Comment</label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Your Reply / Comment</label>
+                      <button
+                        type="button"
+                        onClick={runEscalationAI}
+                        disabled={triageAI.loading}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors disabled:opacity-60"
+                      >
+                        {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                        {triageAI.loading ? "Drafting..." : "AI Triage & Draft Reply"}
+                      </button>
+                    </div>
+                    {triageAI.error && (
+                      <p role="alert" className="text-xs text-rose-600 font-medium">{triageAI.error}</p>
+                    )}
+                    {triageResult && !triageAI.error && (
+                      <div className="rounded-2xl bg-blue-50/70 border border-blue-100 p-3.5 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-[#0085F7]">Suggested Severity: {triageResult.severitySuggestion}</span>
+                          <button
+                            type="button"
+                            onClick={() => setUpdateForm((prev) => ({ ...prev, comments: triageResult.clientReplyDraft }))}
+                            className="px-2.5 py-1 rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
+                          >
+                            Use AI Draft
+                          </button>
+                        </div>
+                        <p className="text-slate-700"><span className="font-bold">Root cause:</span> {triageResult.rootCause}</p>
+                        <p className="text-slate-600 italic">"{triageResult.clientReplyDraft}"</p>
+                      </div>
+                    )}
                     <textarea 
                       required
                       rows={4}
@@ -733,37 +809,47 @@ export default function SuperAdminClientEscalation() {
               </div>
               
               <div className="flex-1 overflow-y-auto p-4 md:p-5 bg-slate-50">
-                <div className="space-y-4 relative before:absolute before:inset-0 before:ml-[28px] before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border/80 before:to-transparent">
-                  {mockHistoryData.map((history, idx) => (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }}
-                      key={history.id} 
-                      className="relative flex items-start gap-3"
-                    >
-                      {/* Timeline Dot */}
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full border-[3px] border-slate-50 bg-white text-foreground shrink-0 z-10 shadow-sm relative ml-3 mt-0.5">
-                        {getStatusIcon(history.status) || <MoreVertical className="w-3 h-3 text-muted-foreground" />}
-                      </div>
-                      
-                      {/* Timeline Card */}
-                      <div className="flex-1 bg-white p-3.5 rounded-xl shadow-sm border border-border/50 hover:shadow-md transition-shadow mr-2">
-                        <div className="flex items-center justify-between mb-2 gap-2">
-                          <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold border shrink-0 ${getStatusColor(history.status)}`}>
-                            {history.status}
-                          </span>
-                          <time className="text-[10px] font-medium text-muted-foreground whitespace-nowrap">{history.date}</time>
+                {historyLoading ? (
+                  <div className="p-10 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                    <span className="text-xs font-medium">Loading history...</span>
+                  </div>
+                ) : historyRows.length === 0 ? (
+                  <div className="p-10 text-center text-sm text-muted-foreground">
+                    No timeline updates recorded yet for this escalation.
+                  </div>
+                ) : (
+                  <div className="space-y-4 relative before:absolute before:inset-0 before:ml-[28px] before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border/80 before:to-transparent">
+                    {historyRows.map((history, idx) => (
+                      <motion.div 
+                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }}
+                        key={history.id} 
+                        className="relative flex items-start gap-3"
+                      >
+                        <div className="flex items-center justify-center w-8 h-8 rounded-full border-[3px] border-slate-50 bg-white text-foreground shrink-0 z-10 shadow-sm relative ml-3 mt-0.5">
+                          {getStatusIcon(history.status_label) || <MoreVertical className="w-3 h-3 text-muted-foreground" />}
                         </div>
-                        <p className="text-[13px] text-foreground mb-3 leading-relaxed">{history.comment}</p>
-                        <div className="flex items-center gap-1.5 pt-2 border-t border-border/50">
-                          <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary shrink-0">
-                            {history.user.charAt(0)}
+                        <div className="flex-1 bg-white p-3.5 rounded-xl shadow-sm border border-border/50 hover:shadow-md transition-shadow mr-2">
+                          <div className="flex items-center justify-between mb-2 gap-2">
+                            <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold border shrink-0 ${getStatusColor(history.status_label)}`}>
+                              {history.status_label}
+                            </span>
+                            <time className="text-[10px] font-medium text-muted-foreground whitespace-nowrap">
+                              {new Date(history.created_at).toLocaleString()}
+                            </time>
                           </div>
-                          <span className="text-[11px] font-bold text-muted-foreground truncate">{history.user}</span>
+                          <p className="text-[13px] text-foreground mb-3 leading-relaxed">{history.notes}</p>
+                          <div className="flex items-center gap-1.5 pt-2 border-t border-border/50">
+                            <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary shrink-0">
+                              {history.actor_name.charAt(0)}
+                            </div>
+                            <span className="text-[11px] font-bold text-muted-foreground truncate">{history.actor_name}</span>
+                          </div>
                         </div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
               </div>
             </motion.div>
           </>

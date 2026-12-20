@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Search, RotateCcw, Pencil, Trash2, Building2, Plus, RefreshCw, X, Shield, LayoutGrid, List, Users, ChevronLeft, ChevronRight, AlertTriangle, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, type IaiUserRole, type IaiUserRow } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type IaiUserView = {
   id: string;
@@ -11,6 +12,7 @@ type IaiUserView = {
   mobile: string;
   role: IaiUserRole;
   isActive: boolean;
+  mappedCompanies: string[];
 };
 
 const ROLE_OPTIONS: { label: string; value: IaiUserRole }[] = [
@@ -27,7 +29,8 @@ const ROLE_LABEL: Record<IaiUserRole, string> = {
 
 export default function SuperAdminAddIAIUser() {
   const [data, setData] = useState<IaiUserView[]>([]);
-  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  const [companies, setCompanies] = useState<{ id: string; name: string; account_manager_id: string | null }[]>([]);
+  const [mapError, setMapError] = useState("");
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ search: "", role: "" });
   const [appliedFilters, setAppliedFilters] = useState({ search: "", role: "" });
@@ -61,9 +64,12 @@ export default function SuperAdminAddIAIUser() {
         .order("created_at", { ascending: false }),
       supabase
         .from("companies")
-        .select("id, name")
+        .select("id, name, account_manager_id")
         .order("name", { ascending: true }),
     ]);
+
+    const compsList = (!companiesRes.error && companiesRes.data ? companiesRes.data : []) as { id: string; name: string; account_manager_id: string | null }[];
+    setCompanies(compsList);
 
     if (!usersRes.error && usersRes.data) {
       setData(
@@ -74,11 +80,9 @@ export default function SuperAdminAddIAIUser() {
           mobile: u.phone ?? "—",
           role: u.role,
           isActive: u.is_active,
+          mappedCompanies: compsList.filter((c) => c.account_manager_id === u.id).map((c) => c.name),
         }))
       );
-    }
-    if (!companiesRes.error && companiesRes.data) {
-      setCompanies(companiesRes.data);
     }
     setLoading(false);
   };
@@ -201,9 +205,10 @@ export default function SuperAdminAddIAIUser() {
   const handleMapCompanySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCompany) {
-      alert("Please select a company to map.");
+      setMapError("Please select a company to map.");
       return;
     }
+    setMapError("");
     setShowConfirmMapModal(true);
   };
 
@@ -213,6 +218,7 @@ export default function SuperAdminAddIAIUser() {
         .from("companies")
         .update({ account_manager_id: selectedUser.id })
         .eq("id", selectedCompany);
+      await loadData();
     }
     setShowConfirmMapModal(false);
     setShowMapModal(false);
@@ -255,6 +261,19 @@ export default function SuperAdminAddIAIUser() {
           </button>
         </div>
       </div>
+
+      {/* AI Territory & Workload Balancer */}
+      <AdminBriefingCard
+        title="AI Territory & Account Manager Balancer"
+        subtitle="Audit internal staff distribution and unmapped company accounts."
+        scope="IAI Internal Users & Company Ownership"
+        summaryData={{
+          totalUsers: data.length,
+          unassignedCompanies: companies.filter((c) => !c.account_manager_id).map((c) => c.name),
+          workloads: data.map((u) => ({ name: u.name, role: ROLE_LABEL[u.role], mappedCompanies: u.mappedCompanies.length })),
+        }}
+        buttonLabel="Balance Workload"
+      />
 
       {/* Toolbar / Search Panel */}
       <motion.div 
@@ -475,7 +494,9 @@ export default function SuperAdminAddIAIUser() {
                 
                 <div className="flex items-center justify-between mt-auto">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{item.id}</span>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                      {item.mappedCompanies.length} {item.mappedCompanies.length === 1 ? "Company" : "Companies"} Mapped
+                    </span>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border w-fit ${
                         item.role === 'super_admin' ? 'bg-amber-100 text-amber-700 border-amber-200' :
                         item.role === 'account_manager' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' :

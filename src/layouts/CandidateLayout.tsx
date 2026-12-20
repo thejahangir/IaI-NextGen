@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
+import {
+  fetchPortalNotifications,
+  markPortalNotificationRead,
+  type PortalNotification,
+} from "../lib/portalData";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -42,21 +47,20 @@ const navItems: NavItem[] = [
   { title: "Viewed Profiles", href: "/dashboard/candidate/viewed", icon: Eye },
 ];
 
-const mockNotifications = [
-  { id: 1, title: "Interview Scheduled", message: "Your interview for Frontend Engineer is confirmed.", time: "10m ago", read: false },
-  { id: 2, title: "Profile Viewed", message: "Your profile was viewed by Google HR.", time: "1h ago", read: false },
-  { id: 3, title: "System Update", message: "The platform will be down for maintenance at 2 AM EST.", time: "3h ago", read: true },
-];
-
 export default function CandidateLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifications, setNotifications] = useState<PortalNotification[]>([]);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+
+  useEffect(() => {
+    fetchPortalNotifications(6).then(setNotifications);
+  }, []);
 
   useEffect(() => {
     // Automatically expand the menu group that contains the active route
@@ -265,7 +269,7 @@ export default function CandidateLayout() {
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              {notifications.some(n => !n.read) && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />}
             </button>
             
             {/* User Profile Dropdown */}
@@ -274,7 +278,7 @@ export default function CandidateLayout() {
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                 className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary text-sm hover:ring-2 hover:ring-primary/30 transition-all cursor-pointer focus:outline-none"
               >
-                C
+                {(user?.name || user?.email || "C").charAt(0).toUpperCase()}
               </button>
               
               <AnimatePresence>
@@ -410,9 +414,16 @@ export default function CandidateLayout() {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {mockNotifications.map(n => (
+                {notifications.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">You have no notifications.</p>}
+                {notifications.map(n => (
                   <div 
                     key={n.id} 
+                    onClick={async () => {
+                      if (!n.read) {
+                        setNotifications((prev) => prev.map((it) => (it.id === n.id ? { ...it, read: true } : it)));
+                        await markPortalNotificationRead(n.id);
+                      }
+                    }}
                     className={cn(
                       "flex gap-4 p-4 rounded-xl border transition-all cursor-pointer",
                       !n.read 

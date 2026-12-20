@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { 
@@ -15,28 +15,30 @@ import {
   AlertCircle,
   Briefcase,
   LayoutGrid,
-  List
+  List,
+  Loader2,
+  Sparkles
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { appendAuditHistory, fetchAuditHistory, fetchEscalationsList, updateEscalationInDb, type EscalationRecord } from "../../lib/portalData";
+import { type AuditHistoryRow } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { callAI, useAI } from "../../lib/ai";
 
-const initialEscalations = Array.from({ length: 12 }).map((_, i) => ({
-  id: `ESC-00${i + 1}`,
-  jobCode: `REQ-00${Math.floor(Math.random() * 8) + 1}`,
-  company: ["TCS", "Wipro", "Infosys", "HCL"][i % 4],
-  followedUpDate: `${Math.floor(Math.random() * 28) + 1} Oct 2026`,
-  status: ["High", "Medium", "Resolved"][i % 3],
-  comments: "Client is requesting immediate attention regarding the profile quality.",
-  escalatedBy: ["Sarah Jenkins", "David Chen", "Michael Ross", "Emily Wang"][i % 4],
-  escalatedDate: `${Math.floor(Math.random() * 28) + 1} Sep 2026`,
-  history: [
-    { id: 1, date: "10 Oct 2026", status: "Medium", comments: "Initial escalation received regarding profile quality." },
-    { id: 2, date: "12 Oct 2026", status: "High", comments: "Escalated to High as client needs candidates urgently." },
-    { id: 3, date: "15 Oct 2026", status: "Resolved", comments: "Provided 5 verified profiles meeting the criteria." },
-  ]
-}));
+type AmEscalation = EscalationRecord;
 
 export default function AccountManagerClientEscalation() {
-  const [escalations, setEscalations] = useState(initialEscalations);
+  const [escalations, setEscalations] = useState<AmEscalation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const triageAI = useAI("Could not generate an escalation draft right now. Please try again.");
+  const [triageResult, setTriageResult] = useState<{
+    severitySuggestion: string;
+    rootCause: string;
+    clientReplyDraft: string;
+    nextSteps: string[];
+  } | null>(null);
   
   // Filter state
   const [searchTerm, setSearchTerm] = useState("");
@@ -45,59 +47,99 @@ export default function AccountManagerClientEscalation() {
 
   // Modal states
   const [activeModal, setActiveModal] = useState<"view" | "edit" | "history" | null>(null);
-  const [selectedEscalation, setSelectedEscalation] = useState<any>(null);
+  const [selectedEscalation, setSelectedEscalation] = useState<AmEscalation | null>(null);
 
   // Edit form state
   const [editStatus, setEditStatus] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editComments, setEditComments] = useState("");
 
+  const loadEscalations = async () => {
+    setLoading(true);
+    const list = await fetchEscalationsList();
+    setEscalations(list);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadEscalations();
+  }, []);
+
   const filteredEscalations = useMemo(() => {
     return escalations.filter(esc => {
       const matchSearch = esc.jobCode.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          esc.company.toLowerCase().includes(searchTerm.toLowerCase());
+                          esc.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          esc.title.toLowerCase().includes(searchTerm.toLowerCase());
       const matchStatus = filterStatus ? esc.status === filterStatus : true;
       return matchSearch && matchStatus;
     });
   }, [escalations, searchTerm, filterStatus]);
 
-  const openModal = (type: "view" | "edit" | "history", escalation: any) => {
+  const openModal = async (type: "view" | "edit" | "history", escalation: AmEscalation) => {
     setSelectedEscalation(escalation);
     setActiveModal(type);
-    
+    setTriageResult(null);
+
     if (type === "edit") {
       setEditStatus(escalation.status);
-      setEditDate(new Date().toISOString().split('T')[0]); // Default to today
+      setEditDate(escalation.followedUpDate);
       setEditComments("");
+    }
+    if (type === "history") {
+      setHistoryLoading(true);
+      const rows = await fetchAuditHistory("escalation", escalation.id);
+      setHistoryRows(rows);
+      setHistoryLoading(false);
     }
   };
 
   const closeModal = () => {
     setActiveModal(null);
     setSelectedEscalation(null);
+    setTriageResult(null);
   };
 
-  const handleUpdate = (e: React.FormEvent) => {
+  const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editStatus) return;
+    if (!editStatus || !selectedEscalation) return;
 
-    setEscalations(prev => prev.map(esc => {
-      if (esc.id === selectedEscalation.id) {
-        return {
-          ...esc,
-          status: editStatus,
-          followedUpDate: editDate ? new Date(editDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : esc.followedUpDate,
-        };
-      }
-      return esc;
-    }));
+    await updateEscalationInDb(selectedEscalation.id, editStatus, editDate, editComments);
+    await appendAuditHistory({
+      entityType: "escalation",
+      entityId: selectedEscalation.id,
+      statusLabel: editStatus,
+      followUpDate: editDate || null,
+      notes: editComments.trim() || `Status updated to ${editStatus}.`,
+      actorName: "Account Manager",
+    });
+    await loadEscalations();
     closeModal();
+  };
+
+  const runTriageAI = () => {
+    if (!selectedEscalation) return;
+    setTriageResult(null);
+    void triageAI.run(async () => {
+      const res = await callAI(
+        {
+          escalationTriage: {
+            company: selectedEscalation.company,
+            severity: selectedEscalation.severity,
+            status: selectedEscalation.status,
+            title: selectedEscalation.title,
+            description: selectedEscalation.comments,
+          },
+        },
+        "Could not generate an escalation draft right now. Please try again."
+      );
+      if (res.escalationTriage) setTriageResult(res.escalationTriage);
+    });
   };
 
   const STATUS_COLORS: Record<string, string> = {
     "Resolved": "bg-emerald-50 text-emerald-600 border-emerald-200",
-    "Medium": "bg-amber-50 text-amber-600 border-amber-200",
-    "High": "bg-rose-50 text-rose-600 border-rose-200",
+    "In Progress": "bg-amber-50 text-amber-600 border-amber-200",
+    "Open": "bg-rose-50 text-rose-600 border-rose-200",
   };
 
   return (
@@ -133,6 +175,21 @@ export default function AccountManagerClientEscalation() {
         </div>
       </div>
 
+      {/* AI SLA & Escalation Triage Briefing */}
+      <AdminBriefingCard
+        title="AI SLA & Escalation Risk Briefing"
+        subtitle="Identify unresolved client blockers, recurring companies, and priority resolution steps."
+        scope="Account Manager Client Escalations"
+        summaryData={{
+          total: escalations.length,
+          open: escalations.filter((e) => e.status === "Open").length,
+          inProgress: escalations.filter((e) => e.status === "In Progress").length,
+          resolved: escalations.filter((e) => e.status === "Resolved").length,
+          openTitles: escalations.filter((e) => e.status !== "Resolved").slice(0, 6).map((e) => `${e.company}: ${e.title}`),
+        }}
+        buttonLabel="Triage Open Issues"
+      />
+
       {/* Filter Panel */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
         <div className="relative w-full sm:w-64 shrink-0">
@@ -153,8 +210,8 @@ export default function AccountManagerClientEscalation() {
             placeholder="Status"
             options={[
               { value: "", label: "All Statuses" },
-              { value: "High", label: "High" },
-              { value: "Medium", label: "Medium" },
+              { value: "Open", label: "Open" },
+              { value: "In Progress", label: "In Progress" },
               { value: "Resolved", label: "Resolved" }
             ]}
             className="h-[42px]"
@@ -163,14 +220,16 @@ export default function AccountManagerClientEscalation() {
 
         <div className="flex gap-2 w-full sm:w-auto shrink-0 ml-auto">
           <button 
+            type="button"
             onClick={() => {
               setSearchTerm("");
               setFilterStatus("");
+              void loadEscalations();
             }}
             className="w-[42px] shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center transition-colors" 
             title="Reload Data"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
           </button>
           <button className="px-6 py-2.5 bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors">
             Search
@@ -428,8 +487,8 @@ export default function AccountManagerClientEscalation() {
                           onChange={setEditStatus}
                           placeholder="Select Status"
                           options={[
-                            { value: "High", label: "High Priority" },
-                            { value: "Medium", label: "Medium Priority" },
+                            { value: "Open", label: "Open" },
+                            { value: "In Progress", label: "In Progress" },
                             { value: "Resolved", label: "Resolved" }
                           ]}
                           className="h-[42px]"
@@ -447,7 +506,35 @@ export default function AccountManagerClientEscalation() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-bold text-slate-700">Comments / Notes</label>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-sm font-bold text-slate-700">Comments / Notes</label>
+                        <button
+                          type="button"
+                          onClick={runTriageAI}
+                          disabled={triageAI.loading}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors disabled:opacity-60"
+                        >
+                          {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                          {triageAI.loading ? "Drafting..." : "AI Triage & Client Reply"}
+                        </button>
+                      </div>
+                      {triageAI.error && <p role="alert" className="text-xs font-medium text-rose-600">{triageAI.error}</p>}
+                      {triageResult && !triageAI.error && (
+                        <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3.5 space-y-2 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[#0085F7]">Suggested Severity: {triageResult.severitySuggestion}</span>
+                            <button
+                              type="button"
+                              onClick={() => setEditComments(triageResult.clientReplyDraft)}
+                              className="px-2.5 py-1 rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
+                            >
+                              Use AI Draft
+                            </button>
+                          </div>
+                          <p className="text-slate-700"><span className="font-bold">Root cause:</span> {triageResult.rootCause}</p>
+                          <p className="text-slate-600 italic">"{triageResult.clientReplyDraft}"</p>
+                        </div>
+                      )}
                       <textarea 
                         value={editComments}
                         onChange={(e) => setEditComments(e.target.value)}
@@ -479,33 +566,43 @@ export default function AccountManagerClientEscalation() {
               {/* History Modal Content */}
               {activeModal === "history" && (
                 <div className="p-6 overflow-y-auto">
-                  <div className="space-y-6">
-                    {selectedEscalation.history.map((item: any) => (
-                      <div key={item.id} className="relative pl-6 pb-6 border-l-2 border-slate-100 last:border-transparent last:pb-0">
-                        <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
-                        <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5" /> {item.date}
-                            </span>
-                            <span className={cn(
-                              "px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg",
-                              item.status === "Resolved" ? "bg-emerald-100 text-emerald-700" :
-                              item.status === "High" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"
-                            )}>
-                              {item.status}
-                            </span>
-                          </div>
-                          <div className="flex gap-2">
-                            <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                            <p className="text-sm text-slate-700 font-medium leading-relaxed">
-                              {item.comments}
-                            </p>
+                  {historyLoading ? (
+                    <div className="py-10 flex items-center justify-center gap-2 text-slate-500 text-sm">
+                      <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading escalation history...
+                    </div>
+                  ) : historyRows.length === 0 ? (
+                    <div className="py-10 text-center text-sm text-slate-500">
+                      No timeline history logged yet for this escalation.
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {historyRows.map((item) => (
+                        <div key={item.id} className="relative pl-6 pb-6 border-l-2 border-slate-100 last:border-transparent last:pb-0">
+                          <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
+                          <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                                <Calendar className="w-3.5 h-3.5" /> {new Date(item.created_at).toLocaleString()}
+                              </span>
+                              <span className={cn(
+                                "px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg",
+                                item.status_label === "Resolved" ? "bg-emerald-100 text-emerald-700" :
+                                item.status_label === "Open" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"
+                              )}>
+                                {item.status_label}
+                              </span>
+                            </div>
+                            <div className="flex gap-2">
+                              <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                              <p className="text-sm text-slate-700 font-medium leading-relaxed">
+                                {item.notes}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </motion.div>

@@ -1,26 +1,84 @@
-import { useState } from "react";
-import { User, Mail, Phone, MapPin, Globe, Building, Camera, Check } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import { useState, useEffect } from "react";
+import { User, Mail, Phone, MapPin, Globe, Building, Camera, Check, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { motion } from "motion/react";
+import { useAuth } from "../../lib/auth";
+import { supabase } from "../../../lib/supabase";
+import { resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 export default function AnternClientProfile() {
+  const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
-  
+  const [isSaving, setIsSaving] = useState(false);
+  const [companyId, setCompanyId] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
   const [profileData, setProfileData] = useState({
-    companyName: "Acme Corp",
-    mobile: "+91 9876543210",
-    website: "https://www.acmecorp.com",
-    contactPersonName: "Priya Sharma",
-    contactPersonMobile: "+91 9988776655",
-    contactPersonEmail: "priya.sharma@acmecorp.com",
-    address: "123 Tech Park, Phase 1, Hinjewadi\nPune, Maharashtra, 411057\nIndia",
-    logoUrl: ""
+    companyName: "",
+    mobile: "",
+    website: "",
+    contactPersonName: user?.name || "",
+    contactPersonMobile: "",
+    contactPersonEmail: user?.email || "",
+    address: "",
+    logoUrl: "",
   });
 
   const [tempData, setTempData] = useState({ ...profileData });
 
-  const handleSave = () => {
-    setProfileData(tempData);
-    setIsEditing(false);
+  useEffect(() => {
+    resolveClientCompany(user?.id).then((ctx) => {
+      setCompanyId(ctx.companyId);
+      const loaded = {
+        companyName: ctx.companyName || "Client Company",
+        mobile: ctx.mobile,
+        website: ctx.website,
+        contactPersonName: ctx.contactPersonName || user?.name || "",
+        contactPersonMobile: ctx.contactPersonMobile,
+        contactPersonEmail: ctx.contactPersonEmail || user?.email || "",
+        address: ctx.address,
+        logoUrl: ctx.logoUrl || localStorage.getItem("iai_client_brand_logo") || "",
+      };
+      setProfileData(loaded);
+      setTempData(loaded);
+    });
+  }, [user?.id, user?.name, user?.email]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    setBanner(null);
+    try {
+      if (user?.id) {
+        const { error } = await supabase.from("client_profiles").upsert({
+          id: user.id,
+          company_id: companyId,
+          company_name: tempData.companyName,
+          mobile: tempData.mobile,
+          website: tempData.website,
+          contact_person_name: tempData.contactPersonName,
+          contact_person_mobile: tempData.contactPersonMobile,
+          contact_person_email: tempData.contactPersonEmail,
+          address: tempData.address,
+          logo_url: tempData.logoUrl,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) throw error;
+      }
+      if (tempData.logoUrl) {
+        try {
+          localStorage.setItem("iai_client_brand_logo", tempData.logoUrl);
+        } catch {
+          // ignore
+        }
+      }
+      setProfileData(tempData);
+      setIsEditing(false);
+      setBanner({ type: "success", text: "Company profile updated in Supabase." });
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to save company profile." });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancel = () => {
@@ -30,15 +88,20 @@ export default function AnternClientProfile() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setTempData(prev => ({ ...prev, [name]: value }));
+    setTempData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Mock logo upload
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const url = URL.createObjectURL(e.target.files[0]);
-      setTempData(prev => ({ ...prev, logoUrl: url }));
-    }
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (dataUrl) {
+        setTempData((prev) => ({ ...prev, logoUrl: dataUrl }));
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -62,6 +125,32 @@ export default function AnternClientProfile() {
           </motion.p>
         </div>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center gap-2 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+          {banner.text}
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Client Profile & Hiring Readiness Brief"
+        subtitle="Gemini assessment of employer branding completeness and recruitment readiness"
+        scope="antern_client_profile"
+        summaryData={{
+          companyName: profileData.companyName,
+          hasLogo: Boolean(profileData.logoUrl),
+          hasWebsite: Boolean(profileData.website),
+          hasAddress: Boolean(profileData.address),
+          hasContactPerson: Boolean(profileData.contactPersonName && profileData.contactPersonEmail),
+        }}
+      />
 
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
@@ -122,10 +211,11 @@ export default function AnternClientProfile() {
                     Cancel
                   </button>
                   <button 
+                    disabled={isSaving}
                     onClick={handleSave}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-colors"
+                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-colors disabled:opacity-60"
                   >
-                    <Check className="w-4 h-4" />
+                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     Save Changes
                   </button>
                 </>

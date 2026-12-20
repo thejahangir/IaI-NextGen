@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { 
+import {
   Download,
   RefreshCw,
   PieChart,
@@ -29,90 +29,114 @@ import {
   Target,
   AlertCircle,
   MessageSquare,
-  Plus
+  Plus,
+  Sparkles,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import {
+  appendAuditHistory,
+  fetchAuditHistory,
+  fetchCandidateProfilesPool,
+  fetchEscalationsList,
+  fetchLookupOptions,
+  resolveClientCompany,
+  updateCandidateStatusInDb,
+} from "../../lib/portalData";
+import { useAuth } from "../../lib/auth";
+import { supabase, toLocalDateString, unwrapRel } from "../../../lib/supabase";
+import { callAI, useAI } from "../../lib/ai";
+import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
-// Mock Data
-const MOCK_PROFILES = Array.from({ length: 15 }).map((_, i) => {
-  const statuses = ["Scheduled", "Pending", "Completed", "Selected", "Rejected"];
-  return {
-    id: `PROF-${2000 + i}`,
-    name: ["Aarav Sharma", "Priya Patel", "Vikram Singh", "Neha Gupta"][i % 4],
-    email: `candidate${i}@example.com`,
-    mobile: `+91 98765${40000 + i}`,
-    createdDate: `2026-10-${(i % 28) + 1}`,
-    interviewDate: `2026-11-${(i % 28) + 1}`,
-    vendor: ["TechSource", "HireRight", "Internal", "QuickStaff"][i % 4],
-    rating: i % 3 === 0 ? 0 : Math.floor(Math.random() * 5) + 1,
-    status: statuses[i % statuses.length],
-    meetingUrl: `https://meet.google.com/abc-defg-hij`,
-  };
-});
-
-const STATUS_COLORS = {
-  "Scheduled": "bg-blue-50 text-blue-600 border-blue-200",
-  "Pending": "bg-amber-50 text-amber-600 border-amber-200",
-  "Completed": "bg-emerald-50 text-emerald-600 border-emerald-200",
-  "Selected": "bg-purple-50 text-purple-600 border-purple-200",
-  "Rejected": "bg-rose-50 text-rose-600 border-rose-200",
+const STATUS_COLORS: Record<string, string> = {
+  Scheduled: "bg-blue-50 text-blue-600 border-blue-200",
+  Pending: "bg-amber-50 text-amber-600 border-amber-200",
+  "In Progress": "bg-indigo-50 text-indigo-600 border-indigo-200",
+  Completed: "bg-emerald-50 text-emerald-600 border-emerald-200",
+  Selected: "bg-purple-50 text-purple-600 border-purple-200",
+  Rejected: "bg-rose-50 text-rose-600 border-rose-200",
 };
 
 const UPDATE_STATUS_OPTIONS = [
+  "Active",
+  "Confirmed",
+  "In Progress",
+  "Pending Review",
+  "Offered",
+  "Selected",
   "Interviewer Rescheduled",
   "Candidate Rescheduled",
   "JD Mismatch",
   "No Response",
   "Client Rejected",
   "Candidate Rejected",
-  "Confirmed",
-  "Pending Review",
-  "Offered"
-].map(s => ({ value: s, label: s }));
+].map((s) => ({ value: s, label: s }));
 
-const MOCK_HISTORY = Array.from({ length: 5 }).map((_, i) => ({
-  id: `HIST-${i}`,
-  statusName: ["Scheduled", "Technical Round 1", "HR Round"][i % 3],
-  followUpDate: `2026-10-1${i}`,
-  createdDate: `2026-10-0${i + 1}`,
-  comments: "Candidate progressed to the next stage successfully."
-}));
+const ROUND_OPTIONS = [
+  "Technical Round 1",
+  "Technical Round 2",
+  "System Design",
+  "Managerial Round",
+  "HR Round",
+].map((r) => ({ value: r, label: r }));
 
-const mockEscalationHistory = [
-  { id: 1, date: "14 Oct 2026", status: "Medium", comments: "Not receiving enough quality profiles for this role." },
-  { id: 2, date: "15 Oct 2026", status: "High", comments: "Still waiting on vendor responses. Requirement is critical." },
-  { id: 3, date: "16 Oct 2026", status: "Resolved", comments: "Vendor strategy updated. New profiles expected by Friday." },
-  { id: 4, date: "18 Oct 2026", status: "Medium", comments: "Profiles received but do not match the required skill set." },
-  { id: 5, date: "20 Oct 2026", status: "Resolved", comments: "Conducted a sync with the recruitment team to recalibrate the requirement." },
+const TIME_SLOTS = [
+  { label: "10:00 AM", hour: 10, min: 0 },
+  { label: "11:30 AM", hour: 11, min: 30 },
+  { label: "02:00 PM", hour: 14, min: 0 },
+  { label: "04:00 PM", hour: 16, min: 0 },
 ];
 
 export default function AnternRecruiterPostingProfiles() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [profiles, setProfiles] = useState(MOCK_PROFILES);
-  
+  const { user } = useAuth();
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [escalationHistory, setEscalationHistory] = useState<any[]>([]);
+  const [vendorOptions, setVendorOptions] = useState<{ value: string; label: string }[]>([]);
+  const [interviewers, setInterviewers] = useState<Array<{ id: string; full_name: string }>>([]);
+  const [postingMeta, setPostingMeta] = useState<{ id: string; companyId: string | null; title: string } | null>(null);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const aiDraft = useAI("Unable to generate escalation draft right now.");
+
   // Modals state
   const [viewProfileModal, setViewProfileModal] = useState<any>(null);
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [addCandidateModalOpen, setAddCandidateModalOpen] = useState(false);
+
+  // AI Triage state
+  const [triageOpen, setTriageOpen] = useState(false);
+  const [triageProfile, setTriageProfile] = useState<any>(null);
 
   // Status Modal form state
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const [selectedStatusProfile, setSelectedStatusProfile] = useState<any>(null);
   const [statusUpdateData, setStatusUpdateData] = useState({ status: "", nextFollowUp: "", comments: "" });
   const [isConfirmingStatusUpdate, setIsConfirmingStatusUpdate] = useState(false);
-  
+
   // Schedule Modal form state
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [selectedScheduleProfile, setSelectedScheduleProfile] = useState<any>(null);
   const [isRescheduling, setIsRescheduling] = useState(false);
   const [isConfirmingReschedule, setIsConfirmingReschedule] = useState(false);
-  const [rescheduleData, setRescheduleData] = useState({ date: "", time: "" });
+  const [rescheduleData, setRescheduleData] = useState({
+    date: "",
+    time: "10:00 AM",
+    interviewerId: "",
+    roundName: "Technical Round 1",
+    meetingLink: "",
+  });
 
   // History Modal form state
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedHistoryProfile, setSelectedHistoryProfile] = useState<any>(null);
+  const [historyRows, setHistoryRows] = useState<any[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [historyPage, setHistoryPage] = useState(1);
   const historyItemsPerPage = 5;
 
@@ -120,6 +144,7 @@ export default function AnternRecruiterPostingProfiles() {
   const [addName, setAddName] = useState("");
   const [addEmail, setAddEmail] = useState("");
   const [addMobile, setAddMobile] = useState("");
+  const [addDesignation, setAddDesignation] = useState("");
   const [addVendor, setAddVendor] = useState("");
   const [addResume, setAddResume] = useState<File | null>(null);
 
@@ -127,38 +152,414 @@ export default function AnternRecruiterPostingProfiles() {
   const [showEscalationModal, setShowEscalationModal] = useState(false);
   const [escalationTab, setEscalationTab] = useState<"history" | "add">("history");
   const [newEscalationStatus, setNewEscalationStatus] = useState("High");
-  const [escalationFollowUpDate, setEscalationFollowUpDate] = useState("");
+  const [escalationFollowUpDate, setEscalationFollowUpDate] = useState(() => toLocalDateString(new Date()));
   const [escalationComments, setEscalationComments] = useState("");
   const [escalationError, setEscalationError] = useState("");
 
-  const handleSubmitEscalation = (e: React.FormEvent) => {
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      const [ctx, pool, escs, lookups, intRes, panelRes] = await Promise.all([
+        resolveClientCompany(user?.id),
+        fetchCandidateProfilesPool(),
+        fetchEscalationsList(),
+        fetchLookupOptions(),
+        supabase
+          .from("interviews")
+          .select("id, candidate_id, interviewer_id, round_name, scheduled_at, status, rating, meeting_link, interviewer:interviewers(full_name)")
+          .order("scheduled_at", { ascending: false }),
+        supabase.from("interviewers").select("id, full_name").eq("is_available", true).order("full_name"),
+      ]);
+
+      setClientCompanyId(ctx.companyId);
+      setVendorOptions((lookups.vendors ?? []).map((v) => ({ value: v.name, label: v.name })));
+      setInterviewers((panelRes.data ?? []) as Array<{ id: string; full_name: string }>);
+
+      const jobRec = id ? (lookups.jobs || []).find((j) => j.job_code === id) : null;
+      setPostingMeta(jobRec ? { id: jobRec.id, companyId: jobRec.company_id, title: jobRec.title } : null);
+
+      const interviewByCandidate = new Map<string, any>();
+      (intRes.data ?? []).forEach((iv: any) => {
+        if (iv.candidate_id && !interviewByCandidate.has(iv.candidate_id)) {
+          interviewByCandidate.set(iv.candidate_id, iv);
+        }
+      });
+
+      const scopedPool = id ? pool.filter((p) => p.jobCode === id) : pool;
+      const rows = scopedPool.map((p) => {
+        const iv = interviewByCandidate.get(p.id);
+        const panel = unwrapRel<{ full_name: string }>(iv?.interviewer);
+        const schedIso = iv?.scheduled_at || "";
+        return {
+          id: p.shortId,
+          dbId: p.id,
+          companyId: p.companyId || jobRec?.company_id || ctx.companyId,
+          skillId: p.skillId,
+          interviewId: iv?.id || null,
+          interviewerId: iv?.interviewer_id || "",
+          interviewerName: panel?.full_name || p.interviewerName || "Unassigned Panelist",
+          roundName: iv?.round_name || "Technical Round 1",
+          name: p.name,
+          email: p.email,
+          mobile: p.mobile,
+          designation: p.designation,
+          primarySkill: p.primarySkill,
+          experience: p.experience,
+          createdDate: p.createdDate,
+          interviewDate: schedIso ? toLocalDateString(new Date(schedIso)) : p.interviewDate,
+          interviewTime: schedIso
+            ? new Date(schedIso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "Unscheduled",
+          vendor: p.vendorSource || p.companyName || "Direct Source",
+          rating: Number(iv?.rating ?? p.numericRating ?? 0),
+          status: p.status === "Applied" ? "Pending" : p.status,
+          meetingUrl: iv?.meeting_link || p.meetingUrl || "",
+          feedback: p.feedback || "",
+          resumeUrl: p.resumeUrl || "",
+          resumeName: p.resumeName || "",
+        };
+      });
+      setProfiles(rows);
+
+      const scopedEscs = id
+        ? escs.filter((e) => e.jobCode === id || (e.title && e.title.includes(id)))
+        : escs;
+      setEscalationHistory(
+        scopedEscs.map((e) => ({
+          id: e.id,
+          date: e.escalatedDate,
+          status: e.status,
+          comments: e.comments,
+        }))
+      );
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load posting profiles." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadData();
+  }, [id, user?.id]);
+
+  const pipelineCounts = useMemo(() => {
+    const related = profiles.length;
+    const applied = profiles.filter((p) => p.status === "Pending" || p.status === "In Progress" || p.status === "Scheduled").length;
+    const shortlisted = profiles.filter((p) => p.status === "Selected" || p.status === "Completed" || p.rating >= 4).length;
+    return { related, applied, shortlisted };
+  }, [profiles]);
+
+  const totalPages = Math.max(1, Math.ceil(profiles.length / itemsPerPage));
+  const paginatedProfiles = profiles.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  const handleExport = () => {
+    const headers = ["Candidate ID", "Name", "Email", "Mobile", "Vendor", "Interview Date", "Rating", "Status"];
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = profiles.map((p) =>
+      [p.id, p.name, p.email, p.mobile, p.vendor, p.interviewDate, p.rating, p.status].map(esc).join(",")
+    );
+    const csv = [headers.map(esc).join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `posting-${id || "all"}-profiles-${toLocalDateString(new Date())}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBanner({ type: "success", text: `Exported ${profiles.length} profiles to CSV.` });
+  };
+
+  const handleSaveNewCandidate = async () => {
+    if (!addName.trim() || !addEmail.trim() || !addMobile.trim()) {
+      setBanner({ type: "error", text: "Candidate Name, Email, and Mobile Number are required." });
+      return;
+    }
+    setIsSaving(true);
+    setBanner(null);
+    try {
+      let storedPath = "";
+      let storedName = addResume?.name || "";
+      if (addResume && supabase) {
+        const cleanName = addResume.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `candidates/${Date.now()}-${cleanName}`;
+        const { error: upErr } = await supabase.storage.from("resumes").upload(path, addResume);
+        if (!upErr) storedPath = path;
+      }
+
+      const { data: inserted, error } = await supabase
+        .from("candidates")
+        .insert({
+          full_name: addName.trim(),
+          email: addEmail.trim().toLowerCase(),
+          phone: addMobile.trim(),
+          company_id: postingMeta?.companyId || clientCompanyId,
+          job_code: id || null,
+          designation: addDesignation.trim() || null,
+          vendor_source: addVendor || "Direct Source",
+          recruiter_name: user?.name || "Antern Recruiter",
+          resume_url: storedPath || null,
+          resume_name: storedName || null,
+          registration_source: "admin_added",
+          status: "active",
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+
+      if (inserted?.id) {
+        await appendAuditHistory({
+          entityType: "candidate",
+          entityId: inserted.id,
+          statusLabel: "Profile Added",
+          notes: `Added to ${id || "posting pipeline"} • Vendor: ${addVendor || "Direct Source"}${storedName ? ` • Resume: ${storedName}` : ""}`,
+          actorName: user?.name || "Antern Recruiter",
+        });
+      }
+
+      const savedName = addName.trim();
+      setAddName("");
+      setAddEmail("");
+      setAddMobile("");
+      setAddDesignation("");
+      setAddVendor("");
+      setAddResume(null);
+      setAddCandidateModalOpen(false);
+      setBanner({ type: "success", text: `Added ${savedName} to ${id || "pipeline"}.` });
+      await loadData();
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to add candidate." });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDownloadResume = async (e: React.MouseEvent, profile: any) => {
+    e.preventDefault();
+    if (profile.resumeUrl && supabase) {
+      const { data } = await supabase.storage.from("resumes").createSignedUrl(profile.resumeUrl, 300);
+      if (data?.signedUrl) {
+        window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+    }
+    const content = [
+      `CANDIDATE PROFILE — ${profile.name} (${profile.id})`,
+      `==================================================`,
+      `Email: ${profile.email}`,
+      `Mobile: ${profile.mobile}`,
+      `Designation: ${profile.designation}`,
+      `Primary Skill: ${profile.primarySkill} (${profile.experience})`,
+      `Vendor: ${profile.vendor}`,
+      `Status: ${profile.status}`,
+      `Rating: ${profile.rating > 0 ? `${profile.rating} / 5` : "Unrated"}`,
+      `Interview: ${profile.interviewDate} (${profile.interviewTime})`,
+      `Feedback: ${profile.feedback || "No feedback submitted yet."}`,
+    ].join("\n");
+    const file = new Blob([content], { type: "text/plain;charset=utf-8;" });
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${profile.name.replace(/\s+/g, "_")}_Dossier.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleOpenHistory = async (profile: any) => {
+    setSelectedHistoryProfile(profile);
+    setHistoryPage(1);
+    setHistoryModalOpen(true);
+    setHistoryLoading(true);
+    try {
+      const rows = await fetchAuditHistory("candidate", profile.dbId);
+      if (rows.length > 0) {
+        setHistoryRows(
+          rows.map((r) => ({
+            id: r.id,
+            statusName: r.status_label,
+            followUpDate: r.follow_up_date || "—",
+            createdDate: toLocalDateString(new Date(r.created_at)),
+            comments: r.notes || "Status logged.",
+          }))
+        );
+      } else {
+        setHistoryRows([
+          {
+            id: "initial",
+            statusName: profile.status,
+            followUpDate: profile.interviewDate || "—",
+            createdDate: profile.createdDate,
+            comments: profile.feedback || "Candidate added to requisition pipeline.",
+          },
+        ]);
+      }
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleConfirmReschedule = async () => {
+    if (!selectedScheduleProfile || !rescheduleData.date) return;
+    setIsSaving(true);
+    try {
+      const slotMeta = TIME_SLOTS.find((t) => t.label === rescheduleData.time) || TIME_SLOTS[0];
+      const scheduledAt = new Date(
+        `${rescheduleData.date}T${String(slotMeta.hour).padStart(2, "0")}:${String(slotMeta.min).padStart(2, "0")}:00`
+      ).toISOString();
+
+      if (selectedScheduleProfile.interviewId) {
+        const { error } = await supabase
+          .from("interviews")
+          .update({
+            scheduled_at: scheduledAt,
+            interviewer_id: rescheduleData.interviewerId || null,
+            round_name: rescheduleData.roundName || "Technical Round 1",
+            meeting_link: rescheduleData.meetingLink || null,
+            status: "scheduled",
+          })
+          .eq("id", selectedScheduleProfile.interviewId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("interviews").insert({
+          candidate_id: selectedScheduleProfile.dbId,
+          interviewer_id: rescheduleData.interviewerId || null,
+          company_id: selectedScheduleProfile.companyId || clientCompanyId,
+          skill_id: selectedScheduleProfile.skillId || null,
+          round_name: rescheduleData.roundName || "Technical Round 1",
+          scheduled_at: scheduledAt,
+          meeting_link: rescheduleData.meetingLink || null,
+          status: "scheduled",
+        });
+        if (error) throw error;
+      }
+
+      await appendAuditHistory({
+        entityType: "candidate",
+        entityId: selectedScheduleProfile.dbId,
+        statusLabel: "Scheduled",
+        followUpDate: rescheduleData.date,
+        notes: `${rescheduleData.roundName} scheduled for ${rescheduleData.date} at ${rescheduleData.time}.`,
+        actorName: user?.name || "Antern Recruiter",
+      });
+
+      setIsConfirmingReschedule(false);
+      setScheduleModalOpen(false);
+      setBanner({ type: "success", text: `Updated interview schedule for ${selectedScheduleProfile.name}.` });
+      await loadData();
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to save schedule." });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleConfirmStatusUpdate = async () => {
+    if (!selectedStatusProfile?.dbId || !statusUpdateData.status) return;
+    setIsSaving(true);
+    try {
+      await updateCandidateStatusInDb(selectedStatusProfile.dbId, statusUpdateData.status);
+      await appendAuditHistory({
+        entityType: "candidate",
+        entityId: selectedStatusProfile.dbId,
+        statusLabel: statusUpdateData.status,
+        followUpDate: statusUpdateData.nextFollowUp || null,
+        notes: statusUpdateData.comments || `Status updated to ${statusUpdateData.status}.`,
+        actorName: user?.name || "Antern Recruiter",
+      });
+      if (statusUpdateData.nextFollowUp) {
+        await supabase.from("follow_ups").insert({
+          entity_type: "candidate",
+          entity_id: selectedStatusProfile.dbId,
+          title: `${selectedStatusProfile.name} — ${statusUpdateData.status}`,
+          notes: statusUpdateData.comments || null,
+          due_date: statusUpdateData.nextFollowUp,
+          status: "pending",
+        });
+      }
+      setIsConfirmingStatusUpdate(false);
+      setStatusModalOpen(false);
+      setBanner({ type: "success", text: `Updated ${selectedStatusProfile.name} to ${statusUpdateData.status}.` });
+      await loadData();
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to update candidate status." });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleAiDraftEscalation = () => {
+    aiDraft.run(async () => {
+      const res = await callAI(
+        {
+          escalationTriage: {
+            company: postingMeta?.title || id || "Requisition",
+            severity: newEscalationStatus,
+            status: "open",
+            title: id ? `Posting ${id} Escalation` : "Posting Escalation",
+            description: `Total candidates: ${profiles.length}, Shortlisted: ${pipelineCounts.shortlisted}. ${escalationComments}`,
+          },
+        },
+        "Unable to draft escalation note."
+      );
+      const draft = res?.escalationTriage?.clientReplyDraft || res?.escalationTriage?.rootCause;
+      if (draft) setEscalationComments(draft);
+    });
+  };
+
+  const handleSubmitEscalation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEscalationStatus) {
       setEscalationError("Please select a status level");
       return;
     }
-    setShowEscalationModal(false);
-  };
-
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-  const totalPages = Math.ceil(profiles.length / itemsPerPage);
-  const paginatedProfiles = profiles.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-
-  const handleExport = () => alert("Exporting data to Excel...");
-  const handleReload = () => setProfiles([...MOCK_PROFILES]);
-  const handleAddCandidate = () => setAddCandidateModalOpen(true);
-
-  const handleDownloadResume = (e: React.MouseEvent, profileName: string) => {
-    e.preventDefault();
-    const element = document.createElement("a");
-    const file = new Blob(["Mock resume content for " + profileName], {type: 'text/plain'});
-    element.href = URL.createObjectURL(file);
-    element.download = `${profileName.replace(/\s+/g, "_")}_Resume.txt`;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
+    const targetCompanyId = postingMeta?.companyId || clientCompanyId;
+    if (!targetCompanyId) {
+      setEscalationError("Unable to resolve company for escalation.");
+      return;
+    }
+    setIsSaving(true);
+    try {
+      const titleText = id ? `Posting ${id} Escalation` : "Posting Escalation";
+      const descText = escalationComments.trim() || "Posting escalation";
+      const { data: ins, error } = await supabase
+        .from("client_escalations")
+        .insert({
+          company_id: targetCompanyId,
+          job_id: postingMeta?.id || null,
+          job_code: id || null,
+          title: titleText,
+          description: descText,
+          severity: newEscalationStatus === "High" ? "high" : newEscalationStatus === "Medium" ? "medium" : "low",
+          status: newEscalationStatus === "Resolved" ? "resolved" : "open",
+          follow_up_date: escalationFollowUpDate || null,
+        })
+        .select("id")
+        .single();
+      if (error) {
+        setEscalationError(error.message);
+        return;
+      }
+      if (ins?.id) {
+        await appendAuditHistory({
+          entityType: "escalation",
+          entityId: ins.id,
+          statusLabel: newEscalationStatus === "Resolved" ? "Resolved" : "Open",
+          followUpDate: escalationFollowUpDate || null,
+          notes: descText,
+          actorName: user?.name || "Antern Recruiter",
+        });
+      }
+      setEscalationComments("");
+      setShowEscalationModal(false);
+      setBanner({ type: "success", text: `Escalation submitted for ${id || "posting"}.` });
+      await loadData();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -166,58 +567,49 @@ export default function AnternRecruiterPostingProfiles() {
       {/* Header & CTAs */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <button 
+          <button
             onClick={() => navigate("/dashboard/antern-recruiter/postings")}
             className="flex items-center text-sm font-medium text-slate-500 hover:text-primary mb-2 transition-colors"
           >
             <ChevronLeft className="w-4 h-4 mr-1" />
-            Back to Postings
+            Back to All Postings
           </button>
-          <motion.h1 
+          <motion.h1
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             className="text-2xl font-bold font-heading text-foreground flex items-center gap-2"
           >
-            Profiles <span className="text-slate-400 font-normal text-lg">({id || "REQ-001"})</span>
+            Posting Profiles <span className="text-slate-400 font-normal text-lg">({id || "All"})</span>
           </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-1 font-medium"
-          >
-            Manage candidates for this specific requirement.
-          </motion.p>
+          <p className="text-slate-500 mt-1 font-medium">
+            {postingMeta?.title ? `${postingMeta.title} — ` : ""}Manage sourced candidates, interviews, and escalations.
+          </p>
         </div>
 
-        <motion.div 
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="flex flex-wrap items-center gap-2"
-        >
-          <button 
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center gap-2">
+          <button
             onClick={handleExport}
-            className="flex items-center justify-center w-[42px] h-[42px] bg-white border border-slate-200 text-slate-500 rounded-xl hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200 transition-colors shadow-sm"
-            title="Export to Excel"
+            className="flex items-center gap-2 px-4 h-[42px] bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4 text-emerald-500" />
+            <span className="hidden sm:inline">Export CSV</span>
           </button>
-          <button 
-            onClick={handleReload}
-            className="flex items-center justify-center w-[42px] h-[42px] bg-white border border-slate-200 text-slate-500 rounded-xl hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors shadow-sm"
-            title="Reload Data"
+          <button
+            onClick={() => void loadData()}
+            className="flex items-center gap-2 px-4 h-[42px] bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={cn("w-4 h-4 text-blue-500", isLoading && "animate-spin")} />
+            <span className="hidden sm:inline">Reload</span>
           </button>
-          <button 
+          <button
             onClick={() => setSummaryModalOpen(true)}
-            className="flex items-center gap-2 px-4 h-[42px] bg-white border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
+            className="flex items-center gap-2 px-4 h-[42px] bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
             <PieChart className="w-4 h-4 text-purple-500" />
             <span className="hidden sm:inline">Summary</span>
           </button>
-          <button 
-            onClick={handleAddCandidate}
+          <button
+            onClick={() => setAddCandidateModalOpen(true)}
             className="flex items-center gap-2 px-4 h-[42px] bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
           >
             <UserPlus className="w-4 h-4" />
@@ -226,67 +618,99 @@ export default function AnternRecruiterPostingProfiles() {
         </motion.div>
       </div>
 
+      {banner && (
+        <div
+          className={cn(
+            "px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3",
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          )}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title={`AI Pipeline Summary — ${id || "Requisition"}`}
+        subtitle="Gemini overview of candidate quality, interview throughput, and shortlist conversion"
+        scope="antern_recruiter_posting_profiles"
+        summaryData={{
+          jobCode: id || "All",
+          title: postingMeta?.title || "Requisition",
+          counts: pipelineCounts,
+          sampleCandidates: profiles.slice(0, 15).map((p) => ({
+            name: p.name,
+            skill: p.primarySkill,
+            status: p.status,
+            rating: p.rating,
+            vendor: p.vendor,
+          })),
+        }}
+      />
+
       {/* Candidate Pipeline Flow */}
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="flex flex-col md:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-border/50 shadow-sm"
       >
-        <div className="flex items-center w-full md:w-auto overflow-x-auto pb-2 md:pb-0" style={{ scrollbarWidth: 'none' }}>
+        <div className="flex items-center w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
           {[
-            { label: "Related Profiles", icon: Users, value: "124", color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
-            { label: "Applied Profiles", icon: FileCheck, value: "68", color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
-            { label: "Shortlisted Profiles", icon: Target, value: "24", color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
-          ].map((item, idx, arr) => (
+            { label: "Related Profiles", icon: Users, value: String(pipelineCounts.related), color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
+            { label: "Applied Profiles", icon: FileCheck, value: String(pipelineCounts.applied), color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
+            { label: "Shortlisted Profiles", icon: Target, value: String(pipelineCounts.shortlisted), color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
+          ].map((item, idx) => (
             <div key={idx} className="flex items-center shrink-0">
-              <button 
+              <button
                 onClick={() => navigate(`/dashboard/antern-recruiter/postings/${id}/candidates/${item.path}`)}
                 className="flex flex-col items-center justify-center gap-1.5 group px-2 sm:px-4 cursor-pointer"
               >
-                <div className={`w-12 h-12 rounded-full border border-transparent group-hover:${item.border} flex items-center justify-center ${item.bg} ${item.color} group-hover:scale-110 transition-all duration-300 shadow-sm`}>
+                <div className={cn(`w-12 h-12 rounded-full border border-transparent flex items-center justify-center ${item.bg} ${item.color} group-hover:${item.border} group-hover:scale-110 transition-all duration-300 shadow-sm`)}>
                   <item.icon className="w-5 h-5" />
                 </div>
                 <div className="flex flex-col items-center">
                   <span className="text-xl font-bold font-heading text-foreground leading-none group-hover:text-primary transition-colors">{item.value}</span>
-                  <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider mt-1 group-hover:text-slate-700 transition-colors">{item.label}</span>
+                  <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider mt-1">{item.label}</span>
                 </div>
               </button>
             </div>
           ))}
         </div>
 
-        <div className="h-12 w-px bg-slate-200 hidden md:block mx-2"></div>
+        <div className="h-12 w-px bg-slate-200 hidden md:block mx-2" />
 
-        <button 
+        <button
           onClick={() => setShowEscalationModal(true)}
-          className="flex items-center justify-center gap-2.5 w-full md:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md hover:shadow-rose-100 transition-all group shrink-0 relative overflow-hidden"
+          className="flex items-center justify-center gap-2.5 w-full md:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md transition-all group shrink-0"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-rose-400/0 via-rose-400/10 to-rose-400/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
-          <AlertCircle className="w-5 h-5 text-rose-500 group-hover:animate-bounce" />
-          <span className="font-bold text-sm tracking-wide text-rose-700">Escalations</span>
+          <AlertCircle className="w-5 h-5 text-rose-500" />
+          <span className="font-bold text-sm tracking-wide text-rose-700">Escalations ({escalationHistory.length})</span>
         </button>
       </motion.div>
 
       {/* Data Grid */}
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
+        className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden"
       >
         {profiles.length === 0 ? (
-          <div className="p-16 flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
-              <Video className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-bold text-foreground mb-2">No Data Yet</h3>
-            <p className="text-muted-foreground max-w-sm">No candidates found for this posting.</p>
+          <div className="py-16 text-center px-4">
+            <h3 className="text-lg font-bold text-slate-800 mb-1">
+              {isLoading ? "Loading Candidates..." : "No Profiles Found"}
+            </h3>
+            <p className="text-sm text-slate-500">No candidates are linked to {id || "this posting"} yet. Click &ldquo;Add Candidate&rdquo; to submit one.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left whitespace-nowrap">
-              <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
-                <tr>
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] uppercase text-slate-400">
                   <th className="px-6 py-4 font-bold tracking-widest">Candidate Name</th>
                   <th className="px-6 py-4 font-bold tracking-widest">Interview Date</th>
                   <th className="px-6 py-4 font-bold tracking-widest">Vendor</th>
@@ -300,13 +724,14 @@ export default function AnternRecruiterPostingProfiles() {
                   <tr key={p.id} className="hover:bg-slate-50/50 transition-colors group">
                     <td className="px-6 py-4">
                       <div className="font-bold text-slate-800">{p.name}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{p.id}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">{p.id} • {p.primarySkill}</div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1.5 text-slate-600 font-medium">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
                         {p.interviewDate}
                       </div>
+                      <div className="text-xs text-slate-400 pl-5">{p.interviewTime}</div>
                     </td>
                     <td className="px-6 py-4">
                       <span className="px-2.5 py-1 bg-slate-100 text-slate-600 font-medium rounded-md text-[11px]">
@@ -315,52 +740,74 @@ export default function AnternRecruiterPostingProfiles() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-center gap-0.5">
-                        {[1, 2, 3, 4, 5].map(star => (
-                          <Star 
-                            key={star} 
-                            className={cn(
-                              "w-4 h-4", 
-                              star <= p.rating ? "text-amber-400 fill-amber-400" : "text-slate-200"
-                            )} 
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={cn("w-4 h-4", star <= Math.round(p.rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")}
                           />
                         ))}
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={cn("px-2.5 py-1 rounded-md text-[11px] font-bold border", STATUS_COLORS[p.status as keyof typeof STATUS_COLORS] || "bg-slate-50 text-slate-600 border-slate-200")}>
+                      <span className={cn("px-2.5 py-1 rounded-md text-[11px] font-bold border", STATUS_COLORS[p.status] || "bg-slate-50 text-slate-600 border-slate-200")}>
                         {p.status}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => { setTriageProfile(p); setTriageOpen(true); }}
+                          className="p-1.5 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
+                          title="AI Candidate Triage"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                        </button>
                         <button onClick={() => setViewProfileModal(p)} className="p-1.5 text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors" title="View Profile">
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button onClick={() => { 
-                          setSelectedStatusProfile(p);
-                          setIsConfirmingStatusUpdate(false);
-                          setStatusUpdateData({ status: p.status, nextFollowUp: "", comments: "" });
-                          setStatusModalOpen(true);
-                        }} className="p-1.5 text-amber-600 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors" title="Update Status">
+                        <button
+                          onClick={() => {
+                            setSelectedStatusProfile(p);
+                            setIsConfirmingStatusUpdate(false);
+                            setStatusUpdateData({ status: p.status, nextFollowUp: "", comments: "" });
+                            setStatusModalOpen(true);
+                          }}
+                          className="p-1.5 text-amber-600 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors"
+                          title="Update Status"
+                        >
                           <RefreshCw className="w-4 h-4" />
                         </button>
-                        <button onClick={() => {
-                          setSelectedScheduleProfile(p);
-                          setIsRescheduling(false);
-                          setIsConfirmingReschedule(false);
-                          setRescheduleData({ date: p.interviewDate, time: p.interviewTime || "10:00 - 10:30" });
-                          setScheduleModalOpen(true);
-                        }} className="p-1.5 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors" title="Schedule Interview">
+                        <button
+                          onClick={() => {
+                            setSelectedScheduleProfile(p);
+                            setIsRescheduling(false);
+                            setIsConfirmingReschedule(false);
+                            setRescheduleData({
+                              date: p.interviewDate && p.interviewDate !== "Pending" ? p.interviewDate : toLocalDateString(new Date()),
+                              time: TIME_SLOTS[0].label,
+                              interviewerId: p.interviewerId || interviewers[0]?.id || "",
+                              roundName: p.roundName || "Technical Round 1",
+                              meetingLink: p.meetingUrl || "",
+                            });
+                            setScheduleModalOpen(true);
+                          }}
+                          className="p-1.5 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+                          title="Schedule Interview"
+                        >
                           <Clock className="w-4 h-4" />
                         </button>
-                        <button onClick={() => {
-                          setSelectedHistoryProfile(p);
-                          setHistoryPage(1);
-                          setHistoryModalOpen(true);
-                        }} className="p-1.5 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors" title="View History">
+                        <button
+                          onClick={() => void handleOpenHistory(p)}
+                          className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                          title="View History"
+                        >
                           <History className="w-4 h-4" />
                         </button>
-                        <button onClick={(e) => handleDownloadResume(e, p.name)} className="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors" title="Download Resume">
+                        <button
+                          onClick={(e) => void handleDownloadResume(e, p)}
+                          className="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                          title="Download Resume / Dossier"
+                        >
                           <FileText className="w-4 h-4" />
                         </button>
                       </div>
@@ -373,17 +820,18 @@ export default function AnternRecruiterPostingProfiles() {
         )}
       </motion.div>
 
-      {/* Pagination */}
       {totalPages > 1 && profiles.length > 0 && (
         <div className="flex items-center justify-between bg-white px-4 py-3 sm:px-6 rounded-2xl border border-slate-200 shadow-sm">
           <p className="text-sm text-slate-500">
-            Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, profiles.length)}</span> of <span className="font-medium text-slate-900">{profiles.length}</span> results
+            Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
+            <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, profiles.length)}</span> of{" "}
+            <span className="font-medium text-slate-900">{profiles.length}</span> results
           </p>
           <div className="flex gap-1">
-            <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 transition-colors">
+            <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50 transition-colors">
+            <button onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -392,13 +840,12 @@ export default function AnternRecruiterPostingProfiles() {
 
       {/* Modals */}
       <AnimatePresence>
-        {/* View Profile Modal */}
         {viewProfileModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
               <div className="flex items-center justify-between p-6 border-b border-slate-100">
                 <h2 className="text-xl font-bold text-slate-800 font-heading">Candidate Details</h2>
-                <button onClick={() => setViewProfileModal(null)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"><X className="w-5 h-5" /></button>
+                <button onClick={() => setViewProfileModal(null)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 overflow-y-auto space-y-6">
                 <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
@@ -407,10 +854,10 @@ export default function AnternRecruiterPostingProfiles() {
                   </div>
                   <div>
                     <h3 className="text-xl font-bold text-slate-800">{viewProfileModal.name}</h3>
-                    <p className="text-sm font-medium text-slate-500">{viewProfileModal.id}</p>
+                    <p className="text-sm font-medium text-slate-500">{viewProfileModal.id} • {viewProfileModal.designation}</p>
                   </div>
                   <div className="ml-auto">
-                    <span className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border", STATUS_COLORS[viewProfileModal.status as keyof typeof STATUS_COLORS] || "bg-slate-50 text-slate-600 border-slate-200")}>
+                    <span className={cn("px-3 py-1.5 rounded-lg text-xs font-bold border", STATUS_COLORS[viewProfileModal.status] || "bg-slate-50 text-slate-600 border-slate-200")}>
                       {viewProfileModal.status}
                     </span>
                   </div>
@@ -431,7 +878,7 @@ export default function AnternRecruiterPostingProfiles() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-400 uppercase">Interview Date</label>
-                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Clock className="w-4 h-4 text-slate-400" /> {viewProfileModal.interviewDate}</p>
+                    <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Clock className="w-4 h-4 text-slate-400" /> {viewProfileModal.interviewDate} ({viewProfileModal.interviewTime})</p>
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-400 uppercase">Vendor</label>
@@ -440,16 +887,20 @@ export default function AnternRecruiterPostingProfiles() {
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-400 uppercase">Rating</label>
                     <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4, 5].map(star => (
-                        <Star key={star} className={cn("w-4 h-4", star <= viewProfileModal.rating ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star key={star} className={cn("w-4 h-4", star <= Math.round(viewProfileModal.rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
                       ))}
                     </div>
                   </div>
                   <div className="space-y-1 sm:col-span-2">
                     <label className="text-xs font-bold text-slate-400 uppercase">Meeting URL</label>
-                    <a href={viewProfileModal.meetingUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-bold text-primary hover:underline w-fit">
-                      <LinkIcon className="w-4 h-4" /> {viewProfileModal.meetingUrl}
-                    </a>
+                    {viewProfileModal.meetingUrl ? (
+                      <a href={viewProfileModal.meetingUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-bold text-primary hover:underline w-fit">
+                        <LinkIcon className="w-4 h-4" /> {viewProfileModal.meetingUrl}
+                      </a>
+                    ) : (
+                      <p className="text-sm text-slate-500">Not scheduled yet</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -458,336 +909,217 @@ export default function AnternRecruiterPostingProfiles() {
         )}
 
         {/* Schedule / Reschedule Modal */}
-        <AnimatePresence>
-          {scheduleModalOpen && selectedScheduleProfile && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setScheduleModalOpen(false)}
-                className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-              />
-              
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col"
-              >
-                <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                  <div>
-                    <h2 className="text-xl font-bold text-slate-800">
-                      {isRescheduling ? "Reschedule Interview" : "Interview Details"}
-                    </h2>
-                    <p className="text-sm font-bold text-slate-800 mt-0.5">
-                      {selectedScheduleProfile.name}
-                    </p>
-                  </div>
-                  <button 
-                    onClick={() => setScheduleModalOpen(false)}
-                    className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+        {scheduleModalOpen && selectedScheduleProfile && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setScheduleModalOpen(false)} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">{isRescheduling ? "Schedule / Reschedule Interview" : "Interview Details"}</h2>
+                  <p className="text-sm font-bold text-slate-600 mt-0.5">{selectedScheduleProfile.name}</p>
                 </div>
+                <button onClick={() => setScheduleModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
+              </div>
 
-                <div className="p-6">
-                  {!isRescheduling ? (
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-2 gap-6">
-                        <div>
-                          <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Interview Rounds</label>
-                          <div className="mt-1.5 font-bold text-slate-700">Technical Round 1</div>
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Interviewer</label>
-                          <div className="mt-1.5 font-bold text-slate-700">Rahul Verma</div>
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date & Time</label>
-                          <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewDate}</div>
-                          <div className="text-sm text-slate-500">{selectedScheduleProfile.interviewTime || "10:00 - 10:30"}</div>
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Candidate Rating</label>
-                          <div className="mt-1.5 flex items-center">
-                            {[1, 2, 3, 4, 5].map(star => (
-                              <Star key={star} className={cn("w-3.5 h-3.5", star <= selectedScheduleProfile.rating ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
+              <div className="p-6">
+                {!isRescheduling ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-6">
                       <div>
-                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Meeting Link</label>
-                        <div className="mt-1.5">
-                          <a href={selectedScheduleProfile.meetingUrl || "#"} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-medium break-all">
-                            {selectedScheduleProfile.meetingUrl || "https://meet.google.com/xyz-abcd-efg"}
-                          </a>
-                        </div>
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Interview Round</label>
+                        <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.roundName}</div>
                       </div>
-
-                      <div className="pt-4 border-t border-slate-100 flex gap-3">
-                        <button 
-                          onClick={() => setScheduleModalOpen(false)}
-                          className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
-                        >
-                          Close
-                        </button>
-                        <button 
-                          onClick={() => setIsRescheduling(true)}
-                          className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
-                        >
-                          Reschedule
-                        </button>
-                      </div>
-                    </div>
-                  ) : isConfirmingReschedule ? (
-                    <div className="space-y-6 text-center py-4">
-                      <div className="w-16 h-16 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <CalendarClock className="w-8 h-8" />
-                      </div>
-                      <h3 className="text-xl font-bold text-slate-800">Confirm Reschedule</h3>
-                      <p className="text-slate-600 font-medium">
-                        Are you sure you want to reschedule this interview for <br/>
-                        <span className="font-bold text-slate-800">{rescheduleData.date}</span> at <span className="font-bold text-slate-800">{rescheduleData.time}</span>?
-                      </p>
-                      <div className="pt-6 flex gap-3 mt-4">
-                        <button 
-                          onClick={() => setIsConfirmingReschedule(false)}
-                          className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
-                        >
-                          Cancel
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setIsConfirmingReschedule(false);
-                            setScheduleModalOpen(false);
-                          }}
-                          className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
-                        >
-                          Yes, Reschedule
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-6">
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">New Date</label>
-                        <input 
-                          type="date"
-                          value={rescheduleData.date}
-                          onChange={(e) => setRescheduleData({...rescheduleData, date: e.target.value})}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                        />
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Interviewer</label>
+                        <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewerName}</div>
                       </div>
-                      
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">New Time Slot</label>
-                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-2">
-                          {["9:00 - 9:30", "9:30 - 10:00", "10:00 - 10:30", "10:30 - 11:00", "11:00 - 11:30", "11:30 - 12:00", "1:00 - 1:30", "1:30 - 2:00", "2:00 - 2:30", "2:30 - 3:00", "3:00 - 3:30", "3:30 - 4:00"].map(slot => (
-                            <button
-                              key={slot}
-                              type="button"
-                              onClick={() => setRescheduleData({...rescheduleData, time: slot})}
-                              className={`py-2 px-1 text-[12px] font-medium rounded-xl border transition-all ${
-                                rescheduleData.time === slot
-                                  ? 'bg-slate-200 border-slate-300 text-slate-800 shadow-sm font-bold'
-                                  : 'bg-transparent text-slate-500 border-slate-200 hover:bg-slate-50 hover:text-slate-700'
-                              }`}
-                            >
-                              {slot}
-                            </button>
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date & Time</label>
+                        <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewDate}</div>
+                        <div className="text-sm text-slate-500">{selectedScheduleProfile.interviewTime}</div>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Candidate Rating</label>
+                        <div className="mt-1.5 flex items-center">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star key={star} className={cn("w-3.5 h-3.5", star <= Math.round(selectedScheduleProfile.rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
                           ))}
                         </div>
                       </div>
-
-                      <div className="pt-4 flex gap-3 mt-8 border-t border-slate-100">
-                        <button 
-                          onClick={() => setIsRescheduling(false)}
-                          className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
-                        >
-                          Back
-                        </button>
-                        <button 
-                          onClick={() => {
-                            if (!rescheduleData.date || !rescheduleData.time) return;
-                            setIsConfirmingReschedule(true);
-                          }}
-                          disabled={!rescheduleData.date || !rescheduleData.time}
-                          className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50 disabled:hover:bg-primary"
-                        >
-                          Confirm Reschedule
-                        </button>
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Meeting Link</label>
+                      <div className="mt-1.5">
+                        {selectedScheduleProfile.meetingUrl ? (
+                          <a href={selectedScheduleProfile.meetingUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-medium break-all">
+                            {selectedScheduleProfile.meetingUrl}
+                          </a>
+                        ) : (
+                          <span className="text-sm text-slate-500">No meeting link added yet.</span>
+                        )}
                       </div>
                     </div>
-                  )}
-                </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
-
-        {/* Update Status Modal */}
-        <AnimatePresence>
-          {statusModalOpen && selectedStatusProfile && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setStatusModalOpen(false)}
-                className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-              />
-              
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col"
-              >
-                <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                  <div>
-                    <h2 className="text-xl font-bold text-slate-800">
-                      Update Status
-                    </h2>
-                    <p className="text-sm font-bold text-slate-800 mt-0.5">
-                      {selectedStatusProfile.name}
-                    </p>
+                    <div className="pt-4 border-t border-slate-100 flex gap-3">
+                      <button onClick={() => setScheduleModalOpen(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Close</button>
+                      <button onClick={() => setIsRescheduling(true)} className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl">Schedule / Reschedule</button>
+                    </div>
                   </div>
-                  <button 
-                    onClick={() => setStatusModalOpen(false)}
-                    className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="p-6 space-y-6">
-                  {isConfirmingStatusUpdate ? (
-                    <div className="space-y-6 text-center py-4">
-                      <div className="w-16 h-16 bg-indigo-100 text-indigo-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <FileEdit className="w-8 h-8" />
-                      </div>
-                      <h3 className="text-xl font-bold text-slate-800">Confirm Status Update</h3>
-                      <p className="text-slate-600 font-medium">
-                        Are you sure you want to update the status of <span className="font-bold text-slate-800">{selectedStatusProfile.name}</span> to <span className="font-bold text-slate-800">{statusUpdateData.status}</span>?
-                      </p>
-                      <div className="pt-6 flex gap-3 mt-4">
-                        <button 
-                          onClick={() => setIsConfirmingStatusUpdate(false)}
-                          className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
-                        >
-                          Cancel
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setIsConfirmingStatusUpdate(false);
-                            setStatusModalOpen(false);
-                          }}
-                          className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
-                        >
-                          Yes, Update Status
-                        </button>
-                      </div>
+                ) : isConfirmingReschedule ? (
+                  <div className="space-y-6 text-center py-4">
+                    <div className="w-16 h-16 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <CalendarClock className="w-8 h-8" />
                     </div>
-                  ) : (
-                    <>
-                      <div className="relative z-[60]">
-                        <label className="block text-sm font-bold text-slate-700 mb-2">Status</label>
+                    <h3 className="text-xl font-bold text-slate-800">Confirm Schedule</h3>
+                    <p className="text-slate-600 font-medium">
+                      Schedule <span className="font-bold text-slate-800">{rescheduleData.roundName}</span> on{" "}
+                      <span className="font-bold text-slate-800">{rescheduleData.date}</span> at <span className="font-bold text-slate-800">{rescheduleData.time}</span>?
+                    </p>
+                    <div className="pt-6 flex gap-3 mt-4">
+                      <button onClick={() => setIsConfirmingReschedule(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Cancel</button>
+                      <button
+                        disabled={isSaving}
+                        onClick={handleConfirmReschedule}
+                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl disabled:opacity-60 flex items-center justify-center gap-2"
+                      >
+                        {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                        Yes, Save Schedule
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-bold text-slate-700 mb-1.5">Round</label>
                         <SearchableSelect
-                          value={statusUpdateData.status}
-                          onChange={(val) => setStatusUpdateData({...statusUpdateData, status: val})}
-                          options={UPDATE_STATUS_OPTIONS}
-                          placeholder="Search status..."
+                          value={rescheduleData.roundName}
+                          onChange={(val) => setRescheduleData({ ...rescheduleData, roundName: val })}
+                          options={ROUND_OPTIONS}
                           className="h-[42px]"
                         />
                       </div>
-
-                      <div className="relative z-[50]">
-                        <label className="block text-sm font-bold text-slate-700 mb-2">Next Follow-Up Date</label>
-                        <input 
-                          type="date"
-                          value={statusUpdateData.nextFollowUp}
-                          onChange={(e) => setStatusUpdateData({...statusUpdateData, nextFollowUp: e.target.value})}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                      <div>
+                        <label className="block text-sm font-bold text-slate-700 mb-1.5">Interviewer</label>
+                        <SearchableSelect
+                          value={rescheduleData.interviewerId}
+                          onChange={(val) => setRescheduleData({ ...rescheduleData, interviewerId: val })}
+                          options={[
+                            { value: "", label: "Unassigned" },
+                            ...interviewers.map((iv) => ({ value: iv.id, label: iv.full_name })),
+                          ]}
+                          className="h-[42px]"
                         />
                       </div>
-
-                      <div className="relative z-[40]">
-                        <label className="block text-sm font-bold text-slate-700 mb-2">Comments</label>
-                        <textarea 
-                          value={statusUpdateData.comments}
-                          onChange={(e) => setStatusUpdateData({...statusUpdateData, comments: e.target.value})}
-                          placeholder="Enter any additional remarks..."
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all min-h-[100px] resize-y"
-                        />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-1.5">Date</label>
+                      <input type="date" value={rescheduleData.date} onChange={(e) => setRescheduleData({ ...rescheduleData, date: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-1.5">Time Slot</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {TIME_SLOTS.map((slot) => (
+                          <button
+                            key={slot.label}
+                            type="button"
+                            onClick={() => setRescheduleData({ ...rescheduleData, time: slot.label })}
+                            className={`py-2 px-2 text-xs font-semibold rounded-xl border ${rescheduleData.time === slot.label ? "bg-primary/10 border-primary text-primary font-bold" : "bg-transparent text-slate-600 border-slate-200"}`}
+                          >
+                            {slot.label}
+                          </button>
+                        ))}
                       </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-1.5">Meeting URL</label>
+                      <input type="url" value={rescheduleData.meetingLink} onChange={(e) => setRescheduleData({ ...rescheduleData, meetingLink: e.target.value })} placeholder="https://meet.google.com/..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium" />
+                    </div>
+                    <div className="pt-4 flex gap-3 border-t border-slate-100">
+                      <button onClick={() => setIsRescheduling(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl">Back</button>
+                      <button onClick={() => setIsConfirmingReschedule(true)} disabled={!rescheduleData.date} className="flex-1 py-3 text-sm font-bold text-white bg-primary rounded-xl disabled:opacity-50">Confirm Schedule</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
 
-                      <div className="pt-4 border-t border-slate-100 flex gap-3 relative z-[30]">
-                        <button 
-                          onClick={() => setStatusModalOpen(false)}
-                          className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
-                        >
-                          Cancel
-                        </button>
-                        <button 
-                          onClick={() => {
-                            if (!statusUpdateData.status) return;
-                            setIsConfirmingStatusUpdate(true);
-                          }}
-                          disabled={!statusUpdateData.status}
-                          className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50 disabled:hover:bg-primary"
-                        >
-                          Save Changes
-                        </button>
-                      </div>
-                    </>
-                  )}
+        {/* Update Status Modal */}
+        {statusModalOpen && selectedStatusProfile && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setStatusModalOpen(false)} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">Update Status</h2>
+                  <p className="text-sm font-bold text-slate-600 mt-0.5">{selectedStatusProfile.name}</p>
                 </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+                <button onClick={() => setStatusModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
+              </div>
+              <div className="p-6 space-y-6">
+                {isConfirmingStatusUpdate ? (
+                  <div className="space-y-6 text-center py-4">
+                    <div className="w-16 h-16 bg-indigo-100 text-indigo-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <FileEdit className="w-8 h-8" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-800">Confirm Status Update</h3>
+                    <p className="text-slate-600 font-medium">
+                      Update <span className="font-bold text-slate-800">{selectedStatusProfile.name}</span> to{" "}
+                      <span className="font-bold text-slate-800">{statusUpdateData.status}</span>?
+                    </p>
+                    <div className="pt-6 flex gap-3 mt-4">
+                      <button onClick={() => setIsConfirmingStatusUpdate(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button disabled={isSaving} onClick={handleConfirmStatusUpdate} className="flex-1 py-3 text-sm font-bold text-white bg-primary rounded-xl flex items-center justify-center gap-2 disabled:opacity-60">
+                        {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                        Yes, Update Status
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Status</label>
+                      <SearchableSelect value={statusUpdateData.status} onChange={(val) => setStatusUpdateData({ ...statusUpdateData, status: val })} options={UPDATE_STATUS_OPTIONS} placeholder="Search status..." className="h-[42px]" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Next Follow-Up Date</label>
+                      <input type="date" value={statusUpdateData.nextFollowUp} onChange={(e) => setStatusUpdateData({ ...statusUpdateData, nextFollowUp: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Comments</label>
+                      <textarea value={statusUpdateData.comments} onChange={(e) => setStatusUpdateData({ ...statusUpdateData, comments: e.target.value })} placeholder="Enter follow-up notes..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium min-h-[100px]" />
+                    </div>
+                    <div className="pt-4 border-t border-slate-100 flex gap-3">
+                      <button onClick={() => setStatusModalOpen(false)} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button onClick={() => statusUpdateData.status && setIsConfirmingStatusUpdate(true)} disabled={!statusUpdateData.status} className="flex-1 py-3 text-sm font-bold text-white bg-primary rounded-xl disabled:opacity-50">Save Changes</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
 
         {/* View History Modal */}
-        <AnimatePresence>
-          {historyModalOpen && selectedHistoryProfile && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setHistoryModalOpen(false)}
-                className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-              />
-              
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-              >
-                <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
-                  <div>
-                    <h2 className="text-xl font-bold text-slate-800">
-                      Status History
-                    </h2>
-                    <p className="text-sm font-bold text-slate-800 mt-0.5">
-                      {selectedHistoryProfile.name}
-                    </p>
-                  </div>
-                  <button 
-                    onClick={() => setHistoryModalOpen(false)}
-                    className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+        {historyModalOpen && selectedHistoryProfile && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setHistoryModalOpen(false)} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">Status History</h2>
+                  <p className="text-sm font-bold text-slate-600 mt-0.5">{selectedHistoryProfile.name}</p>
                 </div>
-
-                <div className="p-6 overflow-y-auto min-h-[400px]">
-                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
+                <button onClick={() => setHistoryModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
+              </div>
+              <div className="p-6 overflow-y-auto min-h-[300px]">
+                {historyLoading ? (
+                  <div className="py-12 flex items-center justify-center gap-2 text-slate-500 text-sm font-medium">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Loading audit history...
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm text-left">
                         <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
@@ -799,82 +1131,25 @@ export default function AnternRecruiterPostingProfiles() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {MOCK_HISTORY.slice((historyPage - 1) * historyItemsPerPage, historyPage * historyItemsPerPage).map((hist) => (
-                            <tr key={hist.id} className="hover:bg-slate-50/50 transition-colors group">
-                              <td className="px-4 py-3">
-                                <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
-                                  {hist.statusName}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3 font-medium text-slate-600 whitespace-nowrap">
-                                {hist.followUpDate}
-                              </td>
-                              <td className="px-4 py-3 text-slate-600 min-w-[200px]">
-                                {hist.comments}
-                              </td>
-                              <td className="px-4 py-3 font-medium text-slate-600 whitespace-nowrap">
-                                {hist.createdDate}
-                              </td>
-                            </tr>
-                          ))}
+                          {historyRows
+                            .slice((historyPage - 1) * historyItemsPerPage, historyPage * historyItemsPerPage)
+                            .map((hist) => (
+                              <tr key={hist.id} className="hover:bg-slate-50/50 transition-colors">
+                                <td className="px-4 py-3"><span className="px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">{hist.statusName}</span></td>
+                                <td className="px-4 py-3 font-medium text-slate-600">{hist.followUpDate}</td>
+                                <td className="px-4 py-3 text-slate-600">{hist.comments}</td>
+                                <td className="px-4 py-3 font-medium text-slate-600">{hist.createdDate}</td>
+                              </tr>
+                            ))}
                         </tbody>
                       </table>
                     </div>
                   </div>
-
-                  {/* History Pagination */}
-                  {Math.ceil(MOCK_HISTORY.length / historyItemsPerPage) > 1 && (
-                    <div className="flex items-center justify-between mt-4">
-                      <p className="text-sm text-slate-500">
-                        Showing <span className="font-medium text-slate-900">{(historyPage - 1) * historyItemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(historyPage * historyItemsPerPage, MOCK_HISTORY.length)}</span> of{' '}
-                        <span className="font-medium text-slate-900">{MOCK_HISTORY.length}</span> results
-                      </p>
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => setHistoryPage(p => Math.max(1, p - 1))}
-                          disabled={historyPage === 1}
-                          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50 disabled:hover:bg-transparent"
-                        >
-                          <ChevronLeft className="w-5 h-5" />
-                        </button>
-                        
-                        {[...Array(Math.ceil(MOCK_HISTORY.length / historyItemsPerPage))].map((_, idx) => {
-                          const pageNumber = idx + 1;
-                          if (pageNumber === 1 || pageNumber === Math.ceil(MOCK_HISTORY.length / historyItemsPerPage) || (pageNumber >= historyPage - 1 && pageNumber <= historyPage + 1)) {
-                            return (
-                              <button
-                                key={pageNumber}
-                                onClick={() => setHistoryPage(pageNumber)}
-                                className={`w-8 h-8 rounded-lg text-sm font-bold flex items-center justify-center transition-colors ${
-                                  historyPage === pageNumber 
-                                    ? 'bg-primary text-white' 
-                                    : 'text-slate-600 hover:bg-slate-100'
-                                }`}
-                              >
-                                {pageNumber}
-                              </button>
-                            );
-                          } else if (pageNumber === historyPage - 2 || pageNumber === historyPage + 2) {
-                            return <span key={pageNumber} className="px-1 text-slate-400">...</span>;
-                          }
-                          return null;
-                        })}
-
-                        <button
-                          onClick={() => setHistoryPage(p => Math.min(Math.ceil(MOCK_HISTORY.length / historyItemsPerPage), p + 1))}
-                          disabled={historyPage === Math.ceil(MOCK_HISTORY.length / historyItemsPerPage)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50 disabled:hover:bg-transparent"
-                        >
-                          <ChevronRight className="w-5 h-5" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
 
         {/* Summary Modal */}
         {summaryModalOpen && (
@@ -882,27 +1157,26 @@ export default function AnternRecruiterPostingProfiles() {
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden flex flex-col">
               <div className="flex items-center justify-between p-6 border-b border-slate-100">
                 <h2 className="text-xl font-bold text-slate-800 font-heading flex items-center gap-2">
-                  <PieChart className="w-5 h-5 text-purple-500" />
-                  Pipeline Summary
+                  <PieChart className="w-5 h-5 text-purple-500" /> Pipeline Summary
                 </h2>
-                <button onClick={() => setSummaryModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"><X className="w-5 h-5" /></button>
+                <button onClick={() => setSummaryModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 space-y-4">
                 <div className="flex justify-between items-center p-3 bg-blue-50/50 border border-blue-100 rounded-xl">
                   <span className="font-bold text-blue-800 text-sm">Total Candidates</span>
-                  <span className="text-lg font-black text-blue-600">{MOCK_PROFILES.length}</span>
+                  <span className="text-lg font-black text-blue-600">{profiles.length}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-emerald-50/50 border border-emerald-100 rounded-xl">
                   <span className="font-bold text-emerald-800 text-sm">Selected</span>
-                  <span className="text-lg font-black text-emerald-600">3</span>
+                  <span className="text-lg font-black text-emerald-600">{profiles.filter((p) => p.status === "Selected" || p.status === "Completed").length}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-amber-50/50 border border-amber-100 rounded-xl">
-                  <span className="font-bold text-amber-800 text-sm">Pending Interviews</span>
-                  <span className="text-lg font-black text-amber-600">8</span>
+                  <span className="font-bold text-amber-800 text-sm">Pending / In Progress</span>
+                  <span className="text-lg font-black text-amber-600">{profiles.filter((p) => p.status === "Pending" || p.status === "In Progress" || p.status === "Scheduled").length}</span>
                 </div>
                 <div className="flex justify-between items-center p-3 bg-rose-50/50 border border-rose-100 rounded-xl">
                   <span className="font-bold text-rose-800 text-sm">Rejected</span>
-                  <span className="text-lg font-black text-rose-600">4</span>
+                  <span className="text-lg font-black text-rose-600">{profiles.filter((p) => p.status === "Rejected").length}</span>
                 </div>
               </div>
             </motion.div>
@@ -915,246 +1189,121 @@ export default function AnternRecruiterPostingProfiles() {
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
               <div className="flex items-center justify-between p-6 border-b border-slate-100 shrink-0">
                 <h2 className="text-xl font-bold text-slate-800 font-heading flex items-center gap-2">
-                  <UserPlus className="w-5 h-5 text-indigo-500" />
-                  Add Candidate
+                  <UserPlus className="w-5 h-5 text-indigo-500" /> Add Candidate
                 </h2>
-                <button onClick={() => setAddCandidateModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"><X className="w-5 h-5" /></button>
+                <button onClick={() => setAddCandidateModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
               </div>
-              <div className="p-6 space-y-5 overflow-y-auto">
-                <div className="space-y-2">
+              <div className="p-6 space-y-4 overflow-y-auto">
+                <div className="space-y-1.5">
                   <label className="text-sm font-bold text-slate-700">Candidate Name <span className="text-rose-500">*</span></label>
-                  <input type="text" value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="e.g. John Doe" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
+                  <input type="text" value={addName} onChange={(e) => setAddName(e.target.value)} placeholder="e.g. John Doe" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium" />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-slate-700">Email ID / Username <span className="text-rose-500">*</span></label>
-                  <input type="email" value={addEmail} onChange={(e) => setAddEmail(e.target.value)} placeholder="e.g. john@example.com" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
+                <div className="space-y-1.5">
+                  <label className="text-sm font-bold text-slate-700">Email ID <span className="text-rose-500">*</span></label>
+                  <input type="email" value={addEmail} onChange={(e) => setAddEmail(e.target.value)} placeholder="e.g. john@example.com" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium" />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="space-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
                     <label className="text-sm font-bold text-slate-700">Mobile Number <span className="text-rose-500">*</span></label>
-                    <input type="tel" value={addMobile} onChange={(e) => setAddMobile(e.target.value)} placeholder="+1 234 567 8900" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" />
+                    <input type="tel" value={addMobile} onChange={(e) => setAddMobile(e.target.value)} placeholder="+91 9876543210" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium" />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold text-slate-700">Vendor</label>
-                    <SearchableSelect
-                      options={[
-                        { value: "TechSource", label: "TechSource" },
-                        { value: "HireRight", label: "HireRight" },
-                        { value: "Internal", label: "Internal" },
-                        { value: "QuickStaff", label: "QuickStaff" }
-                      ]}
-                      value={addVendor}
-                      onChange={setAddVendor}
-                      placeholder="Search Vendor..."
-                      className="h-[46px]"
-                    />
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-bold text-slate-700">Designation</label>
+                    <input type="text" value={addDesignation} onChange={(e) => setAddDesignation(e.target.value)} placeholder="e.g. Senior React Engineer" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium" />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-slate-700">Upload Resume <span className="text-rose-500">*</span></label>
-                  <input 
-                    type="file" 
-                    id="resume-upload" 
-                    className="hidden" 
-                    accept=".pdf,.doc,.docx"
-                    onChange={(e) => setAddResume(e.target.files?.[0] || null)}
-                  />
-                  <label htmlFor="resume-upload" className="border-2 border-dashed border-slate-200 rounded-xl p-8 flex flex-col items-center justify-center text-center bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer group relative">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-bold text-slate-700">Vendor</label>
+                  <SearchableSelect options={vendorOptions.length ? vendorOptions : [{ value: "Direct Source", label: "Direct Source" }]} value={addVendor} onChange={setAddVendor} placeholder="Search Vendor..." className="h-[44px]" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-bold text-slate-700">Upload Resume</label>
+                  <input type="file" id="resume-upload" className="hidden" accept=".pdf,.doc,.docx" onChange={(e) => setAddResume(e.target.files?.[0] || null)} />
+                  <label htmlFor="resume-upload" className="border-2 border-dashed border-slate-200 rounded-xl p-6 flex flex-col items-center justify-center text-center bg-slate-50 hover:bg-slate-100 cursor-pointer relative">
                     {addResume ? (
                       <div className="flex flex-col items-center">
-                        <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-3">
-                          <FileText className="w-5 h-5" />
-                        </div>
+                        <FileText className="w-6 h-6 text-emerald-600 mb-2" />
                         <p className="text-sm font-bold text-slate-700">{addResume.name}</p>
-                        <p className="text-xs font-medium text-emerald-500 mt-1">Ready to upload</p>
-                        <button 
-                          type="button" 
-                          onClick={(e) => { e.preventDefault(); setAddResume(null); }} 
-                          className="absolute top-4 right-4 p-1.5 text-slate-400 bg-white shadow-sm rounded-full hover:text-rose-500 transition-colors"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+                        <p className="text-xs font-medium text-emerald-600 mt-0.5">Ready to upload to Supabase</p>
                       </div>
                     ) : (
                       <>
-                        <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm mb-3 group-hover:scale-110 transition-transform">
-                          <UploadCloud className="w-5 h-5 text-indigo-500" />
-                        </div>
-                        <p className="text-sm font-bold text-slate-700">Click to upload or drag and drop</p>
-                        <p className="text-xs font-medium text-slate-500 mt-1">PDF, DOCX up to 5MB</p>
+                        <UploadCloud className="w-6 h-6 text-indigo-500 mb-2" />
+                        <p className="text-sm font-bold text-slate-700">Click to attach resume (PDF / DOCX)</p>
                       </>
                     )}
                   </label>
                 </div>
               </div>
               <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 shrink-0">
-                <button onClick={() => setAddCandidateModalOpen(false)} className="px-6 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition-colors">Cancel</button>
-                <button onClick={() => setAddCandidateModalOpen(false)} className="px-6 py-2.5 text-sm font-bold bg-primary text-white hover:bg-primary/90 rounded-xl shadow-sm transition-colors">Add Candidate</button>
+                <button onClick={() => setAddCandidateModalOpen(false)} className="px-6 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-200 rounded-xl">Cancel</button>
+                <button disabled={isSaving} onClick={() => void handleSaveNewCandidate()} className="px-6 py-2.5 text-sm font-bold bg-primary text-white hover:bg-primary/90 rounded-xl flex items-center gap-2 disabled:opacity-60">
+                  {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Add Candidate
+                </button>
               </div>
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
-      {/* Escalations Modal */}
-      <AnimatePresence>
+
+        {/* Escalations Modal */}
         {showEscalationModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowEscalationModal(false)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-            />
-            
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh]"
-            >
-              {/* Modal Header */}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowEscalationModal(false)} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Escalation Manager</h2>
                   <p className="text-sm font-medium text-slate-500 mt-0.5">Manage escalations for {id || "this posting"}</p>
                 </div>
-                <button 
-                  onClick={() => setShowEscalationModal(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-400 hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
               </div>
-
-              {/* Modal Tabs */}
               <div className="px-6 flex gap-6 border-b border-slate-100">
-                <button
-                  onClick={() => setEscalationTab("history")}
-                  className={cn(
-                    "py-4 text-sm font-bold border-b-2 transition-colors",
-                    escalationTab === "history" 
-                      ? "border-primary text-primary" 
-                      : "border-transparent text-slate-500 hover:text-slate-700"
-                  )}
-                >
-                  History
-                </button>
-                <button
-                  onClick={() => setEscalationTab("add")}
-                  className={cn(
-                    "py-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5",
-                    escalationTab === "add" 
-                      ? "border-primary text-primary" 
-                      : "border-transparent text-slate-500 hover:text-slate-700"
-                  )}
-                >
-                  <Plus className="w-4 h-4" /> Add Escalation
-                </button>
+                <button onClick={() => setEscalationTab("history")} className={cn("py-4 text-sm font-bold border-b-2", escalationTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-500")}>History ({escalationHistory.length})</button>
+                <button onClick={() => setEscalationTab("add")} className={cn("py-4 text-sm font-bold border-b-2 flex items-center gap-1.5", escalationTab === "add" ? "border-primary text-primary" : "border-transparent text-slate-500")}><Plus className="w-4 h-4" /> Add Escalation</button>
               </div>
-
-              {/* Modal Content */}
               <div className="p-6 overflow-y-auto">
                 {escalationTab === "history" ? (
-                  <div className="space-y-6">
-                    {mockEscalationHistory.map((item) => (
-                      <div key={item.id} className="relative pl-6 pb-6 border-l-2 border-slate-100 last:border-transparent last:pb-0">
-                        <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
-                        <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5" /> {item.date}
-                            </span>
-                            <span className={cn(
-                              "px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg",
-                              item.status === "Resolved" ? "bg-emerald-100 text-emerald-700" :
-                              item.status === "High" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"
-                            )}>
-                              {item.status}
-                            </span>
+                  <div className="space-y-4">
+                    {escalationHistory.length === 0 ? (
+                      <div className="py-8 text-center text-sm text-slate-500 bg-slate-50 rounded-2xl border border-slate-100">No escalations logged for {id || "this posting"} yet.</div>
+                    ) : (
+                      escalationHistory.map((item) => (
+                        <div key={item.id} className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {item.date}</span>
+                            <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-lg bg-amber-100 text-amber-700">{item.status}</span>
                           </div>
-                          <div className="flex gap-2">
-                            <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                            <p className="text-sm text-slate-700 font-medium leading-relaxed">
-                              {item.comments}
-                            </p>
-                          </div>
+                          <p className="text-sm text-slate-700 font-medium">{item.comments}</p>
                         </div>
-                      </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmitEscalation} className="space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <form onSubmit={handleSubmitEscalation} className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <div className="flex justify-between items-center mb-2">
-                          <label className="block text-sm font-bold text-slate-700">Status Level</label>
-                          <AnimatePresence>
-                            {escalationError && (
-                              <motion.span 
-                                initial={{ opacity: 0, x: 10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 10 }}
-                                className="text-[11px] text-rose-500 font-medium"
-                              >
-                                {escalationError}
-                              </motion.span>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                        <SearchableSelect
-                          value={newEscalationStatus}
-                          onChange={(val) => {
-                            setNewEscalationStatus(val);
-                            setEscalationError("");
-                          }}
-                          options={[
-                            { value: "High", label: "High Priority" },
-                            { value: "Medium", label: "Medium Priority" },
-                            { value: "Resolved", label: "Resolved" }
-                          ]}
-                          className="h-[42px]"
-                        />
+                        <label className="block text-sm font-bold text-slate-700 mb-1.5">Priority / Status</label>
+                        <SearchableSelect value={newEscalationStatus} onChange={(val) => { setNewEscalationStatus(val); setEscalationError(""); }} options={[{ value: "High", label: "High Priority" }, { value: "Medium", label: "Medium Priority" }, { value: "Resolved", label: "Resolved" }]} className="h-[42px]" />
                       </div>
-
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">Next Follow-Up Date</label>
-                        <input 
-                          type="date"
-                          value={escalationFollowUpDate}
-                          onChange={(e) => setEscalationFollowUpDate(e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                          required
-                        />
+                        <label className="block text-sm font-bold text-slate-700 mb-1.5">Follow-Up Date</label>
+                        <input type="date" value={escalationFollowUpDate} onChange={(e) => setEscalationFollowUpDate(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium" required />
                       </div>
                     </div>
-
+                    {escalationError && <p className="text-xs font-semibold text-rose-600">{escalationError}</p>}
                     <div>
-                      <label className="block text-sm font-bold text-slate-700 mb-2">Comments</label>
-                      <textarea 
-                        value={escalationComments}
-                        onChange={(e) => setEscalationComments(e.target.value)}
-                        placeholder="Describe the escalation details..."
-                        rows={4}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
-                        required
-                      />
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-sm font-bold text-slate-700">Comments</label>
+                        <button type="button" onClick={handleAiDraftEscalation} disabled={aiDraft.loading} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-bold border border-purple-200">
+                          {aiDraft.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} AI Draft Note
+                        </button>
+                      </div>
+                      <textarea value={escalationComments} onChange={(e) => setEscalationComments(e.target.value)} rows={4} placeholder="Describe the escalation..." className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium" required />
                     </div>
-
-                    <div className="pt-2 flex gap-3">
-                      <button 
-                        type="button"
-                        onClick={() => setEscalationTab("history")}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
-                      >
-                        Cancel
-                      </button>
-                      <button 
-                        type="submit"
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
-                      >
-                        Submit Escalation
-                      </button>
+                    <div className="flex gap-3 pt-2">
+                      <button type="button" onClick={() => setEscalationTab("history")} className="flex-1 py-2.5 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button disabled={isSaving} type="submit" className="flex-1 py-2.5 text-sm font-bold text-white bg-primary rounded-xl disabled:opacity-60">Submit Escalation</button>
                     </div>
                   </form>
                 )}
@@ -1164,7 +1313,42 @@ export default function AnternRecruiterPostingProfiles() {
         )}
       </AnimatePresence>
 
+      <AdminTriagePanel
+        open={triageOpen}
+        onOpenChange={setTriageOpen}
+        title={triageProfile ? `AI Triage — ${triageProfile.name}` : "AI Candidate Triage"}
+        mode="candidate"
+        subjectLabel={triageProfile ? `${triageProfile.primarySkill} • ${triageProfile.vendor}` : "Candidate"}
+        subject={
+          triageProfile
+            ? {
+                name: triageProfile.name,
+                designation: triageProfile.designation,
+                primarySkill: triageProfile.primarySkill,
+                experience: triageProfile.experience,
+                status: triageProfile.status,
+                rating: triageProfile.rating,
+                feedback: triageProfile.feedback,
+              }
+            : null
+        }
+        actionLabel={triageProfile ? "Mark Selected in Supabase" : undefined}
+        onApplyAction={
+          triageProfile
+            ? async () => {
+                await updateCandidateStatusInDb(triageProfile.dbId, "Selected");
+                await appendAuditHistory({
+                  entityType: "candidate",
+                  entityId: triageProfile.dbId,
+                  statusLabel: "Selected",
+                  notes: "Shortlisted following AI recruiter triage.",
+                  actorName: user?.name || "Antern Recruiter",
+                });
+                await loadData();
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }
-

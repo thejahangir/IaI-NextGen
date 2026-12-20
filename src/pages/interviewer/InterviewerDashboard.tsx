@@ -13,63 +13,55 @@ import {
   CalendarClock,
   MoreVertical,
   Eye,
-  Trash2,
+  Undo2,
   X,
   AlertTriangle,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  FileEdit,
+  Sparkles
 } from 'lucide-react';
+import FeedbackWriter from '../../components/FeedbackWriter';
+import { InterviewerGuidePanel } from '../../components/InterviewerAIComponents';
+import MeetingLinkPanel from '../../components/MeetingLinkPanel';
+import { answerNewTime, endOf, giveBackInterview, isUpcoming, markNoShow, saveFeedback, setMeetingLink, timeText, useAssignedInterviews, type AssignedInterview } from '../../lib/interviews';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Types
-type InterviewStatus = 'Scheduled' | 'Completed' | 'Cancelled';
+type Status = 'Scheduled' | 'Needs feedback' | 'Completed' | 'Cancelled' | 'Missed';
 
-interface Interview {
-  id: string;
-  candidateName: string;
-  interviewDate: string; // YYYY-MM-DD for sorting/filtering
-  time: string;
-  primarySkill: string;
-  interviewType: string;
-  rating: number | null;
-  status: InterviewStatus;
-  meetingLink?: string;
-  avatarUrl?: string;
-  isConfirmed?: boolean;
-}
+const statusOf = (i: AssignedInterview): Status =>
+  i.status === 'completed' ? 'Completed'
+  : i.status === 'cancelled' ? 'Cancelled'
+  : i.status === 'no_show' ? 'Missed'
+  : isUpcoming(i) ? 'Scheduled'
+  : 'Needs feedback';
 
-// Generate 25 Mock Interviews for Pagination
-const initialMockInterviews: Interview[] = Array.from({ length: 25 }, (_, i) => {
-  const isConfirmed = i % 3 !== 0;
-  const status = i % 4 === 0 ? 'Completed' : i % 7 === 0 ? 'Cancelled' : 'Scheduled';
-  const names = ['Alex Johnson', 'Sarah Smith', 'Michael Chen', 'Emily Davis', 'David Wilson', 'Jessica Taylor', 'Chris Anderson', 'Amanda Thomas', 'Brian Jackson', 'Laura White'];
-  const skills = ['React.js', 'Node.js', 'Python', 'UI/UX Design', 'Java / Spring', 'Angular', 'DevOps', 'Data Science', 'C# .NET', 'Ruby on Rails'];
-  return {
-    id: `INT-${(i + 1).toString().padStart(3, '0')}`,
-    candidateName: names[i % names.length],
-    interviewDate: `2026-06-${(20 + (i % 10)).toString()}`,
-    time: `${9 + (i % 8)}:00 AM - ${10 + (i % 8)}:00 AM`,
-    primarySkill: skills[i % skills.length],
-    interviewType: i % 2 === 0 ? 'Technical Round 1' : i % 3 === 0 ? 'System Design' : 'Technical Round 2',
-    rating: status === 'Completed' ? 4 + (i % 2) * 0.5 : null,
-    status: status as InterviewStatus,
-    isConfirmed,
-    meetingLink: status === 'Scheduled' ? 'https://meet.google.com/abc-defg-hij' : undefined,
-    avatarUrl: `https://ui-avatars.com/api/?name=${names[i % names.length].replace(' ', '+')}&background=64748b&color=fff`
-  };
-});
+const dateText = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const slotText = (at: Date) => `${timeText(at)} - ${timeText(endOf(at))}`;
+/** The date as YYYY-MM-DD, as the date filters use it. */
+const dayOf = (d: Date) => d.toLocaleDateString('en-CA');
+const initials = (name: string) => name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
 
-const getStatusColor = (status: InterviewStatus) => {
+// Interviews that wait for feedback first, then the next ones, then the past ones.
+const ORDER: Record<Status, number> = { 'Needs feedback': 0, 'Scheduled': 1, 'Completed': 2, 'Missed': 2, 'Cancelled': 2 };
+const inOrder = (a: AssignedInterview, b: AssignedInterview) => {
+  const group = ORDER[statusOf(a)] - ORDER[statusOf(b)];
+  return group || (statusOf(a) === 'Scheduled' ? a.at.getTime() - b.at.getTime() : b.at.getTime() - a.at.getTime());
+};
+
+const getStatusColor = (status: Status) => {
   switch (status) {
     case 'Scheduled': return 'bg-blue-50 text-blue-600 border-blue-200';
     case 'Completed': return 'bg-emerald-50 text-emerald-600 border-emerald-200';
-    case 'Cancelled': return 'bg-rose-50 text-rose-600 border-rose-200';
+    case 'Needs feedback': return 'bg-amber-50 text-amber-700 border-amber-200';
+    case 'Cancelled':
+    case 'Missed': return 'bg-rose-50 text-rose-600 border-rose-200';
     default: return 'bg-slate-50 text-slate-600 border-slate-200';
   }
 };
 
-const getStatusIcon = (status: InterviewStatus) => {
+const getStatusIcon = (status: Status) => {
   switch (status) {
     case 'Scheduled': return <CalendarClock className="w-4 h-4 mr-1.5" />;
     case 'Completed': return <CheckCircle2 className="w-4 h-4 mr-1.5" />;
@@ -78,25 +70,89 @@ const getStatusIcon = (status: InterviewStatus) => {
 };
 
 export default function InterviewerDashboard() {
-  const [interviews, setInterviews] = useState<Interview[]>(initialMockInterviews);
+  const { items, loading, error: loadError, reload } = useAssignedInterviews();
+  const interviews = [...items].sort(inOrder);
   const [viewMode, setViewMode] = useState<'cards' | 'grid'>('cards');
   const [searchQuery, setSearchQuery] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [isReloading, setIsReloading] = useState(false);
   
   // Modals state
-  const [viewInterview, setViewInterview] = useState<Interview | null>(null);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [viewId, setViewId] = useState<string | null>(null);
+  const viewInterview = items.find(i => i.id === viewId) ?? null;
+  const [giveBack, setGiveBack] = useState<AssignedInterview | null>(null);
+  const [linkFor, setLinkFor] = useState<AssignedInterview | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [working, setWorking] = useState(false);
+
+  // Feedback panel. The interview stays set while the panel closes.
+  const [feedbackFor, setFeedbackFor] = useState<AssignedInterview | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+
+  // AI Interview Guide panel
+  const [guideFor, setGuideFor] = useState<AssignedInterview | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const openDetails = (interview: AssignedInterview) => {
+    setActionError('');
+    setViewId(interview.id);
+  };
+
+  /** Saves a change and shows the interviews again. */
+  const act = async (action: () => Promise<void>, done?: () => void) => {
+    if (working) return;
+    setWorking(true);
+    setActionError('');
+    try {
+      await action();
+      done?.();
+      await reload();
+    } catch (err) {
+      setActionError((err as Error).message);
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const openFeedback = (interview: AssignedInterview) => {
+    setViewId(null);
+    setFeedbackFor(interview);
+    setFeedbackOpen(true);
+  };
+
+  const feedbackButton = (interview: AssignedInterview, iconClass: string) => ['Needs feedback', 'Completed'].includes(statusOf(interview)) && (
+    <button
+      onClick={() => openFeedback(interview)}
+      className="inline-flex items-center justify-center p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+      title={interview.didWell ? 'Edit Feedback' : 'Write Feedback'}
+    >
+      <FileEdit className={iconClass} />
+    </button>
+  );
+
+  const guideButton = (interview: AssignedInterview, iconClass: string) => statusOf(interview) === 'Scheduled' && (
+    <button
+      type="button"
+      onClick={() => {
+        setGuideFor(interview);
+        setGuideOpen(true);
+      }}
+      className="inline-flex items-center justify-center p-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 rounded-lg transition-colors"
+      title="AI Interview Guide"
+    >
+      <Sparkles className={iconClass} />
+    </button>
+  );
 
   // Filter Data
   const filteredInterviews = interviews.filter(interview => {
     const matchesSearch = interview.candidateName.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          interview.primarySkill.toLowerCase().includes(searchQuery.toLowerCase());
+                          interview.skills.some(skill => skill.toLowerCase().includes(searchQuery.toLowerCase()));
     
     let matchesDate = true;
-    if (dateFrom && interview.interviewDate < dateFrom) matchesDate = false;
-    if (dateTo && interview.interviewDate > dateTo) matchesDate = false;
+    if (dateFrom && dayOf(interview.at) < dateFrom) matchesDate = false;
+    if (dateTo && dayOf(interview.at) > dateTo) matchesDate = false;
 
     return matchesSearch && matchesDate;
   });
@@ -113,16 +169,6 @@ export default function InterviewerDashboard() {
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, dateFrom, dateTo]);
-
-  const handleReload = () => {
-    setIsReloading(true);
-    setTimeout(() => setIsReloading(false), 800);
-  };
-
-  const handleDelete = (id: string) => {
-    setInterviews(prev => prev.filter(i => i.id !== id));
-    setDeleteConfirmId(null);
-  };
 
   return (
     <div className="w-full space-y-6">
@@ -206,14 +252,20 @@ export default function InterviewerDashboard() {
           </div>
 
           <button 
-            onClick={handleReload}
+            onClick={reload}
             className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#0085F7] hover:bg-[#0085F7]/5 transition-colors group"
             title="Reload Data"
           >
-            <RefreshCw className={cn("w-5 h-5", isReloading && "animate-spin text-[#0085F7]")} />
+            <RefreshCw className={cn("w-5 h-5", loading && "animate-spin text-[#0085F7]")} />
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="bg-white rounded-2xl border border-border/50 p-6 text-sm text-slate-600 shadow-sm">
+          {loadError} <button type="button" onClick={reload} className="font-bold text-[#0085F7] hover:underline">Try again</button>
+        </div>
+      )}
 
       {/* Content Area */}
       {viewMode === 'cards' ? (
@@ -221,19 +273,17 @@ export default function InterviewerDashboard() {
           {paginatedInterviews.map(interview => (
             <div key={interview.id} className="bg-white rounded-3xl p-6 shadow-sm border border-border/50 hover:shadow-md hover:border-[#0085F7]/20 transition-all flex flex-col group relative overflow-hidden">
               {/* Top Row: Avatar & Status */}
-              <div className="flex justify-between items-start mb-5 relative z-10">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white shadow-sm shrink-0">
-                    <img src={interview.avatarUrl} alt={interview.candidateName} className="w-full h-full object-cover" />
-                  </div>
-                  <div>
+              <div className="flex flex-wrap justify-between items-start gap-x-2 gap-y-3 mb-5 relative z-10">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div aria-hidden="true" className="w-12 h-12 rounded-full bg-slate-500 text-white font-bold flex items-center justify-center shrink-0">{initials(interview.candidateName)}</div>
+                  <div className="min-w-0">
                     <h3 className="font-bold text-foreground leading-tight group-hover:text-[#0085F7] transition-colors line-clamp-1">{interview.candidateName}</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5 font-medium">{interview.id}</p>
+                    {interview.experience && <p className="text-xs text-muted-foreground mt-0.5 font-medium">{interview.experience}</p>}
                   </div>
                 </div>
-                <div className={cn("px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center shadow-sm whitespace-nowrap shrink-0", getStatusColor(interview.status))}>
-                  {getStatusIcon(interview.status)}
-                  {interview.status}
+                <div className={cn("px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center shadow-sm whitespace-nowrap shrink-0", getStatusColor(statusOf(interview)))}>
+                  {getStatusIcon(statusOf(interview))}
+                  {statusOf(interview)}
                 </div>
               </div>
 
@@ -244,9 +294,9 @@ export default function InterviewerDashboard() {
                     <Briefcase className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-0.5">Role / Skill</p>
-                    <p className="text-sm font-bold text-slate-800">{interview.primarySkill}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{interview.interviewType}</p>
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-0.5">Skills</p>
+                    <p className="text-sm font-bold text-slate-800">{interview.skills[0]}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{interview.skills.slice(1).join(', ')}</p>
                   </div>
                 </div>
 
@@ -256,11 +306,12 @@ export default function InterviewerDashboard() {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-0.5">Schedule</p>
-                    <p className="text-sm font-bold text-slate-800">{new Date(interview.interviewDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'})}</p>
+                    <p className="text-sm font-bold text-slate-800">{dateText(interview.at)}</p>
                     <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
                       <Clock className="w-3.5 h-3.5" />
-                      {interview.time}
+                      {slotText(interview.at)}
                     </div>
+                    {interview.newTime && <button type="button" onClick={() => openDetails(interview)} className="mt-2 text-xs font-bold text-amber-700 underline underline-offset-4">New time requested</button>}
                   </div>
                 </div>
               </div>
@@ -282,31 +333,37 @@ export default function InterviewerDashboard() {
 
                 {/* Card Actions */}
                 <div className="flex items-center gap-2">
+                  {guideButton(interview, 'w-5 h-5')}
+                  {feedbackButton(interview, 'w-5 h-5')}
                   <button 
-                    onClick={() => setViewInterview(interview)}
+                    onClick={() => openDetails(interview)}
                     className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors"
                     title="View Details"
                   >
                     <Eye className="w-5 h-5" />
                   </button>
-                  <button 
-                    onClick={() => setDeleteConfirmId(interview.id)}
-                    className="inline-flex items-center justify-center p-2 bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded-lg transition-colors"
-                    title="Delete Interview"
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </button>
+                  {interview.status === 'scheduled' && interview.at.getTime() > Date.now() && (
+                    <button 
+                      onClick={() => { setActionError(''); setGiveBack(interview); }}
+                      className="inline-flex items-center justify-center p-2 bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded-lg transition-colors"
+                      title="Give Back Interview"
+                    >
+                      <Undo2 className="w-5 h-5" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           ))}
-          {filteredInterviews.length === 0 && (
+          {filteredInterviews.length === 0 && !loadError && (
             <div className="col-span-full py-20 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 border-dashed">
               <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
                 <Search className="w-8 h-8 text-slate-300" />
               </div>
-              <h3 className="text-lg font-bold text-slate-700">No interviews found</h3>
-              <p className="text-slate-500 max-w-sm mt-1">Try adjusting your search query or date range filters.</p>
+              <h3 className="text-lg font-bold text-slate-700">{loading ? 'Loading your interviews...' : items.length === 0 ? 'No interviews yet' : 'No interviews found'}</h3>
+              {!loading && (
+                <p className="text-slate-500 max-w-sm mt-1">{items.length === 0 ? 'Pick up an interview in Pickup Schedule. It then appears here.' : 'Try adjusting your search query or date range filters.'}</p>
+              )}
             </div>
           )}
         </div>
@@ -319,7 +376,7 @@ export default function InterviewerDashboard() {
                 <tr>
                   <th className="px-6 py-4 font-bold tracking-wider">Candidate</th>
                   <th className="px-6 py-4 font-bold tracking-wider">Date & Time</th>
-                  <th className="px-6 py-4 font-bold tracking-wider">Role & Type</th>
+                  <th className="px-6 py-4 font-bold tracking-wider">Skills</th>
                   <th className="px-6 py-4 font-bold tracking-wider">Status</th>
                   <th className="px-6 py-4 font-bold tracking-wider text-center">Meeting</th>
                   <th className="px-6 py-4 font-bold tracking-wider text-right">Actions</th>
@@ -330,38 +387,39 @@ export default function InterviewerDashboard() {
                   <tr key={interview.id} className="hover:bg-slate-50/50 transition-colors group">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
-                        <img src={interview.avatarUrl} alt="" className="w-9 h-9 rounded-full border border-slate-200" />
+                        <div aria-hidden="true" className="w-9 h-9 rounded-full bg-slate-500 text-white text-xs font-bold flex items-center justify-center shrink-0">{initials(interview.candidateName)}</div>
                         <div>
                           <p className="font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors">{interview.candidateName}</p>
-                          <p className="text-xs text-slate-500">{interview.id}</p>
+                          {interview.experience && <p className="text-xs text-slate-500">{interview.experience}</p>}
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex flex-col">
                         <span className="font-bold text-slate-700">
-                          {new Date(interview.interviewDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric'})}
+                          {dateText(interview.at)}
                         </span>
                         <div className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
                           <Clock className="w-3.5 h-3.5" />
-                          {interview.time}
+                          {slotText(interview.at)}
                         </div>
+                        {interview.newTime && <button type="button" onClick={() => openDetails(interview)} className="mt-1 text-left text-xs font-bold text-amber-700 underline underline-offset-4">New time requested</button>}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex flex-col">
-                        <span className="font-bold text-slate-700">{interview.primarySkill}</span>
-                        <span className="text-slate-500 text-xs mt-0.5">{interview.interviewType}</span>
+                        <span className="font-bold text-slate-700">{interview.skills[0]}</span>
+                        <span className="text-slate-500 text-xs mt-0.5">{interview.skills.slice(1).join(', ')}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className={cn("inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold border items-center shadow-sm", getStatusColor(interview.status))}>
-                        {getStatusIcon(interview.status)}
-                        {interview.status}
+                      <div className={cn("inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold border items-center shadow-sm", getStatusColor(statusOf(interview)))}>
+                        {getStatusIcon(statusOf(interview))}
+                        {statusOf(interview)}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                      {interview.status === 'Scheduled' && interview.meetingLink ? (
+                      {statusOf(interview) === 'Scheduled' && interview.meetingLink ? (
                         <a 
                           href={interview.meetingLink}
                           target="_blank"
@@ -378,20 +436,24 @@ export default function InterviewerDashboard() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
+                        {guideButton(interview, 'w-4 h-4')}
+                        {feedbackButton(interview, 'w-4 h-4')}
                         <button 
-                          onClick={() => setViewInterview(interview)}
+                          onClick={() => openDetails(interview)}
                           className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 rounded-lg transition-colors"
                           title="View Details"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button 
-                          onClick={() => setDeleteConfirmId(interview.id)}
-                          className="inline-flex items-center justify-center p-2 bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded-lg transition-colors"
-                          title="Delete Interview"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {interview.status === 'scheduled' && interview.at.getTime() > Date.now() && (
+                          <button 
+                            onClick={() => { setActionError(''); setGiveBack(interview); }}
+                            className="inline-flex items-center justify-center p-2 bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded-lg transition-colors"
+                            title="Give Back Interview"
+                          >
+                            <Undo2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -399,7 +461,7 @@ export default function InterviewerDashboard() {
                 {filteredInterviews.length === 0 && (
                   <tr>
                     <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
-                      No interviews found matching your criteria.
+                      {loading ? 'Loading your interviews...' : items.length === 0 ? 'No interviews yet. Pick one up in Pickup Schedule.' : 'No interviews found matching your criteria.'}
                     </td>
                   </tr>
                 )}
@@ -511,7 +573,7 @@ export default function InterviewerDashboard() {
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }}
               className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-              onClick={() => setViewInterview(null)}
+              onClick={() => setViewId(null)}
             />
             <motion.div 
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -522,23 +584,23 @@ export default function InterviewerDashboard() {
               {/* Dynamic Status Banner */}
               <div className={cn(
                 "px-6 py-4 flex items-center justify-between border-b",
-                viewInterview.status === 'Completed' ? "bg-emerald-50 border-emerald-100/50 text-emerald-700" :
-                viewInterview.status === 'Cancelled' ? "bg-rose-50 border-rose-100/50 text-rose-700" :
-                viewInterview.isConfirmed ? "bg-[#0085F7]/5 border-[#0085F7]/10 text-[#0085F7]" : "bg-amber-50 border-amber-100/50 text-amber-700"
+                statusOf(viewInterview) === 'Completed' ? "bg-emerald-50 border-emerald-100/50 text-emerald-700" :
+                ['Cancelled', 'Missed'].includes(statusOf(viewInterview)) ? "bg-rose-50 border-rose-100/50 text-rose-700" :
+                statusOf(viewInterview) === 'Scheduled' ? "bg-[#0085F7]/5 border-[#0085F7]/10 text-[#0085F7]" : "bg-amber-50 border-amber-100/50 text-amber-700"
               )}>
                 <div className="flex items-center gap-2">
-                  {viewInterview.status === 'Completed' ? (
+                  {statusOf(viewInterview) === 'Completed' ? (
                     <><CheckCircle2 className="w-5 h-5" /><span className="font-bold">Interview Completed</span></>
-                  ) : viewInterview.status === 'Cancelled' ? (
-                    <><X className="w-5 h-5" /><span className="font-bold">Interview Cancelled</span></>
-                  ) : viewInterview.isConfirmed ? (
-                    <><CheckCircle2 className="w-5 h-5" /><span className="font-bold">Confirmed & Scheduled</span></>
+                  ) : statusOf(viewInterview) === 'Scheduled' ? (
+                    <><CalendarClock className="w-5 h-5" /><span className="font-bold">Interview Scheduled</span></>
+                  ) : statusOf(viewInterview) === 'Needs feedback' ? (
+                    <><AlertTriangle className="w-5 h-5" /><span className="font-bold">Needs Your Feedback</span></>
                   ) : (
-                    <><AlertTriangle className="w-5 h-5" /><span className="font-bold">Pending Confirmation</span></>
+                    <><X className="w-5 h-5" /><span className="font-bold">{viewInterview.status === 'cancelled' ? 'Cancelled by the Candidate' : 'Candidate Did Not Join'}</span></>
                   )}
                 </div>
                 <button 
-                  onClick={() => setViewInterview(null)}
+                  onClick={() => setViewId(null)}
                   className="p-1.5 hover:bg-black/5 rounded-full transition-colors opacity-70 hover:opacity-100"
                 >
                   <X className="w-5 h-5" />
@@ -548,25 +610,23 @@ export default function InterviewerDashboard() {
               <div className="px-6 pb-6 pt-6 space-y-6">
                 {/* Profile Block */}
                 <div className="flex items-center gap-5">
-                  <div className="w-20 h-20 rounded-2xl overflow-hidden border-4 border-white shadow-md bg-white shrink-0">
-                    <img src={viewInterview.avatarUrl} alt={viewInterview.candidateName} className="w-full h-full object-cover" />
-                  </div>
+                  <div aria-hidden="true" className="w-16 h-16 rounded-2xl bg-slate-500 text-white text-xl font-bold flex items-center justify-center shrink-0">{initials(viewInterview.candidateName)}</div>
                   <div>
                     <h3 className="text-2xl font-bold text-foreground leading-tight">{viewInterview.candidateName}</h3>
-                    <p className="text-slate-400 text-sm font-semibold uppercase tracking-wider mt-1">{viewInterview.id}</p>
+                    {viewInterview.experience && <p className="text-slate-500 text-sm font-semibold mt-1">{viewInterview.experience}</p>}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                     <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Date & Time</p>
-                    <p className="text-sm font-bold text-slate-800">{new Date(viewInterview.interviewDate).toLocaleDateString()}</p>
-                    <p className="text-sm text-slate-600">{viewInterview.time}</p>
+                    <p className="text-sm font-bold text-slate-800">{dateText(viewInterview.at)}</p>
+                    <p className="text-sm text-slate-600">{slotText(viewInterview.at)}</p>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                    <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Role / Skill</p>
-                    <p className="text-sm font-bold text-slate-800">{viewInterview.primarySkill}</p>
-                    <p className="text-sm text-slate-600">{viewInterview.interviewType}</p>
+                    <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Skills</p>
+                    <p className="text-sm font-bold text-slate-800">{viewInterview.skills[0]}</p>
+                    <p className="text-sm text-slate-600">{viewInterview.skills.slice(1).join(', ')}</p>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                     <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1">Rating</p>
@@ -579,8 +639,9 @@ export default function InterviewerDashboard() {
                       <span className="text-sm font-medium text-slate-500 italic">Not rated yet</span>
                     )}
                   </div>
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-center">
-                    {viewInterview.meetingLink && viewInterview.status === 'Scheduled' ? (
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-2">
+                    {viewInterview.meetingLink && statusOf(viewInterview) === 'Scheduled' ? (
+                      <>
                       <a 
                         href={viewInterview.meetingLink}
                         target="_blank"
@@ -590,15 +651,55 @@ export default function InterviewerDashboard() {
                         <Video className="w-4 h-4" />
                         Join Call
                       </a>
+                      <button type="button" onClick={() => { setLinkFor(viewInterview); setViewId(null); setLinkOpen(true); }} className="text-sm font-bold text-blue-600 hover:underline underline-offset-4">Change link</button>
+                      </>
                     ) : (
                       <span className="text-sm text-slate-500 italic">No link available</span>
                     )}
                   </div>
                 </div>
               </div>
-              <div className="p-4 bg-slate-50 border-t border-border/50 flex justify-end">
+              {viewInterview.newTime && (
+                <div className="mx-6 mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                  <p className="text-sm font-bold text-slate-800">The candidate asks for a new time: {dateText(viewInterview.newTime)}, {slotText(viewInterview.newTime)}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, true))} className="px-4 py-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-colors disabled:opacity-60">Accept new time</button>
+                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, false))} className="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-sm font-bold transition-colors disabled:opacity-60">Keep the old time</button>
+                  </div>
+                </div>
+              )}
+              {viewInterview.didWell && (
+                <div className="px-6 pb-6 -mt-2 max-h-60 overflow-y-auto text-sm leading-relaxed">
+                  <ul className="mb-3 space-y-1">
+                    {viewInterview.scores.map(({ skill, score }) => <li key={skill} className="flex justify-between gap-4"><span className="text-slate-600">{skill}</span><span className="font-bold">{score} / 5</span></li>)}
+                  </ul>
+                  <p className="font-bold text-emerald-600">What went well</p>
+                  <p className="text-slate-600 whitespace-pre-line">{viewInterview.didWell}</p>
+                  <p className="mt-3 font-bold text-red-600">What to work on</p>
+                  <p className="text-slate-600 whitespace-pre-line">{viewInterview.workOn}</p>
+                </div>
+              )}
+              {actionError && <p role="alert" className="px-6 pb-4 text-sm font-medium text-red-600">{actionError}</p>}
+              <div className="p-4 bg-slate-50 border-t border-border/50 flex flex-wrap justify-end gap-3">
+                {statusOf(viewInterview) === 'Needs feedback' && (
+                  <button 
+                    disabled={working}
+                    onClick={() => act(() => markNoShow(viewInterview.id))}
+                    className="px-6 py-2.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-sm font-bold transition-colors disabled:opacity-60"
+                  >
+                    Candidate did not join
+                  </button>
+                )}
+                {['Needs feedback', 'Completed'].includes(statusOf(viewInterview)) && (
+                  <button 
+                    onClick={() => openFeedback(viewInterview)}
+                    className="px-6 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-colors shadow-sm"
+                  >
+                    {viewInterview.didWell ? 'Edit feedback' : 'Write feedback'}
+                  </button>
+                )}
                 <button 
-                  onClick={() => setViewInterview(null)}
+                  onClick={() => setViewId(null)}
                   className="px-6 py-2.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-sm font-bold transition-colors"
                 >
                   Close
@@ -609,16 +710,46 @@ export default function InterviewerDashboard() {
         )}
       </AnimatePresence>
 
-      {/* Delete Confirmation Modal */}
+      {feedbackFor && (
+        <FeedbackWriter
+          key={feedbackFor.id}
+          open={feedbackOpen}
+          onOpenChange={setFeedbackOpen}
+          interview={feedbackFor}
+          onSave={async (scores, didWell, workOn) => {
+            await saveFeedback(feedbackFor.id, scores, didWell, workOn);
+            reload();
+          }}
+        />
+      )}
+
+      <InterviewerGuidePanel open={guideOpen} onOpenChange={setGuideOpen} interview={guideFor} />
+
+      {linkFor && (
+        <MeetingLinkPanel
+          key={linkFor.id}
+          open={linkOpen}
+          onOpenChange={setLinkOpen}
+          title="Change meeting link"
+          action="Save link"
+          interview={linkFor}
+          onSave={async (link) => {
+            await setMeetingLink(linkFor.id, link);
+            reload();
+          }}
+        />
+      )}
+
+      {/* Give Back Confirmation Modal */}
       <AnimatePresence>
-        {deleteConfirmId && (
+        {giveBack && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }}
               className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-              onClick={() => setDeleteConfirmId(null)}
+              onClick={() => setGiveBack(null)}
             />
             <motion.div 
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -629,22 +760,24 @@ export default function InterviewerDashboard() {
               <div className="w-16 h-16 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4">
                 <AlertTriangle className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Delete Interview?</h3>
+              <h3 className="text-xl font-bold text-foreground mb-2">Give back this interview?</h3>
               <p className="text-muted-foreground text-sm mb-6">
-                Are you sure you want to remove this interview? This action cannot be undone.
+                Use this when you cannot come. Other interviewers can then pick it up.
               </p>
+              {actionError && <p role="alert" className="mb-4 text-sm font-medium text-red-600">{actionError}</p>}
               <div className="flex gap-3">
                 <button 
-                  onClick={() => setDeleteConfirmId(null)}
+                  onClick={() => setGiveBack(null)}
                   className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
-                  onClick={() => handleDelete(deleteConfirmId)}
+                  disabled={working}
+                  onClick={() => act(() => giveBackInterview(giveBack.id), () => setGiveBack(null))}
                   className="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-bold text-sm transition-colors shadow-sm"
                 >
-                  Delete
+                  Give back
                 </button>
               </div>
             </motion.div>

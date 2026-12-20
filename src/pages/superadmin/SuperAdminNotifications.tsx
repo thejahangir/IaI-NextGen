@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, CheckCircle2, AlertTriangle, Clock, Loader2 } from "lucide-react";
 import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type NotificationItem = {
   id: string;
@@ -32,13 +33,13 @@ export default function SuperAdminNotifications() {
     let active = true;
     supabase
       .from("activity_logs")
-      .select("id, action_type, description, created_at")
+      .select("id, action_type, description, is_read, created_at")
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
         if (!active) return;
         if (!error && data) {
           setNotifications(
-            (data as ActivityLogRow[]).map((row, index) => {
+            (data as ActivityLogRow[]).map((row) => {
               const meta = ACTION_META[row.action_type] ?? { title: row.action_type, type: "info" as const };
               return {
                 id: row.id,
@@ -46,7 +47,7 @@ export default function SuperAdminNotifications() {
                 title: meta.title,
                 message: row.description,
                 time: formatRelativeTime(row.created_at),
-                read: index >= 3,
+                read: Boolean(row.is_read),
               };
             })
           );
@@ -58,8 +59,19 @@ export default function SuperAdminNotifications() {
     };
   }, []);
 
-  const markAllRead = () => {
+  const markAllRead = async () => {
+    const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    if (supabase && unreadIds.length > 0) {
+      await supabase.from("activity_logs").update({ is_read: true }).in("id", unreadIds);
+    }
+  };
+
+  const markSingleRead = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    if (supabase) {
+      await supabase.from("activity_logs").update({ is_read: true }).eq("id", id);
+    }
   };
 
   const getIcon = (type: string) => {
@@ -88,6 +100,19 @@ export default function SuperAdminNotifications() {
         </button>
       </div>
 
+      <AdminBriefingCard
+        title="AI Activity & Alert Digest"
+        subtitle="Summarize unread alerts and critical incidents across the platform."
+        scope="Platform Notifications"
+        summaryData={{
+          total: notifications.length,
+          unread: notifications.filter((n) => !n.read).length,
+          alerts: notifications.filter((n) => n.type === "alert").map((n) => n.message).slice(0, 6),
+          recent: notifications.slice(0, 8).map((n) => `${n.title}: ${n.message}`),
+        }}
+        buttonLabel="Summarize Alerts"
+      />
+
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 overflow-hidden">
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center text-muted-foreground gap-3">
@@ -105,7 +130,8 @@ export default function SuperAdminNotifications() {
             {notifications.map((notif) => (
               <div
                 key={notif.id}
-                className={`p-6 flex gap-4 transition-colors hover:bg-secondary/30 ${!notif.read ? "bg-primary/5" : ""}`}
+                onClick={() => void markSingleRead(notif.id)}
+                className={`p-6 flex gap-4 transition-colors cursor-pointer hover:bg-secondary/30 ${!notif.read ? "bg-primary/5" : ""}`}
               >
                 <div className="mt-1 shrink-0">{getIcon(notif.type)}</div>
                 <div className="flex-1">

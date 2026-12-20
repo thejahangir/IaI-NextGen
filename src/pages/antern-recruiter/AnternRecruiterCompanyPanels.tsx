@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   Trash2, 
@@ -15,56 +15,46 @@ import {
   ChevronRight,
   Copy,
   Check,
-  Edit
+  Edit,
+  Sparkles,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { fetchLookupOptions, resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
-const MOCK_SKILLS = [
-  { label: "React", value: "react" },
-  { label: "Node.js", value: "nodejs" },
-  { label: "Python", value: "python" },
-  { label: "Java", value: "java" },
-  { label: "AWS", value: "aws" }
+const EXPERIENCE_BANDS = [
+  { label: "0-2 Years", value: "0-2 Years" },
+  { label: "3-5 Years", value: "3-5 Years" },
+  { label: "5-8 Years", value: "5-8 Years" },
+  { label: "8-12 Years", value: "8-12 Years" },
+  { label: "12+ Years", value: "12+ Years" }
 ];
 
-const MOCK_CITIES = [
-  { label: "Bengaluru", value: "bengaluru" },
-  { label: "Mumbai", value: "mumbai" },
-  { label: "Pune", value: "pune" },
-  { label: "Hyderabad", value: "hyderabad" },
-  { label: "Delhi NCR", value: "delhi" }
-];
-
-const MOCK_EXPERIENCE = [
-  { label: "0-2 Years", value: "0-2" },
-  { label: "3-5 Years", value: "3-5" },
-  { label: "5-8 Years", value: "5-8" },
-  { label: "8-12 Years", value: "8-12" },
-  { label: "12+ Years", value: "12+" }
-];
-
-const initialData = [
-  { id: "1", name: "Rohan Gupta", email: "rohan@example.com", mobile: "+91 9876543210", primarySkill: "React" },
-  { id: "2", name: "Priya Desai", email: "priya@example.com", mobile: "+91 9876543211", primarySkill: "Node.js" },
-  { id: "3", name: "Sameer Verma", email: "sameer@example.com", mobile: "+91 9876543212", primarySkill: "AWS" },
-  { id: "4", name: "Neha Sharma", email: "neha@example.com", mobile: "+91 9876543213", primarySkill: "Python" },
-  { id: "5", name: "Vikram Singh", email: "vikram@example.com", mobile: "+91 9876543214", primarySkill: "Java" },
-  { id: "6", name: "Anjali Patel", email: "anjali@example.com", mobile: "+91 9876543215", primarySkill: "React" },
-  { id: "7", name: "Rahul Kumar", email: "rahul@example.com", mobile: "+91 9876543216", primarySkill: "Node.js" },
-  { id: "8", name: "Kavita Reddy", email: "kavita@example.com", mobile: "+91 9876543217", primarySkill: "AWS" },
-  { id: "9", name: "Suresh Menon", email: "suresh@example.com", mobile: "+91 9876543218", primarySkill: "Python" },
-  { id: "10", name: "Meera Joshi", email: "meera@example.com", mobile: "+91 9876543219", primarySkill: "Java" },
-  { id: "11", name: "Karan Johar", email: "karan@example.com", mobile: "+91 9876543220", primarySkill: "React" },
-  { id: "12", name: "Sneha Kapoor", email: "sneha@example.com", mobile: "+91 9876543221", primarySkill: "Node.js" },
-  { id: "13", name: "Amitabh Bachchan", email: "amitabh@example.com", mobile: "+91 9876543222", primarySkill: "AWS" },
-  { id: "14", name: "Rekha Ganesan", email: "rekha@example.com", mobile: "+91 9876543223", primarySkill: "Python" },
-  { id: "15", name: "Shahrukh Khan", email: "shahrukh@example.com", mobile: "+91 9876543224", primarySkill: "Java" },
-  { id: "16", name: "Kajol Devgan", email: "kajol@example.com", mobile: "+91 9876543225", primarySkill: "React" }
-];
+interface PanelRow {
+  id: string;
+  name: string;
+  email: string;
+  mobile: string;
+  primarySkill: string;
+  city: string;
+  experience: string;
+}
 
 export default function AnternRecruiterCompanyPanels() {
-  const [data, setData] = useState(initialData);
-  const [filteredData, setFilteredData] = useState(initialData);
+  const { user } = useAuth();
+  const [data, setData] = useState<PanelRow[]>([]);
+  const [filteredData, setFilteredData] = useState<PanelRow[]>([]);
+  const [skillOptions, setSkillOptions] = useState<{ label: string; value: string }[]>([]);
+  const [cityOptions, setCityOptions] = useState<{ label: string; value: string }[]>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [viewMode, setViewMode] = useState<'cards' | 'grid'>('cards');
   
@@ -90,48 +80,75 @@ export default function AnternRecruiterCompanyPanels() {
   const [addCity, setAddCity] = useState("");
   const [addExp, setAddExp] = useState("");
 
+  const loadPanels = async () => {
+    setLoading(true);
+    try {
+      const [ctx, { data: rows, error }, lookups] = await Promise.all([
+        resolveClientCompany(user?.id),
+        supabase
+          .from("company_panels")
+          .select("id, full_name, email, phone, primary_skills, city, experience")
+          .order("created_at", { ascending: false }),
+        fetchLookupOptions(),
+      ]);
+      if (error) throw error;
+      setClientCompanyId(ctx.companyId);
+      const mapped: PanelRow[] = (rows ?? []).map((r: any) => ({
+        id: r.id,
+        name: r.full_name,
+        email: r.email,
+        mobile: r.phone || "",
+        primarySkill: r.primary_skills || "N/A",
+        city: r.city || "",
+        experience: r.experience || "",
+      }));
+      setData(mapped);
+      setFilteredData(mapped);
+      setSkillOptions(lookups.skills.map((s) => ({ label: s.name, value: s.name })));
+      setCityOptions(lookups.cities.map((c) => ({ label: c.name, value: c.name })));
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load panels." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadPanels();
+  }, []);
+
   const handleReload = () => {
-    // Reset data to initial mock state for demo purposes
-    setData([...initialData]);
-    setFilteredData([...initialData]);
     setFilterName("");
     setFilterSkill("");
     setCurrentPage(1);
+    void loadPanels();
   };
 
   const handleSearch = () => {
-    // Demo implementation for search
-    let filtered = [...initialData];
+    let filtered = [...data];
     if (filterName) {
       filtered = filtered.filter(item => item.name.toLowerCase().includes(filterName.toLowerCase()));
     }
     if (filterSkill) {
-      const skillLabel = MOCK_SKILLS.find(s => s.value === filterSkill)?.label;
-      if (skillLabel) {
-        filtered = filtered.filter(item => item.primarySkill === skillLabel);
-      }
+      filtered = filtered.filter(item => item.primarySkill.toLowerCase().includes(filterSkill.toLowerCase()));
     }
     setFilteredData(filtered);
     setCurrentPage(1);
   };
 
-  const handleDelete = (id: string) => {
-    if(confirm("Are you sure you want to delete this panel?")) {
-      const newData = data.filter(item => item.id !== id);
-      setData(newData);
-      // Re-apply filters
-      let newFiltered = [...newData];
-      if (filterName) {
-        newFiltered = newFiltered.filter(item => item.name.toLowerCase().includes(filterName.toLowerCase()));
-      }
-      if (filterSkill) {
-        const skillLabel = MOCK_SKILLS.find(s => s.value === filterSkill)?.label;
-        if (skillLabel) {
-          newFiltered = newFiltered.filter(item => item.primarySkill === skillLabel);
-        }
-      }
-      setFilteredData(newFiltered);
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("company_panels").delete().eq("id", id);
+    if (error) {
+      setBanner({ type: "error", text: error.message });
+      return;
     }
+    const newData = data.filter(item => item.id !== id);
+    setData(newData);
+    setFilteredData(newData.filter(item =>
+      (!filterName || item.name.toLowerCase().includes(filterName.toLowerCase())) &&
+      (!filterSkill || item.primarySkill.toLowerCase().includes(filterSkill.toLowerCase()))
+    ));
+    setBanner({ type: "success", text: "Panelist removed from Supabase." });
   };
 
   const handleCopyPhone = (id: string, phone: string) => {
@@ -142,71 +159,58 @@ export default function AnternRecruiterCompanyPanels() {
     }
   };
 
-  const handleEditClick = (item: any) => {
+  const handleEditClick = (item: PanelRow) => {
     setEditingId(item.id);
     setAddName(item.name);
     setAddEmail(item.email);
     setAddMobile(item.mobile);
-    
-    // Find the value for the skill label to pre-select
-    const skillObj = MOCK_SKILLS.find(s => s.label === item.primarySkill);
-    setAddSkill(skillObj ? skillObj.value : "");
-    
-    setAddCity("");
-    setAddExp("");
-    
+    setAddSkill(item.primarySkill === "N/A" ? "" : item.primarySkill);
+    setAddCity(item.city);
+    setAddExp(item.experience);
     setShowAddModal(true);
   };
 
-  const handleSavePanel = () => {
-    if (!addName || !addEmail || !addMobile) {
-      alert("Please fill in the required fields (Name, Email, Mobile)");
+  const handleSavePanel = async () => {
+    if (!addName.trim() || !addEmail.trim() || !addMobile.trim()) {
+      setBanner({ type: "error", text: "Please fill in the required fields (Name, Email, Mobile)." });
       return;
     }
-    
-    let newData;
-    if (editingId) {
-      newData = data.map(item => {
-        if (item.id === editingId) {
-          return {
-            ...item,
-            name: addName,
-            email: addEmail,
-            mobile: addMobile,
-            primarySkill: MOCK_SKILLS.find(s => s.value === addSkill)?.label || "N/A"
-          };
-        }
-        return item;
-      });
-    } else {
-      const newPanel = {
-        id: Date.now().toString(),
-        name: addName,
-        email: addEmail,
-        mobile: addMobile,
-        primarySkill: MOCK_SKILLS.find(s => s.value === addSkill)?.label || "N/A"
+    setSaving(true);
+    setBanner(null);
+    try {
+      const payload = {
+        company_id: clientCompanyId,
+        full_name: addName.trim(),
+        email: addEmail.trim(),
+        phone: addMobile.trim(),
+        primary_skills: addSkill || "N/A",
+        city: addCity || "",
+        experience: addExp || "",
       };
-      newData = [...data, newPanel];
+      if (editingId) {
+        const { error } = await supabase.from("company_panels").update(payload).eq("id", editingId);
+        if (error) { setBanner({ type: "error", text: error.message }); return; }
+        setBanner({ type: "success", text: `Updated panelist ${addName.trim()}.` });
+      } else {
+        const { error } = await supabase.from("company_panels").insert(payload);
+        if (error) { setBanner({ type: "error", text: error.message }); return; }
+        setBanner({ type: "success", text: `Added panelist ${addName.trim()} to Supabase.` });
+      }
+      await loadPanels();
+      setFilterName("");
+      setFilterSkill("");
+      setCurrentPage(1);
+      setShowAddModal(false);
+      setEditingId(null);
+      setAddName("");
+      setAddEmail("");
+      setAddMobile("");
+      setAddSkill("");
+      setAddCity("");
+      setAddExp("");
+    } finally {
+      setSaving(false);
     }
-
-    setData(newData);
-    
-    // Automatically reset filters when saving an item to see it
-    setFilteredData(newData);
-    setFilterName("");
-    setFilterSkill("");
-    setCurrentPage(1);
-    
-    setShowAddModal(false);
-    
-    // Reset form
-    setEditingId(null);
-    setAddName("");
-    setAddEmail("");
-    setAddMobile("");
-    setAddSkill("");
-    setAddCity("");
-    setAddExp("");
   };
 
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
@@ -214,10 +218,47 @@ export default function AnternRecruiterCompanyPanels() {
 
   return (
     <div className="space-y-6 relative">
-      <div>
-        <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Company Panels</h2>
-        <p className="text-muted-foreground mt-1">Manage external or internal interview panels.</p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Company Panels</h2>
+          <p className="text-muted-foreground mt-1">Manage technical interview panelists and skill coverage.</p>
+        </div>
+        <button
+          onClick={() => setAiOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+        >
+          <Sparkles className="w-4 h-4" />
+          AI Panel Calibration Ideas
+        </button>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Panel Coverage & Capacity Briefing"
+        subtitle="Gemini overview of interviewer bench strength across technical skills and cities"
+        scope="antern_recruiter_company_panels"
+        summaryData={{
+          totalPanelists: data.length,
+          loading,
+          skillsCovered: Array.from(new Set(data.map((p) => p.primarySkill).filter(Boolean))),
+          citiesCovered: Array.from(new Set(data.map((p) => p.city).filter(Boolean))),
+        }}
+      />
 
       {/* Toolbar (Panel above the grid) */}
       <motion.div 
@@ -241,7 +282,7 @@ export default function AnternRecruiterCompanyPanels() {
           </div>
           
           <SearchableSelect 
-            options={MOCK_SKILLS} 
+            options={skillOptions} 
             value={filterSkill} 
             onChange={setFilterSkill} 
             placeholder="Primary Skill" 
@@ -620,7 +661,7 @@ export default function AnternRecruiterCompanyPanels() {
                   <div className="relative mt-2">
                     <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Primary Skill *</div>
                     <SearchableSelect 
-                      options={MOCK_SKILLS} 
+                      options={skillOptions} 
                       value={addSkill} 
                       onChange={setAddSkill} 
                       placeholder="Search primary skill..." 
@@ -631,7 +672,7 @@ export default function AnternRecruiterCompanyPanels() {
                   <div className="relative mt-2">
                     <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">City</div>
                     <SearchableSelect 
-                      options={MOCK_CITIES} 
+                      options={cityOptions} 
                       value={addCity} 
                       onChange={setAddCity} 
                       placeholder="Search city..." 
@@ -642,7 +683,7 @@ export default function AnternRecruiterCompanyPanels() {
                   <div className="relative mt-2">
                     <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Experience</div>
                     <SearchableSelect 
-                      options={MOCK_EXPERIENCE} 
+                      options={EXPERIENCE_BANDS} 
                       value={addExp} 
                       onChange={setAddExp} 
                       placeholder="Search experience..." 
@@ -661,15 +702,34 @@ export default function AnternRecruiterCompanyPanels() {
                 </button>
                 <button 
                   onClick={handleSavePanel}
-                  className="px-8 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95"
+                  disabled={saving}
+                  className="px-8 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 disabled:opacity-50"
                 >
-                  {editingId ? "Update Panel" : "Save Panel"}
+                  {saving ? "Saving..." : editingId ? "Update Panel" : "Save Panel"}
                 </button>
               </div>
             </motion.div>
           </>
         )}
       </AnimatePresence>
+
+      <AdminTaxonomyPanel
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        title="AI Panel Calibration & Rubric Ideas"
+        mode="interview_rounds"
+        contextLabel={data[0]?.primarySkill || "Technical Recruiting Panels"}
+        existingItems={data.map((p) => p.primarySkill)}
+        acceptLabel="Prefill Panelist"
+        onAcceptItem={(item) => {
+          setAiOpen(false);
+          setEditingId(null);
+          setAddSkill(skillOptions[0]?.value || "");
+          setAddExp("5-8 Years");
+          setShowAddModal(true);
+          setBanner({ type: "success", text: `AI calibration focus ready: ${item.title}` });
+        }}
+      />
     </div>
   );
 }

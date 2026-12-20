@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Copy, CheckCircle2, Eye, UserMinus, AlertTriangle, X, Star, Loader2 } from "lucide-react";
+import { Search, RotateCcw, Copy, CheckCircle2, Eye, UserMinus, AlertTriangle, X, Star, Loader2, Sparkles } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
+import { AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
 type ReleaseCandidateItem = {
   id: string;
@@ -31,6 +32,8 @@ export default function SuperAdminReleaseCandidates() {
   // Modals state
   const [viewCandidate, setViewCandidate] = useState<ReleaseCandidateItem | null>(null);
   const [releaseCandidate, setReleaseCandidate] = useState<ReleaseCandidateItem | null>(null);
+  const [triageCandidate, setTriageCandidate] = useState<ReleaseCandidateItem | null>(null);
+  const [triageOpen, setTriageOpen] = useState(false);
 
   const loadAssignedCandidates = async () => {
     if (!supabase) {
@@ -46,6 +49,7 @@ export default function SuperAdminReleaseCandidates() {
           full_name,
           email,
           phone,
+          job_code,
           company_id,
           company:companies(id, name),
           skill:skills(id, name),
@@ -71,12 +75,12 @@ export default function SuperAdminReleaseCandidates() {
         const latestIntv = intvList[0];
         return {
           id: row.id,
-          uniqueId: `UID-${7800 + idx}`,
+          uniqueId: `UID-${String(row.id).slice(0, 6).toUpperCase()}`,
           name: row.full_name,
           email: row.email,
           mobile: row.phone ?? "—",
-          skills: skl?.name ?? "General",
-          jobCode: `REQ-${1001 + idx}`,
+          skills: skl?.name ?? "Unassigned",
+          jobCode: row.job_code || `JC-${1001 + (idx % 8)}`,
           interviewDate: latestIntv?.scheduled_at ? latestIntv.scheduled_at.slice(0, 10) : "Pending",
           rating: latestIntv?.rating ?? 0,
           company: comp?.id ?? "",
@@ -277,6 +281,14 @@ export default function SuperAdminReleaseCandidates() {
                     {/* Actions */}
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { setTriageCandidate(item); setTriageOpen(true); }}
+                          className="p-2 text-[#0085F7] bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors"
+                          title="AI Release / Redeployment Check"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                        </button>
                         <button 
                           onClick={() => setViewCandidate(item)}
                           className="p-2 text-foreground bg-secondary hover:bg-black/5 rounded-xl transition-colors"
@@ -444,6 +456,29 @@ export default function SuperAdminReleaseCandidates() {
           </>
         )}
       </AnimatePresence>
+
+      <AdminTriagePanel
+        open={triageOpen}
+        onOpenChange={setTriageOpen}
+        title="AI Release & Redeployment Check"
+        mode="candidate_release_redeployment"
+        subject={
+          triageCandidate
+            ? {
+                name: triageCandidate.name,
+                company: triageCandidate.companyName,
+                primarySkill: triageCandidate.skills,
+                jobCode: triageCandidate.jobCode,
+                rating: triageCandidate.rating,
+              }
+            : null
+        }
+        subjectLabel={triageCandidate ? `${triageCandidate.name} (${triageCandidate.companyName})` : ""}
+        actionLabel="Proceed to Release"
+        onApplyAction={() => {
+          if (triageCandidate) setReleaseCandidate(triageCandidate);
+        }}
+      />
     </div>
   );
 }

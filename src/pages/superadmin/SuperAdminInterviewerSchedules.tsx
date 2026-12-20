@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Pencil, Trash2, Save, RotateCcw, Calendar as CalendarIcon, ChevronDown, User, Code2, Clock, CalendarDays, Plus, X, CheckCircle, XCircle, AlertTriangle, LayoutGrid, List, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type ScheduleItem = {
   id: string;
@@ -58,6 +59,7 @@ export default function SuperAdminInterviewerSchedules() {
   const [data, setData] = useState<ScheduleItem[]>([]);
   const [skills, setSkills] = useState<string[]>([]);
   const [interviewersBySkill, setInterviewersBySkill] = useState<Record<string, { id: string; name: string }[]>>({});
+  const [unassignedCount, setUnassignedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
@@ -81,23 +83,30 @@ export default function SuperAdminInterviewerSchedules() {
       return;
     }
     setLoading(true);
-    const [schedRes, skillRes, intvRes] = await Promise.all([
+    const [availRes, skillRes, intvRes, unassignedRes] = await Promise.all([
       supabase
-        .from("interviews")
+        .from("interviewer_availability")
         .select(`
           id,
-          scheduled_at,
-          status,
-          interviewer:interviewers(id, full_name, is_verified),
-          skill:skills(id, name)
+          available_date,
+          time_slot,
+          interviewer_id,
+          interviewer:interviewers(id, full_name, is_verified, skill:skills(id, name))
         `)
-        .order("scheduled_at", { ascending: false }),
+        .order("available_date", { ascending: true }),
       supabase.from("skills").select("id, name").order("name"),
       supabase
         .from("interviewers")
         .select("id, full_name, skill:skills(name)")
         .order("full_name"),
+      supabase
+        .from("interviews")
+        .select("id", { count: "exact", head: true })
+        .is("interviewer_id", null)
+        .eq("status", "scheduled"),
     ]);
+
+    setUnassignedCount(unassignedRes.count ?? 0);
 
     if (!skillRes.error && skillRes.data) {
       setSkills(skillRes.data.map((s) => s.name));
@@ -114,19 +123,19 @@ export default function SuperAdminInterviewerSchedules() {
       setInterviewersBySkill(grouped);
     }
 
-    if (!schedRes.error && schedRes.data) {
-      const mapped: ScheduleItem[] = schedRes.data.map((row: any, idx: number) => {
+    if (!availRes.error && availRes.data) {
+      const mapped: ScheduleItem[] = availRes.data.map((row: any) => {
         const intv = unwrapRel<any>(row.interviewer);
-        const skl = unwrapRel<any>(row.skill);
+        const skl = unwrapRel<any>(intv?.skill);
         return {
           id: row.id,
-          shortId: `SCH-${1001 + idx}`,
-          interviewer: intv?.full_name ?? "Unassigned",
-          interviewerId: intv?.id ?? "",
+          shortId: `SCH-${String(row.id).slice(0, 6).toUpperCase()}`,
+          interviewer: intv?.full_name ?? "Panelist",
+          interviewerId: row.interviewer_id ?? intv?.id ?? "",
           primarySkill: skl?.name ?? "General",
           skillId: skl?.id ?? "",
-          date: row.scheduled_at ? row.scheduled_at.slice(0, 10) : "",
-          timeSlot: formatTimeRange(row.scheduled_at),
+          date: row.available_date,
+          timeSlot: row.time_slot || formatTimeRange(row.available_date),
           verified: Boolean(intv?.is_verified ?? true),
         };
       });
@@ -165,36 +174,26 @@ export default function SuperAdminInterviewerSchedules() {
     if (!isValid) return;
 
     const matchedIntv = interviewersBySkill[form.primarySkill]?.find((i) => i.name === form.interviewer);
-    const startPart = form.timeSlot.split("-")[0]?.trim() ?? "10:00 AM";
-    const parsedDate = new Date(`${form.date} ${startPart}`);
-    const isoDate = Number.isNaN(parsedDate.getTime())
-      ? new Date(`${form.date}T10:00:00`).toISOString()
-      : parsedDate.toISOString();
 
-    if (supabase && editingId) {
-      await supabase
-        .from("interviews")
-        .update({
-          scheduled_at: isoDate,
-          interviewer_id: matchedIntv?.id ?? undefined,
-        })
-        .eq("id", editingId);
+    if (supabase) {
+      if (editingId) {
+        await supabase
+          .from("interviewer_availability")
+          .update({
+            interviewer_id: matchedIntv?.id ?? undefined,
+            available_date: form.date,
+            time_slot: form.timeSlot,
+          })
+          .eq("id", editingId);
+      } else {
+        await supabase.from("interviewer_availability").insert({
+          interviewer_id: matchedIntv?.id ?? null,
+          available_date: form.date,
+          time_slot: form.timeSlot,
+          notes: `Added by SuperAdmin (${form.primarySkill})`,
+        });
+      }
       await loadSchedules();
-    } else if (editingId) {
-      setData(data.map(item => item.id === editingId ? { ...item, ...form } : item));
-    } else {
-      const newId = `SCH-${1000 + data.length + 1}`;
-      setData([...data, {
-        id: newId,
-        shortId: newId,
-        interviewer: form.interviewer,
-        interviewerId: matchedIntv?.id ?? "",
-        primarySkill: form.primarySkill,
-        skillId: "",
-        date: form.date,
-        timeSlot: form.timeSlot,
-        verified: true,
-      }]);
     }
     
     setIsModalOpen(false);
@@ -224,8 +223,13 @@ export default function SuperAdminInterviewerSchedules() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    setData(data.filter(item => item.id !== id));
+  const handleDelete = async (id: string) => {
+    if (supabase) {
+      await supabase.from("interviewer_availability").delete().eq("id", id);
+      await loadSchedules();
+    } else {
+      setData(data.filter(item => item.id !== id));
+    }
     if (editingId === id) {
       handleReset();
     }
@@ -278,6 +282,20 @@ export default function SuperAdminInterviewerSchedules() {
           </button>
         </div>
       </div>
+
+      {/* AI Panel Coverage Gap Analyzer */}
+      <AdminBriefingCard
+        title="AI Panel Availability & Coverage Briefing"
+        subtitle="Compare live panelist availability slots against unassigned candidate interview requests."
+        scope="Interviewer Availability & Coverage"
+        summaryData={{
+          activeAvailabilitySlots: data.length,
+          unassignedScheduledInterviews: unassignedCount,
+          coveredSkills: [...new Set(data.map((d) => d.primarySkill))],
+          allSkillsCatalog: skills,
+        }}
+        buttonLabel="Check Coverage Gaps"
+      />
 
       {/* Add/Edit Modal */}
       <AnimatePresence>

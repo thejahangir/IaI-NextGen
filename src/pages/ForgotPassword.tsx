@@ -2,15 +2,22 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
+import PasswordForm from "../components/PasswordForm";
+import { linkExpired, useAuth } from "../lib/auth";
 import { ArrowRight, KeyRound, Mail } from "lucide-react";
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
+  // After opening the link from the email, the person chooses a new password here.
+  const { user, loading, resetting, sendResetLink } = useAuth();
+  const choosing = resetting && (loading || !!user);
+  const [error, setError] = useState(linkExpired ? "This link has expired or was already used. Ask for a new one." : "");
+  const [sending, setSending] = useState(false);
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const errors: Record<string, string> = {};
@@ -26,7 +33,16 @@ export default function ForgotPassword() {
     }
     
     setFieldErrors({});
-    setSubmitted(true);
+    setError("");
+    setSending(true);
+    try {
+      await sendResetLink(email);
+      setSubmitted(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -81,14 +97,16 @@ export default function ForgotPassword() {
                 <KeyRound className="w-7 h-7 text-primary" />
               </div>
               <h1 className="text-4xl font-extrabold font-heading text-foreground tracking-tight mb-3">
-                Reset Password
+                {choosing ? "Choose a New Password" : "Reset Password"}
               </h1>
               <p className="text-muted-foreground text-lg">
-                Enter your email address and we'll send you a link to reset your password.
+                {choosing ? "Use at least 8 characters." : "Enter your email address and we'll send you a link to reset your password."}
               </p>
             </div>
 
-            {!submitted ? (
+            {choosing ? (
+              <PasswordForm action="Save Password" onSaved={() => navigate("/dashboard", { replace: true })} />
+            ) : !submitted ? (
               <form onSubmit={handleSubmit} className="space-y-6" noValidate>
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
@@ -111,6 +129,8 @@ export default function ForgotPassword() {
                   </div>
                   <input
                     type="email"
+                    aria-label="Email Address"
+                    autoComplete="username"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -125,8 +145,10 @@ export default function ForgotPassword() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
-                  Send Reset Link
+                {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+
+                <Button type="submit" disabled={sending} className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+                  {sending ? "Sending..." : "Send Reset Link"}
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
                 
@@ -148,7 +170,7 @@ export default function ForgotPassword() {
                 </div>
                 <h3 className="text-xl font-bold mb-2">Check your inbox</h3>
                 <p className="text-muted-foreground mb-6">
-                  We've sent a password reset link to <strong>{email}</strong>
+                  If there is an account for <strong>{email}</strong>, we have sent it a link to reset the password.
                 </p>
                 <Button onClick={() => navigate("/login")} variant="outline" className="w-full h-12 rounded-xl">
                   Return to Login

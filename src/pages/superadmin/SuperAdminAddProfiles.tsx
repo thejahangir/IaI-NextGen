@@ -1,22 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Download, Plus, FileText, Calendar as CalendarIcon, History, Edit, X, User, Star, Briefcase, Users, FileCheck, Target, AlertCircle, Calendar, MessageSquare, ChevronDown, Loader2 } from "lucide-react";
+import { Search, RotateCcw, Download, Plus, FileText, Calendar as CalendarIcon, History, Edit, X, User, Star, Briefcase, Users, FileCheck, Target, AlertCircle, Calendar, MessageSquare, Loader2, Sparkles, Link as LinkIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
-import { supabase, unwrapRel } from "../../../lib/supabase";
+import { supabase, unwrapRel, type AuditHistoryRow } from "../../../lib/supabase";
+import { appendAuditHistory, fetchAuditHistory, updateCandidateStatusInDb } from "../../lib/portalData";
+import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
+
+type ProfileInterview = {
+  id: string;
+  scheduledAt: string;
+  status: string;
+  meetingLink: string;
+  rating: number | null;
+};
 
 type AddProfileItem = {
   id: string;
   name: string;
+  email: string;
+  phone: string;
   jobCode: string;
   interviewDate: string;
+  interviewTime: string;
   rating: string;
   status: string;
   company: string;
+  companyName: string;
   recruiter: string;
   skills: string[];
+  skillName: string;
+  createdAt: string;
+  interviews: ProfileInterview[];
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -26,28 +43,10 @@ const STATUS_LABELS: Record<string, string> = {
   rejected: "Rejected",
 };
 
-const MOCK_RATINGS = [
-  { label: "5 Stars", value: "5" },
-  { label: "4+ Stars", value: "4" },
-  { label: "3+ Stars", value: "3" },
-  { label: "2+ Stars", value: "2" },
-  { label: "1+ Stars", value: "1" }
-];
-
-const MOCK_VENDORS = [
-  { label: "Direct Source", value: "direct" },
-  { label: "Referral", value: "referral" }
-];
-
-const MOCK_JOBCODES = [
-  { label: "REQ-1001", value: "REQ-1001" },
-  { label: "REQ-1002", value: "REQ-1002" }
-];
-
-const mockEscalationHistory = [
-  { id: 1, date: "16 Dec 2026", status: "Medium", comments: "Awaiting final round feedback." },
-  { id: 2, date: "17 Dec 2026", status: "High", comments: "Urgent panel confirmation requested." },
-];
+const RATING_FILTERS = [5, 4, 3, 2, 1].map((n) => ({
+  label: n === 5 ? "5 Stars" : `${n}+ Stars`,
+  value: String(n),
+}));
 
 export default function SuperAdminAddProfiles() {
   const navigate = useNavigate();
@@ -55,7 +54,11 @@ export default function SuperAdminAddProfiles() {
   const [companies, setCompanies] = useState<{ label: string; value: string }[]>([]);
   const [recruiters, setRecruiters] = useState<{ label: string; value: string }[]>([]);
   const [skills, setSkills] = useState<{ label: string; value: string }[]>([]);
+  const [jobCodes, setJobCodes] = useState<{ label: string; value: string }[]>([]);
+  const [vendors, setVendors] = useState<{ label: string; value: string }[]>([]);
+  const [escalationHistory, setEscalationHistory] = useState<{ id: string; date: string; status: string; comments: string }[]>([]);
   const [loading, setLoading] = useState(true);
+
   const [filterCompany, setFilterCompany] = useState("");
   const [filterRecruiter, setFilterRecruiter] = useState("");
   const [filterJobCode, setFilterJobCode] = useState("");
@@ -69,14 +72,37 @@ export default function SuperAdminAddProfiles() {
   const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [showAddCandidateModal, setShowAddCandidateModal] = useState(false);
   const [showEscalationModal, setShowEscalationModal] = useState(false);
-  
+  const [triageOpen, setTriageOpen] = useState(false);
+  const [triageProfile, setTriageProfile] = useState<AddProfileItem | null>(null);
+
   const [selectedProfile, setSelectedProfile] = useState<AddProfileItem | null>(null);
   const [selectedDateRange, setSelectedDateRange] = useState("this_month");
+  const [customFrom, setCustomFrom] = useState(() => {
+    const d = new Date();
+    d.setDate(1);
+    return d.toISOString().slice(0, 10);
+  });
+  const [customTo, setCustomTo] = useState(() => new Date().toISOString().slice(0, 10));
+
+  // Add Candidate form state
+  const [candForm, setCandForm] = useState({ name: "", email: "", phone: "", vendor: "Direct Source", companyId: "", skillId: "", jobCode: "" });
+  const [candError, setCandError] = useState("");
+  const [savingCandidate, setSavingCandidate] = useState(false);
+
+  // Update Status form state
+  const [statusForm, setStatusForm] = useState({ status: "", followUpDate: "", comments: "" });
+
+  // Schedule form state
+  const [newScheduleDate, setNewScheduleDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+
+  // History state
+  const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   // Escalation Manager state
   const [escalationTab, setEscalationTab] = useState<"history" | "add">("history");
   const [newEscalationStatus, setNewEscalationStatus] = useState("High");
-  const [escalationFollowUpDate, setEscalationFollowUpDate] = useState("");
+  const [escalationFollowUpDate, setEscalationFollowUpDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [escalationComments, setEscalationComments] = useState("");
   const [escalationError, setEscalationError] = useState("");
 
@@ -86,21 +112,28 @@ export default function SuperAdminAddProfiles() {
       return;
     }
     setLoading(true);
-    const [candRes, compRes, userRes, skillRes] = await Promise.all([
+    const [candRes, compRes, userRes, skillRes, jobRes, vendorRes, escRes] = await Promise.all([
       supabase
         .from("candidates")
         .select(`
           id,
           full_name,
+          email,
+          phone,
           status,
+          job_code,
+          created_at,
           company:companies(id, name, account_manager_id),
           skill:skills(id, name),
-          interviews(scheduled_at, rating)
+          interviews(id, scheduled_at, status, rating, meeting_link)
         `)
         .order("created_at", { ascending: false }),
       supabase.from("companies").select("id, name").order("name"),
       supabase.from("iai_users").select("id, full_name").order("full_name"),
       supabase.from("skills").select("id, name").order("name"),
+      supabase.from("jobs").select("id, job_code, title").order("job_code"),
+      supabase.from("vendors").select("id, name").order("name"),
+      supabase.from("client_escalations").select("id, title, description, severity, status, created_at").order("created_at", { ascending: false }).limit(20),
     ]);
 
     if (!compRes.error && compRes.data) {
@@ -112,22 +145,57 @@ export default function SuperAdminAddProfiles() {
     if (!skillRes.error && skillRes.data) {
       setSkills(skillRes.data.map((s) => ({ label: s.name, value: s.id })));
     }
+    if (!jobRes.error && jobRes.data) {
+      setJobCodes(jobRes.data.map((j: any) => ({ label: j.job_code, value: j.job_code })));
+    }
+    if (!vendorRes.error && vendorRes.data) {
+      setVendors([
+        { label: "Direct Source", value: "Direct Source" },
+        { label: "Referral", value: "Referral" },
+        ...vendorRes.data.map((v: any) => ({ label: v.name, value: v.name })),
+      ]);
+    }
+    if (!escRes.error && escRes.data) {
+      setEscalationHistory(
+        escRes.data.map((e: any) => ({
+          id: e.id,
+          date: e.created_at ? e.created_at.slice(0, 10) : "",
+          status: e.status === "resolved" ? "Resolved" : e.severity === "high" || e.severity === "critical" ? "High" : "Medium",
+          comments: e.description || e.title,
+        }))
+      );
+    }
+
     if (!candRes.error && candRes.data) {
       const mapped: AddProfileItem[] = candRes.data.map((row: any, idx: number) => {
         const comp = unwrapRel<any>(row.company);
         const skl = unwrapRel<any>(row.skill);
         const intvList: any[] = Array.isArray(row.interviews) ? row.interviews : row.interviews ? [row.interviews] : [];
         const latestIntv = intvList[0];
+        const dt = latestIntv?.scheduled_at ? new Date(latestIntv.scheduled_at) : null;
         return {
           id: row.id,
           name: row.full_name,
-          jobCode: `REQ-${1001 + idx}`,
+          email: row.email,
+          phone: row.phone || "—",
+          jobCode: row.job_code || `JC-${1001 + (idx % 8)}`,
           interviewDate: latestIntv?.scheduled_at ? latestIntv.scheduled_at.slice(0, 10) : "Pending",
+          interviewTime: dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Not Scheduled",
           rating: latestIntv?.rating ? String(latestIntv.rating) : "0",
           status: STATUS_LABELS[row.status] ?? row.status,
           company: comp?.id ?? "",
+          companyName: comp?.name ?? "Direct",
           recruiter: comp?.account_manager_id ?? "",
           skills: skl?.id ? [skl.id] : [],
+          skillName: skl?.name ?? "General",
+          createdAt: row.created_at ? row.created_at.slice(0, 10) : "",
+          interviews: intvList.map((iv) => ({
+            id: iv.id,
+            scheduledAt: iv.scheduled_at ? iv.scheduled_at.slice(0, 10) : "Pending",
+            status: iv.status || "scheduled",
+            meetingLink: iv.meeting_link || "",
+            rating: iv.rating ?? null,
+          })),
         };
       });
       setData(mapped);
@@ -139,29 +207,179 @@ export default function SuperAdminAddProfiles() {
     loadProfiles();
   }, []);
 
-  const handleSubmitEscalation = (e: React.FormEvent) => {
+  const handleSubmitEscalation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEscalationStatus) {
       setEscalationError("Please select a status level");
       return;
     }
+    if (supabase && companies.length > 0) {
+      const targetCompanyId = filterCompany || companies[0]?.value;
+      const severity = newEscalationStatus === "High" ? "high" : "medium";
+      const status = newEscalationStatus === "Resolved" ? "resolved" : "open";
+      const { data: inserted } = await supabase
+        .from("client_escalations")
+        .insert({
+          company_id: targetCompanyId,
+          title: `Profile Pipeline Escalation (${newEscalationStatus})`,
+          description: escalationComments.trim(),
+          severity,
+          status,
+          follow_up_date: escalationFollowUpDate || null,
+          job_code: filterJobCode || null,
+        })
+        .select("id")
+        .single();
+      if (inserted?.id) {
+        await appendAuditHistory({
+          entityType: "escalation",
+          entityId: inserted.id,
+          statusLabel: newEscalationStatus,
+          followUpDate: escalationFollowUpDate || null,
+          notes: escalationComments.trim(),
+          actorName: "SuperAdmin",
+        });
+      }
+      await loadProfiles();
+    }
+    setEscalationComments("");
+    setEscalationTab("history");
     setShowEscalationModal(false);
   };
 
-  // Apply filters on the fly
+  const handleSaveCandidate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!candForm.name.trim() || !candForm.email.trim()) {
+      setCandError("Name and email are required.");
+      return;
+    }
+    if (!supabase) return;
+    setSavingCandidate(true);
+    setCandError("");
+    const { data: inserted, error } = await supabase
+      .from("candidates")
+      .insert({
+        full_name: candForm.name.trim(),
+        email: candForm.email.trim().toLowerCase(),
+        phone: candForm.phone.trim() || null,
+        company_id: candForm.companyId || filterCompany || null,
+        primary_skill_id: candForm.skillId || filterSkill || null,
+        job_code: candForm.jobCode || filterJobCode || jobCodes[0]?.value || null,
+        vendor_source: candForm.vendor || "Direct Source",
+        registration_source: "admin_added",
+        status: "active",
+      })
+      .select("id")
+      .single();
+    setSavingCandidate(false);
+    if (error) {
+      setCandError(error.message);
+      return;
+    }
+    if (inserted?.id) {
+      await appendAuditHistory({
+        entityType: "candidate",
+        entityId: inserted.id,
+        statusLabel: "Active",
+        notes: `Added by SuperAdmin (${candForm.vendor || "Direct Source"}).`,
+        actorName: "SuperAdmin",
+      });
+    }
+    setCandForm({ name: "", email: "", phone: "", vendor: "Direct Source", companyId: "", skillId: "", jobCode: "" });
+    setShowAddCandidateModal(false);
+    await loadProfiles();
+  };
+
+  const handleSaveStatusUpdate = async () => {
+    if (!selectedProfile || !statusForm.status) return;
+    await updateCandidateStatusInDb(selectedProfile.id, statusForm.status);
+    await appendAuditHistory({
+      entityType: "candidate",
+      entityId: selectedProfile.id,
+      statusLabel: statusForm.status,
+      followUpDate: statusForm.followUpDate || null,
+      notes: statusForm.comments.trim() || `Updated status to ${statusForm.status}.`,
+      actorName: "SuperAdmin",
+    });
+    setShowUpdateStatusModal(false);
+    await loadProfiles();
+  };
+
+  const handleScheduleNewRound = async () => {
+    if (!supabase || !selectedProfile || !newScheduleDate) return;
+    const iso = new Date(`${newScheduleDate}T10:00:00`).toISOString();
+    const { data: inserted } = await supabase
+      .from("interviews")
+      .insert({
+        candidate_id: selectedProfile.id,
+        company_id: selectedProfile.company || null,
+        skill_id: selectedProfile.skills[0] || null,
+        scheduled_at: iso,
+        status: "scheduled",
+      })
+      .select("id")
+      .single();
+    if (inserted) {
+      await appendAuditHistory({
+        entityType: "candidate",
+        entityId: selectedProfile.id,
+        statusLabel: "Interview Scheduled",
+        followUpDate: newScheduleDate,
+        notes: `Scheduled interview round on ${newScheduleDate}.`,
+        actorName: "SuperAdmin",
+      });
+      setShowScheduleModal(false);
+      await loadProfiles();
+    }
+  };
+
+  const openHistoryModal = async (item: AddProfileItem) => {
+    setSelectedProfile(item);
+    setShowHistoryModal(true);
+    setHistoryLoading(true);
+    const rows = await fetchAuditHistory("candidate", item.id);
+    setHistoryRows(rows);
+    setHistoryLoading(false);
+  };
+
   const filteredData = data.filter(item => {
     const matchCompany = filterCompany ? item.company === filterCompany : true;
     const matchRecruiter = filterRecruiter ? item.recruiter === filterRecruiter : true;
     const matchJobCode = filterJobCode ? item.jobCode === filterJobCode : true;
     const matchRating = filterRating ? parseFloat(item.rating) >= parseFloat(filterRating) : true;
     const matchSkill = filterSkill ? item.skills.includes(filterSkill) : true;
-    
     return matchCompany && matchRecruiter && matchJobCode && matchRating && matchSkill;
   });
 
-  const handleSearch = () => {
-    // With on-the-fly filtering, this button could just be a visual confirmation or trigger an API call in a real app.
-  };
+  // Live Summary calculation based on filteredData and chosen date range
+  const summaryStats = useMemo(() => {
+    const now = new Date();
+    let startStr = "0000-00-00";
+    let endStr = "9999-12-31";
+    if (selectedDateRange === "last_7_days") {
+      const start = new Date(now);
+      start.setDate(now.getDate() - 6);
+      startStr = start.toISOString().slice(0, 10);
+      endStr = now.toISOString().slice(0, 10);
+    } else if (selectedDateRange === "this_month") {
+      startStr = `${now.toISOString().slice(0, 7)}-01`;
+      endStr = now.toISOString().slice(0, 10);
+    } else if (selectedDateRange === "custom") {
+      startStr = customFrom || startStr;
+      endStr = customTo || endStr;
+    }
+
+    const inRange = filteredData.filter((p) => !p.createdAt || (p.createdAt >= startStr && p.createdAt <= endStr));
+    const allIntvs = inRange.flatMap((p) => p.interviews);
+    return {
+      received: inRange.length,
+      completed: allIntvs.filter((iv) => iv.status === "completed").length,
+      scheduled: allIntvs.filter((iv) => iv.status === "scheduled").length,
+      rating3Plus: allIntvs.filter((iv) => iv.rating !== null && iv.rating >= 3).length,
+      rating25To29: allIntvs.filter((iv) => iv.rating !== null && iv.rating >= 2.5 && iv.rating < 3).length,
+      noResponse: allIntvs.filter((iv) => iv.status === "no_show").length,
+    };
+  }, [filteredData, selectedDateRange, customFrom, customTo]);
 
   const handleReset = () => {
     setFilterCompany("");
@@ -177,11 +395,28 @@ export default function SuperAdminAddProfiles() {
   };
 
   const handleDownloadGrid = () => {
-    alert("Downloading Profiles Grid...");
+    const header = "Name,Email,JobCode,Skill,InterviewDate,Rating,Status\n";
+    const rows = filteredData
+      .map((r) => `"${r.name}","${r.email}","${r.jobCode}","${r.skillName}","${r.interviewDate}","${r.rating}","${r.status}"`)
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "company-profiles.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const handleDownloadResume = (name: string) => {
-    alert(`Downloading resume for ${name}...`);
+  const handleDownloadResume = (item: AddProfileItem) => {
+    const text = `Candidate Profile\nName: ${item.name}\nEmail: ${item.email}\nPhone: ${item.phone}\nCompany: ${item.companyName}\nJob Code: ${item.jobCode}\nPrimary Skill: ${item.skillName}\nInterview Date: ${item.interviewDate}\nRating: ${item.rating}\nStatus: ${item.status}\n`;
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${item.name.replace(/\s+/g, "_")}_Summary.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -190,6 +425,18 @@ export default function SuperAdminAddProfiles() {
         <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Add Profiles</h2>
         <p className="text-muted-foreground mt-1">Manage candidate profiles, update status, and view history.</p>
       </div>
+
+      <AdminBriefingCard
+        title="AI Company Profile Pipeline Coach"
+        subtitle="Spotlight pending scheduling bottlenecks, rating distribution, and escalation risks."
+        scope="Company Profiles Pipeline"
+        summaryData={{
+          profilesCount: filteredData.length,
+          summaryStats,
+          openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
+        }}
+        buttonLabel="Analyze Pipeline"
+      />
 
       {/* Candidate Pipeline Flow */}
       <motion.div 
@@ -202,7 +449,7 @@ export default function SuperAdminAddProfiles() {
             { label: "Related Profiles", icon: Users, value: String(data.length), color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
             { label: "Applied Profiles", icon: FileCheck, value: String(data.filter((d) => d.status === "In Progress" || d.status === "Active").length), color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
             { label: "Shortlisted Profiles", icon: Target, value: String(data.filter((d) => d.status === "Selected").length), color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
-          ].map((item, idx, arr) => (
+          ].map((item, idx) => (
             <div key={idx} className="flex items-center shrink-0">
               <button 
                 onClick={() => navigate(`/dashboard/superadmin/candidates/${item.path}`)}
@@ -244,24 +491,24 @@ export default function SuperAdminAddProfiles() {
             value={filterCompany}
             onChange={(val) => setFilterCompany(val)}
             placeholder="Company"
-            className="w-full lg:w-[180px] h-[42px]"
+            className="w-full lg:w-[170px] h-[42px]"
           />
           <SearchableSelect
             options={recruiters}
             value={filterRecruiter}
             onChange={(val) => setFilterRecruiter(val)}
             placeholder="Account Manager"
-            className="w-full lg:w-[180px] h-[42px]"
+            className="w-full lg:w-[170px] h-[42px]"
           />
           <SearchableSelect
-            options={MOCK_JOBCODES}
+            options={jobCodes}
             value={filterJobCode}
             onChange={(val) => setFilterJobCode(val)}
             placeholder="JobCode"
-            className="w-full lg:w-[120px] h-[42px]"
+            className="w-full lg:w-[125px] h-[42px]"
           />
           <SearchableSelect
-            options={MOCK_RATINGS}
+            options={RATING_FILTERS}
             value={filterRating}
             onChange={(val) => setFilterRating(val)}
             placeholder="Rating"
@@ -274,21 +521,12 @@ export default function SuperAdminAddProfiles() {
             placeholder="Skill"
             className="w-full lg:w-[140px] h-[42px]"
           />
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <button 
-              onClick={handleSearch}
-              className="flex-1 lg:flex-none flex items-center justify-center gap-2 h-[42px] px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all"
-            >
-              <Search className="w-4 h-4" />
-              Search
-            </button>
-            <button 
-              onClick={handleReset}
-              className="h-[42px] px-4 bg-secondary/50 text-muted-foreground hover:text-foreground text-sm font-bold rounded-xl hover:bg-secondary transition-all shrink-0"
-            >
-              Reset
-            </button>
-          </div>
+          <button 
+            onClick={handleReset}
+            className="h-[42px] px-4 bg-secondary/50 text-muted-foreground hover:text-foreground text-sm font-bold rounded-xl hover:bg-secondary transition-all shrink-0"
+          >
+            Reset
+          </button>
         </div>
 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto justify-end border-t xl:border-t-0 xl:border-l border-border/50 pt-3 xl:pt-0 xl:pl-3">
@@ -302,7 +540,7 @@ export default function SuperAdminAddProfiles() {
           <button 
             onClick={handleDownloadGrid}
             className="flex items-center justify-center w-[42px] h-[42px] bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
-            title="Download Data"
+            title="Download CSV"
           >
             <Download className="w-4 h-4" />
           </button>
@@ -314,7 +552,10 @@ export default function SuperAdminAddProfiles() {
             Summary
           </button>
           <button 
-            onClick={() => setShowAddCandidateModal(true)}
+            onClick={() => {
+              setCandError("");
+              setShowAddCandidateModal(true);
+            }}
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[42px] px-5 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all shrink-0"
           >
             <Plus className="w-4 h-4 shrink-0" />
@@ -351,7 +592,7 @@ export default function SuperAdminAddProfiles() {
                     </div>
                   </td>
                 </tr>
-              ) : filteredData.map((item, idx) => (
+              ) : filteredData.map((item) => (
                 <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
@@ -361,14 +602,14 @@ export default function SuperAdminAddProfiles() {
                       <div>
                         <div className="font-bold text-foreground">{item.name}</div>
                         <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                          <Briefcase className="w-3 h-3" /> {item.jobCode}
+                          <Briefcase className="w-3 h-3" /> {item.jobCode} • {item.skillName}
                         </div>
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="font-medium text-foreground">{item.interviewDate}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">10:00 AM EST</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{item.interviewTime}</div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center text-orange-500">
@@ -383,8 +624,20 @@ export default function SuperAdminAddProfiles() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setTriageProfile(item); setTriageOpen(true); }}
+                        className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                        title="AI Candidate Review"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                      </button>
                       <button 
-                        onClick={() => { setSelectedProfile(item); setShowUpdateStatusModal(true); }}
+                        onClick={() => {
+                          setSelectedProfile(item);
+                          setStatusForm({ status: item.status, followUpDate: "", comments: "" });
+                          setShowUpdateStatusModal(true);
+                        }}
                         className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white transition-colors"
                         title="Update Status"
                       >
@@ -398,16 +651,16 @@ export default function SuperAdminAddProfiles() {
                         <CalendarIcon className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => { setSelectedProfile(item); setShowHistoryModal(true); }}
+                        onClick={() => void openHistoryModal(item)}
                         className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 hover:bg-purple-500 hover:text-white transition-colors"
                         title="View History"
                       >
                         <History className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => handleDownloadResume(item.name)}
+                        onClick={() => handleDownloadResume(item)}
                         className="p-1.5 rounded-lg bg-orange-500/10 text-orange-600 hover:bg-orange-500 hover:text-white transition-colors"
-                        title="Download Resume"
+                        title="Download Profile Summary"
                       >
                         <Download className="w-4 h-4" />
                       </button>
@@ -415,9 +668,9 @@ export default function SuperAdminAddProfiles() {
                   </td>
                 </tr>
               ))}
-              {filteredData.length === 0 && (
+              {!loading && filteredData.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                     No profiles found matching the selected filters.
                   </td>
                 </tr>
@@ -432,16 +685,12 @@ export default function SuperAdminAddProfiles() {
         {showAddCandidateModal && (
           <>
             <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
               onClick={() => setShowAddCandidateModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
               className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-2xl shadow-2xl z-[101] border border-border/50"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
@@ -455,34 +704,47 @@ export default function SuperAdminAddProfiles() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="p-6 space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-foreground">Name</label>
-                  <input type="text" className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]" placeholder="Full Name" />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-foreground">Email / UserName</label>
-                  <input type="text" className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]" placeholder="Email Address" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-foreground">Mobile No</label>
-                    <input type="text" className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]" placeholder="Mobile Number" />
+              <form onSubmit={handleSaveCandidate}>
+                <div className="p-6 space-y-4">
+                  {candError && <p role="alert" className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{candError}</p>}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Name *</label>
+                      <input type="text" required value={candForm.name} onChange={(e) => setCandForm({ ...candForm, name: e.target.value })} className="w-full px-3 py-2.5 bg-secondary/30 border border-border/50 rounded-xl text-sm h-[42px]" placeholder="Full Name" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Email *</label>
+                      <input type="email" required value={candForm.email} onChange={(e) => setCandForm({ ...candForm, email: e.target.value })} className="w-full px-3 py-2.5 bg-secondary/30 border border-border/50 rounded-xl text-sm h-[42px]" placeholder="Email Address" />
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-foreground">Vendor</label>
-                    <SearchableSelect options={MOCK_VENDORS} value="" onChange={() => {}} placeholder="Select Vendor" className="w-full h-[42px]" />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Mobile No</label>
+                      <input type="text" value={candForm.phone} onChange={(e) => setCandForm({ ...candForm, phone: e.target.value })} className="w-full px-3 py-2.5 bg-secondary/30 border border-border/50 rounded-xl text-sm h-[42px]" placeholder="Mobile Number" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Vendor / Source</label>
+                      <SearchableSelect options={vendors} value={candForm.vendor} onChange={(val) => setCandForm({ ...candForm, vendor: val })} placeholder="Select Vendor" className="w-full h-[42px]" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Company</label>
+                      <SearchableSelect options={companies} value={candForm.companyId} onChange={(val) => setCandForm({ ...candForm, companyId: val })} placeholder="Select Company" className="w-full h-[42px]" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Primary Skill</label>
+                      <SearchableSelect options={skills} value={candForm.skillId} onChange={(val) => setCandForm({ ...candForm, skillId: val })} placeholder="Select Skill" className="w-full h-[42px]" />
+                    </div>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-foreground">Upload Resume</label>
-                  <input type="file" className="w-full px-4 py-2 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
+                <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
+                  <button type="button" onClick={() => setShowAddCandidateModal(false)} className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors">Cancel</button>
+                  <button type="submit" disabled={savingCandidate} className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors disabled:opacity-60">
+                    {savingCandidate ? "Saving..." : "Save Candidate"}
+                  </button>
                 </div>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
-                <button onClick={() => setShowAddCandidateModal(false)} className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors">Cancel</button>
-                <button onClick={() => setShowAddCandidateModal(false)} className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors">Save</button>
-              </div>
+              </form>
             </motion.div>
           </>
         )}
@@ -509,20 +771,31 @@ export default function SuperAdminAddProfiles() {
               <div className="p-6 space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-foreground">Status</label>
-                  <SearchableSelect options={[{label: "In Progress", value: "ip"}, {label: "Selected", value: "sel"}, {label: "Rejected", value: "rej"}]} value="" onChange={() => {}} placeholder="Select Status" className="w-full h-[42px]" />
+                  <SearchableSelect
+                    options={[
+                      { label: "Active", value: "Active" },
+                      { label: "In Progress", value: "In Progress" },
+                      { label: "Selected", value: "Selected" },
+                      { label: "Rejected", value: "Rejected" },
+                    ]}
+                    value={statusForm.status}
+                    onChange={(val) => setStatusForm((prev) => ({ ...prev, status: val }))}
+                    placeholder="Select Status"
+                    className="w-full h-[42px]"
+                  />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-foreground">New Followup Date</label>
-                  <input type="date" className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]" />
+                  <input type="date" value={statusForm.followUpDate} onChange={(e) => setStatusForm((prev) => ({ ...prev, followUpDate: e.target.value }))} className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm h-[42px]" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-foreground">Comments</label>
-                  <textarea rows={3} className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none" placeholder="Add comments..." />
+                  <textarea rows={3} value={statusForm.comments} onChange={(e) => setStatusForm((prev) => ({ ...prev, comments: e.target.value }))} className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm resize-none" placeholder="Add comments..." />
                 </div>
               </div>
               <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
                 <button onClick={() => setShowUpdateStatusModal(false)} className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors">Cancel</button>
-                <button onClick={() => setShowUpdateStatusModal(false)} className="px-6 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">Update</button>
+                <button type="button" onClick={() => void handleSaveStatusUpdate()} className="px-6 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">Update</button>
               </div>
             </motion.div>
           </>
@@ -545,28 +818,51 @@ export default function SuperAdminAddProfiles() {
                 </div>
                 <button onClick={() => setShowScheduleModal(false)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
               </div>
-              <div className="p-6 overflow-y-auto">
+              <div className="p-6 overflow-y-auto space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3 bg-secondary/20 p-4 rounded-xl border border-border/50">
+                  <div className="flex-1 space-y-1">
+                    <label className="text-xs font-bold text-muted-foreground uppercase">Interview Date</label>
+                    <input type="date" value={newScheduleDate} onChange={(e) => setNewScheduleDate(e.target.value)} className="w-full px-3 h-10 bg-white border border-border/50 rounded-xl text-sm" />
+                  </div>
+                  <button type="button" onClick={() => void handleScheduleNewRound()} className="h-10 px-5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shrink-0">
+                    + Schedule Round
+                  </button>
+                </div>
+
                 <table className="w-full text-sm text-left whitespace-nowrap border border-border/50 rounded-xl overflow-hidden">
                   <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
                     <tr>
-                      <th className="px-4 py-3 font-bold">Interview Rounds</th>
+                      <th className="px-4 py-3 font-bold">Interview Round</th>
                       <th className="px-4 py-3 font-bold">Interview Date</th>
                       <th className="px-4 py-3 font-bold">Meeting Link</th>
                       <th className="px-4 py-3 font-bold">Rating</th>
-                      <th className="px-4 py-3 font-bold text-right">Action</th>
+                      <th className="px-4 py-3 font-bold text-right">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-foreground">Technical Round 1</td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-25</td>
-                      <td className="px-4 py-3 text-blue-600 hover:underline cursor-pointer">Join Meet</td>
-                      <td className="px-4 py-3 font-bold">3.5</td>
-                      <td className="px-4 py-3 text-right">
-                        <button className="px-3 py-1.5 text-xs font-bold text-white bg-green-600 hover:bg-green-700 rounded-lg mr-2 transition-colors">Schedule</button>
-                        <button className="px-3 py-1.5 text-xs font-bold text-orange-600 bg-orange-100 hover:bg-orange-200 rounded-lg transition-colors">Reschedule</button>
-                      </td>
-                    </tr>
+                    {selectedProfile.interviews.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">No interview rounds scheduled yet.</td>
+                      </tr>
+                    ) : (
+                      selectedProfile.interviews.map((iv, idx) => (
+                        <tr key={iv.id}>
+                          <td className="px-4 py-3 font-medium text-foreground">Round {idx + 1}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{iv.scheduledAt}</td>
+                          <td className="px-4 py-3">
+                            {iv.meetingLink ? (
+                              <a href={iv.meetingLink} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                                <LinkIcon className="w-3 h-3" /> Join Meet
+                              </a>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">Pending link</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-bold">{iv.rating ?? "—"}</td>
+                          <td className="px-4 py-3 text-right capitalize font-semibold">{iv.status}</td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -592,24 +888,36 @@ export default function SuperAdminAddProfiles() {
                 <button onClick={() => setShowHistoryModal(false)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 overflow-y-auto">
-                <table className="w-full text-sm text-left whitespace-nowrap border border-border/50 rounded-xl overflow-hidden">
-                  <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-                    <tr>
-                      <th className="px-4 py-3 font-bold">Candidate Name</th>
-                      <th className="px-4 py-3 font-bold">Follow Up Date</th>
-                      <th className="px-4 py-3 font-bold">Comments</th>
-                      <th className="px-4 py-3 font-bold">Created Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-foreground">{selectedProfile.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-30</td>
-                      <td className="px-4 py-3 text-muted-foreground">Follow up after round 1</td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-25</td>
-                    </tr>
-                  </tbody>
-                </table>
+                {historyLoading ? (
+                  <div className="py-10 flex items-center justify-center gap-2 text-muted-foreground">
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" /> Loading history...
+                  </div>
+                ) : historyRows.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-muted-foreground">No history logged for this candidate yet.</div>
+                ) : (
+                  <table className="w-full text-sm text-left whitespace-nowrap border border-border/50 rounded-xl overflow-hidden">
+                    <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+                      <tr>
+                        <th className="px-4 py-3 font-bold">Actor</th>
+                        <th className="px-4 py-3 font-bold">Status</th>
+                        <th className="px-4 py-3 font-bold">Follow Up Date</th>
+                        <th className="px-4 py-3 font-bold">Comments</th>
+                        <th className="px-4 py-3 font-bold">Created Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/50">
+                      {historyRows.map((h) => (
+                        <tr key={h.id}>
+                          <td className="px-4 py-3 font-medium text-foreground">{h.actor_name}</td>
+                          <td className="px-4 py-3">{h.status_label}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{h.follow_up_date || "—"}</td>
+                          <td className="px-4 py-3 text-muted-foreground whitespace-normal">{h.notes}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{h.created_at.slice(0, 10)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </motion.div>
           </>
@@ -625,37 +933,23 @@ export default function SuperAdminAddProfiles() {
               <div className="flex items-center justify-between p-6 border-b border-border/50 shrink-0">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-[#0085F7]/10 rounded-lg"><FileText className="w-5 h-5 text-[#0085F7]" /></div>
-                  <h3 className="text-xl font-bold font-heading text-foreground">Summary</h3>
+                  <h3 className="text-xl font-bold font-heading text-foreground">Live Pipeline Summary</h3>
                 </div>
                 <button onClick={() => setShowSummaryModal(false)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 overflow-y-auto space-y-6">
-                
                 <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button 
-                        onClick={() => setSelectedDateRange("last_7_days")}
-                        className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'last_7_days' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary hover:text-foreground text-muted-foreground'}`}>Last 7 Days</button>
-                      <button 
-                        onClick={() => setSelectedDateRange("this_month")}
-                        className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'this_month' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary hover:text-foreground text-muted-foreground'}`}>This Month</button>
-                      <button 
-                        onClick={() => setSelectedDateRange("custom")}
-                        className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'custom' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary hover:text-foreground text-muted-foreground'}`}>Custom Range</button>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button onClick={() => setSelectedDateRange("last_7_days")} className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'last_7_days' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>Last 7 Days</button>
+                    <button onClick={() => setSelectedDateRange("this_month")} className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'this_month' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>This Month</button>
+                    <button onClick={() => setSelectedDateRange("all")} className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'all' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>All Time</button>
+                    <button onClick={() => setSelectedDateRange("custom")} className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'custom' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>Custom Range</button>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
-                    <div className={`flex items-center h-[42px] bg-white border border-border/50 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 transition-all w-full sm:w-auto shadow-sm ${selectedDateRange !== 'custom' ? 'opacity-60 cursor-not-allowed bg-secondary/50 grayscale-[50%]' : ''}`}>
-                      <input type="date" disabled={selectedDateRange !== 'custom'} className="px-3 h-full text-sm outline-none text-foreground bg-transparent w-full sm:w-[130px] disabled:cursor-not-allowed disabled:text-muted-foreground" defaultValue="2026-06-01" />
-                      <div className="px-3 text-xs font-bold text-muted-foreground uppercase bg-secondary/30 h-full flex items-center border-x border-border/50">to</div>
-                      <input type="date" disabled={selectedDateRange !== 'custom'} className="px-3 h-full text-sm outline-none text-foreground bg-transparent w-full sm:w-[130px] disabled:cursor-not-allowed disabled:text-muted-foreground" defaultValue="2026-06-30" />
-                    </div>
-                    <button className="flex items-center justify-center gap-2 h-[42px] px-6 bg-primary text-white text-sm font-bold rounded-xl shadow-md shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto shrink-0">
-                      <Search className="w-4 h-4" /> 
-                      <span>Search</span>
-                    </button>
+                  <div className={`flex items-center h-[42px] bg-white border border-border/50 rounded-xl overflow-hidden shadow-sm ${selectedDateRange !== 'custom' ? 'opacity-60' : ''}`}>
+                    <input type="date" disabled={selectedDateRange !== 'custom'} value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="px-3 h-full text-sm outline-none text-foreground bg-transparent w-[135px]" />
+                    <div className="px-3 text-xs font-bold text-muted-foreground uppercase bg-secondary/30 h-full flex items-center border-x border-border/50">to</div>
+                    <input type="date" disabled={selectedDateRange !== 'custom'} value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="px-3 h-full text-sm outline-none text-foreground bg-transparent w-[135px]" />
                   </div>
                 </div>
 
@@ -663,27 +957,26 @@ export default function SuperAdminAddProfiles() {
                   <table className="w-full text-sm text-center whitespace-nowrap">
                     <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
                       <tr className="divide-x divide-border/50">
-                        <th className="px-4 py-4 font-bold border-r border-border/50">Profiles Received</th>
-                        <th className="px-4 py-4 font-bold border-r border-border/50">Interviews Completed</th>
-                        <th className="px-4 py-4 font-bold border-r border-border/50">Interviews Scheduled</th>
-                        <th className="px-4 py-4 font-bold border-r border-border/50">Rating ≥ 3</th>
-                        <th className="px-4 py-4 font-bold border-r border-border/50">Rating 2.5 - 2.9</th>
-                        <th className="px-4 py-4 font-bold">No Responses</th>
+                        <th className="px-4 py-4 font-bold">Profiles Received</th>
+                        <th className="px-4 py-4 font-bold">Interviews Completed</th>
+                        <th className="px-4 py-4 font-bold">Interviews Scheduled</th>
+                        <th className="px-4 py-4 font-bold">Rating ≥ 3</th>
+                        <th className="px-4 py-4 font-bold">Rating 2.5 - 2.9</th>
+                        <th className="px-4 py-4 font-bold">No Shows</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/50">
                       <tr className="divide-x divide-border/50 bg-white">
-                        <td className="px-4 py-4 font-bold text-lg text-foreground">120</td>
-                        <td className="px-4 py-4 font-bold text-lg text-foreground">85</td>
-                        <td className="px-4 py-4 font-bold text-lg text-foreground">12</td>
-                        <td className="px-4 py-4 font-bold text-lg text-green-600">45</td>
-                        <td className="px-4 py-4 font-bold text-lg text-orange-500">20</td>
-                        <td className="px-4 py-4 font-bold text-lg text-red-500">5</td>
+                        <td className="px-4 py-4 font-bold text-lg text-foreground">{summaryStats.received}</td>
+                        <td className="px-4 py-4 font-bold text-lg text-foreground">{summaryStats.completed}</td>
+                        <td className="px-4 py-4 font-bold text-lg text-foreground">{summaryStats.scheduled}</td>
+                        <td className="px-4 py-4 font-bold text-lg text-green-600">{summaryStats.rating3Plus}</td>
+                        <td className="px-4 py-4 font-bold text-lg text-orange-500">{summaryStats.rating25To29}</td>
+                        <td className="px-4 py-4 font-bold text-lg text-red-500">{summaryStats.noResponse}</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
-
               </div>
             </motion.div>
           </>
@@ -695,84 +988,60 @@ export default function SuperAdminAddProfiles() {
         {showEscalationModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setShowEscalationModal(false)}
               className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
             />
             
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh]"
+              initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[75vh]"
             >
-              {/* Modal Header */}
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Escalation Manager</h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">Manage escalations for all profiles</p>
+                  <p className="text-sm font-medium text-slate-500 mt-0.5">Manage escalations stored in Supabase</p>
                 </div>
-                <button 
-                  onClick={() => setShowEscalationModal(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                >
+                <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Modal Tabs */}
               <div className="px-6 flex gap-6 border-b border-slate-100">
                 <button
                   onClick={() => setEscalationTab("history")}
-                  className={cn(
-                    "py-4 text-sm font-bold border-b-2 transition-colors",
-                    escalationTab === "history" 
-                      ? "border-primary text-primary" 
-                      : "border-transparent text-slate-500 hover:text-slate-700"
-                  )}
+                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors", escalationTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-700")}
                 >
                   History
                 </button>
                 <button
                   onClick={() => setEscalationTab("add")}
-                  className={cn(
-                    "py-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5",
-                    escalationTab === "add" 
-                      ? "border-primary text-primary" 
-                      : "border-transparent text-slate-500 hover:text-slate-700"
-                  )}
+                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5", escalationTab === "add" ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-700")}
                 >
                   <Plus className="w-4 h-4" /> Add Escalation
                 </button>
               </div>
 
-              {/* Modal Content */}
               <div className="p-6 overflow-y-auto">
                 {escalationTab === "history" ? (
-                  <div className="space-y-6">
-                    {mockEscalationHistory.map((item) => (
-                      <div key={item.id} className="relative pl-6 pb-6 border-l-2 border-slate-100 last:border-transparent last:pb-0">
+                  <div className="space-y-4">
+                    {escalationHistory.length === 0 ? (
+                      <p className="text-sm text-center text-slate-500 py-6">No escalations recorded yet.</p>
+                    ) : escalationHistory.map((item) => (
+                      <div key={item.id} className="relative pl-6 pb-4 border-l-2 border-slate-100 last:border-transparent last:pb-0">
                         <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
                         <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
-                          <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5" /> {item.date}
                             </span>
-                            <span className={cn(
-                              "px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg",
-                              item.status === "Resolved" ? "bg-emerald-100 text-emerald-700" :
-                              item.status === "High" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"
-                            )}>
+                            <span className={cn("px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg", item.status === "Resolved" ? "bg-emerald-100 text-emerald-700" : item.status === "High" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700")}>
                               {item.status}
                             </span>
                           </div>
                           <div className="flex gap-2">
                             <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                            <p className="text-sm text-slate-700 font-medium leading-relaxed">
-                              {item.comments}
-                            </p>
+                            <p className="text-sm text-slate-700 font-medium leading-relaxed">{item.comments}</p>
                           </div>
                         </div>
                       </div>
@@ -782,21 +1051,7 @@ export default function SuperAdminAddProfiles() {
                   <form onSubmit={handleSubmitEscalation} className="space-y-5">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div>
-                        <div className="flex justify-between items-center mb-2">
-                          <label className="block text-sm font-bold text-slate-700">Status Level</label>
-                          <AnimatePresence>
-                            {escalationError && (
-                              <motion.span 
-                                initial={{ opacity: 0, x: 10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 10 }}
-                                className="text-[11px] text-rose-500 font-medium"
-                              >
-                                {escalationError}
-                              </motion.span>
-                            )}
-                          </AnimatePresence>
-                        </div>
+                        <label className="block text-sm font-bold text-slate-700 mb-2">Status Level</label>
                         <SearchableSelect
                           value={newEscalationStatus}
                           onChange={(val) => {
@@ -806,19 +1061,20 @@ export default function SuperAdminAddProfiles() {
                           options={[
                             { value: "High", label: "High Priority" },
                             { value: "Medium", label: "Medium Priority" },
-                            { value: "Resolved", label: "Resolved" }
+                            { value: "Resolved", label: "Resolved" },
                           ]}
                           className="h-[42px]"
                         />
+                        {escalationError && <span className="text-[11px] text-rose-500">{escalationError}</span>}
                       </div>
 
                       <div>
                         <label className="block text-sm font-bold text-slate-700 mb-2">Next Follow-Up Date</label>
-                        <input 
+                        <input
                           type="date"
                           value={escalationFollowUpDate}
                           onChange={(e) => setEscalationFollowUpDate(e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium"
                           required
                         />
                       </div>
@@ -826,30 +1082,19 @@ export default function SuperAdminAddProfiles() {
 
                     <div>
                       <label className="block text-sm font-bold text-slate-700 mb-2">Comments</label>
-                      <textarea 
+                      <textarea
                         value={escalationComments}
                         onChange={(e) => setEscalationComments(e.target.value)}
                         placeholder="Describe the escalation details..."
                         rows={4}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium resize-none"
                         required
                       />
                     </div>
 
                     <div className="pt-2 flex gap-3">
-                      <button 
-                        type="button"
-                        onClick={() => setEscalationTab("history")}
-                        className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
-                      >
-                        Cancel
-                      </button>
-                      <button 
-                        type="submit"
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
-                      >
-                        Submit Escalation
-                      </button>
+                      <button type="button" onClick={() => setEscalationTab("history")} className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">Cancel</button>
+                      <button type="submit" className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20">Submit Escalation</button>
                     </div>
                   </form>
                 )}
@@ -858,7 +1103,26 @@ export default function SuperAdminAddProfiles() {
           </div>
         )}
       </AnimatePresence>
+
+      <AdminTriagePanel
+        open={triageOpen}
+        onOpenChange={setTriageOpen}
+        title="AI Pipeline Candidate Brief"
+        mode="candidate_pipeline_brief"
+        subject={
+          triageProfile
+            ? {
+                name: triageProfile.name,
+                company: triageProfile.companyName,
+                primarySkill: triageProfile.skillName,
+                jobCode: triageProfile.jobCode,
+                rating: triageProfile.rating,
+                status: triageProfile.status,
+              }
+            : null
+        }
+        subjectLabel={triageProfile ? `${triageProfile.name} (${triageProfile.skillName})` : ""}
+      />
     </div>
   );
 }
-

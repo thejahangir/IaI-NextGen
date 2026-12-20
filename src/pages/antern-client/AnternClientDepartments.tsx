@@ -10,31 +10,24 @@ import {
   ChevronRight,
   RefreshCw,
   Building2,
-  AlignLeft
+  AlignLeft,
+  Sparkles,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
-
-const MOCK_DEPARTMENTS = Array.from({ length: 55 }).map((_, i) => ({
-  id: `DEPT-${1000 + i}`,
-  name: [
-    "Human Resources", "Engineering", "Marketing", "Sales", "Finance", 
-    "Customer Support", "Operations", "Legal", "Product Management", "IT Services"
-  ][i % 10] + (i >= 10 ? ` - ${Math.floor(i / 10)}` : ""),
-  description: [
-    "Responsible for recruiting, screening, interviewing and placing workers.",
-    "Develops and maintains the core software products and infrastructure.",
-    "Handles advertising, promotions, and market research initiatives.",
-    "Drives revenue growth through direct business-to-business engagement.",
-    "Manages the company's financial health, accounting, and budgeting.",
-    "Provides front-line assistance and resolves user inquiries and issues.",
-    "Oversees daily business activities and supply chain management.",
-    "Ensures corporate compliance, contract management, and risk mitigation.",
-    "Guides the lifecycle of products from conception through launch.",
-    "Maintains internal systems, hardware, networks, and technical support."
-  ][i % 10]
-}));
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
 export default function AnternClientDepartments() {
-  const [departments, setDepartments] = useState(MOCK_DEPARTMENTS);
+  const { user } = useAuth();
+  const [departments, setDepartments] = useState<{ id: string; name: string; description: string }[]>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState("Client Organization");
+  const [isLoading, setIsLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   
   // Pagination
@@ -54,6 +47,31 @@ export default function AnternClientDepartments() {
   
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
+  const loadDepartments = async () => {
+    setIsLoading(true);
+    try {
+      const [ctx, res] = await Promise.all([
+        resolveClientCompany(user?.id),
+        supabase
+          .from("company_departments")
+          .select("id, name, description")
+          .order("created_at", { ascending: false }),
+      ]);
+      if (res.error) throw res.error;
+      setClientCompanyId(ctx.companyId);
+      if (ctx.companyName) setCompanyName(ctx.companyName);
+      setDepartments((res.data ?? []).map((r: any) => ({ id: r.id, name: r.name, description: r.description || "" })));
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load departments." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadDepartments();
+  }, [user?.id]);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
@@ -67,13 +85,19 @@ export default function AnternClientDepartments() {
   const paginatedDepartments = filteredDepartments.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const handleReload = () => {
-    setDepartments(MOCK_DEPARTMENTS);
     setSearchTerm("");
+    void loadDepartments();
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this department?")) {
+      const { error } = await supabase.from("company_departments").delete().eq("id", id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
       setDepartments(departments.filter(d => d.id !== id));
+      setBanner({ type: "success", text: "Department removed." });
     }
   };
 
@@ -86,7 +110,7 @@ export default function AnternClientDepartments() {
 
   const openAddModal = () => {
     setFormData({
-      id: `DEPT-${Math.floor(Math.random() * 9000) + 1000}`,
+      id: "",
       name: "",
       description: ""
     });
@@ -104,15 +128,31 @@ export default function AnternClientDepartments() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
     
-    if (isEditMode) {
-      setDepartments(departments.map(d => d.id === formData.id ? formData : d));
+    if (isEditMode && formData.id) {
+      const { error } = await supabase
+        .from("company_departments")
+        .update({ company_id: clientCompanyId, name: formData.name.trim(), description: formData.description.trim() })
+        .eq("id", formData.id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Updated department ${formData.name.trim()}.` });
     } else {
-      setDepartments([formData, ...departments]);
+      const { error } = await supabase
+        .from("company_departments")
+        .insert({ company_id: clientCompanyId, name: formData.name.trim(), description: formData.description.trim() });
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Created department ${formData.name.trim()}.` });
     }
+    await loadDepartments();
     setIsModalOpen(false);
   };
 
@@ -137,7 +177,42 @@ export default function AnternClientDepartments() {
             Manage organizational departments and business units
           </motion.p>
         </div>
+        <button
+          onClick={() => setAiOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+        >
+          <Sparkles className="w-4 h-4" />
+          AI Suggest Departments
+        </button>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Organization Structure Brief"
+        subtitle="Gemini insights on business unit coverage and hiring department taxonomy"
+        scope="antern_client_departments"
+        summaryData={{
+          companyName,
+          departmentCount: departments.length,
+          loading: isLoading,
+          departments: departments.map((d) => d.name),
+        }}
+      />
 
       {/* Toolbar */}
       <motion.div 
@@ -442,6 +517,29 @@ export default function AnternClientDepartments() {
           </div>
         )}
       </AnimatePresence>
+
+      <AdminTaxonomyPanel
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        title="AI Department Recommendations"
+        mode="departments"
+        contextLabel={`${companyName} Engineering & Business Units`}
+        existingItems={departments.map((d) => d.name)}
+        acceptLabel="Add Department"
+        onAcceptItem={async (item) => {
+          const { error } = await supabase.from("company_departments").insert({
+            company_id: clientCompanyId,
+            name: item.title,
+            description: item.description,
+          });
+          if (error) {
+            setBanner({ type: "error", text: error.message });
+            return;
+          }
+          await loadDepartments();
+          setBanner({ type: "success", text: `Added department "${item.title}" to Supabase.` });
+        }}
+      />
     </div>
   );
 }

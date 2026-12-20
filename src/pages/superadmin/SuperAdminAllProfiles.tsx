@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, Calendar as CalendarIcon, History, Edit, X, User, Star, Briefcase, Eye, Link as LinkIcon, FileSpreadsheet, Copy, Loader2 } from "lucide-react";
+import { Search, Calendar as CalendarIcon, History, Edit, X, User, Star, Briefcase, Eye, Link as LinkIcon, FileSpreadsheet, Copy, Loader2, Sparkles } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
-import { supabase, unwrapRel } from "../../../lib/supabase";
+import { supabase, unwrapRel, type AuditHistoryRow } from "../../../lib/supabase";
+import { appendAuditHistory, fetchAuditHistory, updateCandidateStatusInDb } from "../../lib/portalData";
+import { AdminTriagePanel } from "../../components/SuperAdminAIComponents";
+
+type ProfileInterviewRow = {
+  id: string;
+  scheduledAt: string;
+  status: string;
+  meetingLink: string;
+  rating: number | null;
+};
 
 type ProfileItem = {
   id: string;
@@ -23,6 +33,7 @@ type ProfileItem = {
   meetingUrl: string;
   recordingUrl: string;
   iaiRecruiter: string;
+  interviews: ProfileInterviewRow[];
 };
 
 const STATUS_MAP: Record<string, string> = {
@@ -50,6 +61,12 @@ export default function SuperAdminAllProfiles() {
   const [showViewModal, setShowViewModal] = useState(false);
   
   const [selectedProfile, setSelectedProfile] = useState<ProfileItem | null>(null);
+  const [statusForm, setStatusForm] = useState({ status: "", followUpDate: "", comments: "" });
+  const [scheduleDate, setScheduleDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [triageOpen, setTriageOpen] = useState(false);
+  const [triageProfile, setTriageProfile] = useState<ProfileItem | null>(null);
 
   const loadProfiles = async () => {
     if (!supabase) {
@@ -66,10 +83,12 @@ export default function SuperAdminAllProfiles() {
           email,
           phone,
           status,
+          job_code,
+          recruiter_name,
           created_at,
-          company:companies(id, name),
+          company:companies(id, name, account_manager:iai_users(full_name)),
           skill:skills(id, name),
-          interviews(scheduled_at, rating, meeting_link)
+          interviews(id, scheduled_at, status, rating, meeting_link, recording_url)
         `)
         .order("created_at", { ascending: false }),
       supabase.from("companies").select("id, name").order("name"),
@@ -85,14 +104,15 @@ export default function SuperAdminAllProfiles() {
     if (!candRes.error && candRes.data) {
       const mapped: ProfileItem[] = candRes.data.map((row: any, idx: number) => {
         const comp = unwrapRel<any>(row.company);
+        const mgr = unwrapRel<any>(comp?.account_manager);
         const skl = unwrapRel<any>(row.skill);
         const intvList: any[] = Array.isArray(row.interviews) ? row.interviews : row.interviews ? [row.interviews] : [];
         const latestIntv = intvList[0];
         return {
           id: row.id,
           name: row.full_name,
-          designation: skl?.name ? `${skl.name} Engineer` : "Software Engineer",
-          recruiter: comp?.name ?? "Direct",
+          designation: skl?.name ? `${skl.name} Engineer` : "Engineer",
+          recruiter: row.recruiter_name || comp?.name || "Direct",
           companyId: comp?.id ?? "",
           companyName: comp?.name ?? "Direct",
           skillId: skl?.id ?? "",
@@ -101,16 +121,75 @@ export default function SuperAdminAllProfiles() {
           status: STATUS_MAP[row.status] ?? row.status,
           email: row.email,
           mobileNo: row.phone ?? "—",
-          jobCode: `REQ-${1001 + idx}`,
+          jobCode: row.job_code || `JC-${1001 + (idx % 8)}`,
           createdDate: row.created_at ? row.created_at.slice(0, 10) : "",
           meetingUrl: latestIntv?.meeting_link ?? "",
-          recordingUrl: "",
-          iaiRecruiter: "Neha Mehta",
+          recordingUrl: latestIntv?.recording_url ?? "",
+          iaiRecruiter: mgr?.full_name || "Unassigned",
+          interviews: intvList.map((iv) => ({
+            id: iv.id,
+            scheduledAt: iv.scheduled_at ? iv.scheduled_at.slice(0, 10) : "Pending",
+            status: iv.status || "scheduled",
+            meetingLink: iv.meeting_link || "",
+            rating: iv.rating ?? null,
+          })),
         };
       });
       setData(mapped);
     }
     setLoading(false);
+  };
+
+  const openHistoryModal = async (item: ProfileItem) => {
+    setSelectedProfile(item);
+    setShowHistoryModal(true);
+    setHistoryLoading(true);
+    const rows = await fetchAuditHistory("candidate", item.id);
+    setHistoryRows(rows);
+    setHistoryLoading(false);
+  };
+
+  const handleSaveStatusUpdate = async () => {
+    if (!selectedProfile || !statusForm.status) return;
+    await updateCandidateStatusInDb(selectedProfile.id, statusForm.status);
+    await appendAuditHistory({
+      entityType: "candidate",
+      entityId: selectedProfile.id,
+      statusLabel: statusForm.status,
+      followUpDate: statusForm.followUpDate || null,
+      notes: statusForm.comments.trim() || `Pipeline status changed to ${statusForm.status}.`,
+      actorName: "SuperAdmin",
+    });
+    setShowUpdateStatusModal(false);
+    await loadProfiles();
+  };
+
+  const handleCreateSchedule = async () => {
+    if (!supabase || !selectedProfile || !scheduleDate) return;
+    const iso = new Date(`${scheduleDate}T10:00:00`).toISOString();
+    const { data: inserted } = await supabase
+      .from("interviews")
+      .insert({
+        candidate_id: selectedProfile.id,
+        company_id: selectedProfile.companyId || null,
+        skill_id: selectedProfile.skillId || null,
+        scheduled_at: iso,
+        status: "scheduled",
+      })
+      .select("id")
+      .single();
+    if (inserted) {
+      await appendAuditHistory({
+        entityType: "candidate",
+        entityId: selectedProfile.id,
+        statusLabel: "Interview Scheduled",
+        followUpDate: scheduleDate,
+        notes: `New interview scheduled for ${scheduleDate}.`,
+        actorName: "SuperAdmin",
+      });
+      setShowScheduleModal(false);
+      await loadProfiles();
+    }
   };
 
   useEffect(() => {
@@ -273,6 +352,14 @@ export default function SuperAdminAllProfiles() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setTriageProfile(item); setTriageOpen(true); }}
+                        className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                        title="AI Candidate Summary"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                      </button>
                       <button 
                         onClick={() => { setSelectedProfile(item); setShowViewModal(true); }}
                         className="p-1.5 rounded-lg bg-orange-500/10 text-orange-600 hover:bg-orange-500 hover:text-white transition-colors"
@@ -288,14 +375,18 @@ export default function SuperAdminAllProfiles() {
                         <CalendarIcon className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => { setSelectedProfile(item); setShowUpdateStatusModal(true); }}
+                        onClick={() => {
+                          setSelectedProfile(item);
+                          setStatusForm({ status: item.status, followUpDate: "", comments: "" });
+                          setShowUpdateStatusModal(true);
+                        }}
                         className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white transition-colors"
                         title="Update Status"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={() => { setSelectedProfile(item); setShowHistoryModal(true); }}
+                        onClick={() => void openHistoryModal(item)}
                         className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 hover:bg-purple-500 hover:text-white transition-colors"
                         title="View History"
                       >
@@ -338,20 +429,42 @@ export default function SuperAdminAllProfiles() {
               <div className="p-6 space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-foreground">Status</label>
-                  <SearchableSelect options={[{label: "In Progress", value: "ip"}, {label: "Selected", value: "sel"}, {label: "Rejected", value: "rej"}]} value="" onChange={() => {}} placeholder="Select Status" className="w-full h-[42px]" />
+                  <SearchableSelect
+                    options={[
+                      { label: "Active", value: "Active" },
+                      { label: "In Progress", value: "In Progress" },
+                      { label: "Selected", value: "Selected" },
+                      { label: "Rejected", value: "Rejected" },
+                    ]}
+                    value={statusForm.status}
+                    onChange={(val) => setStatusForm((prev) => ({ ...prev, status: val }))}
+                    placeholder="Select Status"
+                    className="w-full h-[42px]"
+                  />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-foreground">Next Followup Date</label>
-                  <input type="date" className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]" />
+                  <input
+                    type="date"
+                    value={statusForm.followUpDate}
+                    onChange={(e) => setStatusForm((prev) => ({ ...prev, followUpDate: e.target.value }))}
+                    className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
+                  />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-foreground">Comments</label>
-                  <textarea rows={3} className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none" placeholder="Add comments..." />
+                  <textarea
+                    rows={3}
+                    value={statusForm.comments}
+                    onChange={(e) => setStatusForm((prev) => ({ ...prev, comments: e.target.value }))}
+                    className="w-full px-4 py-3 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none"
+                    placeholder="Add comments..."
+                  />
                 </div>
               </div>
               <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
                 <button onClick={() => setShowUpdateStatusModal(false)} className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors">Cancel</button>
-                <button onClick={() => setShowUpdateStatusModal(false)} className="px-6 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">Update</button>
+                <button type="button" onClick={() => void handleSaveStatusUpdate()} className="px-6 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">Update</button>
               </div>
             </motion.div>
           </>
@@ -374,38 +487,62 @@ export default function SuperAdminAllProfiles() {
                 </div>
                 <button onClick={() => setShowScheduleModal(false)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
               </div>
-              <div className="p-6 overflow-y-auto">
+              <div className="p-6 overflow-y-auto space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3 bg-secondary/20 p-4 rounded-xl border border-border/50">
+                  <div className="flex-1 space-y-1">
+                    <label className="text-xs font-bold text-muted-foreground uppercase">New Interview Date</label>
+                    <input
+                      type="date"
+                      value={scheduleDate}
+                      onChange={(e) => setScheduleDate(e.target.value)}
+                      className="w-full px-3 h-10 bg-white border border-border/50 rounded-xl text-sm"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateSchedule()}
+                    className="h-10 px-5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shrink-0"
+                  >
+                    + Book Interview Round
+                  </button>
+                </div>
+
                 <table className="w-full text-sm text-left whitespace-nowrap border border-border/50 rounded-xl overflow-hidden">
                   <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
                     <tr>
-                      <th className="px-4 py-3 font-bold">Interview Rounds</th>
+                      <th className="px-4 py-3 font-bold">Interview Round</th>
                       <th className="px-4 py-3 font-bold">Interview Date</th>
                       <th className="px-4 py-3 font-bold">Meeting Link</th>
                       <th className="px-4 py-3 font-bold">Rating</th>
-                      <th className="px-4 py-3 font-bold text-right">Action</th>
+                      <th className="px-4 py-3 font-bold text-right">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-foreground">Technical Round 1</td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-25</td>
-                      <td className="px-4 py-3 text-blue-600 hover:underline cursor-pointer flex items-center gap-1"><LinkIcon className="w-3 h-3" /> Join Meet</td>
-                      <td className="px-4 py-3 font-bold">3.5</td>
-                      <td className="px-4 py-3 text-right">
-                        <button className="px-3 py-1.5 text-xs font-bold text-white bg-green-600 hover:bg-green-700 rounded-lg mr-2 transition-colors">Schedule</button>
-                        <button className="px-3 py-1.5 text-xs font-bold text-orange-600 bg-orange-100 hover:bg-orange-200 rounded-lg transition-colors">Reschedule</button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-foreground">HR Round</td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-27</td>
-                      <td className="px-4 py-3 text-blue-600 hover:underline cursor-pointer flex items-center gap-1"><LinkIcon className="w-3 h-3" /> Join Meet</td>
-                      <td className="px-4 py-3 font-bold">-</td>
-                      <td className="px-4 py-3 text-right">
-                        <button className="px-3 py-1.5 text-xs font-bold text-white bg-green-600 hover:bg-green-700 rounded-lg mr-2 transition-colors">Schedule</button>
-                        <button className="px-3 py-1.5 text-xs font-bold text-orange-600 bg-orange-100 hover:bg-orange-200 rounded-lg transition-colors">Reschedule</button>
-                      </td>
-                    </tr>
+                    {selectedProfile.interviews.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
+                          No interviews booked yet for this candidate. Use the form above to schedule one.
+                        </td>
+                      </tr>
+                    ) : (
+                      selectedProfile.interviews.map((iv, idx) => (
+                        <tr key={iv.id}>
+                          <td className="px-4 py-3 font-medium text-foreground">Round {idx + 1}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{iv.scheduledAt}</td>
+                          <td className="px-4 py-3">
+                            {iv.meetingLink ? (
+                              <a href={iv.meetingLink} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                                <LinkIcon className="w-3 h-3" /> Join Meet
+                              </a>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">Pending link</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-bold">{iv.rating ?? "—"}</td>
+                          <td className="px-4 py-3 text-right capitalize font-semibold text-foreground">{iv.status}</td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -431,41 +568,42 @@ export default function SuperAdminAllProfiles() {
                 <button onClick={() => setShowHistoryModal(false)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
               </div>
               <div className="p-6 overflow-y-auto">
-                <table className="w-full text-sm text-left whitespace-nowrap border border-border/50 rounded-xl overflow-hidden">
-                  <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-                    <tr>
-                      <th className="px-4 py-3 font-bold">Candidate Name</th>
-                      <th className="px-4 py-3 font-bold">Status</th>
-                      <th className="px-4 py-3 font-bold">Follow Up Dt</th>
-                      <th className="px-4 py-3 font-bold">Comments</th>
-                      <th className="px-4 py-3 font-bold">Created Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-foreground">{selectedProfile.name}</td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold border ${getStatusBadgeClasses(selectedProfile.status)}`}>
-                          {selectedProfile.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-30</td>
-                      <td className="px-4 py-3 text-muted-foreground">Follow up after round 1</td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-25</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-foreground">{selectedProfile.name}</td>
-                      <td className="px-4 py-3">
-                         <span className={`inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold border ${getStatusBadgeClasses("New")}`}>
-                          New
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-26</td>
-                      <td className="px-4 py-3 text-muted-foreground">Profile created</td>
-                      <td className="px-4 py-3 text-muted-foreground">2026-06-25</td>
-                    </tr>
-                  </tbody>
-                </table>
+                {historyLoading ? (
+                  <div className="py-10 flex items-center justify-center gap-2 text-muted-foreground">
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" /> Loading history...
+                  </div>
+                ) : historyRows.length === 0 ? (
+                  <div className="py-10 text-center text-sm text-muted-foreground">
+                    No timeline updates logged yet for this candidate.
+                  </div>
+                ) : (
+                  <table className="w-full text-sm text-left whitespace-nowrap border border-border/50 rounded-xl overflow-hidden">
+                    <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+                      <tr>
+                        <th className="px-4 py-3 font-bold">Actor</th>
+                        <th className="px-4 py-3 font-bold">Status</th>
+                        <th className="px-4 py-3 font-bold">Follow Up Dt</th>
+                        <th className="px-4 py-3 font-bold">Comments</th>
+                        <th className="px-4 py-3 font-bold">Created Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/50">
+                      {historyRows.map((h) => (
+                        <tr key={h.id}>
+                          <td className="px-4 py-3 font-medium text-foreground">{h.actor_name}</td>
+                          <td className="px-4 py-3">
+                            <span className={`inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold border ${getStatusBadgeClasses(h.status_label)}`}>
+                              {h.status_label}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-muted-foreground">{h.follow_up_date || "—"}</td>
+                          <td className="px-4 py-3 text-muted-foreground whitespace-normal">{h.notes}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{h.created_at.slice(0, 10)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </motion.div>
           </>
@@ -571,17 +709,25 @@ export default function SuperAdminAllProfiles() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-sm">
                       <div>
                         <p className="text-muted-foreground text-xs font-bold mb-1">Meeting URL</p>
-                        <a href="#" className="font-semibold text-blue-600 hover:underline flex items-center gap-1 truncate" title={selectedProfile.meetingUrl}>
-                          <LinkIcon className="w-3 h-3" />
-                          {selectedProfile.meetingUrl}
-                        </a>
+                        {selectedProfile.meetingUrl ? (
+                          <a href={selectedProfile.meetingUrl} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline flex items-center gap-1 truncate" title={selectedProfile.meetingUrl}>
+                            <LinkIcon className="w-3 h-3" />
+                            {selectedProfile.meetingUrl}
+                          </a>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Not linked</span>
+                        )}
                       </div>
                       <div>
                         <p className="text-muted-foreground text-xs font-bold mb-1">Recording URL</p>
-                        <a href="#" className="font-semibold text-blue-600 hover:underline flex items-center gap-1 truncate" title={selectedProfile.recordingUrl}>
-                          <LinkIcon className="w-3 h-3" />
-                          {selectedProfile.recordingUrl}
-                        </a>
+                        {selectedProfile.recordingUrl ? (
+                          <a href={selectedProfile.recordingUrl} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline flex items-center gap-1 truncate" title={selectedProfile.recordingUrl}>
+                            <LinkIcon className="w-3 h-3" />
+                            {selectedProfile.recordingUrl}
+                          </a>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Not recorded</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -597,6 +743,25 @@ export default function SuperAdminAllProfiles() {
         )}
       </AnimatePresence>
 
+      <AdminTriagePanel
+        open={triageOpen}
+        onOpenChange={setTriageOpen}
+        title="AI Candidate Profile Brief"
+        mode="candidate_pipeline_brief"
+        subject={
+          triageProfile
+            ? {
+                name: triageProfile.name,
+                designation: triageProfile.designation,
+                company: triageProfile.companyName,
+                rating: triageProfile.rating,
+                status: triageProfile.status,
+                interviewsCount: triageProfile.interviews.length,
+              }
+            : null
+        }
+        subjectLabel={triageProfile ? `${triageProfile.name} (${triageProfile.companyName})` : ""}
+      />
     </div>
   );
 }

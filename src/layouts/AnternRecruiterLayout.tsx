@@ -20,10 +20,18 @@ import {
   PanelLeftOpen,
   LogOut,
   ChevronDown,
-  KeyRound
+  KeyRound,
+  Pencil
 } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { motion, AnimatePresence } from "motion/react";
+import { supabase } from "../../lib/supabase";
+import {
+  fetchPortalNotifications,
+  markPortalNotificationRead,
+  resolveClientCompany,
+  type PortalNotification,
+} from "../lib/portalData";
 
 type SubNavItem = {
   title: string;
@@ -48,26 +56,81 @@ const navItems: NavItem[] = [
   { title: "Domain", href: "/dashboard/antern-recruiter/domain", icon: Globe },
 ];
 
-const mockNotifications = [
-  { id: 1, title: "New Interview Scheduled", message: "An interview is scheduled for 2:00 PM.", time: "10m ago", read: false },
-  { id: 2, title: "Candidate Follow-up", message: "Reminder to follow up with candidate John Doe.", time: "1h ago", read: false },
-];
-
 export default function AnternRecruiterLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [companyLogo, setCompanyLogo] = useState("https://upload.wikimedia.org/wikipedia/commons/8/8e/Nextjs-logo.svg");
-  const handleLogoUpload = (e: any) => {
-    if (e.target.files && e.target.files[0]) {
-      setCompanyLogo(URL.createObjectURL(e.target.files[0]));
+  const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  const [companyLogo, setCompanyLogo] = useState<string>(() => {
+    try {
+      return localStorage.getItem("iai_recruiter_brand_logo") || "";
+    } catch {
+      return "";
     }
-  };
+  });
+  const [workspaceName, setWorkspaceName] = useState("Antern Recruiter Workspace");
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+
+  const userInitials = (() => {
+    const src = (user?.name || user?.email || "Recruiter").trim();
+    const parts = src.split(/[\s@._-]+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return src.slice(0, 2).toUpperCase();
+  })();
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) return;
+      setCompanyLogo(dataUrl);
+      try {
+        localStorage.setItem("iai_recruiter_brand_logo", dataUrl);
+      } catch {
+        // ignore
+      }
+      if (user?.id) {
+        await supabase.from("client_profiles").upsert({
+          id: user.id,
+          company_name: workspaceName,
+          logo_url: dataUrl,
+          updated_at: new Date().toISOString(),
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  useEffect(() => {
+    fetchPortalNotifications(6).then(setNotifications);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    resolveClientCompany(user?.id).then((ctx) => {
+      if (ctx.companyName) setWorkspaceName(`${ctx.companyName} Recruiting`);
+      if (ctx.logoUrl) {
+        setCompanyLogo(ctx.logoUrl);
+        try {
+          localStorage.setItem("iai_recruiter_brand_logo", ctx.logoUrl);
+        } catch {
+          // ignore
+        }
+      }
+    });
+  }, [user?.id]);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const handleNotificationClick = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    await markPortalNotificationRead(id);
+  };
 
   useEffect(() => {
     // Automatically expand the menu group that contains the active route
@@ -266,26 +329,35 @@ export default function AnternRecruiterLayout() {
               {desktopSidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
                         </button>
             
-                                    {/* Client Company Logo */}
+            {/* Client Company Logo */}
             <div className="hidden sm:flex items-center pl-4 border-l-2 border-border/50 ml-2 mr-1">
-              <label className="relative h-8 min-w-[2rem] max-w-[12rem] flex items-center justify-center shrink-0 cursor-pointer group overflow-hidden" title="Upload new logo">
-                <img src={companyLogo} alt="Company Logo" className="h-full w-auto object-contain" />
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              <label className="relative h-8 min-w-[2rem] max-w-[12rem] flex items-center justify-center shrink-0 cursor-pointer group overflow-hidden rounded-lg px-1" title="Upload workspace logo">
+                {companyLogo ? (
+                  <img src={companyLogo} alt={workspaceName} className="h-full w-auto object-contain" />
+                ) : (
+                  <div className="flex items-center gap-1.5 text-primary bg-primary/10 px-2 py-1 rounded-lg">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                  <Pencil className="w-3 h-3 text-white" />
                 </div>
                 <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
               </label>
             </div>
-            <h1 className="text-xl font-bold font-heading hidden sm:block">Antern Recruiter Workspace</h1>
+            <h1 className="text-xl font-bold font-heading hidden sm:block truncate max-w-[260px]">{workspaceName}</h1>
           </div>
 
           <div className="flex items-center gap-4">
             <button 
               onClick={() => setNotificationsOpen(true)}
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"
+              title="Notifications"
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              )}
             </button>
             
             {/* User Profile Dropdown */}
@@ -293,8 +365,9 @@ export default function AnternRecruiterLayout() {
               <button 
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                 className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary text-sm hover:ring-2 hover:ring-primary/30 transition-all cursor-pointer focus:outline-none"
+                title={user?.name || user?.email || "Profile"}
               >
-                AR
+                {userInitials}
               </button>
               
               <AnimatePresence>
@@ -319,6 +392,14 @@ export default function AnternRecruiterLayout() {
                         >
                           <User className="w-4 h-4 text-muted-foreground" />
                           My Profile
+                        </Link>
+                        <Link 
+                          to="/dashboard/antern-recruiter/change-password" 
+                          onClick={() => setProfileDropdownOpen(false)}
+                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/50 transition-colors"
+                        >
+                          <KeyRound className="w-4 h-4 text-muted-foreground" />
+                          Change Password
                         </Link>
                         <div className="h-px bg-border/50 my-1" />
                         <button 
@@ -422,9 +503,12 @@ export default function AnternRecruiterLayout() {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {mockNotifications.map(n => (
+                {notifications.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">No recent notifications.</p>
+                ) : notifications.map(n => (
                   <div 
                     key={n.id} 
+                    onClick={() => !n.read && handleNotificationClick(n.id)}
                     className={cn(
                       "flex gap-4 p-4 rounded-xl border transition-all cursor-pointer",
                       !n.read 

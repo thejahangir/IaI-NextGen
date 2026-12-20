@@ -1,31 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, Plus, RotateCcw, Pencil, Trash2, X, AlertTriangle, MapPin, Loader2 } from "lucide-react";
+import { Search, Plus, RotateCcw, Pencil, Trash2, X, AlertTriangle, MapPin, Loader2, Sparkles } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
-import { supabase, type CityRow } from "../../../lib/supabase";
-
-const MOCK_COUNTRIES = [
-  { id: "us", name: "United States", flag: "https://flagcdn.com/w20/us.png" },
-  { id: "in", name: "India", flag: "https://flagcdn.com/w20/in.png" },
-  { id: "uk", name: "United Kingdom", flag: "https://flagcdn.com/w20/gb.png" },
-  { id: "ca", name: "Canada", flag: "https://flagcdn.com/w20/ca.png" },
-  { id: "au", name: "Australia", flag: "https://flagcdn.com/w20/au.png" },
-  { id: "de", name: "Germany", flag: "https://flagcdn.com/w20/de.png" },
-  { id: "fr", name: "France", flag: "https://flagcdn.com/w20/fr.png" },
-  { id: "jp", name: "Japan", flag: "https://flagcdn.com/w20/jp.png" },
-  { id: "br", name: "Brazil", flag: "https://flagcdn.com/w20/br.png" },
-  { id: "za", name: "South Africa", flag: "https://flagcdn.com/w20/za.png" },
-  { id: "mx", name: "Mexico", flag: "https://flagcdn.com/w20/mx.png" },
-  { id: "it", name: "Italy", flag: "https://flagcdn.com/w20/it.png" },
-  { id: "es", name: "Spain", flag: "https://flagcdn.com/w20/es.png" },
-  { id: "kr", name: "South Korea", flag: "https://flagcdn.com/w20/kr.png" },
-  { id: "nl", name: "Netherlands", flag: "https://flagcdn.com/w20/nl.png" },
-  { id: "sg", name: "Singapore", flag: "https://flagcdn.com/w20/sg.png" },
-  { id: "se", name: "Sweden", flag: "https://flagcdn.com/w20/se.png" },
-  { id: "ch", name: "Switzerland", flag: "https://flagcdn.com/w20/ch.png" },
-  { id: "ae", name: "United Arab Emirates", flag: "https://flagcdn.com/w20/ae.png" },
-  { id: "nz", name: "New Zealand", flag: "https://flagcdn.com/w20/nz.png" },
-];
+import { supabase, type CityRow, type CountryRow } from "../../../lib/supabase";
+import { AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
 type CityItem = {
   id: string;
@@ -35,19 +13,21 @@ type CityItem = {
   countryId: string;
 };
 
-function findCountryId(countryName: string): string {
-  const lower = countryName.trim().toLowerCase();
-  const match = MOCK_COUNTRIES.find(
-    (c) => c.name.toLowerCase() === lower || c.id.toLowerCase() === lower
-  );
-  return match?.id ?? countryName;
-}
-
 export default function SuperAdminCity() {
+  const [countries, setCountries] = useState<CountryRow[]>([]);
   const [data, setData] = useState<CityItem[]>([]);
   const [filteredData, setFilteredData] = useState<CityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterCountry, setFilterCountry] = useState("");
+  const [aiOpen, setAiOpen] = useState(false);
+
+  const findCountryId = (countryName: string, countryList: CountryRow[] = countries): string => {
+    const lower = countryName.trim().toLowerCase();
+    const match = countryList.find(
+      (c) => c.name.toLowerCase() === lower || c.id.toLowerCase() === lower || c.code.toLowerCase() === lower
+    );
+    return match?.id ?? countryName;
+  };
   
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -65,18 +45,27 @@ export default function SuperAdminCity() {
       return;
     }
     setLoading(true);
-    const { data: rows, error } = await supabase
-      .from("cities")
-      .select("id, name, state, country, description, created_at")
-      .order("name", { ascending: true });
+    const [cityRes, countryRes] = await Promise.all([
+      supabase
+        .from("cities")
+        .select("id, name, state, country, description, created_at")
+        .order("name", { ascending: true }),
+      supabase
+        .from("countries")
+        .select("id, name, code, flag_url, created_at")
+        .order("name", { ascending: true }),
+    ]);
 
-    if (!error && rows) {
-      const mapped: CityItem[] = (rows as CityRow[]).map((r) => ({
+    const countryRows = (!countryRes.error && countryRes.data ? countryRes.data : []) as CountryRow[];
+    setCountries(countryRows);
+
+    if (!cityRes.error && cityRes.data) {
+      const mapped: CityItem[] = (cityRes.data as CityRow[]).map((r) => ({
         id: r.id,
         name: r.name,
         state: r.state,
         description: r.description ?? `${r.state}, ${r.country}`,
-        countryId: findCountryId(r.country),
+        countryId: findCountryId(r.country, countryRows),
       }));
       setData(mapped);
       setFilteredData(
@@ -190,11 +179,11 @@ export default function SuperAdminCity() {
   };
 
   const getCountryName = (id: string) => {
-    return MOCK_COUNTRIES.find(c => c.id === id)?.name || id;
+    return countries.find(c => c.id === id)?.name || id;
   };
 
   const getCountryFlag = (id: string) => {
-    return MOCK_COUNTRIES.find(c => c.id === id)?.flag || "";
+    return countries.find(c => c.id === id)?.flag_url || "";
   };
 
   return (
@@ -204,6 +193,14 @@ export default function SuperAdminCity() {
           <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Cities</h2>
           <p className="text-muted-foreground mt-1">Manage global cities and their respective countries.</p>
         </div>
+        <button
+          type="button"
+          onClick={() => setAiOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors shrink-0"
+        >
+          <Sparkles className="w-4 h-4" />
+          AI Suggest Tech Hubs
+        </button>
       </div>
 
       {/* Toolbar / Filter Panel */}
@@ -215,7 +212,7 @@ export default function SuperAdminCity() {
         <div className="flex flex-col sm:flex-row items-end sm:items-center gap-4 w-full md:w-auto">
           <div className="w-full sm:w-64 space-y-1">
             <SearchableSelect
-              options={MOCK_COUNTRIES.map(c => ({ label: c.name, value: c.id, iconUrl: c.flag }))}
+              options={countries.map(c => ({ label: c.name, value: c.id, iconUrl: c.flag_url }))}
               value={filterCountry}
               onChange={(val) => setFilterCountry(val)}
               placeholder="Select Country"
@@ -385,7 +382,7 @@ export default function SuperAdminCity() {
                       </AnimatePresence>
                     </div>
                     <SearchableSelect
-                      options={MOCK_COUNTRIES.map(c => ({ label: c.name, value: c.id, iconUrl: c.flag }))}
+                      options={countries.map(c => ({ label: c.name, value: c.id, iconUrl: c.flag_url }))}
                       value={form.countryId}
                       onChange={val => {
                         setForm({...form, countryId: val});
@@ -535,7 +532,7 @@ export default function SuperAdminCity() {
                       </AnimatePresence>
                     </div>
                     <SearchableSelect
-                      options={MOCK_COUNTRIES.map(c => ({ label: c.name, value: c.id, iconUrl: c.flag }))}
+                      options={countries.map(c => ({ label: c.name, value: c.id, iconUrl: c.flag_url }))}
                       value={form.countryId}
                       onChange={val => {
                         setForm({...form, countryId: val});
@@ -679,6 +676,26 @@ export default function SuperAdminCity() {
         )}
       </AnimatePresence>
 
+      <AdminTaxonomyPanel
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        title="AI Tech Hub City Recommendations"
+        mode="city_hubs"
+        contextLabel={filterCountry ? getCountryName(filterCountry) : "Global Tech Recruitment Hubs"}
+        existingItems={data.map((d) => d.name)}
+        acceptLabel="Add City"
+        onAcceptItem={async (item) => {
+          if (!supabase) return;
+          const countryName = filterCountry ? getCountryName(filterCountry) : (countries[0]?.name || "India");
+          await supabase.from("cities").insert({
+            name: item.title.trim(),
+            state: item.subtitle || countryName,
+            country: countryName,
+            description: item.description,
+          });
+          await loadCities(filterCountry);
+        }}
+      />
     </div>
   );
 }

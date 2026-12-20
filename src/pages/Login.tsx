@@ -1,13 +1,26 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { UserRole, mockUsers } from "../lib/mockCredentials";
-import { landingPath, useAuth } from "../lib/auth";
+import { landingPath, useAuth, type UserRole } from "../lib/auth";
 import { ArrowRight, ShieldCheck, Mail, Lock } from "lucide-react";
 
+// Made by supabase/demo_accounts.sql. The password is not kept in the code.
+const DEMO_EMAILS: Record<UserRole, string> = {
+  "SuperAdmin": "superadmin@iaminterviewed.com",
+  "Account Manager": "accountmanager@company.com",
+  "Antern Client": "client@company.com",
+  "Antern Recruiter": "recruiter@company.com",
+  "Vendor": "vendor@agency.com",
+  "Vendor Recruiter": "vendorrecruiter@iaminterviewed.com",
+  "Interviewer": "interviewer@iaminterviewed.com",
+  "Candidate": "candidate@gmail.com",
+};
+
 export default function Login() {
-  const { user, login } = useAuth();
+  const { user, error: accountError, retry, login } = useAuth();
+  const passwordInput = useRef<HTMLInputElement>(null);
+  const [sending, setSending] = useState(false);
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,14 +28,13 @@ export default function Login() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleDemoFill = (role: UserRole) => {
-    const defaultUser = mockUsers.find(u => u.role === role);
-    if (defaultUser) {
-      setEmail(defaultUser.email);
-      setPassword(defaultUser.passwordHash);
-    }
+    setEmail(DEMO_EMAILS[role]);
+    setPassword("");
+    setFieldErrors({});
+    passwordInput.current?.focus();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     
@@ -44,8 +56,13 @@ export default function Login() {
     setFieldErrors({});
 
     // On success the redirect below takes over.
-    if (!login(email, password)) {
-      setError("Invalid credentials. Please check your email and password.");
+    setSending(true);
+    try {
+      await login(email, password);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -137,6 +154,8 @@ export default function Login() {
                 </div>
                 <input
                   type="email"
+                  aria-label="Email Address"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -176,7 +195,10 @@ export default function Login() {
                   </div>
                 </div>
                 <input
+                  ref={passwordInput}
                   type="password"
+                  aria-label="Password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -191,19 +213,21 @@ export default function Login() {
                 />
               </div>
 
-              {error && (
+              {(error || accountError) && (
                 <motion.div 
+                  role="alert"
                   initial={{ opacity: 0, height: 0 }} 
                   animate={{ opacity: 1, height: 'auto' }} 
                   className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium flex items-center gap-2"
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-destructive" />
-                  {error}
+                  {error || accountError}
+                  {!error && <button type="button" onClick={retry} className="ml-auto shrink-0 underline">Try again</button>}
                 </motion.div>
               )}
 
-              <Button type="submit" className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
-                Sign In
+              <Button type="submit" disabled={sending} className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+                {sending ? "Signing in..." : "Sign In"}
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
 
@@ -216,7 +240,7 @@ export default function Login() {
             {/* Quick Demo Logins */}
             <div className="mt-6 pt-6 border-t border-border">
               <p className="text-sm font-medium text-muted-foreground mb-4">
-                Demo Accounts (Click to auto-fill)
+                Demo accounts (fills in the email)
               </p>
               <div className="flex flex-col gap-3">
                 {[

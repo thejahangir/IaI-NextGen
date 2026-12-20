@@ -90,6 +90,7 @@ const navItems: NavItem[] = [
       { title: "Add Profiles", href: "/dashboard/superadmin/company/add", icon: PlusCircle },
       { title: "All Profiles", href: "/dashboard/superadmin/company/all", icon: List },
       { title: "Post Job", href: "/dashboard/superadmin/company/post", icon: Building2 },
+      { title: "Interview Process", href: "/dashboard/superadmin/company/interview-process", icon: CalendarCheck },
       { title: "View Rating", href: "/dashboard/superadmin/company/rating", icon: Star },
       { title: "Company OnBoard", href: "/dashboard/superadmin/company/onboard", icon: UserPlus },
       { title: "Profiles Dashboard", href: "/dashboard/superadmin/company/profiles", icon: LayoutDashboard },
@@ -126,25 +127,32 @@ export default function SuperAdminLayout() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const userInitials = (user?.name || "Super Admin")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   useEffect(() => {
     if (!supabase) return;
     let active = true;
     supabase
       .from("activity_logs")
-      .select("id, action_type, description, created_at")
+      .select("id, action_type, description, is_read, created_at")
       .order("created_at", { ascending: false })
       .limit(6)
       .then(({ data, error }) => {
         if (!active || error || !data) return;
         setNotifications(
-          (data as ActivityLogRow[]).map((row, idx) => ({
+          (data as ActivityLogRow[]).map((row) => ({
             id: row.id,
             title: ACTION_TITLE_MAP[row.action_type] ?? row.action_type,
             message: row.description,
             time: formatRelativeTime(row.created_at),
-            read: idx >= 2,
+            read: Boolean(row.is_read),
           }))
         );
       });
@@ -152,6 +160,13 @@ export default function SuperAdminLayout() {
       active = false;
     };
   }, []);
+
+  const markNotificationRead = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    if (supabase) {
+      await supabase.from("activity_logs").update({ is_read: true }).eq("id", id);
+    }
+  };
 
   useEffect(() => {
     // Automatically expand the menu group that contains the active route
@@ -360,7 +375,9 @@ export default function SuperAdminLayout() {
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              {notifications.some((n) => !n.read) && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              )}
             </button>
             
             {/* User Profile Dropdown */}
@@ -368,8 +385,9 @@ export default function SuperAdminLayout() {
               <button 
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                 className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary text-sm hover:ring-2 hover:ring-primary/30 transition-all cursor-pointer focus:outline-none"
+                title={user?.name || "SuperAdmin"}
               >
-                AD
+                {userInitials}
               </button>
               
               <AnimatePresence>
@@ -511,6 +529,7 @@ export default function SuperAdminLayout() {
                   notifications.map(n => (
                     <div 
                       key={n.id} 
+                      onClick={() => void markNotificationRead(n.id)}
                       className={cn(
                         "flex gap-4 p-4 rounded-xl border transition-all cursor-pointer",
                         !n.read 

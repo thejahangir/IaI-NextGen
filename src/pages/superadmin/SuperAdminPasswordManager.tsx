@@ -1,26 +1,26 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Copy, CheckCircle2, Shield, User, Mail, X, Trash2, AlertTriangle, LayoutGrid, List, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, RotateCcw, CheckCircle2, Shield, User, Mail, X, Trash2, AlertTriangle, LayoutGrid, List, ChevronLeft, ChevronRight, Send, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
-const initialData = [
-  { id: "UID-1001", name: "Kavya Nair", email: "kavya@example.com", password: "Password123!", role: "Admin" },
-  { id: "UID-1002", name: "Sameer Verma", email: "sameer@example.com", password: "SecurePass!456", role: "Interviewer" },
-  { id: "UID-1003", name: "Chandan Das", email: "chandan@example.com", password: "MyPassword@789", role: "Candidate" },
-  { id: "UID-1004", name: "Divya Prasad", email: "divya@example.com", password: "WonderWoman!1", role: "Interviewer" },
-  { id: "UID-1005", name: "Eshaan Wadhwa", email: "eshaan@example.com", password: "Evan#Pass2026", role: "Admin" },
-  { id: "UID-1006", name: "Aarav Gupta", email: "aarav@example.com", password: "Alpha@1006", role: "Candidate" },
-  { id: "UID-1007", name: "Priya Sharma", email: "priya@example.com", password: "Beta#Pass1007", role: "Interviewer" },
-  { id: "UID-1008", name: "Rohan Kapoor", email: "rohan@example.com", password: "Gamma!Pass1008", role: "Candidate" },
-  { id: "UID-1009", name: "Meera Reddy", email: "meera@example.com", password: "Delta$Pass1009", role: "Admin" },
-  { id: "UID-1010", name: "Aditya Singh", email: "aditya@example.com", password: "Epsilon%1010", role: "Interviewer" },
-  { id: "UID-1011", name: "Ananya Desai", email: "ananya@example.com", password: "Zeta^Pass1011", role: "Candidate" },
-  { id: "UID-1012", name: "Vikram Malhotra", email: "vikram@example.com", password: "Eta&Pass1012", role: "Candidate" },
-];
+type AccountItem = {
+  id: string;
+  shortId: string;
+  name: string;
+  email: string;
+  role: string;
+  createdAt: string;
+};
 
 export default function SuperAdminPasswordManager() {
-  const [data, setData] = useState(initialData);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { sendResetLink } = useAuth();
+  const [data, setData] = useState<AccountItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sentId, setSentId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"card" | "grid">("card");
   const [currentPage, setCurrentPage] = useState(1);
@@ -38,6 +38,36 @@ export default function SuperAdminPasswordManager() {
     emailId: ""
   });
 
+  const loadAccounts = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const { data: rows, error } = await supabase
+      .from("accounts")
+      .select("id, email, full_name, role, created_at")
+      .order("created_at", { ascending: false });
+
+    if (!error && rows) {
+      setData(
+        rows.map((row: any, idx: number) => ({
+          id: row.id,
+          shortId: `UID-${1001 + idx}`,
+          name: row.full_name,
+          email: row.email,
+          role: row.role,
+          createdAt: row.created_at ? row.created_at.slice(0, 10) : "",
+        }))
+      );
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadAccounts();
+  }, []);
+
   const filteredData = useMemo(() => {
     return data.filter(item => {
       const roleMatch = appliedFilters.role ? item.role === appliedFilters.role : true;
@@ -47,17 +77,30 @@ export default function SuperAdminPasswordManager() {
     });
   }, [data, appliedFilters]);
 
-  const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+  const handleSendReset = async (id: string, email: string) => {
+    setActionError(null);
+    try {
+      await sendResetLink(email);
+      setSentId(id);
+      setTimeout(() => setSentId(null), 3000);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : `Could not send password reset email to ${email}.`);
+    }
   };
 
-  const handleDelete = () => {
-    if (deleteConfirmId) {
-      setData(data.filter(item => item.id !== deleteConfirmId));
-      setDeleteConfirmId(null);
+  const handleDelete = async () => {
+    if (!deleteConfirmId) return;
+    setActionError(null);
+    if (supabase) {
+      const { error } = await supabase.from("accounts").delete().eq("id", deleteConfirmId);
+      if (error) {
+        setActionError("Could not delete account record. Make sure superadmin_wiring.sql has been applied.");
+        setDeleteConfirmId(null);
+        return;
+      }
     }
+    setData((prev) => prev.filter((item) => item.id !== deleteConfirmId));
+    setDeleteConfirmId(null);
   };
 
   const handleSearch = () => {
@@ -115,6 +158,27 @@ export default function SuperAdminPasswordManager() {
         </div>
       </div>
 
+      {actionError && (
+        <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-medium text-rose-700 flex items-center justify-between">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="text-rose-600 hover:underline text-xs font-bold">Dismiss</button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Access & Role Security Audit"
+        subtitle="Review account distribution across the 8 roles for privilege balance and hygiene."
+        scope="User Accounts & Access Control"
+        summaryData={{
+          totalAccounts: data.length,
+          byRole: data.reduce<Record<string, number>>((acc, item) => {
+            acc[item.role] = (acc[item.role] ?? 0) + 1;
+            return acc;
+          }, {}),
+        }}
+        buttonLabel="Audit Accounts"
+      />
+
       {/* Compact Search Panel */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
@@ -137,7 +201,12 @@ export default function SuperAdminPasswordManager() {
               <SearchableSelect
                 options={[
                   { label: "All Roles", value: "" },
-                  { label: "Admin", value: "Admin" },
+                  { label: "SuperAdmin", value: "SuperAdmin" },
+                  { label: "Account Manager", value: "Account Manager" },
+                  { label: "Antern Client", value: "Antern Client" },
+                  { label: "Antern Recruiter", value: "Antern Recruiter" },
+                  { label: "Vendor", value: "Vendor" },
+                  { label: "Vendor Recruiter", value: "Vendor Recruiter" },
                   { label: "Interviewer", value: "Interviewer" },
                   { label: "Candidate", value: "Candidate" }
                 ]}
@@ -228,7 +297,12 @@ export default function SuperAdminPasswordManager() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        {filteredData.length === 0 ? (
+        {loading ? (
+          <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 shadow-sm gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading accounts from Supabase...</p>
+          </div>
+        ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 shadow-sm">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
               <Shield className="w-8 h-8 text-muted-foreground" />
@@ -245,7 +319,7 @@ export default function SuperAdminPasswordManager() {
                   <th className="px-6 py-4 font-bold tracking-widest">Unique ID</th>
                   <th className="px-6 py-4 font-bold tracking-widest">Name</th>
                   <th className="px-6 py-4 font-bold tracking-widest">Email ID</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Password</th>
+                  <th className="px-6 py-4 font-bold tracking-widest">Role & Reset</th>
                   <th className="px-6 py-4 font-bold tracking-widest text-right">Action</th>
                 </tr>
               </thead>
@@ -253,7 +327,7 @@ export default function SuperAdminPasswordManager() {
                 {paginatedData.map((item) => (
                   <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
                     <td className="px-6 py-4 font-semibold text-foreground whitespace-nowrap">
-                      {item.id}
+                      {item.shortId}
                     </td>
                     <td className="px-6 py-4 font-medium text-foreground">
                       {item.name}
@@ -263,22 +337,22 @@ export default function SuperAdminPasswordManager() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <span className="font-mono bg-secondary px-2 py-1 rounded-md text-foreground text-xs border border-border/50 group-hover:border-primary/20 transition-colors">
-                          {item.password}
+                        <span className="font-mono bg-secondary px-2 py-1 rounded-md text-foreground text-xs border border-border/50">
+                          {item.role}
                         </span>
                         <button
-                          onClick={() => handleCopy(item.id, item.password)}
-                          className={`p-1.5 rounded-lg transition-all ${
-                            copiedId === item.id 
-                              ? 'bg-emerald-100 text-emerald-600' 
+                          onClick={() => handleSendReset(item.id, item.email)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                            sentId === item.id 
+                              ? 'bg-emerald-100 text-emerald-700' 
                               : 'bg-primary/10 text-primary hover:bg-primary hover:text-white'
                           }`}
-                          title="Copy Password"
+                          title="Send Password Reset Email"
                         >
-                          {copiedId === item.id ? (
-                            <CheckCircle2 className="w-4 h-4" />
+                          {sentId === item.id ? (
+                            <><CheckCircle2 className="w-3.5 h-3.5" /> Reset Sent</>
                           ) : (
-                            <Copy className="w-4 h-4" />
+                            <><Send className="w-3.5 h-3.5" /> Send Reset</>
                           )}
                         </button>
                       </div>
@@ -330,32 +404,26 @@ export default function SuperAdminPasswordManager() {
                 
                 <div className="flex items-center justify-between mt-auto">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{item.id}</span>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{item.shortId}</span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border bg-secondary border-border/50 w-fit">
                       {item.role}
                     </span>
                   </div>
                   
-                  <div className="flex items-center gap-2 bg-secondary/50 p-1.5 rounded-xl border border-border/50">
-                    <span className="font-mono px-2 text-foreground text-xs font-semibold">
-                      {item.password}
-                    </span>
-                    <button
-                      onClick={() => handleCopy(item.id, item.password)}
-                      className={`p-1.5 rounded-lg transition-all ${
-                        copiedId === item.id 
-                          ? 'bg-emerald-100 text-emerald-600' 
-                          : 'bg-white text-primary shadow-sm hover:bg-primary hover:text-white'
-                      }`}
-                      title="Copy Password"
-                    >
-                      {copiedId === item.id ? (
-                        <CheckCircle2 className="w-4 h-4" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => handleSendReset(item.id, item.email)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                      sentId === item.id 
+                        ? 'bg-emerald-100 text-emerald-700 border-emerald-200' 
+                        : 'bg-secondary/50 text-primary border-border/50 hover:bg-primary hover:text-white'
+                    }`}
+                  >
+                    {sentId === item.id ? (
+                      <><CheckCircle2 className="w-3.5 h-3.5" /> Reset Sent</>
+                    ) : (
+                      <><Send className="w-3.5 h-3.5" /> Reset Link</>
+                    )}
+                  </button>
                 </div>
               </motion.div>
             ))}

@@ -82,7 +82,9 @@ export function SearchableSelect({
           setDropdownStyle({
             top: rect.bottom + window.scrollY,
             left: rect.left + window.scrollX,
-            width: rect.width
+            width: rect.width,
+            // Keep the whole list on the screen. Longer lists scroll inside.
+            maxHeight: Math.max(200, window.innerHeight - rect.bottom - 16)
           });
         }
       };

@@ -1,0 +1,197 @@
+import { useEffect, useState } from "react";
+import { motion } from "motion/react";
+import { Bell, CheckCheck, Clock, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { supabase, formatRelativeTime } from "../../../lib/supabase";
+import {
+  markAllPortalNotificationsRead,
+  markPortalNotificationRead,
+} from "../../lib/portalData";
+
+interface NotificationRow {
+  id: string;
+  actionType: string;
+  description: string;
+  time: string;
+  isRead: boolean;
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  company_added: "Company Added",
+  escalation_created: "Interview Escalation",
+  interview_completed: "Interview Completed",
+  candidate_rejected: "Candidate Status Updated",
+  self_registered: "Candidate Registered",
+  interview_rated: "Interview Rated",
+  vendor_submission: "Candidate Submitted",
+  vendor_assignment: "Requisition Assigned",
+  interview_scheduled: "Interview Scheduled",
+  vendor_status_update: "Pipeline Status Updated",
+};
+
+export default function PortalNotifications({
+  subtitle = "Stay informed about scheduled interviews, ratings, and platform updates",
+}: {
+  subtitle?: string;
+}) {
+  const [items, setItems] = useState<NotificationRow[]>([]);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [loading, setLoading] = useState(true);
+
+  const loadNotifications = async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const { data } = await supabase
+        .from("activity_logs")
+        .select("id, action_type, description, created_at, is_read")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      setItems(
+        (data || []).map((row: any) => ({
+          id: row.id,
+          actionType: ACTION_LABELS[row.action_type] || String(row.action_type || "update").replace(/_/g, " "),
+          description: row.description,
+          time: formatRelativeTime(row.created_at),
+          isRead: Boolean(row.is_read),
+        }))
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadNotifications();
+  }, []);
+
+  const handleMarkRead = async (id: string) => {
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, isRead: true } : it)));
+    await markPortalNotificationRead(id);
+  };
+
+  const handleMarkAllRead = async () => {
+    setItems((prev) => prev.map((it) => ({ ...it, isRead: true })));
+    await markAllPortalNotificationsRead();
+  };
+
+  const visibleItems = filter === "unread" ? items.filter((i) => !i.isRead) : items;
+  const unreadCount = items.filter((i) => !i.isRead).length;
+
+  return (
+    <div className="w-full space-y-6 pb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Notifications</h1>
+          <p className="text-slate-500 mt-1 text-sm">{subtitle}</p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={loadNotifications}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition-colors"
+          >
+            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
+            Refresh
+          </button>
+          <button
+            onClick={handleMarkAllRead}
+            disabled={unreadCount === 0}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary/90 text-sm font-bold transition-colors disabled:opacity-50"
+          >
+            <CheckCheck className="w-4 h-4" />
+            Mark All Read ({unreadCount})
+          </button>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => setFilter("all")}
+          className={cn(
+            "px-4 py-2 rounded-xl text-sm font-bold transition-colors",
+            filter === "all"
+              ? "bg-slate-900 text-white"
+              : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+          )}
+        >
+          All ({items.length})
+        </button>
+        <button
+          onClick={() => setFilter("unread")}
+          className={cn(
+            "px-4 py-2 rounded-xl text-sm font-bold transition-colors",
+            filter === "unread"
+              ? "bg-primary text-white"
+              : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+          )}
+        >
+          Unread ({unreadCount})
+        </button>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        {loading ? (
+          <div className="p-10 text-center text-sm text-slate-500">Loading notifications...</div>
+        ) : visibleItems.length === 0 ? (
+          <div className="p-12 text-center">
+            <Bell className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+            <p className="text-sm font-semibold text-slate-600">No notifications in this view.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {visibleItems.map((item) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                onClick={() => !item.isRead && void handleMarkRead(item.id)}
+                className={cn(
+                  "p-5 flex items-start justify-between gap-4 transition-colors",
+                  !item.isRead
+                    ? "bg-primary/[0.03] hover:bg-primary/[0.06] cursor-pointer"
+                    : "hover:bg-slate-50/70"
+                )}
+              >
+                <div className="flex items-start gap-3.5">
+                  <div
+                    className={cn(
+                      "w-2.5 h-2.5 rounded-full mt-2 shrink-0",
+                      !item.isRead ? "bg-primary" : "bg-slate-200"
+                    )}
+                  />
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                      {item.actionType}
+                    </span>
+                    <p className="text-sm font-medium text-slate-800 mt-0.5">{item.description}</p>
+                    <p className="text-xs text-slate-400 mt-1 flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {item.time}
+                    </p>
+                  </div>
+                </div>
+                {!item.isRead && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleMarkRead(item.id);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:text-primary shrink-0"
+                  >
+                    Mark Read
+                  </button>
+                )}
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

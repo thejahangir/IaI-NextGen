@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { 
-  Search, 
-  Calendar, 
+import {
+  Search,
+  Calendar,
   RefreshCw,
   FileSpreadsheet,
   CalendarPlus,
@@ -16,90 +17,275 @@ import {
   List,
   User,
   Code,
-  Video
+  Video,
+  Sparkles,
+  UserPlus,
+  Upload,
+  ExternalLink,
+  AlertCircle,
+  CheckCircle2,
+  Building2,
 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import {
+  fetchCandidateProfilesPool,
+  fetchLookupOptions,
+  updateCandidateStatusInDb,
+  fetchAuditHistory,
+  appendAuditHistory,
+  resolveVendorRecruiterContext,
+  type VendorRecruiterContext,
+} from "../../lib/portalData";
+import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
+import { useAuth } from "../../lib/auth";
+import { supabase, type AuditHistoryRow } from "../../../lib/supabase";
 
-const MOCK_SKILLS = ["React", "Node.js", "Python", "Java", "Angular", "Vue", "AWS", "Docker"];
-const MOCK_STATUSES = ["Pending", "Shortlisted", "Interview Scheduled", "Rejected", "Hired"];
-const INDIAN_CANDIDATES = ["Aarav Sharma", "Priya Patel", "Vikram Singh", "Neha Gupta", "Rohan Desai", "Anjali Reddy", "Kiran Verma", "Sneha Iyer", "Arjun Nair", "Pooja Joshi", "Aditya Rao", "Kavya Menon", "Rahul Bose", "Swati Mishra", "Karan Johar"];
-const INDIAN_RECRUITERS = ["Ramesh Kumar", "Sunita Sharma", "Deepak Gupta", "Meera Reddy", "Sanjay Patel", "Lalita Iyer"];
-
-const MOCK_PROFILES = Array.from({ length: 45 }).map((_, i) => ({
-  id: `PROF-${1000 + i}`,
-  name: INDIAN_CANDIDATES[i % INDIAN_CANDIDATES.length],
-  designation: ["Software Engineer", "Frontend Developer", "Backend Developer", "DevOps Engineer", "UI Designer"][i % 5],
-  recruiter: INDIAN_RECRUITERS[Math.floor(i / 5) % INDIAN_RECRUITERS.length],
-  interviewDate: `2026-11-${(i % 28 + 1).toString().padStart(2, '0')}`,
-  rating: (Math.random() * 2 + 3).toFixed(1), // Random rating between 3.0 and 5.0
-  status: MOCK_STATUSES[i % MOCK_STATUSES.length],
-  primarySkill: MOCK_SKILLS[i % MOCK_SKILLS.length]
-}));
-
-const MOCK_SCHEDULE_DATA = [
-  { round: "L1 Technical", date: "2026-11-20 10:00 AM", link: "https://meet.google.com/abc-defg-hij", rating: "4.2" },
-  { round: "L2 Technical", date: "2026-11-22 02:00 PM", link: "https://meet.google.com/xyz-uvwx-yz", rating: "4.5" },
-  { round: "HR Round", date: "Pending", link: "-", rating: "-" },
+const STATUS_OPTIONS = [
+  "Pending Review",
+  "Shortlisted",
+  "Interview Scheduled",
+  "In Progress",
+  "Selected",
+  "Hired",
+  "Rejected",
 ];
 
-const MOCK_HISTORY = [
-  { status: "Profile Created", date: "2026-10-15 09:00 AM", comments: "Candidate profile uploaded by vendor." },
-  { status: "Shortlisted", date: "2026-10-18 02:30 PM", comments: "Profile matches requirements." },
-  { status: "Interview Scheduled", date: "2026-11-01 11:00 AM", comments: "L1 interview scheduled." },
-];
+const ROUND_OPTIONS = ["L1 Technical", "L2 Technical", "System Design", "Managerial / HR"];
 
 export default function VendorRecruiterAllProfiles() {
-  const [profiles, setProfiles] = useState(MOCK_PROFILES);
-  
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlJobCode = searchParams.get("jobCode") || "";
+
+  const [recruiterCtx, setRecruiterCtx] = useState<VendorRecruiterContext | null>(null);
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [interviewsByCandidate, setInterviewsByCandidate] = useState<Record<string, any[]>>({});
+  const [skillsList, setSkillsList] = useState<{ id: string; name: string }[]>([]);
+  const [citiesList, setCitiesList] = useState<{ id: string; name: string }[]>([]);
+  const [jobsList, setJobsList] = useState<{ id: string; job_code: string; title: string; company_id: string | null }[]>([]);
+  const [interviewersList, setInterviewersList] = useState<{ id: string; full_name: string }[]>([]);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [feedbackMsg, setFeedbackMsg] = useState("");
+
   // Filters
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [primarySkill, setPrimarySkill] = useState("");
+  const [jobCodeFilter, setJobCodeFilter] = useState(urlJobCode);
   const [isRatedOnly, setIsRatedOnly] = useState(false);
-  
-  // Active Filters (Applied after Search click)
+  const [scopeFilter, setScopeFilter] = useState<"all" | "mine">("all");
+
+  // Active Filters
   const [activeFromDate, setActiveFromDate] = useState("");
   const [activeToDate, setActiveToDate] = useState("");
   const [activePrimarySkill, setActivePrimarySkill] = useState("");
+  const [activeJobCodeFilter, setActiveJobCodeFilter] = useState(urlJobCode);
   const [activeIsRatedOnly, setActiveIsRatedOnly] = useState(false);
 
+  // View & Pagination
+  const [viewMode, setViewMode] = useState<"card" | "grid">("card");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 9;
+
   // Modals
-  const [selectedProfile, setSelectedProfile] = useState<typeof MOCK_PROFILES[0] | null>(null);
-  const [activeModal, setActiveModal] = useState<'details' | 'schedule' | 'status' | 'history' | null>(null);
-  
+  const [selectedProfile, setSelectedProfile] = useState<any | null>(null);
+  const [activeModal, setActiveModal] = useState<"details" | "schedule" | "status" | "history" | null>(null);
+  const [aiTriageProfile, setAiTriageProfile] = useState<any | null>(null);
+
   // Status Modal State
   const [newStatus, setNewStatus] = useState("");
-  const [scheduleConfirmData, setScheduleConfirmData] = useState<{round: string} | null>(null);
+  const [followUpDate, setFollowUpDate] = useState("");
+  const [statusComments, setStatusComments] = useState("");
 
-  // View Mode
-  const [viewMode, setViewMode] = useState<"card" | "grid">("card");
+  // History Modal State
+  const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  // Schedule Modal State
+  const [scheduleRound, setScheduleRound] = useState("L1 Technical");
+  const [scheduleDate, setScheduleDate] = useState("");
+  const [scheduleTime, setScheduleTime] = useState("11:00");
+  const [scheduleInterviewerId, setScheduleInterviewerId] = useState("");
+  const [scheduleMeetingLink, setScheduleMeetingLink] = useState("");
+  const [scheduleConfirmData, setScheduleConfirmData] = useState<{ round: string } | null>(null);
+
+  // Submit Candidate Modal State
+  const [isSubmitOpen, setIsSubmitOpen] = useState(Boolean(urlJobCode));
+  const [submitForm, setSubmitForm] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    experienceYears: "3",
+    skillId: "",
+    cityId: "",
+    jobId: "",
+    notes: "",
+  });
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [submitError, setSubmitError] = useState("");
+
+  const loadProfiles = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMsg("");
+    try {
+      const ctx = await resolveVendorRecruiterContext(user?.id, user?.email);
+      setRecruiterCtx(ctx);
+
+      const [pool, lookups, intRes, intvwrRes] = await Promise.all([
+        fetchCandidateProfilesPool(),
+        fetchLookupOptions(),
+        supabase
+          ? supabase
+              .from("interviews")
+              .select(
+                "id, candidate_id, round_name, scheduled_at, status, rating, meeting_link, recording_url, scores, did_well, work_on, feedback, interviewer:interviewers(full_name)"
+              )
+              .order("scheduled_at", { ascending: false })
+          : Promise.resolve({ data: [], error: null } as any),
+        supabase
+          ? supabase.from("interviewers").select("id, full_name").order("full_name")
+          : Promise.resolve({ data: [], error: null } as any),
+      ]);
+
+      if (intRes.error) setErrorMsg(intRes.error.message);
+      if (intvwrRes.error) setErrorMsg((prev) => prev || intvwrRes.error.message);
+
+      setSkillsList((lookups.skills ?? []).map((s: any) => ({ id: s.id, name: s.name })));
+      setCitiesList((lookups.cities ?? []).map((c: any) => ({ id: c.id, name: c.name })));
+      setJobsList(
+        (lookups.jobs ?? []).map((j: any) => ({
+          id: j.id,
+          job_code: j.job_code || "REQ",
+          title: j.title,
+          company_id: j.company_id ?? null,
+        }))
+      );
+      setInterviewersList(intvwrRes.data ?? []);
+
+      if (urlJobCode) {
+        const matchedJob = (lookups.jobs ?? []).find(
+          (j: any) => (j.job_code || "").toLowerCase() === urlJobCode.toLowerCase()
+        );
+        if (matchedJob) {
+          setSubmitForm((prev) => ({ ...prev, jobId: prev.jobId || matchedJob.id }));
+        }
+      }
+
+      const groupedInts: Record<string, any[]> = {};
+      (intRes.data ?? []).forEach((row: any) => {
+        if (!row.candidate_id) return;
+        if (!groupedInts[row.candidate_id]) groupedInts[row.candidate_id] = [];
+        const interviewerObj = Array.isArray(row.interviewer) ? row.interviewer[0] : row.interviewer;
+        groupedInts[row.candidate_id].push({
+          id: row.id,
+          round: row.round_name || "Technical Round",
+          scheduledAt: row.scheduled_at || "",
+          date: row.scheduled_at ? new Date(row.scheduled_at).toLocaleString() : "Pending",
+          status: row.status || "scheduled",
+          rating: row.rating != null ? String(row.rating) : "-",
+          link: row.meeting_link || "",
+          recordingUrl: row.recording_url || "",
+          interviewer: interviewerObj?.full_name || "Assigned Panel",
+          feedback: row.feedback || "",
+          didWell: row.did_well || "",
+          workOn: row.work_on || "",
+        });
+      });
+      setInterviewsByCandidate(groupedInts);
+
+      setProfiles(
+        pool.map((p: any) => ({
+          id: p.shortId,
+          dbId: p.id,
+          name: p.name,
+          email: p.email,
+          mobile: p.mobile,
+          designation: p.designation,
+          experience: p.experience,
+          experienceYears: p.experienceYears,
+          city: p.city,
+          recruiter: p.recruiter,
+          interviewDate: p.interviewDate,
+          rating: p.numericRating ? p.numericRating.toFixed(1) : "0.0",
+          numericRating: p.numericRating || 0,
+          status: p.status === "Applied" ? "Pending Review" : p.status,
+          primarySkill: p.primarySkill,
+          skillId: p.skillId,
+          skills: p.skills,
+          companyId: p.companyId,
+          companyName: p.companyName,
+          jobCode: p.jobCode,
+          vendorId: p.vendorId || null,
+          vendorSource: p.vendorSource || "",
+          meetingUrl: p.meetingUrl,
+          recordingUrl: p.recordingUrl,
+          resumeUrl: p.resumeUrl || "",
+          isMyScope:
+            Boolean(ctx.vendorId && p.vendorId === ctx.vendorId) ||
+            Boolean(
+              ctx.recruiterName &&
+                (p.recruiter || "").toLowerCase().includes(ctx.recruiterName.toLowerCase())
+            ) ||
+            Boolean(ctx.assignedJobCode && p.jobCode === ctx.assignedJobCode),
+        }))
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to load profiles.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user?.id, user?.email, urlJobCode]);
+
+  useEffect(() => {
+    void loadProfiles();
+  }, [loadProfiles]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeFromDate, activeToDate, activePrimarySkill, activeIsRatedOnly]);
+  }, [activeFromDate, activeToDate, activePrimarySkill, activeJobCodeFilter, activeIsRatedOnly, scopeFilter]);
 
-  const filteredProfiles = profiles.filter(p => {
-    const matchSkill = activePrimarySkill ? p.primarySkill === activePrimarySkill : true;
-    const matchRated = activeIsRatedOnly ? parseFloat(p.rating) >= 4.0 : true; // Assuming "Rated" means high rating or simply has a rating
-    
-    // Date range filter
-    const matchDate = (!activeFromDate || p.interviewDate >= activeFromDate) && 
-                      (!activeToDate || p.interviewDate <= activeToDate);
+  const myScopeCount = useMemo(
+    () => profiles.filter((p) => p.isMyScope).length,
+    [profiles]
+  );
 
-    return matchSkill && matchRated && matchDate;
-  });
+  const filteredProfiles = useMemo(() => {
+    return profiles.filter((p) => {
+      if (scopeFilter === "mine" && !p.isMyScope) return false;
+      const matchSkill = activePrimarySkill ? p.primarySkill === activePrimarySkill : true;
+      const matchJobCode = activeJobCodeFilter
+        ? (p.jobCode || "").toLowerCase().includes(activeJobCodeFilter.toLowerCase())
+        : true;
+      const matchRated = activeIsRatedOnly ? p.numericRating >= 4.0 : true;
+      const matchDate =
+        (!activeFromDate || (p.interviewDate && p.interviewDate >= activeFromDate)) &&
+        (!activeToDate || (p.interviewDate && p.interviewDate <= activeToDate));
+      return matchSkill && matchJobCode && matchRated && matchDate;
+    });
+  }, [
+    profiles,
+    scopeFilter,
+    activePrimarySkill,
+    activeJobCodeFilter,
+    activeIsRatedOnly,
+    activeFromDate,
+    activeToDate,
+  ]);
 
   const totalPages = Math.ceil(filteredProfiles.length / itemsPerPage) || 1;
-  const paginatedProfiles = filteredProfiles.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const paginatedProfiles = filteredProfiles.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   const handleSearch = () => {
     setActiveFromDate(fromDate);
     setActiveToDate(toDate);
     setActivePrimarySkill(primarySkill);
+    setActiveJobCodeFilter(jobCodeFilter);
     setActiveIsRatedOnly(isRatedOnly);
   };
 
@@ -107,111 +293,432 @@ export default function VendorRecruiterAllProfiles() {
     setFromDate("");
     setToDate("");
     setPrimarySkill("");
+    setJobCodeFilter("");
     setIsRatedOnly(false);
-    
     setActiveFromDate("");
     setActiveToDate("");
     setActivePrimarySkill("");
+    setActiveJobCodeFilter("");
     setActiveIsRatedOnly(false);
-    
-    setProfiles(MOCK_PROFILES);
+    setScopeFilter("all");
+    if (urlJobCode) setSearchParams({});
+    void loadProfiles();
   };
 
-  const handleAction = (action: string, id: string) => {
-    const p = profiles.find(x => x.id === id);
-    if (!p) return;
-    setSelectedProfile(p);
-    if (action === "Schedule Interview") setActiveModal('schedule');
-    else if (action === "Update Status") setActiveModal('status');
-    else if (action === "View History") setActiveModal('history');
+  const handleExportCsv = () => {
+    const headers = [
+      "Candidate ID",
+      "Name",
+      "Email",
+      "Mobile",
+      "Designation",
+      "Primary Skill",
+      "Job Code",
+      "Status",
+      "Rating",
+      "Interview Date",
+      "Recruiter",
+    ];
+    const escapeCsv = (val: any) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const rows = filteredProfiles.map((p) =>
+      [
+        p.id,
+        p.name,
+        p.email,
+        p.mobile,
+        p.designation,
+        p.primarySkill,
+        p.jobCode,
+        p.status,
+        p.rating,
+        p.interviewDate,
+        p.recruiter,
+      ]
+        .map(escapeCsv)
+        .join(",")
+    );
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `vendor-recruiter-profiles-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setFeedbackMsg(`Exported ${filteredProfiles.length} candidate profiles to CSV.`);
   };
+
+  const handleAction = async (action: string, profile: any) => {
+    setSelectedProfile(profile);
+    if (action === "View Details") {
+      setActiveModal("details");
+    } else if (action === "Schedule Interview") {
+      setScheduleRound("L1 Technical");
+      setScheduleDate(new Date().toISOString().slice(0, 10));
+      setScheduleTime("11:00");
+      setScheduleInterviewerId(interviewersList[0]?.id || "");
+      setScheduleMeetingLink("");
+      setActiveModal("schedule");
+    } else if (action === "Update Status") {
+      setNewStatus(profile.status || "Pending Review");
+      setFollowUpDate("");
+      setStatusComments("");
+      setActiveModal("status");
+    } else if (action === "View History") {
+      setActiveModal("history");
+      setHistoryLoading(true);
+      try {
+        const rows = await fetchAuditHistory("candidate", profile.dbId);
+        setHistoryRows(rows);
+      } finally {
+        setHistoryLoading(false);
+      }
+    }
+  };
+
+  const handleStatusSave = async () => {
+    if (!selectedProfile?.dbId || !newStatus || !supabase) return;
+    setIsSaving(true);
+    setErrorMsg("");
+    try {
+      await updateCandidateStatusInDb(selectedProfile.dbId, newStatus);
+      if (followUpDate) {
+        const { error: fuErr } = await supabase.from("follow_ups").insert({
+          entity_type: "candidate",
+          entity_id: selectedProfile.dbId,
+          title: `Follow up: ${selectedProfile.name} (${newStatus})`,
+          notes: statusComments.trim() || `Recruiter follow-up after marking ${newStatus}`,
+          due_date: followUpDate,
+          status: "pending",
+        });
+        if (fuErr) setErrorMsg(fuErr.message);
+      }
+      await appendAuditHistory({
+        entityType: "candidate",
+        entityId: selectedProfile.dbId,
+        statusLabel: newStatus,
+        followUpDate: followUpDate || null,
+        notes: statusComments.trim() || `Vendor Recruiter updated status to ${newStatus}`,
+        actorName: recruiterCtx?.recruiterName || user?.email || "Vendor Recruiter",
+      });
+      await supabase.from("activity_logs").insert({
+        action_type: newStatus === "Rejected" ? "candidate_rejected" : "self_registered",
+        description: `${recruiterCtx?.recruiterName || "Vendor Recruiter"} updated ${selectedProfile.name} status to ${newStatus}`,
+        entity_id: selectedProfile.dbId,
+      });
+      setFeedbackMsg(`Updated ${selectedProfile.name} to ${newStatus}.`);
+      await loadProfiles();
+      setSelectedProfile(null);
+      setActiveModal(null);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const executeScheduleRound = async () => {
+    if (!supabase || !selectedProfile?.dbId || !scheduleConfirmData) return;
+    setIsSaving(true);
+    setErrorMsg("");
+    try {
+      const isoDt = scheduleDate
+        ? new Date(`${scheduleDate}T${scheduleTime || "11:00"}:00`).toISOString()
+        : new Date().toISOString();
+
+      const matchedJob = jobsList.find((j) => j.job_code === selectedProfile.jobCode);
+      const { error: intErr } = await supabase.from("interviews").insert({
+        candidate_id: selectedProfile.dbId,
+        interviewer_id: scheduleInterviewerId || interviewersList[0]?.id || null,
+        company_id: selectedProfile.companyId || matchedJob?.company_id || null,
+        skill_id: selectedProfile.skillId || skillsList[0]?.id || null,
+        round_name: scheduleConfirmData.round,
+        scheduled_at: isoDt,
+        meeting_link: scheduleMeetingLink.trim() || null,
+        status: "scheduled",
+      });
+
+      if (intErr) {
+        setErrorMsg(intErr.message);
+        return;
+      }
+
+      await updateCandidateStatusInDb(selectedProfile.dbId, "Interview Scheduled");
+      await appendAuditHistory({
+        entityType: "candidate",
+        entityId: selectedProfile.dbId,
+        statusLabel: "Interview Scheduled",
+        notes: `Scheduled ${scheduleConfirmData.round} on ${scheduleDate} ${scheduleTime}`,
+        actorName: recruiterCtx?.recruiterName || user?.email || "Vendor Recruiter",
+      });
+      await supabase.from("activity_logs").insert({
+        action_type: "interview_completed",
+        description: `${recruiterCtx?.recruiterName || "Vendor Recruiter"} scheduled ${scheduleConfirmData.round} for ${selectedProfile.name}`,
+        entity_id: selectedProfile.dbId,
+      });
+
+      setScheduleConfirmData(null);
+      setFeedbackMsg(`Scheduled ${scheduleConfirmData.round} for ${selectedProfile.name}.`);
+      await loadProfiles();
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSubmitCandidate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitError("");
+    if (!supabase) return;
+    if (!submitForm.fullName.trim() || !submitForm.email.trim()) {
+      setSubmitError("Candidate full name and email are required.");
+      return;
+    }
+    setIsSaving(true);
+    try {
+      let uploadedResumeUrl = "";
+      let uploadedResumeName = "";
+      if (resumeFile) {
+        const cleanName = resumeFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const storagePath = `vendor/${recruiterCtx?.vendorId || "recruiter"}/${Date.now()}_${cleanName}`;
+        const { error: upErr } = await supabase.storage
+          .from("resumes")
+          .upload(storagePath, resumeFile, { upsert: true });
+        if (!upErr) {
+          const { data: pub } = supabase.storage.from("resumes").getPublicUrl(storagePath);
+          uploadedResumeUrl = pub?.publicUrl || storagePath;
+          uploadedResumeName = resumeFile.name;
+        }
+      }
+
+      const chosenJob = jobsList.find((j) => j.id === submitForm.jobId);
+      const chosenSkill = skillsList.find((s) => s.id === submitForm.skillId) || skillsList[0];
+
+      const { data: insertedCand, error: candErr } = await supabase
+        .from("candidates")
+        .insert({
+          full_name: submitForm.fullName.trim(),
+          email: submitForm.email.trim(),
+          phone: submitForm.phone.trim() || null,
+          primary_skill_id: chosenSkill?.id || null,
+          city_id: submitForm.cityId || citiesList[0]?.id || null,
+          experience_years: Number(submitForm.experienceYears) || 0,
+          registration_source: "referral",
+          vendor_id: recruiterCtx?.vendorId || null,
+          vendor_source: recruiterCtx?.vendorName || "Vendor Agency",
+          recruiter_name: recruiterCtx?.recruiterName || user?.name || "Vendor Recruiter",
+          job_code: chosenJob?.job_code || null,
+          company_id: chosenJob?.company_id || null,
+          status: "active",
+          resume_url: uploadedResumeUrl || null,
+          resume_name: uploadedResumeName || null,
+        })
+        .select("id")
+        .single();
+
+      if (candErr) {
+        setSubmitError(candErr.message);
+        return;
+      }
+
+      if (chosenJob?.id) {
+        await supabase.from("applications").insert({
+          job_id: chosenJob.id,
+          candidate_email: submitForm.email.trim(),
+          candidate_name: submitForm.fullName.trim(),
+          skills: chosenSkill?.name ? [chosenSkill.name] : [],
+          status: "Applied",
+        });
+      }
+
+      if (insertedCand?.id) {
+        await appendAuditHistory({
+          entityType: "candidate",
+          entityId: insertedCand.id,
+          statusLabel: "Submitted by Recruiter",
+          notes:
+            submitForm.notes.trim() ||
+            `Submitted by ${recruiterCtx?.recruiterName || "Vendor Recruiter"}${chosenJob ? ` for ${chosenJob.job_code}` : ""}`,
+          actorName: recruiterCtx?.recruiterName || user?.email || "Vendor Recruiter",
+        });
+        await supabase.from("activity_logs").insert({
+          action_type: "self_registered",
+          description: `${recruiterCtx?.recruiterName || "Vendor Recruiter"} submitted ${submitForm.fullName.trim()}${chosenJob ? ` for ${chosenJob.job_code}` : ""}`,
+          entity_id: insertedCand.id,
+        });
+      }
+
+      setFeedbackMsg(`Submitted ${submitForm.fullName.trim()} to candidate pipeline.`);
+      setIsSubmitOpen(false);
+      setSubmitForm({
+        fullName: "",
+        email: "",
+        phone: "",
+        experienceYears: "3",
+        skillId: "",
+        cityId: "",
+        jobId: "",
+        notes: "",
+      });
+      setResumeFile(null);
+      await loadProfiles();
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const selectedProfileInterviews = selectedProfile
+    ? interviewsByCandidate[selectedProfile.dbId] ?? []
+    : [];
 
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-6 pb-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <motion.h1 
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-2xl font-bold font-heading text-foreground"
+          <h1 className="text-2xl font-bold font-heading text-foreground">All Profiles</h1>
+          <p className="text-slate-500 mt-1 text-sm font-medium">
+            Submit candidates, coordinate interviews, and triage candidate readiness with Gemini
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setIsSubmitOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors"
           >
-            All Profiles
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            <UserPlus className="w-4 h-4" />
+            Add / Submit Profile
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-sm font-bold rounded-xl transition-colors"
           >
-            Manage and track candidate profiles submitted by your team
-          </motion.p>
+            <FileSpreadsheet className="w-4 h-4" />
+            Export CSV
+          </button>
         </div>
       </div>
 
+      {errorMsg && (
+        <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {feedbackMsg && (
+        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{feedbackMsg}</span>
+          </div>
+          <button type="button" onClick={() => setFeedbackMsg("")} className="text-xs font-bold underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Gemini AI Recruiter Pipeline Briefing */}
+      <AdminBriefingCard
+        title="AI Recruiter Candidate Pipeline & Follow-Up Brief"
+        subtitle="Gemini summary of submission quality, interview conversion, and urgent recruiter follow-ups"
+        scope="vendor_recruiter_profiles"
+        summaryData={{
+          recruiter: recruiterCtx?.recruiterName || "Vendor Recruiter",
+          agency: recruiterCtx?.vendorName || "Vendor Agency",
+          assignedJobCode: recruiterCtx?.assignedJobCode || "None",
+          totalVisible: filteredProfiles.length,
+          myScopeCount,
+          statusBreakdown: filteredProfiles.reduce((acc: Record<string, number>, p) => {
+            acc[p.status] = (acc[p.status] || 0) + 1;
+            return acc;
+          }, {}),
+          sampleCandidates: filteredProfiles.slice(0, 6).map((p) => ({
+            name: p.name,
+            skill: p.primarySkill,
+            status: p.status,
+            rating: p.rating,
+            jobCode: p.jobCode,
+          })),
+        }}
+      />
+
       {/* Toolbar / Filter Panel */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col xl:flex-row gap-4 items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"
-      >
-        <div className="flex flex-wrap items-center gap-4 w-full xl:w-auto flex-1">
-          {/* Date Range */}
+      <div className="flex flex-col xl:flex-row gap-4 items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto flex-1">
           <div className="flex items-center gap-2 shrink-0">
-            <input 
+            <input
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-[125px] sm:w-[135px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
+              className="w-[135px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 h-[42px]"
               title="From Date"
             />
             <span className="text-slate-400 font-medium text-sm">to</span>
-            <input 
+            <input
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-[125px] sm:w-[135px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
+              className="w-[135px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 h-[42px]"
               title="To Date"
             />
           </div>
 
-          {/* Primary Skill */}
-          <div className="w-full sm:w-48 shrink-0 relative z-50">
+          <div className="w-full sm:w-44 shrink-0 relative z-40">
             <SearchableSelect
               value={primarySkill}
               onChange={setPrimarySkill}
               options={[
                 { value: "", label: "All Skills" },
-                ...MOCK_SKILLS.map(s => ({ value: s, label: s }))
+                ...skillsList.map((s) => ({ value: s.name, label: s.name })),
               ]}
               placeholder="Primary Skill"
               className="h-[42px]"
             />
           </div>
 
-          {/* Rated Checkbox */}
+          <input
+            type="text"
+            placeholder="Job Code..."
+            value={jobCodeFilter}
+            onChange={(e) => setJobCodeFilter(e.target.value)}
+            className="w-32 bg-slate-50 border border-slate-200 rounded-xl px-3 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+
           <label className="flex items-center gap-2 cursor-pointer h-[42px] px-2 text-sm font-bold text-slate-700 select-none shrink-0">
             <input
               type="checkbox"
               checked={isRatedOnly}
               onChange={(e) => setIsRatedOnly(e.target.checked)}
-              className="w-4 h-4 text-primary bg-slate-100 border-slate-300 rounded focus:ring-primary/20"
+              className="w-4 h-4 text-primary bg-slate-100 border-slate-300 rounded"
             />
-            Rated
+            Rated (4.0+)
           </label>
 
-          {/* Action Buttons */}
+          <button
+            type="button"
+            onClick={() => setScopeFilter((prev) => (prev === "all" ? "mine" : "all"))}
+            className={`px-3 h-[42px] rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
+              scopeFilter === "mine"
+                ? "bg-primary text-white border-primary"
+                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+            }`}
+          >
+            <Building2 className="w-3.5 h-3.5" />
+            {scopeFilter === "mine" ? `My Scope (${myScopeCount})` : `All Pool (${profiles.length})`}
+          </button>
+
           <div className="flex items-center gap-2">
-            <button 
+            <button
               onClick={handleReload}
               className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-500 hover:text-slate-800 rounded-xl transition-all hover:bg-slate-200 shrink-0"
               title="Reload Data"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </button>
-            <button 
+            <button
               onClick={handleSearch}
-              className="px-6 h-[42px] bg-primary text-white font-bold rounded-xl flex justify-center items-center gap-2 text-sm shadow-sm shadow-primary/20 hover:bg-primary/90 transition-colors shrink-0"
+              className="px-5 h-[42px] bg-primary text-white font-bold rounded-xl flex justify-center items-center gap-2 text-sm shadow-sm hover:bg-primary/90 transition-colors shrink-0"
             >
               <Search className="w-4 h-4" />
               Search
@@ -219,312 +726,248 @@ export default function VendorRecruiterAllProfiles() {
           </div>
         </div>
 
-        <div className="flex items-center w-full xl:w-auto justify-end border-t xl:border-t-0 xl:border-l border-slate-100 pt-4 xl:pt-0 xl:pl-4 gap-3 shrink-0">
-          <div className="flex bg-slate-100 p-1 rounded-xl shrink-0">
-            <button
-              onClick={() => setViewMode("card")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
-              title="Card View"
-            >
-              <LayoutGrid className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
-              title="Grid View"
-            >
-              <List className="w-5 h-5" />
-            </button>
-          </div>
-          <button 
-            className="flex items-center justify-center gap-2 h-[42px] px-5 bg-emerald-50 text-emerald-600 border border-emerald-100 hover:bg-emerald-100 text-sm font-bold rounded-xl transition-all w-full sm:w-auto"
-            onClick={() => alert("Exporting to Excel...")}
+        <div className="flex bg-slate-100 p-1 rounded-xl shrink-0">
+          <button
+            onClick={() => setViewMode("card")}
+            className={`p-2 rounded-lg flex items-center justify-center transition-all ${
+              viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"
+            }`}
+            title="Card View"
           >
-            <FileSpreadsheet className="w-4 h-4" />
-            Export to Excel
+            <LayoutGrid className="w-5 h-5" />
+          </button>
+          <button
+            onClick={() => setViewMode("grid")}
+            className={`p-2 rounded-lg flex items-center justify-center transition-all ${
+              viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"
+            }`}
+            title="Grid View"
+          >
+            <List className="w-5 h-5" />
           </button>
         </div>
-      </motion.div>
+      </div>
 
       {/* Grid / Table View */}
       {viewMode === "grid" ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
                 <tr>
                   <th className="px-6 py-4">Name</th>
-                  <th className="px-6 py-4">Designation</th>
+                  <th className="px-6 py-4">Designation / Skill</th>
+                  <th className="px-6 py-4">Job Code</th>
                   <th className="px-6 py-4">Status</th>
                   <th className="px-6 py-4 text-center">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                <AnimatePresence>
-                  {paginatedProfiles.map((profile, index) => (
-                    <motion.tr 
-                      key={profile.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ delay: index * 0.03 }}
-                      className="hover:bg-slate-50/50 transition-colors group"
-                    >
-                      <td className="px-6 py-4 font-bold text-slate-800 max-w-[150px] truncate" title={profile.name}>
-                        {profile.name}
-                      </td>
-                      <td className="px-6 py-4 font-medium text-slate-600 max-w-[150px] truncate" title={profile.designation}>
-                        {profile.designation}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex items-center px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
-                          profile.status === 'Hired' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
-                          profile.status === 'Rejected' ? 'bg-rose-50 text-rose-600 border border-rose-100' :
-                          profile.status === 'Interview Scheduled' ? 'bg-blue-50 text-blue-600 border border-blue-100' :
-                          profile.status === 'Shortlisted' ? 'bg-amber-50 text-amber-600 border border-amber-100' :
-                          'bg-slate-50 text-slate-600 border border-slate-100'
-                        }`}>
-                          {profile.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => { setSelectedProfile(profile); setActiveModal('details'); }}
-                            className="p-1.5 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-100 transition-all"
-                            title="View Details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleAction("Schedule Interview", profile.id)}
-                            className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all"
-                            title="Schedule Interview"
-                          >
-                            <CalendarPlus className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleAction("Update Status", profile.id)}
-                            className="p-1.5 rounded-lg text-amber-600 bg-amber-50 hover:bg-amber-100 transition-all"
-                            title="Update Status"
-                          >
-                            <RefreshCw className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleAction("View History", profile.id)}
-                            className="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
-                            title="View History"
-                          >
-                            <History className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  ))}
-                  {filteredProfiles.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
-                        No profiles found matching your filters.
-                      </td>
-                    </tr>
-                  )}
-                </AnimatePresence>
+                {paginatedProfiles.map((profile) => (
+                  <tr key={profile.dbId} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="px-6 py-4 font-bold text-slate-800">{profile.name}</td>
+                    <td className="px-6 py-4 font-medium text-slate-600">
+                      {profile.designation} · {profile.primarySkill}
+                    </td>
+                    <td className="px-6 py-4 font-semibold text-primary text-xs">
+                      {profile.jobCode || "—"}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700">
+                        {profile.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          onClick={() => void handleAction("View Details", profile)}
+                          className="p-1.5 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-100"
+                          title="View Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => void handleAction("Schedule Interview", profile)}
+                          className="p-1.5 rounded-lg text-blue-600 bg-blue-50 hover:bg-blue-100"
+                          title="Schedule Interview"
+                        >
+                          <CalendarPlus className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => void handleAction("Update Status", profile)}
+                          className="p-1.5 rounded-lg text-amber-600 bg-amber-50 hover:bg-amber-100"
+                          title="Update Status"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => void handleAction("View History", profile)}
+                          className="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200"
+                          title="View History"
+                        >
+                          <History className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => setAiTriageProfile(profile)}
+                          className="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
+                          title="AI Triage"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!isLoading && filteredProfiles.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                      No profiles found matching your filters.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 relative z-0">
-          <AnimatePresence>
-            {paginatedProfiles.map((profile, index) => (
-              <motion.div
-                key={profile.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ delay: index * 0.05 }}
-                className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col relative overflow-hidden group"
-              >
-                <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-bl-full -z-10 group-hover:scale-110 transition-transform duration-500"></div>
-                
-                <div className="flex justify-between items-start mb-3">
-                  <div className="min-w-0 pr-3 flex-1">
-                    <h3 className="text-lg font-bold text-slate-800 truncate" title={profile.name}>
-                      {profile.name}
-                    </h3>
-                    <p className="text-sm font-medium text-slate-500 truncate mt-1">
-                      {profile.designation}
-                    </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          {paginatedProfiles.map((profile, index) => (
+            <motion.div
+              key={profile.dbId}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.03 }}
+              className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col relative overflow-hidden"
+            >
+              <div className="flex justify-between items-start mb-3">
+                <div className="min-w-0 pr-3 flex-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-bold text-slate-800 truncate">{profile.name}</h3>
+                    {profile.jobCode && (
+                      <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold">
+                        {profile.jobCode}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex flex-col items-end gap-2 shrink-0">
-                    <span className={`inline-flex items-center px-2.5 py-1 rounded-xl text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
-                      profile.status === 'Hired' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
-                      profile.status === 'Rejected' ? 'bg-rose-50 text-rose-600 border border-rose-100' :
-                      profile.status === 'Interview Scheduled' ? 'bg-blue-50 text-blue-600 border border-blue-100' :
-                      profile.status === 'Shortlisted' ? 'bg-amber-50 text-amber-600 border border-amber-100' :
-                      'bg-slate-50 text-slate-600 border border-slate-100'
-                    }`}>
-                      {profile.status}
-                    </span>
-                    <div className="flex items-center gap-1 mt-1">
-                      <Star className="w-4 h-4 fill-rose-400 text-rose-400" />
-                      <span className="text-sm font-bold text-rose-500">{profile.rating}</span>
-                    </div>
+                  <p className="text-sm font-medium text-slate-500 truncate mt-0.5">
+                    {profile.designation}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-xl text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700">
+                    {profile.status}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
+                    <span className="text-xs font-bold text-rose-500">{profile.rating}</span>
                   </div>
                 </div>
-
-                <div className="space-y-2 mt-auto pt-3 border-t border-slate-100">
-                  <div className="flex items-center gap-2 text-sm text-slate-600 font-medium">
-                    <div className="w-6 h-6 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                    </div>
-                    <span className="truncate">Int. Date: {profile.interviewDate}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600 font-medium">
-                    <div className="w-6 h-6 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <User className="w-3.5 h-3.5 text-slate-400" />
-                    </div>
-                    <span className="truncate">Recruiter: {profile.recruiter}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600 font-medium">
-                    <div className="w-6 h-6 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <Code className="w-3.5 h-3.5 text-slate-400" />
-                    </div>
-                    <span className="truncate">Skill: {profile.primarySkill}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
-                  <button
-                    onClick={() => handleAction("Schedule Interview", profile.id)}
-                    className="flex-1 flex flex-col xl:flex-row items-center justify-center gap-1 xl:gap-1.5 py-2 px-1 rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 transition-all"
-                    title="Schedule Interview"
-                  >
-                    <CalendarPlus className="w-4 h-4 shrink-0" />
-                    <span className="text-[10px] sm:text-[11px] font-bold">Schedule</span>
-                  </button>
-                  <button
-                    onClick={() => handleAction("Update Status", profile.id)}
-                    className="flex-1 flex flex-col xl:flex-row items-center justify-center gap-1 xl:gap-1.5 py-2 px-1 rounded-xl text-emerald-600 bg-emerald-50 hover:bg-emerald-100 transition-all"
-                    title="Update Status"
-                  >
-                    <RefreshCw className="w-4 h-4 shrink-0" />
-                    <span className="text-[10px] sm:text-[11px] font-bold">Status</span>
-                  </button>
-                  <button
-                    onClick={() => handleAction("View History", profile.id)}
-                    className="flex-1 flex flex-col xl:flex-row items-center justify-center gap-1 xl:gap-1.5 py-2 px-1 rounded-xl text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
-                    title="View History"
-                  >
-                    <History className="w-4 h-4 shrink-0" />
-                    <span className="text-[10px] sm:text-[11px] font-bold">History</span>
-                  </button>
-                </div>
-              </motion.div>
-            ))}
-            {filteredProfiles.length === 0 && (
-              <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-100">
-                <p>No profiles found matching your filters.</p>
               </div>
-            )}
-          </AnimatePresence>
+
+              <div className="space-y-2 mt-auto pt-3 border-t border-slate-100 text-xs text-slate-600 font-medium">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>Interview Date: {profile.interviewDate || "Not scheduled"}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="truncate">Recruiter: {profile.recruiter || "Agency"}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Code className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="truncate">Primary Skill: {profile.primarySkill}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-slate-100">
+                <button
+                  onClick={() => void handleAction("View Details", profile)}
+                  className="p-2 rounded-xl text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
+                  title="View Details"
+                >
+                  <Eye className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => void handleAction("Schedule Interview", profile)}
+                  className="flex-1 flex items-center justify-center gap-1 py-2 px-2 rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 text-[11px] font-bold"
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" />
+                  Schedule
+                </button>
+                <button
+                  onClick={() => void handleAction("Update Status", profile)}
+                  className="flex-1 flex items-center justify-center gap-1 py-2 px-2 rounded-xl text-emerald-600 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-bold"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Status
+                </button>
+                <button
+                  onClick={() => void handleAction("View History", profile)}
+                  className="p-2 rounded-xl text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
+                  title="View History"
+                >
+                  <History className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setAiTriageProfile(profile)}
+                  className="p-2 rounded-xl text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all"
+                  title="AI Candidate Triage"
+                >
+                  <Sparkles className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          ))}
+          {!isLoading && filteredProfiles.length === 0 && (
+            <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-dashed border-slate-200">
+              <p className="font-semibold text-slate-700">No profiles found matching your filters.</p>
+              <button
+                type="button"
+                onClick={() => setIsSubmitOpen(true)}
+                className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                Submit First Candidate
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Pagination Controls */}
+      {/* Pagination */}
       {totalPages > 1 && filteredProfiles.length > 0 && (
-        <motion.div 
-          layout
-          className="flex items-center justify-between bg-white px-4 py-3 sm:px-6 rounded-2xl border border-slate-200 shadow-sm mt-4 relative z-0"
-        >
-          <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm text-slate-500">
-                Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredProfiles.length)}</span> of{' '}
-                <span className="font-medium text-slate-900">{filteredProfiles.length}</span> results
-              </p>
-            </div>
-            <div>
-              <nav className="isolate inline-flex -space-x-px rounded-xl shadow-sm" aria-label="Pagination">
-                <button
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 transition-colors"
-                >
-                  <span className="sr-only">Previous</span>
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                
-                {[...Array(totalPages)].map((_, idx) => {
-                  const pageNumber = idx + 1;
-                  const isCurrent = pageNumber === currentPage;
-                  
-                  if (
-                    pageNumber === 1 || 
-                    pageNumber === totalPages || 
-                    (pageNumber >= currentPage - 1 && pageNumber <= currentPage + 1)
-                  ) {
-                    return (
-                      <button
-                        key={pageNumber}
-                        onClick={() => setCurrentPage(pageNumber)}
-                        className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold ring-1 ring-inset ring-slate-200 focus:z-20 focus:outline-offset-0 transition-colors ${
-                          isCurrent 
-                            ? 'z-10 bg-primary text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' 
-                            : 'text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {pageNumber}
-                      </button>
-                    );
-                  } else if (
-                    pageNumber === currentPage - 2 || 
-                    pageNumber === currentPage + 2
-                  ) {
-                    return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">
-                        ...
-                      </span>
-                    );
-                  }
-                  return null;
-                })}
-
-                <button
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 transition-colors"
-                >
-                  <span className="sr-only">Next</span>
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </nav>
-            </div>
-          </div>
-          
-          <div className="flex flex-1 justify-between sm:hidden items-center">
+        <div className="flex items-center justify-between bg-white px-5 py-3 rounded-2xl border border-slate-200 shadow-sm">
+          <p className="text-sm text-slate-500">
+            Showing{" "}
+            <span className="font-semibold text-slate-800">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
+            <span className="font-semibold text-slate-800">
+              {Math.min(currentPage * itemsPerPage, filteredProfiles.length)}
+            </span>{" "}
+            of <span className="font-semibold text-slate-800">{filteredProfiles.length}</span>
+          </p>
+          <div className="flex items-center gap-2">
             <button
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="relative inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="p-2 rounded-xl border border-slate-200 text-slate-600 disabled:opacity-40"
             >
-              Previous
+              <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-xs font-bold text-slate-600 px-2">
               {currentPage} / {totalPages}
             </span>
             <button
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="relative inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="p-2 rounded-xl border border-slate-200 text-slate-600 disabled:opacity-40"
             >
-              Next
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-        </motion.div>
+        </div>
       )}
 
-      {/* Modals Section */}
+      {/* Profile Action Modals */}
       <AnimatePresence>
         {activeModal && selectedProfile && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -532,157 +975,240 @@ export default function VendorRecruiterAllProfiles() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => { setSelectedProfile(null); setActiveModal(null); }}
+              onClick={() => {
+                setSelectedProfile(null);
+                setActiveModal(null);
+              }}
               className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
             />
-            
+
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
               className={`relative w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] ${
-                activeModal === 'history' ? 'max-w-4xl' :
-                activeModal === 'schedule' ? 'max-w-4xl' :
-                activeModal === 'status' ? 'max-w-lg' : 'max-w-2xl'
+                activeModal === "history" || activeModal === "schedule"
+                  ? "max-w-4xl"
+                  : activeModal === "status"
+                  ? "max-w-lg"
+                  : "max-w-2xl"
               }`}
             >
-              {/* Modal Header */}
-              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">
-                    {activeModal === 'details' && "Profile Details"}
-                    {activeModal === 'schedule' && "Interview Rounds"}
-                    {activeModal === 'status' && "Update Status"}
-                    {activeModal === 'history' && "Status History"}
+                    {activeModal === "details" && "Profile Details"}
+                    {activeModal === "schedule" && "Interview Rounds & Scheduling"}
+                    {activeModal === "status" && "Update Candidate Status"}
+                    {activeModal === "history" && "Candidate Audit Timeline"}
                   </h2>
                   <p className="text-sm font-medium text-slate-500 mt-0.5">
                     {selectedProfile.name} • {selectedProfile.designation}
                   </p>
                 </div>
-                <button 
-                  onClick={() => { setSelectedProfile(null); setActiveModal(null); }}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                <button
+                  onClick={() => {
+                    setSelectedProfile(null);
+                    setActiveModal(null);
+                  }}
+                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Modal Body: Details */}
-              {activeModal === 'details' && (
+              {/* Details Modal Body */}
+              {activeModal === "details" && (
                 <div className="p-6 space-y-4 overflow-y-auto">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Designation</label>
-                      <div className="font-medium text-slate-700 text-sm">{selectedProfile.designation}</div>
+                      <div className="text-xs font-bold text-slate-400 uppercase mb-1">Email & Phone</div>
+                      <div className="text-sm font-medium text-slate-700">{selectedProfile.email || "—"}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">{selectedProfile.mobile || "—"}</div>
                     </div>
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Status</label>
-                      <div className="font-medium text-slate-700 text-sm">{selectedProfile.status}</div>
-                    </div>
-                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Rating</label>
-                      <div className="font-medium text-slate-700 text-sm flex items-center gap-1.5">
-                        <Star className="w-4 h-4 fill-rose-400 text-rose-400" />
-                        <span>{selectedProfile.rating}</span>
+                      <div className="text-xs font-bold text-slate-400 uppercase mb-1">Status & Rating</div>
+                      <div className="text-sm font-bold text-slate-800 flex items-center gap-3">
+                        <span>{selectedProfile.status}</span>
+                        <span className="inline-flex items-center gap-1 text-rose-500">
+                          <Star className="w-3.5 h-3.5 fill-rose-400" />
+                          {selectedProfile.rating}
+                        </span>
                       </div>
                     </div>
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Recruiter</label>
-                      <div className="font-medium text-slate-700 text-sm">{selectedProfile.recruiter}</div>
-                    </div>
-                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Interview Date</label>
-                      <div className="font-medium text-slate-700 text-sm flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-slate-400" />
-                        {selectedProfile.interviewDate}
+                      <div className="text-xs font-bold text-slate-400 uppercase mb-1">Skill & Experience</div>
+                      <div className="text-sm font-medium text-slate-700">
+                        {selectedProfile.primarySkill} ({selectedProfile.experience || "N/A"})
                       </div>
                     </div>
-                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 sm:col-span-2">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 block">Primary Skill</label>
-                      <div className="font-medium text-slate-700 text-sm">{selectedProfile.primarySkill}</div>
+                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                      <div className="text-xs font-bold text-slate-400 uppercase mb-1">City & Job Code</div>
+                      <div className="text-sm font-medium text-slate-700">
+                        {selectedProfile.city || "Remote"} · {selectedProfile.jobCode || "General Pool"}
+                      </div>
                     </div>
+                  </div>
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    {selectedProfile.resumeUrl && (
+                      <a
+                        href={selectedProfile.resumeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Open Resume
+                      </a>
+                    )}
+                    {selectedProfile.recordingUrl && (
+                      <a
+                        href={selectedProfile.recordingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold"
+                      >
+                        <Video className="w-3.5 h-3.5" />
+                        Watch Interview Recording
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAiTriageProfile(selectedProfile);
+                        setActiveModal(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Run AI Triage
+                    </button>
                   </div>
                 </div>
               )}
 
-              {/* Modal Body: Schedule */}
-              {activeModal === 'schedule' && (
-                <div className="p-6 overflow-y-auto">
-                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
-                          <tr>
-                            <th className="px-6 py-4">Interview Rounds</th>
-                            <th className="px-6 py-4">Interview Date</th>
-                            <th className="px-6 py-4">Meeting Link</th>
-                            <th className="px-6 py-4">Rating</th>
-                            <th className="px-6 py-4 text-center">Action</th>
+              {/* Schedule Modal Body */}
+              {activeModal === "schedule" && (
+                <div className="p-6 overflow-y-auto space-y-6">
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
+                    <h3 className="text-sm font-bold text-slate-800">Schedule New Interview Round</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <SearchableSelect
+                        value={scheduleRound}
+                        onChange={setScheduleRound}
+                        options={ROUND_OPTIONS.map((r) => ({ value: r, label: r }))}
+                        placeholder="Round"
+                        className="h-[40px]"
+                      />
+                      <input
+                        type="date"
+                        value={scheduleDate}
+                        onChange={(e) => setScheduleDate(e.target.value)}
+                        className="bg-white border border-slate-200 rounded-xl px-3 h-[40px] text-sm font-medium"
+                      />
+                      <input
+                        type="time"
+                        value={scheduleTime}
+                        onChange={(e) => setScheduleTime(e.target.value)}
+                        className="bg-white border border-slate-200 rounded-xl px-3 h-[40px] text-sm font-medium"
+                      />
+                      <SearchableSelect
+                        value={scheduleInterviewerId}
+                        onChange={setScheduleInterviewerId}
+                        options={interviewersList.map((iv) => ({
+                          value: iv.id,
+                          label: iv.full_name,
+                        }))}
+                        placeholder="Select Interviewer"
+                        className="h-[40px]"
+                      />
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <input
+                        type="url"
+                        placeholder="Optional video meeting URL (https://...)"
+                        value={scheduleMeetingLink}
+                        onChange={(e) => setScheduleMeetingLink(e.target.value)}
+                        className="flex-1 bg-white border border-slate-200 rounded-xl px-3 h-[40px] text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setScheduleConfirmData({ round: scheduleRound })}
+                        className="px-5 h-[40px] rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary/90 inline-flex items-center justify-center gap-1.5"
+                      >
+                        <CalendarPlus className="w-4 h-4" />
+                        Schedule Round
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <table className="w-full text-sm text-left">
+                      <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                        <tr>
+                          <th className="px-5 py-3">Round</th>
+                          <th className="px-5 py-3">Scheduled</th>
+                          <th className="px-5 py-3">Interviewer</th>
+                          <th className="px-5 py-3">Status</th>
+                          <th className="px-5 py-3">Meeting / Rating</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {selectedProfileInterviews.map((round) => (
+                          <tr key={round.id} className="hover:bg-slate-50/50">
+                            <td className="px-5 py-3.5 font-bold text-slate-800">{round.round}</td>
+                            <td className="px-5 py-3.5 text-slate-600 text-xs">{round.date}</td>
+                            <td className="px-5 py-3.5 text-slate-600">{round.interviewer}</td>
+                            <td className="px-5 py-3.5">
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold uppercase">
+                                {round.status}
+                              </span>
+                            </td>
+                            <td className="px-5 py-3.5 flex items-center gap-2">
+                              {round.link ? (
+                                <a
+                                  href={round.link}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="p-1.5 bg-blue-50 text-blue-600 rounded-lg"
+                                  title="Join Meeting"
+                                >
+                                  <Video className="w-4 h-4" />
+                                </a>
+                              ) : (
+                                <span className="text-slate-400 text-xs">No link</span>
+                              )}
+                              {round.rating !== "-" && (
+                                <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-500">
+                                  <Star className="w-3.5 h-3.5 fill-rose-400" />
+                                  {round.rating}
+                                </span>
+                              )}
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {MOCK_SCHEDULE_DATA.map((round, idx) => (
-                            <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                              <td className="px-6 py-4 font-bold text-slate-800">{round.round}</td>
-                              <td className="px-6 py-4 font-medium text-slate-600">
-                                {round.date !== "Pending" ? (
-                                  <div className="flex flex-col gap-0.5">
-                                    <div className="flex items-center gap-1.5">
-                                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                      <span>{round.date.split(" ").slice(0, 1).join(" ")}</span>
-                                    </div>
-                                    <span className="text-[11px] text-slate-400 pl-5">{round.date.split(" ").slice(1).join(" ")}</span>
-                                  </div>
-                                ) : (
-                                  <span className="text-slate-400 italic">Pending</span>
-                                )}
-                              </td>
-                              <td className="px-6 py-4 font-medium text-blue-600">
-                                {round.link !== "-" ? (
-                                  <a href={round.link} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" title="Join Meeting">
-                                    <Video className="w-4 h-4" />
-                                  </a>
-                                ) : (
-                                  <span className="text-slate-400 italic">-</span>
-                                )}
-                              </td>
-                              <td className="px-6 py-4">
-                                {round.rating !== "-" ? (
-                                  <div className="flex items-center gap-1">
-                                    <Star className="w-4 h-4 fill-rose-400 text-rose-400" />
-                                    <span className="font-bold text-slate-700">{round.rating}</span>
-                                  </div>
-                                ) : (
-                                  <span className="text-slate-400 italic">-</span>
-                                )}
-                              </td>
-                              <td className="px-6 py-4">
-                                <div className="flex items-center justify-center gap-2">
-                                  <button 
-                                    onClick={() => setScheduleConfirmData({ round: round.round })}
-                                    className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors" 
-                                    title="Schedule"
-                                  >
-                                    <CalendarPlus className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                        ))}
+                        {selectedProfileInterviews.length === 0 && (
+                          <tr>
+                            <td colSpan={5} className="px-5 py-6 text-center text-slate-500 text-xs">
+                              No interview rounds recorded yet for this candidate.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}
 
-              {/* Modal Body: Update Status */}
-              {activeModal === 'status' && (
+              {/* Status Modal Body */}
+              {activeModal === "status" && (
                 <div className="p-6 space-y-5 overflow-y-auto">
                   <div className="space-y-1.5">
-                    <label className="text-sm font-bold text-slate-700">Status <span className="text-rose-500">*</span></label>
+                    <label className="text-sm font-bold text-slate-700">
+                      Status <span className="text-rose-500">*</span>
+                    </label>
                     <SearchableSelect
-                      options={MOCK_STATUSES.map(s => ({ value: s, label: s }))}
+                      options={STATUS_OPTIONS.map((s) => ({ value: s, label: s }))}
                       value={newStatus}
                       onChange={setNewStatus}
                       placeholder="Select new status..."
@@ -690,113 +1216,304 @@ export default function VendorRecruiterAllProfiles() {
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-sm font-bold text-slate-700">Next Follow-Up Date</label>
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input 
-                        type="date" 
-                        className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-slate-700" 
-                      />
-                    </div>
+                    <input
+                      type="date"
+                      value={followUpDate}
+                      onChange={(e) => setFollowUpDate(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-sm font-bold text-slate-700">Comments</label>
-                    <textarea 
-                      placeholder="Add any additional notes..."
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all min-h-[100px] resize-none"
+                    <textarea
+                      value={statusComments}
+                      onChange={(e) => setStatusComments(e.target.value)}
+                      placeholder="Add recruiter notes or follow-up details..."
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm min-h-[100px] resize-none"
                     />
                   </div>
-                  <div className="pt-2">
-                    <button 
-                      onClick={() => { setSelectedProfile(null); setActiveModal(null); }}
-                      className="w-full py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all shadow-sm shadow-primary/20 flex items-center justify-center gap-2"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      Update Status
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={handleStatusSave}
+                    className="w-full py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 disabled:opacity-60 flex items-center justify-center gap-2"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isSaving ? "animate-spin" : ""}`} />
+                    {isSaving ? "Saving..." : "Update Status"}
+                  </button>
                 </div>
               )}
 
-              {/* Modal Body: History */}
-              {activeModal === 'history' && (
-                <div className="p-6 overflow-y-auto min-h-[300px]">
-                  <div className="relative pl-6 ml-3 border-l-2 border-slate-100 space-y-6">
-                    {MOCK_HISTORY.map((hist, idx) => (
-                      <div key={idx} className="relative">
-                        {/* Timeline Dot */}
-                        <div className="absolute -left-[33px] top-1.5 w-3.5 h-3.5 bg-primary rounded-full ring-4 ring-white shadow-sm" />
-                        
-                        {/* Content Card */}
-                        <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
-                            <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-white text-slate-700 border border-slate-200 shrink-0 shadow-sm w-fit">
-                              {hist.status}
-                            </span>
-                            <span className="text-xs font-bold text-slate-400 shrink-0">
-                              {hist.date}
-                            </span>
+              {/* History Modal Body */}
+              {activeModal === "history" && (
+                <div className="p-6 overflow-y-auto min-h-[260px]">
+                  {historyLoading ? (
+                    <p className="text-sm text-slate-500 text-center py-8">Loading audit history...</p>
+                  ) : historyRows.length === 0 ? (
+                    <p className="text-sm text-slate-500 text-center py-8">
+                      No status updates logged yet for {selectedProfile.name}.
+                    </p>
+                  ) : (
+                    <div className="relative pl-6 ml-3 border-l-2 border-slate-100 space-y-5">
+                      {historyRows.map((hist) => (
+                        <div key={hist.id} className="relative">
+                          <div className="absolute -left-[33px] top-1.5 w-3.5 h-3.5 bg-primary rounded-full ring-4 ring-white" />
+                          <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                              <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase bg-white text-slate-700 border border-slate-200">
+                                {hist.status_label}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-400">
+                                {new Date(hist.created_at).toLocaleString()} · {hist.actor_name || "Portal"}
+                              </span>
+                            </div>
+                            <p className="text-sm text-slate-600">{hist.notes}</p>
+                            {hist.follow_up_date && (
+                              <p className="text-xs font-semibold text-primary mt-1">
+                                Follow-up scheduled: {hist.follow_up_date}
+                              </p>
+                            )}
                           </div>
-                          <p className="text-sm font-medium text-slate-600 leading-relaxed">
-                            {hist.comments}
-                          </p>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
-
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {/* Custom Schedule Confirmation Modal */}
+      {/* Submit Candidate Modal */}
+      <AnimatePresence>
+        {isSubmitOpen && (
+          <div className="fixed inset-0 z-[105] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsSubmitOpen(false)}
+              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            >
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">Submit Candidate Profile</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Tag candidate to {recruiterCtx?.recruiterName || "your profile"} ({recruiterCtx?.vendorName || "Agency"})
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsSubmitOpen(false)}
+                  className="p-2 text-slate-400 hover:text-slate-600 rounded-xl"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitCandidate} className="p-6 overflow-y-auto space-y-4">
+                {submitError && (
+                  <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                    {submitError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                    <input
+                      type="text"
+                      value={submitForm.fullName}
+                      onChange={(e) => setSubmitForm({ ...submitForm, fullName: e.target.value })}
+                      placeholder="e.g. Rohan Verma"
+                      className="w-full px-3.5 h-[42px] bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Email *</label>
+                    <input
+                      type="email"
+                      value={submitForm.email}
+                      onChange={(e) => setSubmitForm({ ...submitForm, email: e.target.value })}
+                      placeholder="candidate@example.com"
+                      className="w-full px-3.5 h-[42px] bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Mobile Phone</label>
+                    <input
+                      type="tel"
+                      value={submitForm.phone}
+                      onChange={(e) => setSubmitForm({ ...submitForm, phone: e.target.value })}
+                      placeholder="+91 98765 43210"
+                      className="w-full px-3.5 h-[42px] bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Experience (Years)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={40}
+                      value={submitForm.experienceYears}
+                      onChange={(e) => setSubmitForm({ ...submitForm, experienceYears: e.target.value })}
+                      className="w-full px-3.5 h-[42px] bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Primary Skill</label>
+                    <SearchableSelect
+                      value={submitForm.skillId}
+                      onChange={(val) => setSubmitForm({ ...submitForm, skillId: val })}
+                      options={skillsList.map((s) => ({ value: s.id, label: s.name }))}
+                      placeholder="Select skill..."
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">City</label>
+                    <SearchableSelect
+                      value={submitForm.cityId}
+                      onChange={(val) => setSubmitForm({ ...submitForm, cityId: val })}
+                      options={citiesList.map((c) => ({ value: c.id, label: c.name }))}
+                      placeholder="Select city..."
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Target Job Requisition</label>
+                  <SearchableSelect
+                    value={submitForm.jobId}
+                    onChange={(val) => setSubmitForm({ ...submitForm, jobId: val })}
+                    options={jobsList.map((j) => ({
+                      value: j.id,
+                      label: `${j.job_code} - ${j.title}`,
+                    }))}
+                    placeholder="Select job posting..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Resume (Optional PDF/DOCX)</label>
+                  <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-semibold text-slate-600">
+                    <Upload className="w-4 h-4 text-primary" />
+                    <span>{resumeFile ? resumeFile.name : "Upload candidate resume to Supabase Storage"}</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx"
+                      className="hidden"
+                      onChange={(e) => setResumeFile(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Submission Notes</label>
+                  <textarea
+                    rows={2}
+                    value={submitForm.notes}
+                    onChange={(e) => setSubmitForm({ ...submitForm, notes: e.target.value })}
+                    placeholder="Notice period, current CTC, or highlight notes..."
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm resize-none"
+                  />
+                </div>
+
+                <div className="pt-2 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsSubmitOpen(false)}
+                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="flex-1 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary/90 disabled:opacity-60"
+                  >
+                    {isSaving ? "Submitting..." : "Submit Profile"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Schedule Confirmation Modal */}
       <AnimatePresence>
         {scheduleConfirmData && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setScheduleConfirmData(null)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden p-6 text-center"
+              className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 text-center"
             >
-              <div className="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CalendarPlus className="w-8 h-8" />
+              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <CalendarPlus className="w-7 h-7" />
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">Confirm Action</h3>
-              <p className="text-sm text-slate-500 mb-8">
-                Are you sure you want to schedule the <span className="font-bold text-slate-800">{scheduleConfirmData.round}</span>? This will notify the candidate.
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Confirm Schedule</h3>
+              <p className="text-sm text-slate-500 mb-6">
+                Schedule <span className="font-bold text-slate-800">{scheduleConfirmData.round}</span> for{" "}
+                <span className="font-bold text-slate-800">{selectedProfile?.name}</span> on {scheduleDate} at{" "}
+                {scheduleTime}?
               </p>
-              
               <div className="flex gap-3">
                 <button
                   onClick={() => setScheduleConfirmData(null)}
-                  className="flex-1 py-3 px-4 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition-colors"
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={() => {
-                    setScheduleConfirmData(null);
-                    // Add schedule logic here
-                  }}
-                  className="flex-1 py-3 px-4 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl shadow-sm transition-colors"
+                  disabled={isSaving}
+                  onClick={executeScheduleRound}
+                  className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm disabled:opacity-60"
                 >
-                  Confirm
+                  {isSaving ? "Scheduling..." : "Confirm"}
                 </button>
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+
+      {/* Per-Candidate AI Triage Panel */}
+      <AdminTriagePanel
+        open={Boolean(aiTriageProfile)}
+        onOpenChange={(open) => {
+          if (!open) setAiTriageProfile(null);
+        }}
+        title={aiTriageProfile ? `AI Candidate Triage · ${aiTriageProfile.name}` : "AI Candidate Triage"}
+        mode="candidate"
+        subject={aiTriageProfile || {}}
+        subjectLabel={
+          aiTriageProfile ? `${aiTriageProfile.name} (${aiTriageProfile.primarySkill})` : ""
+        }
+        actionLabel="Update Candidate Status"
+        onApplyAction={() => {
+          if (aiTriageProfile) {
+            const target = aiTriageProfile;
+            setAiTriageProfile(null);
+            void handleAction("Update Status", target);
+          }
+        }}
+      />
     </div>
   );
 }

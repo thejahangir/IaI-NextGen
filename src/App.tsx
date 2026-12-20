@@ -28,6 +28,8 @@ import SuperAdminInterviewProcess from "./pages/superadmin/SuperAdminInterviewPr
 import SuperAdminCompanyOnBoard from "./pages/superadmin/SuperAdminCompanyOnBoard";
 import SuperAdminProfilesDashboard from "./pages/superadmin/SuperAdminProfilesDashboard";
 import SuperAdminReleaseCandidates from "./pages/superadmin/SuperAdminReleaseCandidates";
+import SuperAdminBypassPayment from "./pages/superadmin/SuperAdminBypassPayment";
+import SuperAdminViewRating from "./pages/superadmin/SuperAdminViewRating";
 import AnternClientLayout from "./layouts/AnternClientLayout";
 import AnternClientDashboard from "./pages/antern-client/AnternClientDashboard";
 import AnternClientProfile from "./pages/antern-client/AnternClientProfile";
@@ -40,6 +42,7 @@ import AnternClientSubUsers from "./pages/antern-client/AnternClientSubUsers";
 import AnternClientVendors from "./pages/antern-client/AnternClientVendors";
 import AnternClientAllProfiles from "./pages/antern-client/AnternClientAllProfiles";
 import AnternClientDomain from "./pages/antern-client/AnternClientDomain";
+import AnternClientNotifications from "./pages/antern-client/AnternClientNotifications";
 
 import AnternRecruiterLayout from "./layouts/AnternRecruiterLayout";
 import AnternRecruiterDashboard from "./pages/antern-recruiter/AnternRecruiterDashboard";
@@ -51,6 +54,8 @@ import AnternRecruiterAllProfiles from "./pages/antern-recruiter/AnternRecruiter
 import AnternRecruiterPostingProfiles from "./pages/antern-recruiter/AnternRecruiterPostingProfiles";
 import AnternRecruiterDomain from "./pages/antern-recruiter/AnternRecruiterDomain";
 import AnternRecruiterInterviewProcess from "./pages/antern-recruiter/AnternRecruiterInterviewProcess";
+import AnternRecruiterProfile from "./pages/antern-recruiter/AnternRecruiterProfile";
+import AnternRecruiterNotifications from "./pages/antern-recruiter/AnternRecruiterNotifications";
 import CandidateGrid from "./pages/shared/CandidateGrid";
 
 import CandidateLayout from "./layouts/CandidateLayout";
@@ -73,11 +78,15 @@ import VendorDashboard from "./pages/vendor/VendorDashboard";
 import VendorAllPostings from "./pages/vendor/VendorAllPostings";
 import VendorAllProfiles from "./pages/vendor/VendorAllProfiles";
 import VendorUsers from "./pages/vendor/VendorUsers";
+import VendorProfile from "./pages/vendor/VendorProfile";
+import VendorNotifications from "./pages/vendor/VendorNotifications";
 
 import VendorRecruiterLayout from "./layouts/VendorRecruiterLayout";
 import VendorRecruiterDashboard from "./pages/vendor-recruiter/VendorRecruiterDashboard";
 import VendorRecruiterAllProfiles from "./pages/vendor-recruiter/VendorRecruiterAllProfiles";
 import VendorRecruiterAllPostings from "./pages/vendor-recruiter/VendorRecruiterAllPostings";
+import VendorRecruiterProfile from "./pages/vendor-recruiter/VendorRecruiterProfile";
+import VendorRecruiterNotifications from "./pages/vendor-recruiter/VendorRecruiterNotifications";
 
 import AccountManagerLayout from "./layouts/AccountManagerLayout";
 import AccountManagerDashboard from "./pages/account-manager/AccountManagerDashboard";
@@ -88,6 +97,10 @@ import AccountManagerAllProfiles from "./pages/account-manager/AccountManagerAll
 import AccountManagerPostJob from "./pages/account-manager/AccountManagerPostJob";
 import AccountManagerViewRating from "./pages/account-manager/AccountManagerViewRating";
 import AccountManagerProfilesDashboard from "./pages/account-manager/AccountManagerProfilesDashboard";
+import AccountManagerProfile from "./pages/account-manager/AccountManagerProfile";
+import AccountManagerNotifications from "./pages/account-manager/AccountManagerNotifications";
+import PortalNotifications from "./pages/shared/PortalNotifications";
+import PasswordForm from "./components/PasswordForm";
 
 export default function App() {
   return (
@@ -109,6 +122,7 @@ export default function App() {
             <Route path="skills/secondary" element={<SuperAdminSecondarySkills />} />
             <Route path="interviews" element={<SuperAdminInterviews />} />
             <Route path="interviews/rating" element={<SuperAdminEditRating />} />
+            <Route path="candidate/bypass" element={<SuperAdminBypassPayment />} />
             <Route path="candidate/registered" element={<SuperAdminRegisteredCandidates />} />
             <Route path="interviewer/schedules" element={<SuperAdminInterviewerSchedules />} />
             <Route path="interviewer/registered" element={<SuperAdminRegisteredInterviewers />} />
@@ -117,6 +131,7 @@ export default function App() {
             <Route path="company/add" element={<SuperAdminAddProfiles />} />
             <Route path="company/all" element={<SuperAdminAllProfiles />} />
             <Route path="company/post" element={<SuperAdminPostJob />} />
+            <Route path="company/rating" element={<SuperAdminViewRating />} />
             <Route path="company/interview-process" element={<SuperAdminInterviewProcess />} />
             <Route path="company/onboard" element={<SuperAdminCompanyOnBoard />} />
             <Route path="company/profiles" element={<SuperAdminProfilesDashboard />} />
@@ -130,6 +145,7 @@ export default function App() {
           <Route path="/dashboard/antern-client" element={<RequireRole role="Antern Client"><AnternClientLayout /></RequireRole>}>
             <Route index element={<AnternClientDashboard />} />
             <Route path="profile" element={<AnternClientProfile />} />
+            <Route path="notifications" element={<AnternClientNotifications />} />
             <Route path="change-password" element={<AnternClientPassword />} />
             <Route path="postings" element={<AnternClientAllPostings />} />
             <Route path="company-panels" element={<AnternClientCompanyPanels />} />
@@ -146,6 +162,9 @@ export default function App() {
           {/* Recruiter Routes */}
           <Route path="/dashboard/antern-recruiter" element={<RequireRole role="Antern Recruiter"><AnternRecruiterLayout /></RequireRole>}>
             <Route index element={<AnternRecruiterDashboard />} />
+            <Route path="profile" element={<AnternRecruiterProfile />} />
+            <Route path="notifications" element={<AnternRecruiterNotifications />} />
+            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Antern Recruiter login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
             <Route path="postings" element={<AnternRecruiterAllPostings />} />
             <Route path="postings/:id/profiles" element={<AnternRecruiterPostingProfiles />} />
             <Route path="post-job" element={<AnternRecruiterPostJob />} />
@@ -162,6 +181,8 @@ export default function App() {
           <Route path="/dashboard/candidate" element={<RequireRole role="Candidate"><CandidateLayout /></RequireRole>}>
             <Route index element={<CandidateDashboard />} />
             <Route path="profile" element={<CandidateProfile />} />
+            <Route path="notifications" element={<PortalNotifications subtitle="Updates across your scheduled interviews, recruiter views, and job applications" />} />
+            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Candidate login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
             <Route path="schedule" element={<CandidateScheduleInterview />} />
             <Route path="apply" element={<CandidateApplyJobs />} />
             <Route path="viewed" element={<CandidateViewedProfiles />} />
@@ -173,6 +194,8 @@ export default function App() {
           <Route path="/dashboard/interviewer" element={<RequireRole role="Interviewer"><InterviewerLayout /></RequireRole>}>
             <Route index element={<InterviewerDashboard />} />
             <Route path="profile" element={<InterviewerProfile />} />
+            <Route path="notifications" element={<PortalNotifications subtitle="Notifications across interview pickups, candidate reschedules, and completed scorecards" />} />
+            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Interviewer login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
             <Route path="personal-info" element={<InterviewerPersonalInfo />} />
             <Route path="schedule" element={<InterviewerSchedule />} />
             <Route path="pickup-schedule" element={<InterviewerPickupSchedule />} />
@@ -182,6 +205,9 @@ export default function App() {
           {/* Vendor Routes */}
           <Route path="/dashboard/vendor" element={<RequireRole role="Vendor"><VendorLayout /></RequireRole>}>
             <Route index element={<VendorDashboard />} />
+            <Route path="profile" element={<VendorProfile />} />
+            <Route path="notifications" element={<VendorNotifications />} />
+            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Vendor portal login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
             <Route path="postings" element={<VendorAllPostings />} />
             <Route path="profiles" element={<VendorAllProfiles />} />
             <Route path="users" element={<VendorUsers />} />
@@ -191,6 +217,9 @@ export default function App() {
           {/* VendorRecruiter Routes */}
           <Route path="/dashboard/vendor-recruiter" element={<RequireRole role="Vendor Recruiter"><VendorRecruiterLayout /></RequireRole>}>
             <Route index element={<VendorRecruiterDashboard />} />
+            <Route path="profile" element={<VendorRecruiterProfile />} />
+            <Route path="notifications" element={<VendorRecruiterNotifications />} />
+            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Vendor Recruiter login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
             <Route path="postings" element={<VendorRecruiterAllPostings />} />
             <Route path="profiles" element={<VendorRecruiterAllProfiles />} />
             <Route path="*" element={<div className="p-8 text-center text-muted-foreground"><h2 className="text-2xl font-bold mb-2">Coming Soon</h2><p>This vendor recruiter page is under construction.</p></div>} />
@@ -199,6 +228,9 @@ export default function App() {
           {/* Account Manager Routes */}
           <Route path="/dashboard/account-manager" element={<RequireRole role="Account Manager"><AccountManagerLayout /></RequireRole>}>
             <Route index element={<AccountManagerDashboard />} />
+            <Route path="profile" element={<AccountManagerProfile />} />
+            <Route path="notifications" element={<AccountManagerNotifications />} />
+            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Account Manager login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
             <Route path="postings" element={<AccountManagerAllPostings />} />
             <Route path="client-escalation" element={<AccountManagerClientEscalation />} />
             <Route path="company/add-profiles" element={<AccountManagerAddProfiles />} />

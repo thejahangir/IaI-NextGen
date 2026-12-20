@@ -1,8 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, X, Eye, Download, Trash2, CheckCircle, XCircle, User, ChevronLeft, ChevronRight, LayoutGrid, List, Loader2 } from "lucide-react";
+import { Search, RotateCcw, X, Eye, Download, Trash2, CheckCircle, XCircle, User, ChevronLeft, ChevronRight, LayoutGrid, List, Loader2, Sparkles } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
+import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
 type CandidateView = {
   id: string;
@@ -33,6 +34,8 @@ export default function SuperAdminRegisteredCandidates() {
   
   const [showModal, setShowModal] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateView | null>(null);
+  const [triageOpen, setTriageOpen] = useState(false);
+  const [triageTarget, setTriageTarget] = useState<CandidateView | null>(null);
 
   const loadCandidates = async () => {
     if (!supabase) {
@@ -133,8 +136,25 @@ export default function SuperAdminRegisteredCandidates() {
     setData(data.filter(item => item.id !== id));
   };
 
-  const handleDownload = (name: string) => {
-    console.log("Downloading resume for", name);
+  const handleDownload = (item: CandidateView) => {
+    const content = [
+      `Candidate Dossier: ${item.name} (${item.shortId})`,
+      `Email: ${item.email}`,
+      `Mobile: ${item.mobile}`,
+      `Primary Skill: ${item.primarySkill}`,
+      `Experience: ${item.experience}`,
+      `Status: ${item.status} (${item.verified ? "Verified" : "Unverified"})`,
+      `Rating: ${item.rating}`,
+      `Registration Source: ${item.registrationSource}`,
+      `Registered Date: ${item.registeredDate}`,
+    ].join("\n");
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${item.name.replace(/\s+/g, "_")}_Profile.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
@@ -172,6 +192,21 @@ export default function SuperAdminRegisteredCandidates() {
           </button>
         </div>
       </div>
+
+      {/* AI Candidate Pool Insights */}
+      <AdminBriefingCard
+        title="AI Candidate Pool Briefing"
+        subtitle="Spot unverified profiles, skill bottlenecks, and conversion gaps across registered candidates."
+        scope="Registered Candidates Directory"
+        summaryData={{
+          total: filteredData.length,
+          verified: filteredData.filter((c) => c.verified).length,
+          rated: filteredData.filter((c) => c.rating !== "Pending").length,
+          selfRegistered: filteredData.filter((c) => c.registrationSource === "self_registered").length,
+          topSkills: [...new Set(filteredData.map((c) => c.primarySkill))].slice(0, 8),
+        }}
+        buttonLabel="Analyze Pool"
+      />
 
       {/* Filter Panel */}
       <motion.div 
@@ -286,10 +321,18 @@ export default function SuperAdminRegisteredCandidates() {
                   <td className="px-6 py-4 font-bold text-foreground">{item.rating}</td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
+                        className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                        title="AI Readiness Check"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                      </button>
                       <button 
-                        onClick={() => handleDownload(item.name)}
+                        onClick={() => handleDownload(item)}
                         className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white transition-colors"
-                        title="Download Resume"
+                        title="Download Profile Summary"
                       >
                         <Download className="w-4 h-4" />
                       </button>
@@ -358,10 +401,19 @@ export default function SuperAdminRegisteredCandidates() {
                 </div>
 
                 <div className="mt-auto pt-4 border-t border-slate-200 flex items-center justify-between bg-white relative z-10">
+                  <button
+                    type="button"
+                    onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
+                    className="flex-1 flex items-center justify-center py-2 text-[#0085F7] hover:bg-blue-50 rounded-xl transition-all"
+                    title="AI Readiness Check"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                  </button>
+                  <div className="w-px h-4 bg-border/50 mx-1" />
                   <button 
-                    onClick={() => handleDownload(item.name)}
+                    onClick={() => handleDownload(item)}
                     className="flex-1 flex items-center justify-center py-2 text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded-xl transition-all"
-                    title="Download Resume"
+                    title="Download Profile Summary"
                   >
                     <Download className="w-4 h-4" />
                   </button>
@@ -575,6 +627,26 @@ export default function SuperAdminRegisteredCandidates() {
           </>
         )}
       </AnimatePresence>
+      <AdminTriagePanel
+        open={triageOpen}
+        onOpenChange={setTriageOpen}
+        title="AI Candidate Readiness & Risk"
+        mode="candidate_readiness_review"
+        subject={
+          triageTarget
+            ? {
+                name: triageTarget.name,
+                primarySkill: triageTarget.primarySkill,
+                experience: triageTarget.experience,
+                verified: triageTarget.verified,
+                rating: triageTarget.rating,
+                status: triageTarget.status,
+                source: triageTarget.registrationSource,
+              }
+            : null
+        }
+        subjectLabel={triageTarget ? `${triageTarget.name} • ${triageTarget.primarySkill}` : ""}
+      />
     </div>
   );
 }

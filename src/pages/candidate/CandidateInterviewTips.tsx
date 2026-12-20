@@ -20,6 +20,7 @@ import {
   ArrowRight,
   Library
 } from 'lucide-react';
+import InterviewTipsCoach from '../../components/InterviewTipsCoach';
 
 export default function CandidateInterviewTips() {
   return (
@@ -55,7 +56,8 @@ export default function CandidateInterviewTips() {
           
           {/* Left Main Content (Takes up 3/4 on large screens) */}
           <div className="xl:col-span-3 space-y-16">
-            
+            <InterviewTipsCoach />
+
             {/* Section 1 */}
             <section className="space-y-6">
               <div className="flex items-center gap-4 border-b border-slate-200 pb-4">

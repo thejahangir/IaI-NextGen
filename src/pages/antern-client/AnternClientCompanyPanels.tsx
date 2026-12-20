@@ -16,21 +16,27 @@ import {
   Mail,
   Phone,
   MapPin,
-  Briefcase
+  Briefcase,
+  Sparkles,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
-
-const MOCK_PANELS = Array.from({ length: 45 }).map((_, i) => ({
-  id: `PAN-${1000 + i}`,
-  name: ["Aarav Sharma", "Priya Patel", "Vikram Singh", "Neha Gupta", "Rohan Desai", "Anjali Reddy"][i % 6],
-  email: `user${1000 + i}@example.com`,
-  mobile: `+91 ${Math.floor(Math.random() * 90000) + 10000}${Math.floor(Math.random() * 90000) + 10000}`,
-  primarySkills: ["React, Node.js", "Python, Django", "AWS, Terraform", "UI/UX, Figma", "Java, Spring Boot", "QA Automation"][i % 6],
-  city: ["Mumbai", "Bengaluru", "Delhi", "Hyderabad", "Pune", "Chennai"][i % 6],
-  experience: ["3-5 Years", "5-8 Years", "8-10 Years", "10+ Years"][i % 4],
-}));
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { fetchLookupOptions, resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
 export default function AnternClientCompanyPanels() {
-  const [panels, setPanels] = useState(MOCK_PANELS);
+  const { user } = useAuth();
+  const [panels, setPanels] = useState<any[]>([]);
+  const [skillOptions, setSkillOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const [cityOptions, setCityOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState<"card" | "grid">("card");
   
@@ -55,6 +61,44 @@ export default function AnternClientCompanyPanels() {
   
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
+  const loadPanels = async () => {
+    setIsLoading(true);
+    try {
+      const [ctx, lookups, res] = await Promise.all([
+        resolveClientCompany(user?.id),
+        fetchLookupOptions(),
+        supabase
+          .from("company_panels")
+          .select("id, company_id, full_name, email, phone, primary_skills, city, experience")
+          .order("created_at", { ascending: false }),
+      ]);
+      if (res.error) throw res.error;
+      setClientCompanyId(ctx.companyId);
+      setCompanyName(ctx.companyName || "Client Engineering");
+      setSkillOptions(lookups.skills.map((s) => ({ value: s.name, label: s.name })));
+      setCityOptions(lookups.cities.map((c) => ({ value: c.name, label: c.name })));
+      setPanels(
+        (res.data ?? []).map((p: any) => ({
+          id: p.id,
+          name: p.full_name,
+          email: p.email,
+          mobile: p.phone || "",
+          primarySkills: p.primary_skills || "",
+          city: p.city || "",
+          experience: p.experience || "",
+        }))
+      );
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load company panels." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadPanels();
+  }, [user?.id]);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
@@ -73,13 +117,19 @@ export default function AnternClientCompanyPanels() {
   };
 
   const handleReload = () => {
-    setPanels(MOCK_PANELS);
     setSearchTerm("");
+    void loadPanels();
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this panel?")) {
+      const { error } = await supabase.from("company_panels").delete().eq("id", id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
       setPanels(panels.filter(p => p.id !== id));
+      setBanner({ type: "success", text: "Panel member removed." });
     }
   };
 
@@ -91,7 +141,7 @@ export default function AnternClientCompanyPanels() {
 
   const openAddModal = () => {
     setFormData({
-      id: `PAN-${Math.floor(Math.random() * 9000) + 1000}`,
+      id: "",
       name: "",
       email: "",
       mobile: "",
@@ -116,17 +166,47 @@ export default function AnternClientCompanyPanels() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
-    setPanels([formData, ...panels]);
+    const { error } = await supabase.from("company_panels").insert({
+      company_id: clientCompanyId,
+      full_name: formData.name.trim(),
+      email: formData.email.trim(),
+      phone: formData.mobile.trim(),
+      primary_skills: formData.primarySkills,
+      city: formData.city,
+      experience: formData.experience,
+    });
+    if (error) {
+      setBanner({ type: "error", text: error.message });
+      return;
+    }
+    setBanner({ type: "success", text: `Added ${formData.name.trim()} to company panels.` });
+    await loadPanels();
     setIsAddModalOpen(false);
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
+  const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
-    setPanels(panels.map(p => p.id === formData.id ? formData : p));
+    if (formData.id) {
+      const { error } = await supabase.from("company_panels").update({
+        company_id: clientCompanyId,
+        full_name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.mobile.trim(),
+        primary_skills: formData.primarySkills,
+        city: formData.city,
+        experience: formData.experience,
+      }).eq("id", formData.id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setBanner({ type: "success", text: `Updated ${formData.name.trim()}.` });
+    }
+    await loadPanels();
     setIsViewModalOpen(false);
   };
 
@@ -151,7 +231,48 @@ export default function AnternClientCompanyPanels() {
             Manage and monitor your company panel list
           </motion.p>
         </div>
+        <button
+          onClick={() => setAiPanelOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+        >
+          <Sparkles className="w-4 h-4" />
+          AI Panel Calibration Ideas
+        </button>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Panel Coverage & Capacity Briefing"
+        subtitle="Gemini overview of panelist skill distribution, seniority balance, and hub availability"
+        scope="antern_client_panels"
+        summaryData={{
+          totalPanelists: panels.length,
+          loading: isLoading,
+          skillsCovered: Array.from(new Set(panels.map((p) => p.primarySkills).filter(Boolean))),
+          citiesCovered: Array.from(new Set(panels.map((p) => p.city).filter(Boolean))),
+          panelists: panels.slice(0, 20).map((p) => ({
+            name: p.name,
+            skill: p.primarySkills,
+            city: p.city,
+            exp: p.experience,
+          })),
+        }}
+      />
 
       {/* Toolbar */}
       <motion.div 
@@ -610,14 +731,7 @@ export default function AnternClientCompanyPanels() {
                         setFormData({ ...formData, primarySkills: val });
                         setFormErrors({ ...formErrors, primarySkills: "" });
                       }}
-                      options={[
-                        { value: "React, Node.js", label: "React, Node.js" },
-                        { value: "Python, Django", label: "Python, Django" },
-                        { value: "AWS, Terraform", label: "AWS, Terraform" },
-                        { value: "UI/UX, Figma", label: "UI/UX, Figma" },
-                        { value: "Java, Spring Boot", label: "Java, Spring Boot" },
-                        { value: "QA Automation", label: "QA Automation" },
-                      ]}
+                      options={skillOptions}
                       className="h-[42px]"
                       placeholder="Select Primary Skill"
                     />
@@ -646,14 +760,7 @@ export default function AnternClientCompanyPanels() {
                           setFormData({ ...formData, city: val });
                           setFormErrors({ ...formErrors, city: "" });
                         }}
-                        options={[
-                          { value: "Mumbai", label: "Mumbai" },
-                          { value: "Bengaluru", label: "Bengaluru" },
-                          { value: "Delhi", label: "Delhi" },
-                          { value: "Hyderabad", label: "Hyderabad" },
-                          { value: "Pune", label: "Pune" },
-                          { value: "Chennai", label: "Chennai" },
-                        ]}
+                        options={cityOptions}
                         className="h-[42px]"
                         placeholder="Select City"
                       />
@@ -718,6 +825,31 @@ export default function AnternClientCompanyPanels() {
           </div>
         )}
       </AnimatePresence>
+
+      <AdminTaxonomyPanel
+        open={aiPanelOpen}
+        onOpenChange={setAiPanelOpen}
+        title="AI Panel Calibration & Rubric Ideas"
+        mode="interview_rounds"
+        contextLabel={panels[0]?.primarySkills || companyName || "Technical Interview Panels"}
+        existingItems={panels.map((p) => p.primarySkills)}
+        acceptLabel="Prefill Add Panel"
+        onAcceptItem={(item) => {
+          setAiPanelOpen(false);
+          setFormData({
+            id: "",
+            name: "",
+            email: "",
+            mobile: "",
+            primarySkills: skillOptions[0]?.value || "React",
+            city: cityOptions[0]?.value || "Bengaluru",
+            experience: "5-8 Years",
+          });
+          setFormErrors({});
+          setIsAddModalOpen(true);
+          setBanner({ type: "success", text: `AI calibration prompt ready: ${item.title}` });
+        }}
+      />
     </div>
   );
 }

@@ -20,52 +20,14 @@ import {
   X,
   RefreshCw,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Sparkles,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-// Dummy data for postings
-const initialPostings = Array.from({ length: 24 }).map((_, i) => ({
-  id: `REQ-00${i + 1}`,
-  title: [
-    "Senior Full Stack Engineer",
-    "Product Designer (UI/UX)",
-    "Lead Senior Enterprise DevOps Solutions Cloud Migration Architect (Remote)",
-    "Backend Developer",
-    "Frontend Developer",
-    "Data Scientist",
-    "Cloud Solutions Architect",
-    "QA Automation Engineer"
-  ][i % 8],
-  postedBy: ["Sarah Jenkins", "David Chen", "Michael Ross", "Emily Wang"][i % 4],
-  postedOn: `${Math.floor(Math.random() * 28) + 1} Oct 2026`,
-  experience: ["2-4 Years", "3-5 Years", "5-8 Years", "8+ Years"][i % 4],
-  designation: ["SDE II", "SDE III", "Lead Designer", "Principal Engineer"][i % 4],
-  skills: [
-    ["React", "Node.js", "AWS", "TypeScript", "GraphQL", "MongoDB", "Redux", "Express", "Docker", "Jest", "Tailwind", "Next.js"],
-    ["Figma", "Prototyping", "User Research"],
-    ["Kubernetes", "Terraform", "CI/CD", "GCP", "Jenkins", "Ansible", "Linux", "Prometheus", "Grafana", "Bash"],
-    ["Python", "Django", "PostgreSQL", "FastAPI"],
-    ["Vue.js", "Nuxt.js", "Tailwind CSS", "JavaScript"],
-    ["Python", "TensorFlow", "PyTorch", "SQL"],
-    ["AWS", "Azure", "Docker", "Microservices"],
-    ["Selenium", "Cypress", "Jest", "Playwright"]
-  ][i % 8],
-  status: ["Open", "On-Hold", "Closed"][i % 3],
-  metrics: { 
-    related: Math.floor(Math.random() * 100) + 10, 
-    applied: Math.floor(Math.random() * 50) + 5, 
-    shortlisted: Math.floor(Math.random() * 10) 
-  }
-}));
-
-const mockEscalationHistory = [
-  { id: 1, date: "14 Oct 2026", status: "Medium", comments: "Not receiving enough quality profiles for this role." },
-  { id: 2, date: "15 Oct 2026", status: "High", comments: "Still waiting on vendor responses. Requirement is critical." },
-  { id: 3, date: "16 Oct 2026", status: "Resolved", comments: "Vendor strategy updated. New profiles expected by Friday." },
-  { id: 4, date: "18 Oct 2026", status: "Medium", comments: "Profiles received but do not match the required skill set." },
-  { id: 5, date: "20 Oct 2026", status: "Resolved", comments: "Conducted a sync with the recruitment team to recalibrate the requirement." },
-];
+import { fetchPostingsWithMetrics, fetchEscalationsList, fetchLookupOptions, appendAuditHistory } from "../../lib/portalData";
+import { supabase } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 const STATUS_COLORS = {
   "Open": "bg-emerald-50 text-emerald-600 border-emerald-200",
@@ -74,7 +36,14 @@ const STATUS_COLORS = {
 };
 
 export default function AccountManagerAllPostings() {
-  const [postings, setPostings] = useState(initialPostings);
+  const [postings, setPostings] = useState<any[]>([]);
+  const [escalationHistory, setEscalationHistory] = useState<any[]>([]);
+  const [assigneeOptions, setAssigneeOptions] = useState<{ value: string; label: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [summaryFrom, setSummaryFrom] = useState(() => new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+  const [summaryTo, setSummaryTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [summaryStats, setSummaryStats] = useState({ received: 0, completed: 0, scheduled: 0, rating3Plus: 0, rating25To29: 0, noResponse: 0 });
+  const [summaryLoading, setSummaryLoading] = useState(false);
   
   // Filter state
   const [searchTerm, setSearchTerm] = useState("");
@@ -98,6 +67,51 @@ export default function AccountManagerAllPostings() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
+  const loadPostings = async () => {
+    setLoading(true);
+    const [rows, escs, lookups] = await Promise.all([
+      fetchPostingsWithMetrics(),
+      fetchEscalationsList(),
+      fetchLookupOptions(),
+    ]);
+    setPostings(rows.map((r) => ({ ...r, id: r.jobCode, dbId: r.id })));
+    setEscalationHistory(escs.map((e) => ({ id: e.id, date: e.escalatedDate, status: e.status, comments: e.comments })));
+    setAssigneeOptions(
+      (lookups.iaiUsers ?? []).map((u: any) => ({ value: u.full_name, label: u.full_name }))
+    );
+    setLoading(false);
+  };
+
+  const loadSummaryForPosting = async (posting: any, fromDate = summaryFrom, toDate = summaryTo) => {
+    if (!supabase || !posting) return;
+    setSummaryLoading(true);
+    const [appsRes, intvsRes] = await Promise.all([
+      supabase.from("applications").select("id, applied_at").eq("job_id", posting.dbId),
+      supabase.from("interviews").select("id, status, rating, scheduled_at").eq("company_id", posting.companyId),
+    ]);
+    const apps = (appsRes.data ?? []).filter((a: any) => {
+      const d = (a.applied_at || "").slice(0, 10);
+      return (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
+    });
+    const intvs = (intvsRes.data ?? []).filter((iv: any) => {
+      const d = (iv.scheduled_at || "").slice(0, 10);
+      return (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
+    });
+    setSummaryStats({
+      received: apps.length || posting.metrics?.applied || 0,
+      completed: intvs.filter((iv: any) => iv.status === "completed").length,
+      scheduled: intvs.filter((iv: any) => iv.status === "scheduled").length,
+      rating3Plus: intvs.filter((iv: any) => iv.rating !== null && iv.rating >= 3).length,
+      rating25To29: intvs.filter((iv: any) => iv.rating !== null && iv.rating >= 2.5 && iv.rating < 3).length,
+      noResponse: intvs.filter((iv: any) => iv.status === "no_show").length,
+    });
+    setSummaryLoading(false);
+  };
+
+  useEffect(() => {
+    loadPostings();
+  }, []);
+
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
@@ -114,8 +128,13 @@ export default function AccountManagerAllPostings() {
   const [comments, setComments] = useState("");
   const [escalationError, setEscalationError] = useState("");
 
-  const handleStatusChange = (id: string, newStatus: string) => {
+  const handleStatusChange = async (id: string, newStatus: string) => {
+    const target = postings.find((p) => p.id === id);
     setPostings(prev => prev.map(p => p.id === id ? { ...p, status: newStatus } : p));
+    if (supabase && target?.dbId) {
+      const dbStatus = newStatus === "Open" ? "Active" : newStatus === "On-Hold" ? "Pending" : "Inactive";
+      await supabase.from("jobs").update({ status: dbStatus }).eq("id", target.dbId);
+    }
   };
 
   const openModal = (posting: any) => {
@@ -131,14 +150,43 @@ export default function AccountManagerAllPostings() {
     setSelectedStatusPosting(null);
   };
 
-  const handleSubmitEscalation = (e: React.FormEvent) => {
+  const handleSubmitEscalation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStatus) {
       setEscalationError("Please select a status level");
       return;
     }
+    if (supabase && selectedPosting?.companyId) {
+      const severity = newStatus === "High" ? "high" : "medium";
+      const dbStatus = newStatus === "Resolved" ? "resolved" : "open";
+      const { data: inserted } = await supabase
+        .from("client_escalations")
+        .insert({
+          company_id: selectedPosting.companyId,
+          job_id: selectedPosting.dbId || null,
+          job_code: selectedPosting.id,
+          title: `${selectedPosting.id}: ${selectedPosting.title}`,
+          description: comments.trim(),
+          severity,
+          status: dbStatus,
+          follow_up_date: followUpDate || null,
+        })
+        .select("id")
+        .single();
+      if (inserted?.id) {
+        await appendAuditHistory({
+          entityType: "escalation",
+          entityId: inserted.id,
+          statusLabel: newStatus,
+          followUpDate: followUpDate || null,
+          notes: comments.trim(),
+          actorName: "Account Manager",
+        });
+      }
+      await loadPostings();
+    }
+    setComments("");
     closeModal();
-    // In a real app, we'd add the new escalation to the history state here
   };
 
   const filteredPostings = postings.filter(p => {
@@ -150,8 +198,8 @@ export default function AccountManagerAllPostings() {
   });
 
   // Extract unique skills and job codes for dropdowns
-  const uniqueSkills = Array.from(new Set(postings.flatMap(p => p.skills))).sort();
-  const uniqueJobCodes = Array.from(new Set(postings.map(p => p.id))).sort();
+  const uniqueSkills = Array.from(new Set<string>(postings.flatMap(p => p.skills))).sort();
+  const uniqueJobCodes = Array.from(new Set<string>(postings.map(p => p.id))).sort();
 
   // Pagination logic
   const totalPages = Math.ceil(filteredPostings.length / itemsPerPage);
@@ -163,9 +211,23 @@ export default function AccountManagerAllPostings() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">All Postings</h1>
-          <p className="text-slate-500 mt-1">Manage and track your organization's job requirements</p>
+          <p className="text-slate-500 mt-1">Manage active job openings and pipeline conversion across client companies</p>
         </div>
       </div>
+
+      <AdminBriefingCard
+        title="AI Postings & Conversion Coach"
+        subtitle="Detect stalled openings, skill demand bottlenecks, and postings needing escalation or shortlist push."
+        scope="Account Manager All Postings"
+        summaryData={{
+          totalPostings: filteredPostings.length,
+          openPostings: filteredPostings.filter((p) => p.status === "Open").length,
+          onHoldPostings: filteredPostings.filter((p) => p.status === "On-Hold").length,
+          lowApplicantOpenings: filteredPostings.filter((p) => p.status === "Open" && (p.metrics?.applied ?? 0) === 0).map((p) => `${p.id} ${p.title}`),
+          openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
+        }}
+        buttonLabel="Analyze Postings"
+      />
 
       {/* Filter Panel */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
@@ -329,16 +391,26 @@ export default function AccountManagerAllPostings() {
                   </div>
                 </div>
 
-                <div className="pt-3 mt-auto">
+                <div className="pt-3 mt-auto flex items-center gap-2">
                   <button 
                     onClick={() => {
                       setSelectedSummaryPosting(posting);
                       setIsSummaryModalOpen(true);
+                      void loadSummaryForPosting(posting);
                     }}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-xl text-sm font-bold transition-all hover:scale-[1.02]"
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-xl text-sm font-bold transition-all"
                   >
                     <FileCheck className="w-4 h-4" />
                     Summary
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openModal(posting)}
+                    className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold transition-colors shrink-0 inline-flex items-center gap-1"
+                    title="Manage escalations for this posting"
+                  >
+                    <AlertCircle className="w-4 h-4" />
+                    Escalate
                   </button>
                 </div>
               </div>
@@ -503,7 +575,7 @@ export default function AccountManagerAllPostings() {
               <div className="p-6 overflow-y-auto">
                 {activeTab === "history" ? (
                   <div className="space-y-6">
-                    {mockEscalationHistory.map((item) => (
+                    {escalationHistory.map((item) => (
                       <div key={item.id} className="relative pl-6 pb-6 border-l-2 border-slate-100 last:border-transparent last:pb-0">
                         <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
                         <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
@@ -643,7 +715,7 @@ export default function AccountManagerAllPostings() {
 
               <div className="p-6">
                 <form 
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     let hasError = false;
                     const newErrors = { status: "", assignee: "" };
@@ -659,10 +731,21 @@ export default function AccountManagerAllPostings() {
                       setStatusErrors(newErrors);
                       return;
                     }
-                    const newPostings = postings.map(p => 
-                      p.id === selectedStatusPosting.id ? { ...p, status: updateStatusVal } : p
-                    );
-                    setPostings(newPostings);
+                    await handleStatusChange(selectedStatusPosting.id, updateStatusVal);
+                    if (supabase && selectedStatusPosting.dbId) {
+                      await supabase
+                        .from("jobs")
+                        .update({ posted_by: assignee })
+                        .eq("id", selectedStatusPosting.dbId);
+                      await appendAuditHistory({
+                        entityType: "job",
+                        entityId: selectedStatusPosting.dbId,
+                        statusLabel: updateStatusVal,
+                        notes: `Assigned to ${assignee}: ${statusComments.trim()}`,
+                        actorName: "Account Manager",
+                      });
+                    }
+                    await loadPostings();
                     setIsStatusModalOpen(false);
                   }} 
                   className="space-y-5"
@@ -721,12 +804,7 @@ export default function AccountManagerAllPostings() {
                         setStatusErrors(prev => ({ ...prev, assignee: "" }));
                       }}
                       placeholder="Select Assignee..."
-                      options={[
-                        { value: "Sarah Jenkins", label: "Sarah Jenkins" },
-                        { value: "David Chen", label: "David Chen" },
-                        { value: "Michael Ross", label: "Michael Ross" },
-                        { value: "Emily Wang", label: "Emily Wang" }
-                      ]}
+                      options={assigneeOptions}
                       className="h-[42px]"
                     />
                   </div>
@@ -806,16 +884,22 @@ export default function AccountManagerAllPostings() {
                   <div className="flex items-center gap-2">
                     <input 
                       type="date" 
+                      value={summaryFrom}
+                      onChange={(e) => setSummaryFrom(e.target.value)}
                       className="text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
-                      defaultValue={new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]} 
                     />
                     <span className="text-sm font-medium text-slate-500">to</span>
                     <input 
                       type="date" 
+                      value={summaryTo}
+                      onChange={(e) => setSummaryTo(e.target.value)}
                       className="text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
-                      defaultValue={new Date().toISOString().split('T')[0]} 
                     />
-                    <button className="ml-2 px-4 py-1.5 bg-primary text-white text-sm font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all">
+                    <button
+                      type="button"
+                      onClick={() => void loadSummaryForPosting(selectedSummaryPosting, summaryFrom, summaryTo)}
+                      className="ml-2 px-4 py-1.5 bg-primary text-white text-sm font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all"
+                    >
                       Search
                     </button>
                   </div>
@@ -831,46 +915,28 @@ export default function AccountManagerAllPostings() {
                         <th className="px-4 py-3 leading-tight">No of Interviews<br />Scheduled</th>
                         <th className="px-4 py-3 leading-tight">Candidates<br />(3+ Rating)</th>
                         <th className="px-4 py-3 leading-tight">Candidates<br />(2.5-2.9 Rating)</th>
-                        <th className="px-4 py-3 leading-tight">No of<br />No Responses</th>
+                        <th className="px-4 py-3 leading-tight">No of<br />No Shows</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {[1, 2, 3, 4, 5].map((item) => (
-                        <tr key={item} className="hover:bg-slate-50/50 transition-colors font-semibold text-slate-700">
-                          <td className="px-4 py-4">{Math.floor(Math.random() * 50) + 20}</td>
-                          <td className="px-4 py-4">{Math.floor(Math.random() * 30) + 10}</td>
-                          <td className="px-4 py-4">{Math.floor(Math.random() * 20) + 5}</td>
-                          <td className="px-4 py-4 text-emerald-600">{Math.floor(Math.random() * 15) + 5}</td>
-                          <td className="px-4 py-4 text-amber-600">{Math.floor(Math.random() * 10) + 2}</td>
-                          <td className="px-4 py-4 text-rose-600">{Math.floor(Math.random() * 5)}</td>
+                      {summaryLoading ? (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
+                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-primary" /> Loading live funnel metrics...
+                          </td>
                         </tr>
-                      ))}
+                      ) : (
+                        <tr className="hover:bg-slate-50/50 transition-colors font-semibold text-slate-700">
+                          <td className="px-4 py-4">{summaryStats.received}</td>
+                          <td className="px-4 py-4">{summaryStats.completed}</td>
+                          <td className="px-4 py-4">{summaryStats.scheduled}</td>
+                          <td className="px-4 py-4 text-emerald-600">{summaryStats.rating3Plus}</td>
+                          <td className="px-4 py-4 text-amber-600">{summaryStats.rating25To29}</td>
+                          <td className="px-4 py-4 text-rose-600">{summaryStats.noResponse}</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
-                  {/* Pagination */}
-                  <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 sm:px-6 bg-slate-50/50 rounded-b-xl">
-                    <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm text-slate-500">
-                          Showing <span className="font-medium text-slate-900">1</span> to <span className="font-medium text-slate-900">5</span> of{' '}
-                          <span className="font-medium text-slate-900">24</span> results
-                        </p>
-                      </div>
-                      <div>
-                        <nav className="isolate inline-flex -space-x-px rounded-lg shadow-sm" aria-label="Pagination">
-                          <button className="relative inline-flex items-center rounded-l-lg px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 transition-colors">
-                            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                          <button className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-white bg-primary focus:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">1</button>
-                          <button className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 transition-colors">2</button>
-                          <button className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 transition-colors">3</button>
-                          <button className="relative inline-flex items-center rounded-r-lg px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 transition-colors">
-                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        </nav>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </motion.div>

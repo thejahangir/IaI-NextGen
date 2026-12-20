@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 import { 
@@ -11,64 +11,96 @@ import {
   FileCheck,
   Target,
   AlertCircle,
-  UserPlus
+  UserPlus,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { fetchCandidateProfilesPool, fetchLookupOptions } from "../../lib/portalData";
+import { supabase } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
-const MOCK_RATINGS = [
-  { label: "5 Stars", value: "5" },
-  { label: "4+ Stars", value: "4" },
-  { label: "3+ Stars", value: "3" },
-  { label: "2+ Stars", value: "2" },
-  { label: "1+ Stars", value: "1" }
-];
+type GridCandidate = {
+  id: string;
+  name: string;
+  experience: string;
+  noticePeriod: string;
+  interviewDate: string;
+  rating: string;
+  requestSent: string;
+  skills: string[];
+};
 
-const MOCK_SKILLS = [
-  { label: "React", value: "react" },
-  { label: "Node.js", value: "nodejs" },
-  { label: "Python", value: "python" },
-  { label: "Java", value: "java" },
-  { label: "AWS", value: "aws" }
-];
-
-const MOCK_DATA = Array.from({ length: 15 }).map((_, i) => ({
-  id: `CAN-00${i + 1}`,
-  name: ["Aarohi Patel", "Vikram Singh", "Neha Gupta", "Rahul Sharma"][i % 4],
-  experience: ["2 Years", "5 Years", "8 Years", "3.5 Years"][i % 4],
-  noticePeriod: ["Immediate", "15 Days", "30 Days", "60 Days"][i % 4],
-  interviewDate: `2026-06-${10 + (i % 20)}`,
-  rating: (Math.random() * 2 + 3).toFixed(1),
-  requestSent: ["Yes", "No", "Pending"][i % 3],
-  skills: [["React", "Node.js"], ["Python", "Django"], ["Java", "Spring"], ["Figma", "AWS"]][i % 4],
+const RATING_FILTERS = [5, 4, 3, 2, 1].map((n) => ({
+  label: n === 5 ? "5 Stars" : `${n}+ Stars`,
+  value: String(n),
 }));
 
 export default function CandidateGrid() {
   const { type, id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const [data, setData] = useState(MOCK_DATA);
+  const [data, setData] = useState<GridCandidate[]>([]);
+  const [skillOptions, setSkillOptions] = useState<{ label: string; value: string }[]>([]);
+  const [counts, setCounts] = useState({ related: 0, applied: 0, shortlisted: 0 });
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRating, setFilterRating] = useState("");
   const [filterSkill, setFilterSkill] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    Promise.all([fetchCandidateProfilesPool(), fetchLookupOptions()]).then(([pool, lookups]) => {
+      if (!active) return;
+      setSkillOptions(lookups.skills.map((s) => ({ label: s.name, value: s.name })));
+      const scopedPool = id ? pool.filter((c) => c.jobCode === id) : pool;
+      const basePool = scopedPool.length > 0 ? scopedPool : pool;
+      const appliedList = basePool.filter((c) => c.status === "In Progress" || c.status === "Active");
+      const shortlistedList = basePool.filter((c) => c.status === "Selected" || c.numericRating >= 4);
+      setCounts({
+        related: basePool.length,
+        applied: appliedList.length,
+        shortlisted: shortlistedList.length,
+      });
+
+      const target = type === "shortlisted" ? shortlistedList : type === "applied" ? appliedList : basePool;
+      setData(
+        target.map((c) => ({
+          id: c.id,
+          name: c.name,
+          experience: c.experience,
+          noticePeriod: c.noticePeriod,
+          interviewDate: c.interviewDate,
+          rating: c.numericRating > 0 ? c.numericRating.toFixed(1) : "—",
+          requestSent: c.status === "In Progress" || c.status === "Selected" ? "Yes" : "Pending",
+          skills: c.skills,
+        }))
+      );
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [type, id]);
 
   const pageTitle = type 
     ? type.charAt(0).toUpperCase() + type.slice(1) + " Profiles"
     : "Profiles";
 
-  const handleDelete = (candidateId: string) => {
-    if(confirm("Are you sure you want to delete this candidate?")) {
+  const handleDelete = async (candidateId: string) => {
+    if (confirm("Are you sure you want to delete this candidate?")) {
+      if (supabase) {
+        await supabase.from("candidates").delete().eq("id", candidateId);
+      }
       setData(prev => prev.filter(c => c.id !== candidateId));
     }
   };
 
   const filteredData = data.filter(c => {
     const matchesSearch = c.name.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    // Rating logic: if filterRating is "4", it means 4+ stars, so c.rating >= 4
-    const matchesRating = filterRating ? parseFloat(c.rating) >= parseFloat(filterRating) : true;
-    
-    // Skill logic: check if the mock skills array includes the selected skill (case insensitive)
+    const numRating = parseFloat(c.rating);
+    const matchesRating = filterRating ? (!Number.isNaN(numRating) && numRating >= parseFloat(filterRating)) : true;
     const matchesSkill = filterSkill 
       ? c.skills.some(s => s.toLowerCase() === filterSkill.toLowerCase()) 
       : true;
@@ -114,10 +146,10 @@ export default function CandidateGrid() {
       >
         <div className="flex items-center w-full md:w-auto overflow-x-auto pb-2 md:pb-0" style={{ scrollbarWidth: 'none' }}>
           {[
-            { label: "Add Profile", icon: UserPlus, value: "All", color: "text-slate-500", bg: "bg-slate-500/10", border: "border-slate-200", path: id ? `/dashboard/antern-recruiter/postings/${id}/profiles` : "/dashboard/superadmin/company/add", isBack: true },
-            { label: "Related Profiles", icon: Users, value: "124", color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
-            { label: "Applied Profiles", icon: FileCheck, value: "68", color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
-            { label: "Shortlisted Profiles", icon: Target, value: "24", color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
+            { label: "Add Profile", icon: UserPlus, value: "All", color: "text-slate-500", bg: "bg-slate-500/10", border: "border-slate-200", path: location.pathname.includes("/antern-recruiter/") ? (id ? `/dashboard/antern-recruiter/postings/${id}/profiles` : "/dashboard/antern-recruiter/all-profiles") : "/dashboard/superadmin/company/add", isBack: true },
+            { label: "Related Profiles", icon: Users, value: String(counts.related), color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
+            { label: "Applied Profiles", icon: FileCheck, value: String(counts.applied), color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
+            { label: "Shortlisted Profiles", icon: Target, value: String(counts.shortlisted), color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
           ]
           .filter(item => item.path !== type)
           .map((item, idx) => {
@@ -146,6 +178,8 @@ export default function CandidateGrid() {
         <div className="h-12 w-px bg-slate-200 hidden md:block mx-2"></div>
 
         <button 
+          type="button"
+          onClick={() => navigate(location.pathname.includes("/antern-recruiter/") ? "/dashboard/antern-recruiter/postings" : "/dashboard/superadmin/escalation")}
           className="flex items-center justify-center gap-2.5 w-full md:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md hover:shadow-rose-100 transition-all group shrink-0 relative overflow-hidden"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-rose-400/0 via-rose-400/10 to-rose-400/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
@@ -153,6 +187,19 @@ export default function CandidateGrid() {
           <span className="font-bold text-sm tracking-wide text-rose-700">Escalations</span>
         </button>
       </motion.div>
+
+      <AdminBriefingCard
+        title={`AI Shortlist Insights — ${pageTitle}`}
+        subtitle="Summarize rating strength and top skills in this filtered candidate bucket."
+        scope={`Candidate Grid (${pageTitle})`}
+        summaryData={{
+          bucket: pageTitle,
+          total: filteredData.length,
+          rated: filteredData.filter((c) => c.rating !== "—").length,
+          skills: [...new Set(filteredData.flatMap((c) => c.skills))].slice(0, 8),
+        }}
+        buttonLabel="Summarize Bucket"
+      />
 
       {/* Toolbar */}
       <motion.div 
@@ -173,14 +220,14 @@ export default function CandidateGrid() {
             />
           </div>
           <SearchableSelect
-            options={MOCK_RATINGS}
+            options={RATING_FILTERS}
             value={filterRating}
             onChange={setFilterRating}
             placeholder="Rating"
             className="w-full lg:w-[150px] h-[42px]"
           />
           <SearchableSelect
-            options={MOCK_SKILLS}
+            options={skillOptions}
             value={filterSkill}
             onChange={setFilterSkill}
             placeholder="Primary Skill"
@@ -220,7 +267,16 @@ export default function CandidateGrid() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50">
-              {filteredData.length > 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                    <div className="flex items-center justify-center gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                      <span>Loading candidate profiles...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredData.length > 0 ? (
                 filteredData.map((item) => (
                   <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
                     <td className="px-6 py-4">

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Search, Trash2, Users, AlertTriangle, Plus, X, Pencil, MapPin, Briefcase, CheckCircle, XCircle, Code2, User, Save, LayoutGrid, List, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type InterviewerView = {
   id: string;
@@ -259,6 +260,22 @@ export default function SuperAdminRegisteredInterviewers() {
           </button>
         </div>
       </div>
+
+      {/* AI Panel Capacity Summary */}
+      <AdminBriefingCard
+        title="AI Interviewer Panel Strength Audit"
+        subtitle="Inspect skill coverage, unverified panelists, and city distribution across registered interviewers."
+        scope="Registered Interviewers Directory"
+        summaryData={{
+          totalPanelists: data.length,
+          verifiedCount: data.filter((p: any) => p.verified === "Yes").length,
+          bySkill: data.reduce<Record<string, number>>((acc, p: any) => {
+            acc[p.primarySkill] = (acc[p.primarySkill] ?? 0) + 1;
+            return acc;
+          }, {}),
+        }}
+        buttonLabel="Audit Panelists"
+      />
 
       {/* Filter Panel */}
       <motion.div 

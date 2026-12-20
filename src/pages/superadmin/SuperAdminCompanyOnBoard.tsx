@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Search, RotateCcw, X, CheckCircle2, Building2, ShieldCheck, Calendar, Users, Settings2, Mail, Hash, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, type CompanyRow } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type CompanyOnboardView = {
   id: string;
@@ -38,23 +39,31 @@ export default function SuperAdminCompanyOnBoard() {
       return;
     }
     setLoading(true);
-    const { data: rows, error } = await supabase
-      .from("companies")
-      .select("id, name, industry, email, interviews_allowed, status, created_at")
-      .order("created_at", { ascending: false });
+    const [compRes, intvRes] = await Promise.all([
+      supabase
+        .from("companies")
+        .select("id, name, industry, email, interviews_allowed, status, contract_start, contract_end, created_at")
+        .order("created_at", { ascending: false }),
+      supabase.from("interviews").select("company_id"),
+    ]);
 
-    if (!error && rows) {
-      const mapped: CompanyOnboardView[] = (rows as CompanyRow[]).map((c) => {
-        const start = c.created_at.slice(0, 10);
+    const usedMap = new Map<string, number>();
+    for (const row of (intvRes.data ?? []) as any[]) {
+      if (row.company_id) usedMap.set(row.company_id, (usedMap.get(row.company_id) ?? 0) + 1);
+    }
+
+    if (!compRes.error && compRes.data) {
+      const mapped: CompanyOnboardView[] = (compRes.data as (CompanyRow & { usedCount?: number })[]).map((c) => {
+        const start = c.contract_start || c.created_at.slice(0, 10);
         const endYear = Number(start.slice(0, 4)) + 1;
         return {
           id: c.id,
           companyName: c.name,
           industry: c.industry,
-          email: c.email ?? `hr@${c.name.toLowerCase().replace(/\s+/g, "")}.com`,
+          email: c.email || `contact@${c.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`,
           interviewsAllowed: c.interviews_allowed ?? 50,
           startDate: start,
-          endDate: `${endYear}${start.slice(4)}`,
+          endDate: c.contract_end || `${endYear}${start.slice(4)}`,
           authorized: c.status === "active",
           status: c.status,
         };
@@ -109,6 +118,8 @@ export default function SuperAdminCompanyOnBoard() {
         .update({
           interviews_allowed: configForm.interviewsAllowed,
           status: configForm.authorized ? "active" : "onboarding",
+          contract_start: configForm.startDate || null,
+          contract_end: configForm.endDate || null,
         })
         .eq("id", selectedCompany.id);
       if (!error) {
@@ -125,6 +136,24 @@ export default function SuperAdminCompanyOnBoard() {
         <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Company On Board</h2>
         <p className="text-muted-foreground mt-1">Manage onboarded companies and configure their access permissions.</p>
       </div>
+
+      <AdminBriefingCard
+        title="AI Quota & Contract Health Advisor"
+        subtitle="Audit client quotas, upcoming contract renewals, and inactive accounts."
+        scope="Company Onboarding & Quota Governance"
+        summaryData={{
+          totalCompanies: stats.total,
+          activeCompanies: stats.active,
+          totalQuota: stats.interviews,
+          companies: data.slice(0, 12).map((c) => ({
+            name: c.companyName,
+            quota: c.interviewsAllowed,
+            status: c.status,
+            contractEnd: c.endDate,
+          })),
+        }}
+        buttonLabel="Audit Quotas"
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

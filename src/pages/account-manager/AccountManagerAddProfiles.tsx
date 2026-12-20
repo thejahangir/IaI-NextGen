@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { 
@@ -24,34 +24,38 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
-  List
+  List,
+  Sparkles,
+  Loader2,
+  CheckCircle2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase, toLocalDateString } from "@/lib/supabase";
+import {
+  fetchCandidateProfilesPool,
+  fetchLookupOptions,
+  fetchAuditHistory,
+  appendAuditHistory,
+} from "../../lib/portalData";
+import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
-const mockCandidates = Array.from({ length: 15 }).map((_, i) => ({
-  id: `CAN-00${i + 1}`,
-  jobCode: `REQ-00${Math.floor(Math.random() * 8) + 1}`,
-  company: ["TCS", "Wipro", "Infosys", "HCL"][i % 4],
-  recruiter: ["Sarah Jenkins", "David Chen", "Michael Ross", "Emily Wang"][i % 4],
-  name: ["Alice Johnson", "Bob Smith", "Charlie Davis", "Diana Evans", "Ethan Wright"][i % 5],
-  email: `candidate${i+1}@example.com`,
-  mobile: `+1 (555) 010-${Math.floor(1000 + Math.random() * 9000)}`,
-  createdDate: `${Math.floor(Math.random() * 28) + 1} Oct 2026`,
-  vendor: ["Alpha Staffing", "Beta Recruits", "Gamma Solutions"][i % 3],
-  meetingUrl: "https://meet.google.com/abc-defg-hij",
-  interviewDate: `${Math.floor(Math.random() * 28) + 1} Nov 2026`,
-  rating: (Math.random() * 2 + 3).toFixed(1), // 3.0 to 5.0
-  status: ["Pending", "Shortlisted", "Rejected", "Hired"][i % 4],
-  history: [
-    { id: 1, date: "10 Oct 2026", status: "Profile Added", comments: "Vendor submitted profile." },
-    { id: 2, date: "12 Oct 2026", status: "Interview Scheduled", comments: "L1 Technical round scheduled." },
-    { id: 3, date: "15 Oct 2026", status: "Feedback Received", comments: "Strong technical skills, proceeding to next round." },
-  ]
-}));
+type LookupData = Awaited<ReturnType<typeof fetchLookupOptions>>;
 
 export default function AccountManagerAddProfiles() {
-  const [candidates, setCandidates] = useState(mockCandidates);
-  
+  const [candidates, setCandidates] = useState<any[]>([]);
+  const [rawInterviews, setRawInterviews] = useState<any[]>([]);
+  const [lookups, setLookups] = useState<LookupData>({
+    companies: [],
+    skills: [],
+    cities: [],
+    iaiUsers: [],
+    vendors: [],
+    jobs: [],
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [bannerMessage, setBannerMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
   // Filter states
   const [filterCompany, setFilterCompany] = useState("");
   const [filterRecruiter, setFilterRecruiter] = useState("");
@@ -60,15 +64,95 @@ export default function AccountManagerAddProfiles() {
   // Modal states
   const [activeModal, setActiveModal] = useState<"view" | "history" | null>(null);
   const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
+  const [modalHistory, setModalHistory] = useState<any[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  // AI Triage state
+  const [triageOpen, setTriageOpen] = useState(false);
+  const [triageCandidate, setTriageCandidate] = useState<any>(null);
 
   // New modal states
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSummaryModalOpen, setIsSummaryModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "card">("grid");
-  
+
+  // Summary modal state
+  const [summaryStartDate, setSummaryStartDate] = useState(() =>
+    toLocalDateString(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
+  );
+  const [summaryEndDate, setSummaryEndDate] = useState(() => toLocalDateString(new Date()));
+  const [summaryPage, setSummaryPage] = useState(1);
+
   // Add Candidate Form State
+  const [addName, setAddName] = useState("");
+  const [addEmail, setAddEmail] = useState("");
+  const [addMobile, setAddMobile] = useState("");
+  const [addCompanyId, setAddCompanyId] = useState("");
+  const [addSkillId, setAddSkillId] = useState("");
+  const [addCityId, setAddCityId] = useState("");
+  const [addExp, setAddExp] = useState("3");
+  const [addJobCode, setAddJobCode] = useState("");
   const [addFormVendor, setAddFormVendor] = useState("");
+  const [addNotes, setAddNotes] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      const [pool, lookupData, intRes] = await Promise.all([
+        fetchCandidateProfilesPool(),
+        fetchLookupOptions(),
+        supabase
+          .from("interviews")
+          .select("id, candidate_id, company_id, status, rating, scheduled_at"),
+      ]);
+      setLookups(lookupData);
+      setRawInterviews(intRes.data || []);
+      setCandidates(
+        pool.map((c) => ({
+          id: c.shortId,
+          dbId: c.id,
+          companyId: c.companyId,
+          jobCode: c.jobCode,
+          company: c.companyName,
+          recruiter: c.recruiter,
+          name: c.name,
+          email: c.email,
+          mobile: c.mobile,
+          primarySkill: c.primarySkill,
+          experience: c.experience,
+          createdDate: c.createdDate,
+          vendor: c.vendorSource || "Direct Source",
+          meetingUrl: c.meetingUrl || "",
+          interviewDate: c.interviewDate,
+          rating: c.numericRating > 0 ? c.numericRating.toFixed(1) : "—",
+          numericRating: c.numericRating,
+          status:
+            c.status === "In Progress"
+              ? "Shortlisted"
+              : c.status === "Selected"
+              ? "Hired"
+              : c.status === "Rejected"
+              ? "Rejected"
+              : "Pending",
+          rawStatus: c.status,
+          feedback: c.feedback || "",
+        }))
+      );
+    } catch (err: any) {
+      setBannerMessage({ type: "error", text: err?.message || "Failed to load candidate profiles." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const companyOptions = useMemo(() => Array.from(new Set(candidates.map((c) => c.company))).sort().map((v) => ({ value: v, label: v })), [candidates]);
+  const recruiterOptions = useMemo(() => Array.from(new Set(candidates.map((c) => c.recruiter))).sort().map((v) => ({ value: v, label: v })), [candidates]);
+  const jobCodeOptions = useMemo(() => Array.from(new Set(candidates.map((c) => c.jobCode))).sort().map((v) => ({ value: v, label: v })), [candidates]);
 
   const filteredCandidates = useMemo(() => {
     return candidates.filter(cand => {
@@ -79,9 +163,102 @@ export default function AccountManagerAddProfiles() {
     });
   }, [candidates, filterCompany, filterRecruiter, filterJobCode]);
 
-  const openModal = (type: "view" | "history", candidate: any) => {
+  const summaryRows = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        companyName: string;
+        profilesReceived: number;
+        interviewsCompleted: number;
+        interviewsScheduled: number;
+        rated3Plus: number;
+        rated25To29: number;
+        noResponse: number;
+      }
+    >();
+
+    const inRange = (dateStr: string) => {
+      if (!dateStr || dateStr === "—") return true;
+      const d = dateStr.slice(0, 10);
+      if (summaryStartDate && d < summaryStartDate) return false;
+      if (summaryEndDate && d > summaryEndDate) return false;
+      return true;
+    };
+
+    const ensure = (name: string) => {
+      if (!map.has(name)) {
+        map.set(name, {
+          companyName: name,
+          profilesReceived: 0,
+          interviewsCompleted: 0,
+          interviewsScheduled: 0,
+          rated3Plus: 0,
+          rated25To29: 0,
+          noResponse: 0,
+        });
+      }
+      return map.get(name)!;
+    };
+
+    candidates.forEach((c) => {
+      if (!inRange(c.createdDate)) return;
+      const row = ensure(c.company || "Unassigned");
+      row.profilesReceived += 1;
+    });
+
+    const companyNameById = new Map<string, string>(lookups.companies.map((co) => [co.id, co.name]));
+    rawInterviews.forEach((iv) => {
+      if (!inRange(iv.scheduled_at)) return;
+      const coName = (iv.company_id && companyNameById.get(String(iv.company_id))) || "Unassigned";
+      const row = ensure(coName);
+      if (iv.status === "completed") row.interviewsCompleted += 1;
+      if (iv.status === "scheduled") row.interviewsScheduled += 1;
+      if (iv.status === "no_show") row.noResponse += 1;
+      const r = Number(iv.rating || 0);
+      if (r >= 3) row.rated3Plus += 1;
+      else if (r >= 2.5 && r < 3) row.rated25To29 += 1;
+    });
+
+    return Array.from(map.values()).sort((a, b) => b.profilesReceived - a.profilesReceived);
+  }, [candidates, rawInterviews, lookups.companies, summaryStartDate, summaryEndDate]);
+
+  const summaryItemsPerPage = 5;
+  const summaryTotalPages = Math.max(1, Math.ceil(summaryRows.length / summaryItemsPerPage));
+  const paginatedSummaryRows = summaryRows.slice(
+    (summaryPage - 1) * summaryItemsPerPage,
+    summaryPage * summaryItemsPerPage
+  );
+
+  const openModal = async (type: "view" | "history", candidate: any) => {
     setSelectedCandidate(candidate);
     setActiveModal(type);
+    if (type === "history") {
+      setHistoryLoading(true);
+      try {
+        const rows = await fetchAuditHistory("candidate", candidate.dbId);
+        if (rows.length > 0) {
+          setModalHistory(
+            rows.map((r) => ({
+              id: r.id,
+              date: toLocalDateString(new Date(r.created_at)),
+              status: r.status_label,
+              comments: r.notes || "Status updated.",
+            }))
+          );
+        } else {
+          setModalHistory([
+            {
+              id: "initial",
+              date: candidate.createdDate,
+              status: candidate.rawStatus || candidate.status,
+              comments: candidate.feedback || "Candidate added to recruitment pipeline.",
+            },
+          ]);
+        }
+      } finally {
+        setHistoryLoading(false);
+      }
+    }
   };
 
   const closeModal = () => {
@@ -89,10 +266,140 @@ export default function AccountManagerAddProfiles() {
     setSelectedCandidate(null);
   };
 
-  const handleDownloadResume = (e: React.MouseEvent, id: string) => {
+  const handleExportCsv = () => {
+    const headers = [
+      "Candidate ID",
+      "Name",
+      "Email",
+      "Mobile",
+      "Company",
+      "Job Code",
+      "Recruiter",
+      "Vendor",
+      "Interview Date",
+      "Rating",
+      "Status",
+    ];
+    const escapeCsv = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const rows = filteredCandidates.map((c) =>
+      [
+        c.id,
+        c.name,
+        c.email,
+        c.mobile,
+        c.company,
+        c.jobCode,
+        c.recruiter,
+        c.vendor,
+        c.interviewDate,
+        c.rating,
+        c.status,
+      ]
+        .map(escapeCsv)
+        .join(",")
+    );
+    const csv = [headers.map(escapeCsv).join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `account-manager-profiles-${toLocalDateString(new Date())}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBannerMessage({ type: "success", text: `Exported ${filteredCandidates.length} candidate profiles to CSV.` });
+  };
+
+  const handleDownloadResume = (e: React.MouseEvent, cand: any) => {
     e.stopPropagation();
-    // Simulate download
-    alert(`Downloading resume for candidate ${id}...`);
+    const summaryText = [
+      `CANDIDATE DOSSIER — ${cand.name} (${cand.id})`,
+      `==================================================`,
+      `Email: ${cand.email}`,
+      `Mobile: ${cand.mobile}`,
+      `Primary Skill: ${cand.primarySkill || "—"}`,
+      `Experience: ${cand.experience || "—"}`,
+      `Company: ${cand.company} (${cand.jobCode})`,
+      `Vendor Source: ${cand.vendor}`,
+      `Recruiter: ${cand.recruiter}`,
+      `Status: ${cand.status}`,
+      `Rating: ${cand.rating}`,
+      `Interview Date: ${cand.interviewDate}`,
+      `Feedback: ${cand.feedback || "No feedback recorded yet."}`,
+    ].join("\n");
+    const blob = new Blob([summaryText], { type: "text/plain;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${cand.name.replace(/\s+/g, "_")}_Profile_${cand.id}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSaveCandidate = async () => {
+    if (!addName.trim() || !addEmail.trim()) {
+      setBannerMessage({ type: "error", text: "Candidate name and email are required." });
+      return;
+    }
+    setIsSaving(true);
+    setBannerMessage(null);
+    try {
+      const { data: inserted, error } = await supabase
+        .from("candidates")
+        .insert({
+          full_name: addName.trim(),
+          email: addEmail.trim().toLowerCase(),
+          phone: addMobile.trim() || null,
+          company_id: addCompanyId || null,
+          primary_skill_id: addSkillId || null,
+          city_id: addCityId || null,
+          experience_years: Number(addExp) || 0,
+          registration_source: "admin_added",
+          status: "active",
+          job_code: addJobCode || null,
+          vendor_source: addFormVendor || "Direct Source",
+        })
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      if (inserted?.id) {
+        const noteParts = [
+          addFormVendor ? `Vendor: ${addFormVendor}` : null,
+          addJobCode ? `Job Code: ${addJobCode}` : null,
+          selectedFile ? `Resume attached: ${selectedFile.name}` : null,
+          addNotes.trim() || "Profile submitted via Account Manager Add Profiles.",
+        ].filter(Boolean);
+
+        await appendAuditHistory({
+          entityType: "candidate",
+          entityId: inserted.id,
+          statusLabel: "Profile Added",
+          notes: noteParts.join(" • "),
+          actorName: "Account Manager",
+        });
+      }
+
+      const addedName = addName.trim();
+      setAddName("");
+      setAddEmail("");
+      setAddMobile("");
+      setAddCompanyId("");
+      setAddSkillId("");
+      setAddCityId("");
+      setAddExp("3");
+      setAddJobCode("");
+      setAddFormVendor("");
+      setAddNotes("");
+      setSelectedFile(null);
+      setIsAddModalOpen(false);
+      setBannerMessage({ type: "success", text: `Added ${addedName} to Supabase candidates.` });
+      await loadData();
+    } catch (err: any) {
+      setBannerMessage({ type: "error", text: err?.message || "Failed to save candidate." });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const STATUS_COLORS: Record<string, string> = {
@@ -112,6 +419,45 @@ export default function AccountManagerAddProfiles() {
         </div>
       </div>
 
+      {bannerMessage && (
+        <div
+          className={cn(
+            "px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3",
+            bannerMessage.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          )}
+        >
+          <span className="flex items-center gap-2">
+            {bannerMessage.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {bannerMessage.text}
+          </span>
+          <button onClick={() => setBannerMessage(null)} className="p-1 hover:opacity-70">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* AI Sourcing & Vendor Funnel Briefing */}
+      <AdminBriefingCard
+        title="AI Sourcing & Vendor Funnel Briefing"
+        subtitle="Gemini-powered analysis of candidate intake, company demand & vendor conversion"
+        scope="account_manager_add_profiles"
+        summaryData={{
+          totalProfiles: candidates.length,
+          filteredProfiles: filteredCandidates.length,
+          companiesCount: companyOptions.length,
+          vendorsCount: lookups.vendors.length,
+          sampleCandidates: filteredCandidates.slice(0, 20).map((c) => ({
+            name: c.name,
+            company: c.company,
+            skill: c.primarySkill,
+            status: c.status,
+            rating: c.rating,
+          })),
+        }}
+      />
+
       {/* Filter Panel */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-slate-700 flex items-center gap-2">
@@ -127,10 +473,7 @@ export default function AccountManagerAddProfiles() {
                 placeholder="Select Company"
                 options={[
                   { value: "", label: "All Companies" },
-                  { value: "TCS", label: "TCS" },
-                  { value: "Wipro", label: "Wipro" },
-                  { value: "Infosys", label: "Infosys" },
-                  { value: "HCL", label: "HCL" }
+                  ...companyOptions
                 ]}
                 className="h-[42px]"
               />
@@ -143,10 +486,7 @@ export default function AccountManagerAddProfiles() {
                 placeholder="Select Recruiter"
                 options={[
                   { value: "", label: "All Recruiters" },
-                  { value: "Sarah Jenkins", label: "Sarah Jenkins" },
-                  { value: "David Chen", label: "David Chen" },
-                  { value: "Michael Ross", label: "Michael Ross" },
-                  { value: "Emily Wang", label: "Emily Wang" }
+                  ...recruiterOptions
                 ]}
                 className="h-[42px]"
               />
@@ -159,7 +499,7 @@ export default function AccountManagerAddProfiles() {
                 placeholder="Select Job Code"
                 options={[
                   { value: "", label: "All Job Codes" },
-                  ...Array.from({length: 8}).map((_,i) => ({ value: `REQ-00${i+1}`, label: `REQ-00${i+1}` }))
+                  ...jobCodeOptions
                 ]}
                 className="h-[42px]"
               />
@@ -188,9 +528,9 @@ export default function AccountManagerAddProfiles() {
         <div className="flex items-center gap-2">
           <button 
             className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-sm font-bold transition-colors border border-emerald-100"
-            onClick={() => alert("Exporting to Excel...")}
+            onClick={handleExportCsv}
           >
-            <FileSpreadsheet className="w-4 h-4" /> Export to Excel
+            <FileSpreadsheet className="w-4 h-4" /> Export CSV
           </button>
           <button 
             className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-sm font-bold transition-colors border border-blue-100"
@@ -228,11 +568,12 @@ export default function AccountManagerAddProfiles() {
               setFilterCompany("");
               setFilterRecruiter("");
               setFilterJobCode("");
+              loadData();
             }}
             className="w-[40px] h-[40px] shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center transition-colors border border-slate-200" 
             title="Reload Data"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
           </button>
           <button 
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2 bg-primary text-white hover:bg-primary/90 rounded-xl text-sm font-bold transition-colors shadow-sm shadow-primary/20"
@@ -296,6 +637,13 @@ export default function AccountManagerAddProfiles() {
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-center gap-2">
                       <button 
+                        onClick={() => { setTriageCandidate(cand); setTriageOpen(true); }}
+                        className="p-1.5 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
+                        title="AI Candidate Triage"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                      </button>
+                      <button 
                         onClick={() => openModal("view", cand)}
                         className="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
                         title="View Full Profile"
@@ -310,9 +658,9 @@ export default function AccountManagerAddProfiles() {
                         <History className="w-4 h-4" />
                       </button>
                       <button 
-                        onClick={(e) => handleDownloadResume(e, cand.id)}
+                        onClick={(e) => handleDownloadResume(e, cand)}
                         className="p-1.5 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
-                        title="Download Resume"
+                        title="Download Profile Dossier"
                       >
                         <Download className="w-4 h-4" />
                       </button>
@@ -375,6 +723,13 @@ export default function AccountManagerAddProfiles() {
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{cand.id}</span>
                 <div className="flex items-center gap-2">
                   <button 
+                    onClick={() => { setTriageCandidate(cand); setTriageOpen(true); }}
+                    className="p-1.5 text-purple-600 bg-white border border-purple-100 hover:bg-purple-50 rounded-lg transition-colors"
+                    title="AI Candidate Triage"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                  </button>
+                  <button 
                     onClick={() => openModal("view", cand)}
                     className="p-1.5 text-blue-600 bg-white border border-blue-100 hover:bg-blue-50 rounded-lg transition-colors"
                     title="View Details"
@@ -389,9 +744,9 @@ export default function AccountManagerAddProfiles() {
                     <History className="w-4 h-4" />
                   </button>
                   <button 
-                    onClick={(e) => handleDownloadResume(e, cand.id)}
+                    onClick={(e) => handleDownloadResume(e, cand)}
                     className="p-1.5 text-emerald-600 bg-white border border-emerald-100 hover:bg-emerald-50 rounded-lg transition-colors"
-                    title="Download Resume"
+                    title="Download Profile Dossier"
                   >
                     <Download className="w-4 h-4" />
                   </button>
@@ -489,7 +844,11 @@ export default function AccountManagerAddProfiles() {
                       </div>
                       <div className="space-y-1">
                         <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Video className="w-3.5 h-3.5"/> Meeting URL</p>
-                        <a href={selectedCandidate.meetingUrl} className="font-semibold text-blue-600 hover:underline line-clamp-1">{selectedCandidate.meetingUrl}</a>
+                        {selectedCandidate.meetingUrl ? (
+                          <a href={selectedCandidate.meetingUrl} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline line-clamp-1">{selectedCandidate.meetingUrl}</a>
+                        ) : (
+                          <p className="font-semibold text-slate-500">Not scheduled yet</p>
+                        )}
                       </div>
                       <div className="space-y-1">
                         <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Star className="w-3.5 h-3.5"/> Final Rating</p>
@@ -512,8 +871,13 @@ export default function AccountManagerAddProfiles() {
               {/* History Modal Content */}
               {activeModal === "history" && (
                 <div className="p-6 overflow-y-auto">
+                  {historyLoading ? (
+                    <div className="py-10 flex items-center justify-center gap-2 text-slate-500 text-sm font-medium">
+                      <Loader2 className="w-4 h-4 animate-spin" /> Loading audit history...
+                    </div>
+                  ) : (
                   <div className="space-y-6">
-                    {selectedCandidate.history.map((item: any) => (
+                    {modalHistory.map((item: any) => (
                       <div key={item.id} className="relative pl-6 pb-6 border-l-2 border-slate-100 last:border-transparent last:pb-0">
                         <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
                         <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
@@ -535,6 +899,7 @@ export default function AccountManagerAddProfiles() {
                       </div>
                     ))}
                   </div>
+                  )}
                 </div>
               )}
             </motion.div>
@@ -575,23 +940,96 @@ export default function AccountManagerAddProfiles() {
                 </button>
               </div>
 
-              <div className="p-6 space-y-5">
+              <div className="p-6 space-y-4 overflow-y-auto max-h-[65vh]">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Candidate Name</label>
-                  <input type="text" placeholder="Enter full name" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Candidate Name *</label>
+                  <input
+                    type="text"
+                    value={addName}
+                    onChange={(e) => setAddName(e.target.value)}
+                    placeholder="Enter full name"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  />
                 </div>
                 
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Email ID / User Name</label>
-                  <input type="email" placeholder="Enter email address" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Email ID *</label>
+                  <input
+                    type="email"
+                    value={addEmail}
+                    onChange={(e) => setAddEmail(e.target.value)}
+                    placeholder="Enter email address"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Mobile No</label>
-                    <input type="tel" placeholder="Enter mobile number" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                    <input
+                      type="tel"
+                      value={addMobile}
+                      onChange={(e) => setAddMobile(e.target.value)}
+                      placeholder="Enter mobile number"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    />
                   </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Experience (Years)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={addExp}
+                      onChange={(e) => setAddExp(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    />
+                  </div>
+                </div>
 
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Company</label>
+                    <SearchableSelect
+                      value={addCompanyId}
+                      onChange={setAddCompanyId}
+                      placeholder="Select Company..."
+                      options={[
+                        { value: "", label: "Select Company" },
+                        ...lookups.companies.map((co) => ({ value: co.id, label: co.name })),
+                      ]}
+                      className="h-[46px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Primary Skill</label>
+                    <SearchableSelect
+                      value={addSkillId}
+                      onChange={setAddSkillId}
+                      placeholder="Select Skill..."
+                      options={[
+                        { value: "", label: "Select Skill" },
+                        ...lookups.skills.map((s) => ({ value: s.id, label: s.name })),
+                      ]}
+                      className="h-[46px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">City</label>
+                    <SearchableSelect
+                      value={addCityId}
+                      onChange={setAddCityId}
+                      placeholder="Select City..."
+                      options={[
+                        { value: "", label: "Select City" },
+                        ...lookups.cities.map((ct) => ({ value: ct.id, label: ct.name })),
+                      ]}
+                      className="h-[46px]"
+                    />
+                  </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Vendor</label>
                     <SearchableSelect
@@ -599,14 +1037,26 @@ export default function AccountManagerAddProfiles() {
                       onChange={setAddFormVendor}
                       placeholder="Search Vendor..."
                       options={[
-                        { value: "", label: "Select Vendor" },
-                        { value: "Alpha Staffing", label: "Alpha Staffing" },
-                        { value: "Beta Recruits", label: "Beta Recruits" },
-                        { value: "Gamma Solutions", label: "Gamma Solutions" }
+                        { value: "", label: "Direct Source" },
+                        ...lookups.vendors.map((v) => ({ value: v.name, label: v.name })),
                       ]}
                       className="h-[46px]"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Job Requirement / Code</label>
+                  <SearchableSelect
+                    value={addJobCode}
+                    onChange={setAddJobCode}
+                    placeholder="Optional job code..."
+                    options={[
+                      { value: "", label: "Select Job Code" },
+                      ...lookups.jobs.map((j) => ({ value: j.job_code, label: `${j.job_code} — ${j.title}` })),
+                    ]}
+                    className="h-[46px]"
+                  />
                 </div>
 
                 <div>
@@ -654,9 +1104,11 @@ export default function AccountManagerAddProfiles() {
                   Cancel
                 </button>
                 <button 
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="flex-1 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                  disabled={isSaving}
+                  onClick={handleSaveCandidate}
+                  className="flex-1 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2"
                 >
+                  {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                   Save Profile
                 </button>
               </div>
@@ -704,19 +1156,24 @@ export default function AccountManagerAddProfiles() {
                     Date Range
                   </div>
                   <div className="flex items-center gap-2">
-                    <input 
-                      type="date" 
+                    <input
+                      type="date"
                       className="text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
-                      defaultValue={new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]} 
+                      value={summaryStartDate}
+                      onChange={(e) => { setSummaryStartDate(e.target.value); setSummaryPage(1); }}
                     />
                     <span className="text-sm font-medium text-slate-500">to</span>
-                    <input 
-                      type="date" 
+                    <input
+                      type="date"
                       className="text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
-                      defaultValue={new Date().toISOString().split('T')[0]} 
+                      value={summaryEndDate}
+                      onChange={(e) => { setSummaryEndDate(e.target.value); setSummaryPage(1); }}
                     />
-                    <button className="ml-2 px-4 py-1.5 bg-primary text-white text-sm font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all">
-                      Search
+                    <button
+                      onClick={() => setSummaryPage(1)}
+                      className="ml-2 px-4 py-1.5 bg-primary text-white text-sm font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all"
+                    >
+                      Apply
                     </button>
                   </div>
                 </div>
@@ -726,25 +1183,33 @@ export default function AccountManagerAddProfiles() {
                   <table className="w-full text-left text-sm whitespace-nowrap">
                     <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-100">
                       <tr>
+                        <th className="px-4 py-3 leading-tight">Company</th>
                         <th className="px-4 py-3 leading-tight">No of Profiles<br />Received</th>
                         <th className="px-4 py-3 leading-tight">No of Interviews<br />Completed</th>
                         <th className="px-4 py-3 leading-tight">No of Interviews<br />Scheduled</th>
                         <th className="px-4 py-3 leading-tight">Candidates<br />(3+ Rating)</th>
                         <th className="px-4 py-3 leading-tight">Candidates<br />(2.5-2.9 Rating)</th>
-                        <th className="px-4 py-3 leading-tight">No of<br />No Responses</th>
+                        <th className="px-4 py-3 leading-tight">No of<br />No Shows</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {[1, 2, 3, 4, 5].map((item) => (
-                        <tr key={item} className="hover:bg-slate-50/50 transition-colors font-semibold text-slate-700">
-                          <td className="px-4 py-4">{Math.floor(Math.random() * 50) + 20}</td>
-                          <td className="px-4 py-4">{Math.floor(Math.random() * 30) + 10}</td>
-                          <td className="px-4 py-4">{Math.floor(Math.random() * 20) + 5}</td>
-                          <td className="px-4 py-4 text-emerald-600">{Math.floor(Math.random() * 15) + 5}</td>
-                          <td className="px-4 py-4 text-amber-600">{Math.floor(Math.random() * 10) + 2}</td>
-                          <td className="px-4 py-4 text-rose-600">{Math.floor(Math.random() * 5)}</td>
+                      {paginatedSummaryRows.length > 0 ? paginatedSummaryRows.map((row) => (
+                        <tr key={row.companyName} className="hover:bg-slate-50/50 transition-colors font-semibold text-slate-700">
+                          <td className="px-4 py-4 font-bold text-slate-800">{row.companyName}</td>
+                          <td className="px-4 py-4">{row.profilesReceived}</td>
+                          <td className="px-4 py-4">{row.interviewsCompleted}</td>
+                          <td className="px-4 py-4">{row.interviewsScheduled}</td>
+                          <td className="px-4 py-4 text-emerald-600">{row.rated3Plus}</td>
+                          <td className="px-4 py-4 text-amber-600">{row.rated25To29}</td>
+                          <td className="px-4 py-4 text-rose-600">{row.noResponse}</td>
                         </tr>
-                      ))}
+                      )) : (
+                        <tr>
+                          <td colSpan={7} className="px-4 py-8 text-center text-slate-500 font-medium">
+                            No company pipeline metrics found for the selected dates.
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                   {/* Pagination */}
@@ -752,19 +1217,28 @@ export default function AccountManagerAddProfiles() {
                     <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
                       <div>
                         <p className="text-sm text-slate-500">
-                          Showing <span className="font-medium text-slate-900">1</span> to <span className="font-medium text-slate-900">5</span> of{' '}
-                          <span className="font-medium text-slate-900">24</span> results
+                          Showing <span className="font-medium text-slate-900">{summaryRows.length === 0 ? 0 : (summaryPage - 1) * summaryItemsPerPage + 1}</span> to{' '}
+                          <span className="font-medium text-slate-900">{Math.min(summaryPage * summaryItemsPerPage, summaryRows.length)}</span> of{' '}
+                          <span className="font-medium text-slate-900">{summaryRows.length}</span> companies
                         </p>
                       </div>
                       <div>
                         <nav className="isolate inline-flex -space-x-px rounded-lg shadow-sm" aria-label="Pagination">
-                          <button className="relative inline-flex items-center rounded-l-lg px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 transition-colors">
+                          <button
+                            onClick={() => setSummaryPage((p) => Math.max(1, p - 1))}
+                            disabled={summaryPage === 1}
+                            className="relative inline-flex items-center rounded-l-lg px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                          >
                             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                           </button>
-                          <button className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-white bg-primary focus:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">1</button>
-                          <button className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 transition-colors">2</button>
-                          <button className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 transition-colors">3</button>
-                          <button className="relative inline-flex items-center rounded-r-lg px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 transition-colors">
+                          <span className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-white bg-primary">
+                            {summaryPage} / {summaryTotalPages}
+                          </span>
+                          <button
+                            onClick={() => setSummaryPage((p) => Math.min(summaryTotalPages, p + 1))}
+                            disabled={summaryPage >= summaryTotalPages}
+                            className="relative inline-flex items-center rounded-r-lg px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                          >
                             <ChevronRight className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </nav>
@@ -777,6 +1251,29 @@ export default function AccountManagerAddProfiles() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* AI Candidate Triage Slide-over */}
+      <AdminTriagePanel
+        open={triageOpen}
+        onOpenChange={setTriageOpen}
+        title={triageCandidate ? `AI Triage — ${triageCandidate.name}` : "AI Candidate Triage"}
+        mode="candidate"
+        subjectLabel={triageCandidate ? `${triageCandidate.company} • ${triageCandidate.primarySkill}` : "Candidate"}
+        subject={
+          triageCandidate
+            ? {
+                name: triageCandidate.name,
+                company: triageCandidate.company,
+                jobCode: triageCandidate.jobCode,
+                primarySkill: triageCandidate.primarySkill,
+                experience: triageCandidate.experience,
+                status: triageCandidate.status,
+                rating: triageCandidate.rating,
+                feedback: triageCandidate.feedback,
+              }
+            : null
+        }
+      />
     </div>
   );
 }

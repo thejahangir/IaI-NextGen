@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Pencil, Plus, RotateCcw, X, Code2, Trash2, AlertTriangle, Search, Loader2 } from "lucide-react";
+import { Pencil, Plus, RotateCcw, X, Code2, Trash2, AlertTriangle, Search, Loader2, Sparkles } from "lucide-react";
 import { supabase, type SkillCategory, type SkillRow } from "../../../lib/supabase";
+import { AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
 const SKILL_CATEGORIES: SkillCategory[] = [
   "Frontend",
@@ -21,6 +22,7 @@ export default function SuperAdminPrimarySkills() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<SkillRow | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [aiOpen, setAiOpen] = useState(false);
   
   const [form, setForm] = useState<{ name: string; category: SkillCategory; description: string }>({
     name: "",
@@ -172,6 +174,14 @@ export default function SuperAdminPrimarySkills() {
           </div>
           
           <div className="flex items-center gap-3 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setAiOpen(true)}
+              className="flex items-center justify-center gap-2 h-12 px-4 bg-blue-50 text-[#0085F7] hover:bg-blue-100 text-xs font-bold rounded-2xl transition-all shrink-0"
+            >
+              <Sparkles className="w-4 h-4 shrink-0" />
+              AI Suggest Skills
+            </button>
             <button 
               onClick={handleReload}
               className="flex items-center justify-center gap-2 h-12 px-5 bg-secondary text-secondary-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all active:scale-95 shrink-0"
@@ -478,6 +488,19 @@ export default function SuperAdminPrimarySkills() {
                       }`}
                     />
                   </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-semibold text-foreground">Category</label>
+                    <select
+                      value={form.category}
+                      onChange={e => setForm({ ...form, category: e.target.value as SkillCategory })}
+                      className="w-full px-4 bg-secondary/30 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary h-[42px]"
+                    >
+                      {SKILL_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
                   
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
@@ -578,6 +601,27 @@ export default function SuperAdminPrimarySkills() {
           </>
         )}
       </AnimatePresence>
+      <AdminTaxonomyPanel
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        title="AI Primary Skills Catalog Suggestions"
+        mode="primary_skill_info"
+        contextLabel="Modern Software & Cloud Engineering Roles"
+        existingItems={data.map((s) => s.name)}
+        acceptLabel="Add Skill"
+        onAcceptItem={async (item) => {
+          if (!supabase) return;
+          const catMatch = SKILL_CATEGORIES.find((c) =>
+            `${item.subtitle} ${item.title}`.toLowerCase().includes(c.toLowerCase())
+          ) ?? "Full Stack";
+          await supabase.from("skills").insert({
+            name: item.title.slice(0, 60),
+            category: catMatch,
+            description: item.description,
+          });
+          await loadSkills();
+        }}
+      />
     </div>
   );
 }

@@ -189,9 +189,7 @@ CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON public.activity_logs 
 
 -- =============================================================================
 -- Row Level Security (RLS)
--- NOTE: Permissive RLS policies below are intended for local prototype
--- development only. Tighten them with Supabase Auth (`auth.uid()`) and strict
--- role-based policies before deploying to production.
+-- Nobody can read or change anything until auth.sql adds the rules for each role.
 -- =============================================================================
 
 ALTER TABLE public.iai_users ENABLE ROW LEVEL SECURITY;
@@ -206,31 +204,12 @@ ALTER TABLE public.follow_ups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_logs ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Prototype allow all on iai_users" ON public.iai_users;
-CREATE POLICY "Prototype allow all on iai_users" ON public.iai_users FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on cities" ON public.cities;
-CREATE POLICY "Prototype allow all on cities" ON public.cities FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on skills" ON public.skills;
-CREATE POLICY "Prototype allow all on skills" ON public.skills FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on companies" ON public.companies;
-CREATE POLICY "Prototype allow all on companies" ON public.companies FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on candidates" ON public.candidates;
-CREATE POLICY "Prototype allow all on candidates" ON public.candidates FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on interviewers" ON public.interviewers;
-CREATE POLICY "Prototype allow all on interviewers" ON public.interviewers FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on interviews" ON public.interviews;
-CREATE POLICY "Prototype allow all on interviews" ON public.interviews FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on client_escalations" ON public.client_escalations;
-CREATE POLICY "Prototype allow all on client_escalations" ON public.client_escalations FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on follow_ups" ON public.follow_ups;
-CREATE POLICY "Prototype allow all on follow_ups" ON public.follow_ups FOR ALL USING (true) WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Prototype allow all on activity_logs" ON public.activity_logs;
-CREATE POLICY "Prototype allow all on activity_logs" ON public.activity_logs FOR ALL USING (true) WITH CHECK (true);

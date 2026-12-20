@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   RotateCw, 
@@ -13,39 +13,31 @@ import {
   Check,
   Edit,
   Trash2,
-  Briefcase
+  Briefcase,
+  Sparkles,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
-const MOCK_DESIGNATIONS_LIST = [
-  { label: "Software Engineer", value: "Software Engineer" },
-  { label: "Senior Software Engineer", value: "Senior Software Engineer" },
-  { label: "Project Manager", value: "Project Manager" },
-  { label: "QA Engineer", value: "QA Engineer" },
-  { label: "DevOps Engineer", value: "DevOps Engineer" },
-  { label: "Product Manager", value: "Product Manager" },
-  { label: "UX Designer", value: "UX Designer" },
-  { label: "Data Scientist", value: "Data Scientist" },
-  { label: "System Architect", value: "System Architect" },
-  { label: "Business Analyst", value: "Business Analyst" }
-];
-
-const initialData = [
-  { id: "1", name: "Software Engineer", description: "Responsible for developing and maintaining software applications." },
-  { id: "2", name: "Senior Software Engineer", description: "Leads technical design and mentors junior developers in the team." },
-  { id: "3", name: "Project Manager", description: "Oversees project timelines, resources, and deliverables across teams." },
-  { id: "4", name: "QA Engineer", description: "Ensures software quality through manual and automated testing." },
-  { id: "5", name: "DevOps Engineer", description: "Manages infrastructure, deployments, and CI/CD pipelines." },
-  { id: "6", name: "Product Manager", description: "Defines product vision, strategy, and roadmap." },
-  { id: "7", name: "UX Designer", description: "Designs user interfaces and improves user experience." },
-  { id: "8", name: "Data Scientist", description: "Analyzes complex data to help make business decisions." },
-  { id: "9", name: "System Architect", description: "Designs high-level system architecture and technology stack." },
-  { id: "10", name: "Business Analyst", description: "Bridges the gap between IT and the business using data analytics." }
-];
+interface DesignationRow {
+  id: string;
+  name: string;
+  description: string;
+}
 
 export default function AnternRecruiterDesignation() {
-  const [data, setData] = useState(initialData);
-  const [filteredData, setFilteredData] = useState(initialData);
+  const { user } = useAuth();
+  const [data, setData] = useState<DesignationRow[]>([]);
+  const [filteredData, setFilteredData] = useState<DesignationRow[]>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [viewMode, setViewMode] = useState<'cards' | 'grid'>('cards');
   
@@ -63,15 +55,44 @@ export default function AnternRecruiterDesignation() {
   const [addName, setAddName] = useState("");
   const [addDescription, setAddDescription] = useState("");
 
+  const loadDesignations = async () => {
+    setLoading(true);
+    try {
+      const [ctx, { data: rows, error }] = await Promise.all([
+        resolveClientCompany(user?.id),
+        supabase
+          .from("company_designations")
+          .select("id, name, description")
+          .order("created_at", { ascending: false }),
+      ]);
+      if (error) throw error;
+      setClientCompanyId(ctx.companyId);
+      const mapped: DesignationRow[] = (rows ?? []).map((r: any) => ({
+        id: r.id,
+        name: r.name,
+        description: r.description || "",
+      }));
+      setData(mapped);
+      setFilteredData(mapped);
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load designations." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadDesignations();
+  }, [user?.id]);
+
   const handleReload = () => {
-    setData([...initialData]);
-    setFilteredData([...initialData]);
     setFilterDesignation("");
     setCurrentPage(1);
+    void loadDesignations();
   };
 
   const handleSearch = () => {
-    let filtered = [...initialData];
+    let filtered = [...data];
     if (filterDesignation) {
       filtered = filtered.filter(item => item.name === filterDesignation);
     }
@@ -79,64 +100,43 @@ export default function AnternRecruiterDesignation() {
     setCurrentPage(1);
   };
 
-  const handleDelete = (id: string) => {
-    if(confirm("Are you sure you want to delete this designation?")) {
-      const newData = data.filter(item => item.id !== id);
-      setData(newData);
-      
-      // Re-apply filters
-      let newFiltered = [...newData];
-      if (filterDesignation) {
-        newFiltered = newFiltered.filter(item => item.name === filterDesignation);
-      }
-      setFilteredData(newFiltered);
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("company_designations").delete().eq("id", id);
+    if (error) {
+      setBanner({ type: "error", text: error.message });
+      return;
     }
+    const newData = data.filter(item => item.id !== id);
+    setData(newData);
+    setFilteredData(filterDesignation ? newData.filter(item => item.name === filterDesignation) : newData);
+    setBanner({ type: "success", text: "Designation deleted from Supabase." });
   };
 
-  const handleEditClick = (item: any) => {
+  const handleEditClick = (item: DesignationRow) => {
     setEditingId(item.id);
     setAddName(item.name);
     setAddDescription(item.description);
     setShowAddModal(true);
   };
 
-  const handleSaveDesignation = () => {
-    if (!addName || !addDescription) {
-      alert("Please fill in the required fields (Name, Description)");
+  const handleSaveDesignation = async () => {
+    if (!addName.trim() || !addDescription.trim()) {
+      setBanner({ type: "error", text: "Please fill in Designation Name and Description." });
       return;
     }
-    
-    let newData;
     if (editingId) {
-      newData = data.map(item => {
-        if (item.id === editingId) {
-          return {
-            ...item,
-            name: addName,
-            description: addDescription
-          };
-        }
-        return item;
-      });
+      const { error } = await supabase.from("company_designations").update({ company_id: clientCompanyId, name: addName.trim(), description: addDescription.trim() }).eq("id", editingId);
+      if (error) { setBanner({ type: "error", text: error.message }); return; }
+      setBanner({ type: "success", text: `Updated designation ${addName.trim()}.` });
     } else {
-      const newDesignation = {
-        id: Date.now().toString(),
-        name: addName,
-        description: addDescription
-      };
-      newData = [...data, newDesignation];
+      const { error } = await supabase.from("company_designations").insert({ company_id: clientCompanyId, name: addName.trim(), description: addDescription.trim() });
+      if (error) { setBanner({ type: "error", text: error.message }); return; }
+      setBanner({ type: "success", text: `Added designation ${addName.trim()} to Supabase.` });
     }
-
-    setData(newData);
-    
-    // Automatically reset filters when saving an item to see it
-    setFilteredData(newData);
+    await loadDesignations();
     setFilterDesignation("");
     setCurrentPage(1);
-    
     setShowAddModal(false);
-    
-    // Reset form
     setEditingId(null);
     setAddName("");
     setAddDescription("");
@@ -147,10 +147,46 @@ export default function AnternRecruiterDesignation() {
 
   return (
     <div className="space-y-6 relative">
-      <div>
-        <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Designations</h2>
-        <p className="text-muted-foreground mt-1">Manage all available job designations and titles.</p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Designations</h2>
+          <p className="text-muted-foreground mt-1">Manage all available job designations and titles.</p>
+        </div>
+        <button
+          onClick={() => setAiOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+        >
+          <Sparkles className="w-4 h-4" />
+          AI Suggest Designations
+        </button>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Role & Title Taxonomy Brief"
+        subtitle="Gemini summary of standardized titles and role leveling across recruiting pipelines"
+        scope="antern_recruiter_designations"
+        summaryData={{
+          designationCount: data.length,
+          loading,
+          designations: data.map((d) => d.name),
+        }}
+      />
 
       {/* Toolbar (Panel above the grid) */}
       <motion.div 
@@ -161,7 +197,7 @@ export default function AnternRecruiterDesignation() {
         {/* Left Side: Filters */}
         <div className="flex flex-wrap md:flex-nowrap items-center gap-3 w-full xl:w-auto">
           <SearchableSelect 
-            options={MOCK_DESIGNATIONS_LIST} 
+            options={data.map(d => ({ label: d.name, value: d.name }))} 
             value={filterDesignation} 
             onChange={setFilterDesignation} 
             placeholder="Search Designation..." 
@@ -501,6 +537,29 @@ export default function AnternRecruiterDesignation() {
           </>
         )}
       </AnimatePresence>
+
+      <AdminTaxonomyPanel
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        title="AI Designation Suggestions"
+        mode="designations"
+        contextLabel="Engineering, Product, QA & Architecture Roles"
+        existingItems={data.map((d) => d.name)}
+        acceptLabel="Add Designation"
+        onAcceptItem={async (item) => {
+          const { error } = await supabase.from("company_designations").insert({
+            company_id: clientCompanyId,
+            name: item.title,
+            description: item.description,
+          });
+          if (error) {
+            setBanner({ type: "error", text: error.message });
+            return;
+          }
+          await loadDesignations();
+          setBanner({ type: "success", text: `Added designation "${item.title}" to Supabase.` });
+        }}
+      />
     </div>
   );
 }

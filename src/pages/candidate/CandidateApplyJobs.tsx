@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   Briefcase, 
   MapPin, 
@@ -8,121 +9,112 @@ import {
   Search,
   Filter,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Check,
+  Sparkles,
+  X
 } from 'lucide-react';
+import ResumeCheck from '../../components/ResumeCheck';
+import JobMatchCoach from '../../components/JobMatchCoach';
+import SidePanel from '../../components/SidePanel';
+import {
+  APPLICATION_BADGE, APPLICATION_NEWS, applyForJob, canWithdraw, dateText, useMyApplications, withdrawApplication, type Application
+} from '../../lib/applications';
+import { useAuth } from '../../lib/auth';
+import { mySkills } from '../../lib/candidateSkills';
+import { useProfile } from '../../lib/profile';
+import {
+  experienceText, filterJobs, JOB_TYPES, locationText, NO_FILTERS, payText, postedText, rankJobs, useOpenJobs, WORK_MODES,
+  type Job, type JobFilters, type JobMatch
+} from '../../lib/jobs';
 import { cn } from '@/lib/utils';
 
-// Mock Data
-const availableJobs = [
-  {
-    id: '1',
-    title: 'Senior Frontend Engineer',
-    company: 'TechCorp Solutions',
-    location: 'Bangalore, India (Hybrid)',
-    experience: '5-8 Years',
-    salary: '25L - 35L PA',
-    type: 'Full-time',
-    posted: '2 days ago',
-    skills: ['React.js', 'TypeScript', 'Tailwind CSS']
-  },
-  {
-    id: '2',
-    title: 'Full Stack Developer',
-    company: 'InnovateX',
-    location: 'Remote',
-    experience: '3-5 Years',
-    salary: '18L - 25L PA',
-    type: 'Full-time',
-    posted: '5 days ago',
-    skills: ['Node.js', 'React.js', 'MongoDB']
-  },
-  {
-    id: '3',
-    title: 'UI/UX Engineer',
-    company: 'DesignWorks',
-    location: 'Mumbai, India',
-    experience: '4-7 Years',
-    salary: '20L - 30L PA',
-    type: 'Full-time',
-    posted: '1 week ago',
-    skills: ['Figma', 'React.js', 'Framer Motion']
-  }
-];
+const EXPERIENCE_CHOICES = ['0-2', '3-5', '6-8', '9-12', '12-50'];
 
-const appliedJobs = [
-  {
-    id: '101',
-    title: 'Lead Software Engineer',
-    company: 'Global Systems Inc.',
-    location: 'Bangalore, India',
-    appliedDate: 'Oct 15, 2023',
-    status: 'Interview Scheduled',
-    statusColor: 'text-emerald-700 bg-emerald-100 border-emerald-200',
-    salary: '35L - 45L PA',
-    experience: '8-10 Years',
-    jobType: 'Full-time',
-    skills: ['React.js', 'System Design', 'Node.js'],
-    nextSteps: 'Check your email for the Google Meet link. Prepare for a 60-minute technical discussion.'
-  },
-  {
-    id: '102',
-    title: 'Frontend Developer',
-    company: 'StartupGen',
-    location: 'Remote',
-    appliedDate: 'Oct 10, 2023',
-    status: 'In Review',
-    statusColor: 'text-amber-700 bg-amber-100 border-amber-200',
-    salary: '18L - 24L PA',
-    experience: '3-5 Years',
-    jobType: 'Contract',
-    skills: ['Vue.js', 'Tailwind CSS', 'TypeScript'],
-    nextSteps: 'Your application is currently being reviewed by the hiring manager. We will update you shortly.'
-  },
-  {
-    id: '103',
-    title: 'React Native Developer',
-    company: 'MobileApp Studios',
-    location: 'Pune, India',
-    appliedDate: 'Sep 28, 2023',
-    status: 'Not Selected',
-    statusColor: 'text-slate-700 bg-slate-100 border-slate-200',
-    salary: '22L - 28L PA',
-    experience: '4-6 Years',
-    jobType: 'Full-time',
-    skills: ['React Native', 'Redux', 'iOS/Android'],
-    nextSteps: 'We have decided to move forward with other candidates at this time. Thank you for your interest.'
-  }
-];
+/** Skills of a job. A tick marks the ones the candidate has. */
+function JobSkills({ match }: { match: JobMatch }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {match.job.skills.map(skill => {
+        const mine = match.shared.includes(skill);
+        return (
+          <li key={skill} className={cn("inline-flex items-center gap-1 px-3 py-1 text-xs font-bold rounded-lg border", mine ? "bg-blue-50 text-blue-700 border-blue-100" : "bg-slate-50 text-slate-500 border-slate-200")}>
+            {mine && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+            {skill}
+            <span className="sr-only">{mine ? ", you have this" : ", not in your profile"}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+const matchText = ({ shared, job }: JobMatch) =>
+  shared.length === 0 ? 'None of these skills are in your profile yet' : `You match ${shared.length} of ${job.skills.length} skills`;
 
 export default function CandidateApplyJobs() {
-  const [activeTab, setActiveTab] = useState<'available' | 'applied'>('available');
-  const [searchQuery, setSearchQuery] = useState('');
+  const { user } = useAuth();
+  // The dashboard links straight to the Applied Jobs tab.
+  const [params, setParams] = useSearchParams();
+  const activeTab = params.get('tab') === 'applied' ? 'applied' : 'available';
+  const setActiveTab = (tab: 'available' | 'applied') => setParams(tab === 'applied' ? { tab } : {}, { replace: true });
+  const applications = useMyApplications(user?.id ?? '');
+  const { jobs, loading, error, reload } = useOpenJobs();
+  const { profile } = useProfile();
+  const skills = mySkills(profile);
+  const [filters, setFilters] = useState<JobFilters>(NO_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
+  const matches = rankJobs(filterJobs(jobs, filters), skills);
+  const filterCount = [filters.city, filters.experience, filters.jobType, filters.workMode].filter(Boolean).length;
+  const filterFields: { field: keyof JobFilters; label: string; options: { value: string; label: string }[] }[] = [
+    { field: 'city', label: 'Location', options: [...new Set<string>(jobs.map(j => j.city).filter(Boolean))].sort().map(value => ({ value, label: value })) },
+    { field: 'experience', label: 'Your experience', options: EXPERIENCE_CHOICES.map(value => ({ value, label: value === '12-50' ? 'More than 12 years' : `${value} years` })) },
+    { field: 'jobType', label: 'Job type', options: JOB_TYPES.map(value => ({ value, label: value })) },
+    { field: 'workMode', label: 'Work mode', options: WORK_MODES.map(value => ({ value, label: value })) },
+  ];
 
   // UX States
-  const [selectedJobDetails, setSelectedJobDetails] = useState<any>(null);
-  const [newlyAppliedJobIds, setNewlyAppliedJobIds] = useState<string[]>([]);
-  const [confirmApplyJobId, setConfirmApplyJobId] = useState<string | null>(null);
-  const [confirmWithdrawJobId, setConfirmWithdrawJobId] = useState<string | null>(null);
+  const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
+  const [confirmApplyJob, setConfirmApplyJob] = useState<Job | null>(null);
+  const [confirmWithdraw, setConfirmWithdraw] = useState<Application | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const [sentMessage, setSentMessage] = useState('');
 
-  const handleApplyClick = (jobId: string) => {
-    if (newlyAppliedJobIds.includes(jobId)) {
-      setConfirmWithdrawJobId(jobId);
-    } else {
-      setConfirmApplyJobId(jobId);
-    }
+  // Resume check panel. The job stays set while the panel closes.
+  const [checkJob, setCheckJob] = useState<Job | null>(null);
+  const [checkOpen, setCheckOpen] = useState(false);
+
+  // Job match coach panel
+  const [matchJob, setMatchJob] = useState<Job | null>(null);
+  const [matchOpen, setMatchOpen] = useState(false);
+
+  // Job details panel
+  const [detailsMatch, setDetailsMatch] = useState<JobMatch | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  const closeConfirm = () => {
+    if (sending) return;
+    setConfirmApplyJob(null);
+    setConfirmWithdraw(null);
+    setSendError('');
   };
 
-  const confirmApply = () => {
-    if (confirmApplyJobId) {
-      setNewlyAppliedJobIds(prev => [...prev, confirmApplyJobId]);
-      setConfirmApplyJobId(null);
-    }
-  };
-
-  const confirmWithdraw = () => {
-    if (confirmWithdrawJobId) {
-      setNewlyAppliedJobIds(prev => prev.filter(id => id !== confirmWithdrawJobId));
-      setConfirmWithdrawJobId(null);
+  const send = async (save: () => Promise<void>, message: string) => {
+    if (sending) return;
+    setSending(true);
+    setSendError('');
+    try {
+      await save();
+      await applications.reload();
+      setSentMessage(message);
+      setConfirmApplyJob(null);
+      setConfirmWithdraw(null);
+      setSelectedApplication(null);
+    } catch (err) {
+      setSendError((err as Error).message);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -158,10 +150,18 @@ export default function CandidateApplyJobs() {
                 : "text-slate-500 hover:text-slate-700"
             )}
           >
-            Applied Jobs
+            Applied Jobs{applications.items.length > 0 && ` (${applications.items.length})`}
           </button>
         </div>
       </div>
+
+      <p role="status" className={sentMessage ? "rounded-2xl bg-emerald-50 border border-emerald-100 px-5 py-3 text-sm font-medium text-emerald-700" : "sr-only"}>{sentMessage}</p>
+      {applications.error && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 border border-red-100 px-5 py-3 text-sm text-red-600">
+          {applications.error}
+          <button type="button" onClick={applications.reload} className="px-5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors">Try again</button>
+        </div>
+      )}
 
       {/* Main Content Area */}
       {activeTab === 'available' ? (
@@ -172,29 +172,79 @@ export default function CandidateApplyJobs() {
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
               <input
-                type="text"
+                type="search"
+                aria-label="Search jobs"
                 placeholder="Search by job title, skill, or company..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={filters.search}
+                onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
                 className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all shadow-sm"
               />
             </div>
-            <button className="shrink-0 px-6 py-3 bg-white border border-slate-200 rounded-2xl text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 shadow-sm">
+            <button
+              type="button"
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters(!showFilters)}
+              className="shrink-0 px-6 py-3 bg-white border border-slate-200 rounded-2xl text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 shadow-sm">
               <Filter className="w-4 h-4" />
-              Filters
+              Filters{filterCount > 0 && ` (${filterCount})`}
             </button>
           </div>
 
+          {showFilters && (
+            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {filterFields.map(({ field, label, options }) => (
+                <div key={field} className="space-y-2">
+                  <label htmlFor={`filter-${field}`} className="text-sm font-bold text-slate-700 ml-1">{label}</label>
+                  <select
+                    id={`filter-${field}`}
+                    value={filters[field]}
+                    onChange={(e) => setFilters(f => ({ ...f, [field]: e.target.value }))}
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all text-slate-700 font-medium"
+                  >
+                    <option value="">Any</option>
+                    {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+            <p role="status" className="text-slate-500">
+              {loading ? 'Loading jobs...' : error ? '' : `${matches.length} ${matches.length === 1 ? 'job' : 'jobs'}${profile && skills.length === 0 ? '. Add your skills in My Profile to see the best matches first' : ', best match for your skills first'}`}
+            </p>
+            {(filterCount > 0 || filters.search) && (
+              <button type="button" onClick={() => setFilters(NO_FILTERS)} className="inline-flex items-center gap-1 rounded font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
+                <X className="w-4 h-4" aria-hidden="true" />
+                Clear search and filters
+              </button>
+            )}
+          </div>
+
+          {error ? (
+            <div role="alert" className="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/60">
+              <p className="text-slate-600">{error}</p>
+              <button type="button" onClick={reload} className="mt-4 px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold text-sm transition-colors">Try again</button>
+            </div>
+          ) : !loading && matches.length === 0 && (
+            <div className="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/60">
+              <p className="font-bold text-slate-800">{jobs.length === 0 ? 'No open jobs right now' : 'No jobs match your search'}</p>
+              <p className="mt-1 text-sm text-slate-500">{jobs.length === 0 ? 'New jobs appear here as soon as they are posted.' : 'Try fewer words or clear a filter.'}</p>
+            </div>
+          )}
+
           {/* Job List */}
           <div className="grid grid-cols-1 gap-4">
-            {availableJobs.map((job) => (
+            {!error && matches.map(({ job, ...match }) => {
+              const application = applications.items.find(a => a.job.id === job.id);
+              return (
               <div key={job.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 hover:shadow-md transition-all group">
                 <div className="flex flex-col lg:flex-row justify-between gap-6">
                   
                   {/* Job Details */}
                   <div className="space-y-4 flex-1">
                     <div>
-                      <h3 className="text-xl font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors">{job.title}</h3>
+                      <h3 className="text-xl font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors">{job.jobTitle}</h3>
                       <div className="flex items-center gap-2 mt-1 text-slate-600">
                         <Building2 className="w-4 h-4" />
                         <span className="font-medium">{job.company}</span>
@@ -204,85 +254,142 @@ export default function CandidateApplyJobs() {
                     <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500">
                       <div className="flex items-center gap-1.5">
                         <MapPin className="w-4 h-4" />
-                        <span>{job.location}</span>
+                        <span>{locationText(job)}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Briefcase className="w-4 h-4" />
-                        <span>{job.experience}</span>
+                        <span>{experienceText(job)}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <IndianRupee className="w-4 h-4" />
-                        <span>{job.salary}</span>
+                        <span>{payText(job).replaceAll('₹', '')}</span>
                       </div>
                       <div className="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-md text-slate-600 font-medium text-xs">
-                        {job.type}
+                        {job.jobType}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      {job.skills.map(skill => (
-                        <span key={skill} className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg border border-blue-100">
-                          {skill}
-                        </span>
-                      ))}
+                    <div className="pt-2">
+                      <p className={cn("mb-2 text-sm font-bold", match.shared.length > 0 ? "text-slate-800" : "text-slate-500")}>{matchText({ job, ...match })}</p>
+                      <JobSkills match={{ job, ...match }} />
                     </div>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-label={`View details of ${job.jobTitle} at ${job.company}`}
+                      onClick={() => {
+                        setDetailsMatch({ job, ...match });
+                        setDetailsOpen(true);
+                      }}
+                      className="rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+                    >
+                      View details
+                    </button>
                   </div>
 
                   {/* Job Actions */}
                   <div className="flex flex-col justify-between items-start lg:items-end border-t lg:border-t-0 lg:border-l border-slate-100 pt-4 lg:pt-0 lg:pl-6 shrink-0 min-w-[160px]">
                     <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400 mb-4 lg:mb-0">
                       <Clock className="w-3.5 h-3.5" />
-                      Posted {job.posted}
+                      {postedText(job)}
                     </div>
-                    <button 
-                      onClick={() => handleApplyClick(job.id)}
-                      className={cn(
-                        "w-full lg:w-auto px-8 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm",
-                        newlyAppliedJobIds.includes(job.id)
-                          ? "bg-red-50 hover:bg-red-100 text-red-600 border border-red-100"
-                          : "bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20"
-                      )}
+                    <div className="w-full lg:w-48 space-y-3">
+                    {application && (
+                      <p className={cn("px-4 py-2 rounded-xl text-sm font-bold border text-center", APPLICATION_BADGE[application.status])}>{application.status}</p>
+                    )}
+                    {(!application || canWithdraw(application.status)) && (
+                      <button
+                        type="button"
+                        disabled={applications.loading}
+                        onClick={() => {
+                          setSentMessage('');
+                          if (application) setConfirmWithdraw(application);
+                          else setConfirmApplyJob(job);
+                        }}
+                        className={cn(
+                          "w-full px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm disabled:opacity-60",
+                          application
+                            ? "bg-red-50 hover:bg-red-100 text-red-600 border border-red-100"
+                            : "bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20"
+                        )}
+                      >
+                        {application ? "Withdraw Application" : "Apply Now"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setCheckJob(job);
+                        setCheckOpen(true);
+                      }}
+                      className="w-full px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
                     >
-                      {newlyAppliedJobIds.includes(job.id) ? "Withdraw Application" : "Apply Now"}
+                      <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                      Check my resume
                     </button>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setMatchJob(job);
+                        setMatchOpen(true);
+                      }}
+                      className="w-full px-5 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+                    >
+                      <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                      Explain job match
+                    </button>
+                    </div>
                   </div>
 
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           
+          {applications.items.length === 0 && !applications.error && (
+            <div role="status" className="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/60">
+              <p className="font-bold text-slate-800">{applications.loading ? 'Loading your applications...' : 'You have not applied for a job yet'}</p>
+              {!applications.loading && <p className="mt-1 text-sm text-slate-500">Choose a job in New Jobs and press Apply Now.</p>}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {appliedJobs.map((job) => (
-              <div key={job.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 hover:shadow-md transition-all flex flex-col h-full">
+            {applications.items.map(({ job, ...application }) => (
+              <div key={application.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 hover:shadow-md transition-all flex flex-col h-full">
                 <div className="flex justify-between items-start mb-4">
                   <div className="w-12 h-12 bg-slate-50 text-slate-400 rounded-xl flex items-center justify-center border border-slate-100 shrink-0">
                     <Building2 className="w-6 h-6" />
                   </div>
-                  <span className={cn("px-3 py-1 rounded-full text-xs font-bold border", job.statusColor)}>
-                    {job.status}
+                  <span className={cn("px-3 py-1 rounded-full text-xs font-bold border", APPLICATION_BADGE[application.status])}>
+                    {application.status}
                   </span>
                 </div>
                 
-                <h3 className="text-lg font-bold text-slate-800 line-clamp-1">{job.title}</h3>
+                <h3 className="text-lg font-bold text-slate-800 line-clamp-1">{job.jobTitle}</h3>
                 <p className="text-slate-600 font-medium text-sm mt-1 mb-4">{job.company}</p>
                 
                 <div className="space-y-2 mt-auto pt-4 border-t border-slate-100">
                   <div className="flex items-center gap-2 text-sm text-slate-500">
                     <MapPin className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{job.location}</span>
+                    <span className="truncate">{locationText(job)}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-slate-500">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>Applied on {job.appliedDate}</span>
+                    <span>Applied on {dateText(application.appliedAt)}</span>
                   </div>
                 </div>
 
                 <button 
-                  onClick={() => setSelectedJobDetails(job)}
+                  onClick={() => {
+                    setSentMessage('');
+                    setSelectedApplication({ job, ...application });
+                  }}
                   className="w-full mt-6 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-sm font-bold transition-colors"
                 >
                   View Details
@@ -294,10 +401,60 @@ export default function CandidateApplyJobs() {
         </div>
       )}
 
+      {checkJob && (
+        <ResumeCheck
+          key={checkJob.id}
+          open={checkOpen}
+          onOpenChange={setCheckOpen}
+          job={{ title: checkJob.jobTitle, company: checkJob.company, experience: experienceText(checkJob), skills: checkJob.skills }}
+        />
+      )}
+
+      {matchJob && (
+        <JobMatchCoach
+          open={matchOpen}
+          onOpenChange={setMatchOpen}
+          job={{
+            id: matchJob.id,
+            title: matchJob.jobTitle,
+            company: matchJob.company,
+            experience: experienceText(matchJob),
+            skills: matchJob.skills,
+            description: matchJob.description,
+          }}
+        />
+      )}
+
+      <SidePanel open={detailsOpen} onOpenChange={setDetailsOpen} title="Job details" icon={Briefcase}>
+        {detailsMatch && (
+          <div className="flex-1 overflow-y-auto p-6">
+            <h3 className="text-xl font-bold">{detailsMatch.job.jobTitle}</h3>
+            <p className="text-slate-500">{detailsMatch.job.company}</p>
+            <dl className="mt-5 grid grid-cols-2 gap-4 rounded-2xl bg-slate-50 border border-slate-100 p-5 text-sm">
+              {[
+                ['Location', locationText(detailsMatch.job)],
+                ['Job type', detailsMatch.job.jobType],
+                ['Experience', experienceText(detailsMatch.job)],
+                ['Pay', payText(detailsMatch.job)],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-slate-500">{label}</dt>
+                  <dd className="font-bold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-6 mb-2 text-sm font-bold">{matchText(detailsMatch)}</p>
+            <JobSkills match={detailsMatch} />
+            <h4 className="mt-6 text-sm font-bold">About the job</h4>
+            <p className="mt-2 text-sm text-slate-600 leading-relaxed whitespace-pre-line break-words">{detailsMatch.job.description}</p>
+          </div>
+        )}
+      </SidePanel>
+
       {/* UX Modals */}
       
       {/* Apply Confirmation Modal */}
-      {confirmApplyJobId && (
+      {confirmApplyJob && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl p-6 md:p-8 w-full max-w-md shadow-xl border border-slate-200 animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4">
@@ -307,20 +464,22 @@ export default function CandidateApplyJobs() {
               <h3 className="text-xl font-bold text-slate-800">Confirm Application</h3>
             </div>
             <p className="text-sm text-slate-600 mb-8">
-              Are you sure you want to submit your profile for this position? The recruiter will be notified immediately.
+              Apply for <b className="text-slate-800">{confirmApplyJob.jobTitle}</b> at {confirmApplyJob.company}? The recruiter will see your name, email, profile, resume and interview rating.
             </p>
+            {sendError && <p role="alert" className="-mt-4 mb-6 text-sm font-medium text-red-600">{sendError}</p>}
             <div className="flex gap-3">
               <button 
-                onClick={() => setConfirmApplyJobId(null)}
+                onClick={closeConfirm}
                 className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
               >
                 Cancel
               </button>
               <button 
-                onClick={confirmApply}
-                className="flex-1 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                disabled={sending}
+                onClick={() => send(() => applyForJob(confirmApplyJob.id), `You applied for ${confirmApplyJob.jobTitle} at ${confirmApplyJob.company}.`)}
+                className="flex-1 disabled:opacity-60 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
               >
-                Confirm
+                {sending ? 'Sending...' : 'Confirm'}
               </button>
             </div>
           </div>
@@ -328,7 +487,7 @@ export default function CandidateApplyJobs() {
       )}
 
       {/* Withdraw Confirmation Modal */}
-      {confirmWithdrawJobId && (
+      {confirmWithdraw && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl p-6 md:p-8 w-full max-w-md shadow-xl border border-slate-200 animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4">
@@ -338,20 +497,22 @@ export default function CandidateApplyJobs() {
               <h3 className="text-xl font-bold text-slate-800">Withdraw Application</h3>
             </div>
             <p className="text-sm text-slate-600 mb-8">
-              Are you sure you want to withdraw your application? You can re-apply later if the position remains open.
+              Withdraw your application for <b className="text-slate-800">{confirmWithdraw.job.jobTitle}</b> at {confirmWithdraw.job.company}? You can apply again while the job is open.
             </p>
+            {sendError && <p role="alert" className="-mt-4 mb-6 text-sm font-medium text-red-600">{sendError}</p>}
             <div className="flex gap-3">
               <button 
-                onClick={() => setConfirmWithdrawJobId(null)}
+                onClick={closeConfirm}
                 className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
               >
                 Cancel
               </button>
               <button 
-                onClick={confirmWithdraw}
-                className="flex-1 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-all shadow-sm border border-red-100"
+                disabled={sending}
+                onClick={() => send(() => withdrawApplication(confirmWithdraw), `You withdrew your application for ${confirmWithdraw.job.jobTitle} at ${confirmWithdraw.job.company}.`)}
+                className="flex-1 disabled:opacity-60 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-all shadow-sm border border-red-100"
               >
-                Withdraw
+                {sending ? 'Withdrawing...' : 'Withdraw'}
               </button>
             </div>
           </div>
@@ -359,16 +520,16 @@ export default function CandidateApplyJobs() {
       )}
 
       {/* View Details Modal */}
-      {selectedJobDetails && (
+      {selectedApplication && !confirmWithdraw && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl p-6 md:p-8 w-full max-w-lg shadow-xl border border-slate-200 animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-start mb-6 gap-4">
               <div>
-                <h3 className="text-2xl font-bold text-slate-800 leading-tight">{selectedJobDetails.title}</h3>
-                <p className="text-slate-500 font-medium mt-1">{selectedJobDetails.company}</p>
+                <h3 className="text-2xl font-bold text-slate-800 leading-tight">{selectedApplication.job.jobTitle}</h3>
+                <p className="text-slate-500 font-medium mt-1">{selectedApplication.job.company}</p>
               </div>
-              <span className={cn("px-3 py-1 rounded-full text-xs font-bold border whitespace-nowrap shrink-0", selectedJobDetails.statusColor)}>
-                {selectedJobDetails.status}
+              <span className={cn("px-3 py-1 rounded-full text-xs font-bold border whitespace-nowrap shrink-0", APPLICATION_BADGE[selectedApplication.status])}>
+                {selectedApplication.status}
               </span>
             </div>
             
@@ -378,23 +539,23 @@ export default function CandidateApplyJobs() {
               <div className="grid grid-cols-2 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-100">
                 <div className="space-y-1 text-sm">
                   <span className="text-slate-500 font-medium">Applied On</span>
-                  <p className="font-bold text-slate-700">{selectedJobDetails.appliedDate}</p>
+                  <p className="font-bold text-slate-700">{dateText(selectedApplication.appliedAt)}</p>
                 </div>
                 <div className="space-y-1 text-sm">
                   <span className="text-slate-500 font-medium">Location</span>
-                  <p className="font-bold text-slate-700">{selectedJobDetails.location}</p>
+                  <p className="font-bold text-slate-700">{locationText(selectedApplication.job)}</p>
                 </div>
                 <div className="space-y-1 text-sm">
                   <span className="text-slate-500 font-medium">Experience</span>
-                  <p className="font-bold text-slate-700">{selectedJobDetails.experience}</p>
+                  <p className="font-bold text-slate-700">{experienceText(selectedApplication.job)}</p>
                 </div>
                 <div className="space-y-1 text-sm">
                   <span className="text-slate-500 font-medium">Job Type</span>
-                  <p className="font-bold text-slate-700">{selectedJobDetails.jobType}</p>
+                  <p className="font-bold text-slate-700">{selectedApplication.job.jobType}</p>
                 </div>
                 <div className="space-y-1 text-sm col-span-2">
                   <span className="text-slate-500 font-medium">Salary / Pay</span>
-                  <p className="font-bold text-slate-700">{selectedJobDetails.salary}</p>
+                  <p className="font-bold text-slate-700">{payText(selectedApplication.job)}</p>
                 </div>
               </div>
 
@@ -402,7 +563,7 @@ export default function CandidateApplyJobs() {
               <div>
                 <h4 className="text-sm font-bold text-slate-800 mb-2">Required Core Skills</h4>
                 <div className="flex flex-wrap gap-2">
-                  {selectedJobDetails.skills?.map((skill: string) => (
+                  {selectedApplication.job.skills.map((skill) => (
                     <span key={skill} className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg border border-blue-100">
                       {skill}
                     </span>
@@ -413,17 +574,27 @@ export default function CandidateApplyJobs() {
               {/* Next Steps Area */}
               <div className="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 mt-2">
                 <h4 className="text-sm font-bold text-indigo-900 mb-1">Status Update</h4>
-                <p className="text-sm text-indigo-700 leading-relaxed">{selectedJobDetails.nextSteps}</p>
+                <p className="text-sm text-indigo-700 leading-relaxed">{APPLICATION_NEWS[selectedApplication.status]}</p>
               </div>
 
             </div>
 
-            <button 
-              onClick={() => setSelectedJobDetails(null)}
-              className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
-            >
-              Close Details
-            </button>
+            <div className="flex flex-wrap gap-3">
+              {canWithdraw(selectedApplication.status) && (
+                <button
+                  onClick={() => setConfirmWithdraw(selectedApplication)}
+                  className="flex-1 px-4 py-3 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-colors border border-red-100"
+                >
+                  Withdraw
+                </button>
+              )}
+              <button
+                onClick={() => setSelectedApplication(null)}
+                className="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
+              >
+                Close Details
+              </button>
+            </div>
           </div>
         </div>
       )}

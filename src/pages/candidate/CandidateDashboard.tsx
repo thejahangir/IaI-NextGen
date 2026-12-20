@@ -1,389 +1,693 @@
-import React, { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { 
-  User, 
-  MapPin, 
-  Briefcase, 
-  Star, 
-  Download, 
-  UploadCloud, 
-  Calendar, 
-  Clock, 
-  Video, 
-  CheckCircle,
-  Lightbulb,
-  Award,
-  ChevronRight,
-  XCircle
-} from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Tabs } from '@base-ui/react/tabs';
+import { Award, Briefcase, Calendar, CheckCircle, ChevronRight, Clock, Eye, Lightbulb, ListTodo, Sparkles, Star, Target, TrendingUp, Video, XCircle, Zap, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import SkillScores from '../../components/SkillScores';
+import InterviewPrep, { type PrepSkill } from '../../components/InterviewPrep';
+import ImprovementPlan from '../../components/ImprovementPlan';
+import InterviewActions from '../../components/InterviewActions';
+import JobMatchCoach, { type JobMatchCoachInput } from '../../components/JobMatchCoach';
+import { CramSheetPanel, ScorecardDebriefPanel, SkillRoiPanel, SkillRoiTriggerCard } from '../../components/CandidateAICoaches';
+import { useMyApplications } from '../../lib/applications';
+import { useAuth } from '../../lib/auth';
+import { mySkills } from '../../lib/candidateSkills';
+import { isUpcoming, ratingHistory, skillFeedback, timeText, useMyInterviews, type MyInterview, type SkillFeedback } from '../../lib/interviews';
+import { skillKey } from '../../lib/skills';
+import { profileStrength, useProfile, type Profile } from '../../lib/profile';
+import { experienceText, locationText, rankJobs, useOpenJobs, type Job } from '../../lib/jobs';
+import ResumeSpotlightCard from '../../components/ResumeSpotlightCard';
+import { supabase, formatRelativeTime } from '../../../lib/supabase';
 
-// Mock Data
-const candidateProfile = {
-  name: 'Jahangir Alam',
-  designation: 'Senior Frontend Engineer',
-  primarySkill: 'React.js',
-  location: 'Bangalore, India',
-  experience: '6 Years',
-  rating: 4.8,
-  totalReviews: 12
+const CHECKLIST = ['Camera and microphone work', 'Quiet place, stable internet', 'Resume open and up to date'];
+
+/** What the AI needs to write practice questions: the booked skills and past feedback on them. */
+const prepSkills = (interview: MyInterview, skills: SkillFeedback[]): PrepSkill[] =>
+  interview.skills.map((name) => {
+    const past = skills.find((s) => skillKey(s.name) === skillKey(name));
+    return past ? { name, score: past.score, workOn: past.workOn.slice(0, 300) } : { name };
+  });
+
+/** Feedback on every skill that is not at the top score yet, weakest first. */
+const planSkills = (skills: SkillFeedback[]): PrepSkill[] =>
+  skills
+    .filter((s) => s.score < 5)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 6)
+    .map(({ name, score, workOn }) => ({ name, score, workOn: workOn.slice(0, 300) }));
+
+const APPLICATION_STAGE: Record<string, number> = { 'Applied': 1, 'In Review': 2, 'Interview Scheduled': 3, 'Selected': 4, 'Not Selected': 4 };
+
+// Same card, button and heading styles as the other candidate pages.
+const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+const card = 'bg-white rounded-3xl shadow-sm border border-slate-200/60';
+const heading = 'text-xl font-bold text-slate-800 flex items-center gap-2';
+const primaryButton = `inline-flex w-full sm:w-auto items-center justify-center gap-2 px-8 py-3 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 ${focusRing}`;
+const secondaryButton = `inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors ${focusRing}`;
+const textLink = `inline-flex items-center gap-1 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 ${focusRing}`;
+
+const dayText = (d: Date) => {
+  const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-const upcomingInterviews = [
-  {
-    id: 'INT-01',
-    date: 'Today, 2:00 PM',
-    skills: 'React, System Design',
-    interviewer: 'Priya Patel',
-    meetingLink: 'https://meet.google.com/abc-defg-hij'
-  },
-  {
-    id: 'INT-02',
-    date: 'Tomorrow, 10:30 AM',
-    skills: 'JavaScript, CSS Architecture',
-    interviewer: 'Amit Kumar',
-    meetingLink: 'https://zoom.us/j/1234567890'
-  }
-];
+const countdownText = (at: Date, now: number) => {
+  const minutes = Math.ceil((at.getTime() - now) / 60_000);
+  if (minutes <= 0) return 'Your interview has started';
+  if (minutes < 60) return `Starts in ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Starts in ${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+  return `Starts ${dayText(at).replace('Tomorrow', 'tomorrow')}`;
+};
 
-const completedInterviews = [
-  {
-    id: 'INT-99',
-    date: 'Jan 10, 2026',
-    time: '01:00 PM',
-    skills: 'HTML/CSS',
-    interviewer: 'Old Interviewer',
-    status: 'Passed'
-  },
-  {
-    id: 'INT-00',
-    date: 'Jun 24, 2026',
-    time: '11:00 AM',
-    skills: 'Frontend Basics',
-    interviewer: 'Sneha Gupta',
-    status: 'Passed'
-  },
-  {
-    id: 'INT-01',
-    date: 'Jun 10, 2026',
-    time: '02:30 PM',
-    skills: 'React.js Advanced',
-    interviewer: 'Vikram Singh',
-    status: 'Failed'
-  },
-  {
-    id: 'INT-02',
-    date: 'May 15, 2026',
-    time: '10:00 AM',
-    skills: 'System Design',
-    interviewer: 'Priya Patel',
-    status: 'In Review'
-  }
-];
+const whenText = (i: MyInterview) => `${dayText(i.at)}, ${timeText(i.at)}${i.interviewer ? ` with ${i.interviewer}` : ''}`;
+
+const listText = (items: string[]) =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+
+type ProfileViewItem = { id: string; company: string; designation: string; jobCode: string; hasAccess: boolean; viewedAt: string };
 
 export default function CandidateDashboard() {
-  const navigate = useNavigate();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [resumeLastUpdated, setResumeLastUpdated] = useState('2 days ago');
-  const [currentCompletedIndex, setCurrentCompletedIndex] = useState(0);
+  const { user } = useAuth();
+  const [views, setViews] = useState<ProfileViewItem[]>([]);
 
-  const handleDownloadResume = () => {
-    // Mock download behavior
-    const blob = new Blob(['Mock Resume Content'], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Rahul_Sharma_Resume.txt';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      alert(`Successfully uploaded: ${e.target.files[0].name}`);
-      setResumeLastUpdated('Just now');
+  useEffect(() => {
+    let query = supabase
+      .from('candidate_profile_views')
+      .select('id, company_name, designation, job_code, has_access, viewed_at')
+      .order('viewed_at', { ascending: false });
+    if (user?.id) {
+      query = query.or(`candidate_account_id.eq.${user.id},candidate_account_id.is.null`);
     }
-  };
+    query.then(({ data }) => {
+      setViews(
+        (data ?? []).map((v: any) => ({
+          id: v.id,
+          company: v.company_name,
+          designation: v.designation,
+          jobCode: v.job_code || 'REQ',
+          hasAccess: Boolean(v.has_access),
+          viewedAt: formatRelativeTime(v.viewed_at),
+        }))
+      );
+    });
+  }, [user?.id]);
+  const interviews = useMyInterviews();
+  const upcoming = interviews.items.filter(isUpcoming).reverse();
+  const past = interviews.items.filter((i) => !isUpcoming(i));
+  const { profile, setProfile, error: profileError, reload: reloadProfile } = useProfile();
+  const applications = useMyApplications(user?.id ?? '');
+  const openJobs = useOpenJobs();
+  // Jobs the candidate applied for are in My applications already.
+  const newJobs = openJobs.jobs.filter((job) => !applications.items.some((a) => a.job.id === job.id));
+  const firstName = user?.name.split(' ')[0];
+  const skills = skillFeedback(interviews.items, profile?.primarySkill ?? '');
+  const history = ratingHistory(interviews.items);
+  const weakest = skills.reduce((low, s) => (!low || s.score < low.score ? s : low), null as SkillFeedback | null);
+  const [roiOpen, setRoiOpen] = useState(false);
+  const [matchCoachJob, setMatchCoachJob] = useState<JobMatchCoachInput | null>(null);
+  const [matchCoachOpen, setMatchCoachOpen] = useState(false);
+  const topMatchJob = rankJobs(newJobs.length > 0 ? newJobs : openJobs.jobs, mySkills(profile))[0]?.job;
+  // Nothing is said about interviews until they are loaded, so nobody is asked to book a first one by mistake.
+  const loaded = interviews.items.length > 0 || (!interviews.loading && !interviews.error);
 
   return (
-    <div className="w-full space-y-8">
-      {/* Welcome Header */}
+    <div className="w-full space-y-8 text-slate-800">
       <div>
-        <h1 className="text-3xl font-bold font-heading text-slate-800">
-          Welcome back, {candidateProfile.name.split(' ')[0]}!
-        </h1>
-        <p className="text-slate-500 mt-2">Here is an overview of your profile and interview schedules.</p>
+        <h1 className="text-3xl font-bold font-heading text-slate-800">Hello, {firstName}</h1>
+        <p className="text-slate-500 mt-2">Your next interview, skills and applications in one place.</p>
       </div>
 
-      {/* Top Grid: Profile & Rating */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* My Profile Card */}
-        <div className="lg:col-span-2 bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-200/60 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-blue-50 to-transparent rounded-bl-full -z-10" />
-          
-          <div className="flex flex-col md:flex-row gap-8 items-start md:items-center justify-between">
-            <div className="space-y-4 flex-1">
-              <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <User className="w-5 h-5 text-blue-500" />
-                My Profile
-              </h2>
-              
-              <div className="grid grid-cols-2 gap-y-4 gap-x-8">
-                <div>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Name</p>
-                  <p className="text-sm font-semibold text-slate-800">{candidateProfile.name}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Designation</p>
-                  <p className="text-sm font-semibold text-slate-800">{candidateProfile.designation}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Primary Skill</p>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-600 rounded-md text-xs font-bold">
-                    {candidateProfile.primarySkill}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Location</p>
-                  <p className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    {candidateProfile.location}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Experience</p>
-                  <p className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                    <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-                    {candidateProfile.experience}
-                  </p>
-                </div>
-              </div>
-            </div>
+      <ResumeSpotlightCard
+        profile={profile}
+        profileError={profileError}
+        onReloadProfile={reloadProfile}
+        onChange={(resume) => profile && setProfile({ ...profile, ...resume })}
+      />
 
-            {/* Resume Section */}
-            <div className="w-full md:w-64 bg-slate-50 p-5 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-3 text-center">
-              <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-blue-500 border border-slate-200">
-                <Download className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-800">My Resume</h3>
-                <p className="text-xs text-slate-500 mt-1">Last updated {resumeLastUpdated}</p>
-              </div>
-              <div className="flex gap-2 w-full mt-2">
-                <button 
-                  onClick={handleDownloadResume}
-                  className="flex-1 px-3 py-2 bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-lg text-xs font-bold transition-colors"
-                >
-                  Download
-                </button>
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  className="hidden" 
-                  accept=".pdf,.doc,.docx"
-                  onChange={handleFileChange}
-                />
-                <button 
-                  onClick={handleUploadClick}
-                  className="flex-1 px-3 py-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
-                >
-                  <UploadCloud className="w-3.5 h-3.5" />
-                  Update
-                </button>
-              </div>
-            </div>
-          </div>
+      {!loaded ? (
+        <section className={cn(card, 'p-6 md:p-8')}>
+          <p role={interviews.error ? 'alert' : 'status'} className="text-slate-600">{interviews.error || 'Loading your interviews...'}</p>
+          {interviews.error && <button type="button" onClick={interviews.reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
+        </section>
+      ) : upcoming.length > 0 ? (
+        <NextInterview key={upcoming[0].id} interview={upcoming[0]} skills={skills} designation={profile?.designation ?? ''} onChanged={interviews.reload} />
+      ) : (
+        <BookInterview first={past.length === 0} />
+      )}
+      <ToDo
+        profile={profile}
+        weakest={weakest && weakest.score < 5 ? weakest : null}
+        viewer={views.find((v) => newJobs.some((job) => job.company === v.company))}
+        topJob={topMatchJob}
+        onCheckTopJob={(job) => {
+          setMatchCoachJob({
+            id: job.id,
+            title: job.jobTitle,
+            company: job.company,
+            experience: experienceText(job),
+            skills: job.skills,
+            description: job.description,
+          });
+          setMatchCoachOpen(true);
+        }}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 space-y-8 min-w-0">
+          {loaded && (skills.length > 0 ? <MySkills skills={skills} history={history} /> : <NoRating />)}
+          {loaded && <MyInterviews upcoming={upcoming} past={past} onChanged={interviews.reload} />}
         </div>
-
-        {/* My Rating Card */}
-        <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-200/60 flex flex-col items-center justify-center text-center relative overflow-hidden">
-           <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-amber-50 to-transparent rounded-bl-full -z-10" />
-           <Award className="w-8 h-8 text-amber-500 mb-4" />
-           <h2 className="text-xl font-bold text-slate-800 mb-1">My Rating</h2>
-           <p className="text-sm text-slate-500 mb-6">Based on {candidateProfile.totalReviews} past interviews</p>
-           
-           <div className="flex items-end gap-2 mb-3">
-             <span className="text-5xl font-black text-slate-800 tracking-tighter">{candidateProfile.rating}</span>
-             <span className="text-xl font-bold text-slate-400 mb-1">/ 5</span>
-           </div>
-
-           <div className="flex gap-1">
-             {[1, 2, 3, 4, 5].map((star) => (
-               <Star 
-                 key={star} 
-                 className={cn(
-                   "w-6 h-6",
-                   star <= Math.floor(candidateProfile.rating) ? "fill-amber-400 text-amber-400" : "fill-slate-100 text-slate-200"
-                 )} 
-               />
-             ))}
-           </div>
+        <div className="space-y-8 min-w-0">
+          <Applications {...applications} />
+          <MatchingJobs
+            {...openJobs}
+            jobs={newJobs}
+            mySkills={mySkills(profile)}
+            onExplain={(job) => {
+              setMatchCoachJob(job);
+              setMatchCoachOpen(true);
+            }}
+          />
+          <SkillRoiTriggerCard jobsCount={openJobs.jobs.length} onOpen={() => setRoiOpen(true)} />
+          <ProfileViews views={views} />
         </div>
       </div>
 
-      {/* Bottom Grid: Schedules & Tips */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Left Column: Schedules */}
-        <div className="lg:col-span-2 space-y-6">
-          
-          {/* Upcoming Interviews */}
-          <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-200/60">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-[#0085F7]" />
-                My Interview Schedule
-              </h2>
-            </div>
-            
-            <div className="space-y-4 max-h-[350px] overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin' }}>
-              {upcomingInterviews.map((interview) => (
-                <div key={interview.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-white hover:shadow-sm hover:border-slate-200 transition-all gap-4">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-500 flex items-center justify-center shrink-0 border border-blue-100">
-                      <Clock className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-slate-800">{interview.date}</p>
-                      <p className="text-xs font-semibold text-slate-500 mt-0.5">Interviewer: <span className="text-slate-700">{interview.interviewer}</span></p>
-                      <div className="inline-flex items-center gap-1 mt-2">
-                        <span className="px-2 py-0.5 bg-slate-200/50 text-slate-600 rounded text-[10px] font-bold uppercase tracking-wider">
-                          {interview.skills}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <a 
-                    href={interview.meetingLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#0085F7]/20 shrink-0"
-                  >
-                    <Video className="w-4 h-4" />
-                    Join Meeting
-                  </a>
-                </div>
-              ))}
-            </div>
-          </div>
+      <SkillRoiPanel open={roiOpen} onOpenChange={setRoiOpen} candidateSkills={mySkills(profile)} openJobs={openJobs.jobs} />
+      <JobMatchCoach open={matchCoachOpen} onOpenChange={setMatchCoachOpen} job={matchCoachJob} />
+    </div>
+  );
+}
 
-          {/* Completed Interviews */}
-          <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-200/60">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <CheckCircle className="w-5 h-5 text-emerald-500" />
-                My Completed Interviews
-              </h2>
-              {completedInterviews.length > 1 && (
-                <div className="flex items-center gap-1.5">
-                  {completedInterviews.slice(-3).map((_, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setCurrentCompletedIndex(idx)}
-                      className={cn(
-                        "w-2 h-2 rounded-full transition-all",
-                        currentCompletedIndex === idx ? "bg-emerald-500 w-4" : "bg-slate-200 hover:bg-slate-300"
-                      )}
-                      aria-label={`Go to slide ${idx + 1}`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-            
-            <div className="relative overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/50">
-              <div 
-                className="flex transition-transform duration-500 ease-in-out" 
-                style={{ transform: `translateX(-${currentCompletedIndex * 100}%)` }}
-              >
-                {completedInterviews.slice(-3).map((interview) => (
-                  <div key={interview.id} className="w-full shrink-0 flex flex-col sm:flex-row sm:items-center justify-between p-6 gap-4">
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-white text-slate-400 flex items-center justify-center shrink-0 border border-slate-200 shadow-sm">
-                        <Calendar className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-slate-800">{interview.date} at {interview.time}</p>
-                        <p className="text-xs font-semibold text-slate-500 mt-0.5">Interviewer: <span className="text-slate-700">{interview.interviewer}</span></p>
-                        <div className="inline-flex items-center gap-1 mt-3">
-                          <span className="px-2 py-0.5 bg-white text-slate-600 border border-slate-200 rounded text-[10px] font-bold uppercase tracking-wider">
-                            {interview.skills}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className={cn(
-                      "w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold border shrink-0",
-                      interview.status === 'Passed' ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
-                      interview.status === 'Failed' ? "bg-red-50 text-red-600 border-red-100" :
-                      "bg-amber-50 text-amber-600 border-amber-100"
-                    )}>
-                      {interview.status === 'Passed' && <CheckCircle className="w-4 h-4" />}
-                      {interview.status === 'Failed' && <XCircle className="w-4 h-4" />}
-                      {interview.status === 'In Review' && <Clock className="w-4 h-4" />}
-                      {interview.status}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+function NextInterview({ interview, skills, designation, onChanged }: { key?: string; interview: MyInterview; skills: SkillFeedback[]; designation: string; onChanged: () => void }) {
+  const [now, setNow] = useState(Date.now);
+  const [checked, setChecked] = useState([] as string[]);
+  const [prepOpen, setPrepOpen] = useState(false);
+  const [cramOpen, setCramOpen] = useState(false);
 
-        </div>
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
 
-        {/* Right Column: Helpful Info */}
-        <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-200/60 relative overflow-hidden flex flex-col">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-blue-50/50 rounded-full blur-3xl pointer-events-none -z-10" />
-          
-          <div className="relative z-10 flex flex-col h-full">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center border border-amber-100">
-                <Lightbulb className="w-5 h-5 text-amber-500" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-800">Interview Tips</h3>
-            </div>
+  // An interviewer can pick up the interview or change the link at any time.
+  useEffect(() => {
+    window.addEventListener('focus', onChanged);
+    return () => window.removeEventListener('focus', onChanged);
+  }, []);
 
-            <div className="flex-1 space-y-6">
-              <div className="space-y-2">
-                <h4 className="text-sm font-bold text-blue-600">#1 Master the STAR Method</h4>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Structure your answers using Situation, Task, Action, and Result. This keeps you focused and ensures you provide a complete narrative.
-                </p>
-              </div>
-              
-              <div className="space-y-2">
-                <h4 className="text-sm font-bold text-blue-600">#2 Test Your Setup</h4>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Always test your microphone, camera, and internet connection 15 minutes before clicking "Join Meeting".
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="text-sm font-bold text-blue-600">#3 Ask Good Questions</h4>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  Prepare 2-3 thoughtful questions about the role or company culture to show genuine interest.
-                </p>
-              </div>
-            </div>
-
-            <button 
-              onClick={() => navigate('/dashboard/candidate/interview-tips')}
-              className="mt-8 w-full py-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2"
+  return (
+    <>
+      <section aria-labelledby="next-interview" className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl p-6 md:p-8 shadow-sm border border-blue-100 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(240px,340px)] md:items-center">
+        <div>
+          <h2 id="next-interview" className="text-sm font-bold text-blue-600">Next interview</h2>
+          <p className="mt-1 text-3xl sm:text-4xl font-bold font-heading">{countdownText(interview.at, now)}</p>
+          <p className="mt-3 text-lg font-semibold">
+            {whenText(interview)}
+          </p>
+          <p className="mt-1 text-slate-600">{listText(interview.skills)}</p>
+          {!interview.interviewer && <p className="mt-3 text-sm text-slate-600">We are finding an interviewer for you. The meeting link appears here as soon as one is confirmed.</p>}
+          <div className="mt-6 flex flex-wrap gap-3">
+            {interview.meetingLink && (
+              <a href={interview.meetingLink} target="_blank" rel="noreferrer" className={primaryButton}>
+                <Video className="w-5 h-5" aria-hidden="true" />
+                Join meeting
+              </a>
+            )}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setPrepOpen(true)}
+              className={cn(secondaryButton, 'w-full sm:w-auto px-6 py-3')}
             >
-              View All Resources
-              <ChevronRight className="w-4 h-4" />
+              <Lightbulb className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+              Practise with AI
+            </button>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setCramOpen(true)}
+              className={cn(secondaryButton, 'w-full sm:w-auto px-6 py-3')}
+            >
+              <Zap className="w-5 h-5 text-amber-500" aria-hidden="true" />
+              5-min cram sheet
             </button>
           </div>
+          <InterviewActions interview={interview} canChange={interview.at.getTime() > now} onChanged={onChanged} />
+        </div>
+        <fieldset className="bg-white rounded-2xl border border-blue-100 p-5">
+          <legend className="sr-only">Before you join</legend>
+          <p className="font-bold" aria-hidden="true">Before you join</p>
+          <div className="mt-2">
+            {CHECKLIST.map((item) => (
+              <label key={item} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={checked.includes(item)}
+                  onChange={() => setChecked((all) => (all.includes(item) ? all.filter((i) => i !== item) : [...all, item]))}
+                  className={cn('w-5 h-5 shrink-0 rounded accent-[#0085F7]', focusRing)}
+                />
+                {item}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </section>
+      <InterviewPrep open={prepOpen} onOpenChange={setPrepOpen} interviewId={interview.id} skills={prepSkills(interview, skills)} />
+      <CramSheetPanel open={cramOpen} onOpenChange={setCramOpen} interviewId={interview.id} skills={prepSkills(interview, skills)} designation={designation} />
+    </>
+  );
+}
+
+function BookInterview({ first }: { first: boolean }) {
+  return (
+    <section className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl p-6 md:p-8 shadow-sm border border-blue-100">
+      <h2 className="text-3xl font-bold font-heading">{first ? 'Book your first interview' : 'Book your next interview'}</h2>
+      <p className="mt-2 max-w-xl text-slate-600">Choose a time and your skills. An expert interviewer scores each skill and tells you what to work on.</p>
+      <Link to="/dashboard/candidate/schedule" className={cn(primaryButton, 'mt-6')}>
+        <Calendar className="w-5 h-5" aria-hidden="true" />
+        Book interview
+      </Link>
+    </section>
+  );
+}
+
+interface ToDoItem {
+  title: string;
+  detail: string;
+  to?: string;
+  onClick?: () => void;
+  isAI?: boolean;
+}
+
+function ToDo({
+  profile,
+  weakest,
+  viewer,
+  topJob,
+  onCheckTopJob,
+}: {
+  profile: Profile | null;
+  weakest: SkillFeedback | null;
+  viewer?: ProfileViewItem;
+  topJob?: Job;
+  onCheckTopJob?: (job: Job) => void;
+}) {
+  const strength = profile ? profileStrength(profile) : 100;
+  const rawItems: Array<ToDoItem | false | undefined | null> = [
+    strength < 100 && {
+      title: 'Finish your profile',
+      detail: `${strength}% done`,
+      to: '/dashboard/candidate/profile',
+    },
+    weakest && {
+      title: `Improve ${weakest.name}`,
+      detail: `Your lowest score, ${weakest.score} of 5. Book another interview.`,
+      to: '/dashboard/candidate/schedule',
+    },
+    viewer && {
+      title: `Apply to ${viewer.company}`,
+      detail: `They viewed your profile ${viewer.viewedAt} and are hiring.`,
+      to: '/dashboard/candidate/apply',
+    },
+    topJob && onCheckTopJob && {
+      title: `Tailor for ${topJob.jobTitle}`,
+      detail: `Run AI job match check against ${topJob.company} before applying.`,
+      onClick: () => onCheckTopJob(topJob),
+      isAI: true,
+    },
+  ];
+  const items = rawItems.filter((item): item is ToDoItem => Boolean(item)).slice(0, 3);
+  if (items.length === 0) return null;
+
+  return (
+    <section aria-labelledby="todo">
+      <h2 id="todo" className={heading}>
+        <ListTodo className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+        To do
+      </h2>
+      <ul className="mt-4 grid gap-4 md:grid-cols-3">
+        {items.map((item) => {
+          const content = (
+            <>
+              <span className={cn('w-1.5 self-stretch shrink-0 rounded-full', item.isAI ? 'bg-[#0085F7]' : 'bg-amber-400')} aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 font-bold">
+                  {item.isAI && <Sparkles className="w-4 h-4 shrink-0 text-[#0085F7]" aria-hidden="true" />}
+                  <span className="truncate">{item.title}</span>
+                </span>
+                <span className="block text-sm text-slate-500">{item.detail}</span>
+              </span>
+              <ChevronRight className="w-5 h-5 shrink-0 text-slate-500" aria-hidden="true" />
+            </>
+          );
+          const itemClass = cn(card, focusRing, 'flex h-full w-full items-center gap-3.5 rounded-2xl p-5 text-left transition-all hover:shadow-md');
+          return (
+            <li key={item.title}>
+              {item.to ? (
+                <Link to={item.to} className={itemClass}>
+                  {content}
+                </Link>
+              ) : (
+                <button type="button" onClick={item.onClick} className={itemClass}>
+                  {content}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function OverallRating({ history }: { history: number[] }) {
+  const rating = history[history.length - 1].toFixed(1);
+  const stars = (className: string) => [1, 2, 3, 4, 5].map((n) => <Star key={n} className={cn('w-6 h-6 shrink-0', className)} />);
+
+  return (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-100 bg-amber-50 p-6 text-center">
+      <p className="text-sm font-bold">Overall rating</p>
+      <p className="mt-3 flex items-baseline gap-1.5">
+        <span className="text-6xl font-bold font-heading leading-none">{rating}</span>
+        <span className="text-lg font-bold text-slate-500">/ 5</span>
+      </p>
+      {/* The filled stars are cut to the exact score, so 4.2 does not look like 4. */}
+      <div className="relative mt-4 w-max" aria-hidden="true">
+        <div className="flex gap-1">{stars('fill-amber-100 text-amber-200')}</div>
+        <div className="absolute inset-y-0 left-0 flex gap-1 overflow-hidden" style={{ width: `${Number(rating) * 20}%` }}>
+          {stars('fill-amber-400 text-amber-400')}
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-slate-600">From {history.length} {history.length === 1 ? 'interview' : 'interviews'}</p>
+      {history.length > 1 && <RatingProgress history={history} />}
+    </div>
+  );
+}
+
+function RatingProgress({ history }: { history: number[] }) {
+  const change = Number((history[history.length - 1] - history[0]).toFixed(1));
+  const text =
+    change > 0 ? `Up ${change} since your first interview`
+    : change < 0 ? `Down ${-change} since your first interview`
+    : 'Same as your first interview';
+
+  // The chart covers at least one full point, so a small change does not look like a big one.
+  const low = Math.min(...history);
+  const span = Math.max(1, Math.max(...history) - low);
+  const points = history.map((r, i) => [4 + (i * 152) / (history.length - 1), 36 - ((r - low) / span) * 32]);
+  const [endX, endY] = points[points.length - 1];
+
+  return (
+    <div className="mt-4 w-full max-w-48 border-t border-amber-200/70 pt-4">
+      <svg viewBox="0 0 160 40" className="w-full" aria-hidden="true">
+        <polyline points={points.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-amber-600" />
+        <circle cx={endX} cy={endY} r="4" className="fill-amber-600" />
+      </svg>
+      <p className={cn('mt-2 text-sm font-bold', change > 0 ? 'text-emerald-700' : 'text-slate-600')}>
+        {change > 0 && <TrendingUp className="mr-1.5 inline w-4 h-4 align-text-bottom" aria-hidden="true" />}
+        {text}
+      </p>
+    </div>
+  );
+}
+
+function NoRating() {
+  return (
+    <section aria-labelledby="my-skills" className={cn(card, 'p-6 md:p-8')}>
+      <h2 id="my-skills" className={heading}>
+        <Award className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+        My skills and Rating
+      </h2>
+      <p className="mt-3 text-slate-500">Your rating and feedback for each skill appear here after your first interview.</p>
+    </section>
+  );
+}
+
+function MySkills({ skills, history }: { skills: SkillFeedback[]; history: number[] }) {
+  const [selected, setSelected] = useState(skills[0].name);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [debriefOpen, setDebriefOpen] = useState(false);
+  const index = Math.max(0, skills.findIndex((s) => s.name === selected));
+  const plan = planSkills(skills);
+  const skill = skills[index];
+
+  return (
+    <section aria-labelledby="my-skills" className={cn(card, 'p-6 md:p-8')}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="my-skills" className={heading}>
+          <Award className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+          My skills and Rating
+        </h2>
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" aria-haspopup="dialog" onClick={() => setDebriefOpen(true)} className={textLink}>
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
+            Why this score?
+          </button>
+          {plan.length > 0 && (
+            <button type="button" aria-haspopup="dialog" onClick={() => setPlanOpen(true)} className={textLink}>
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              Improvement plan
+            </button>
+          )}
+        </div>
+      </div>
+      <ImprovementPlan open={planOpen} onOpenChange={setPlanOpen} skills={plan} />
+      <ScorecardDebriefPanel open={debriefOpen} onOpenChange={setDebriefOpen} skills={skills.slice(0, 6).map(({ name, score, workOn }) => ({ name, score, workOn: workOn.slice(0, 300) }))} />
+      <div className="@container mt-5">
+        <div className="grid gap-5 @lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <OverallRating history={history} />
+          <SkillScores skills={skills} selected={skill.name} onSelect={setSelected} panelId="skill-feedback" />
+          <div
+            id="skill-feedback"
+            role="tabpanel"
+            tabIndex={0}
+            aria-labelledby={`skill-feedback-tab-${index}`}
+            className={cn('@lg:col-span-2 rounded-2xl bg-slate-50 border border-slate-100 p-5', focusRing)}
+          >
+            <h3 className="font-bold">{skill.name} feedback</h3>
+            <p className="mt-0.5 text-sm text-slate-500">Latest, from {skill.from}</p>
+            <dl className="mt-4 grid gap-4 @lg:grid-cols-2 @lg:gap-8">
+              <div>
+                <dt className="text-sm font-bold text-emerald-600">What went well</dt>
+                <dd className="mt-0.5 text-sm text-slate-600 leading-relaxed whitespace-pre-line">{skill.didWell || 'No written feedback.'}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-bold text-red-600">What to work on</dt>
+                <dd className="mt-0.5 text-sm text-slate-600 leading-relaxed whitespace-pre-line">{skill.workOn || 'No written feedback.'}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** What to show for an interview that is over. */
+function result(i: MyInterview): { text: string; icon: LucideIcon; className: string } {
+  if (i.status === 'cancelled') return { text: 'Cancelled', icon: XCircle, className: 'text-slate-500' };
+  if (i.status === 'no_show') return { text: 'Missed', icon: XCircle, className: 'text-red-600' };
+  if (i.rating !== null) return { text: `${i.rating} / 5`, icon: Star, className: 'text-slate-800 [&>svg]:fill-amber-400 [&>svg]:text-amber-400' };
+  if (!i.interviewer) return { text: 'Not held', icon: XCircle, className: 'text-slate-500' };
+  return { text: 'In review', icon: Clock, className: 'text-slate-500' };
+}
+
+function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; past: MyInterview[]; onChanged: () => void }) {
+  const tab = cn('px-6 py-2 rounded-lg text-sm font-bold text-slate-500 transition-all hover:text-slate-700 data-[active]:bg-white data-[active]:text-[#0085F7] data-[active]:shadow-sm', focusRing);
+
+  return (
+    <section aria-labelledby="my-interviews" className={cn(card, 'p-6 md:p-8')}>
+      <Tabs.Root defaultValue={upcoming.length === 0 && past.length > 0 ? 'completed' : 'upcoming'}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="my-interviews" className={heading}>
+            <Calendar className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+            My interviews
+          </h2>
+          <Tabs.List aria-labelledby="my-interviews" className="flex p-1 bg-slate-100/80 rounded-xl border border-slate-200/60">
+            <Tabs.Tab value="upcoming" className={tab}>Upcoming</Tabs.Tab>
+            <Tabs.Tab value="completed" className={tab}>Completed</Tabs.Tab>
+          </Tabs.List>
         </div>
 
+        <Tabs.Panel value="upcoming" className="mt-3 outline-none">
+          {upcoming.length > 0 ? (
+            <ul className="divide-y divide-slate-100">
+              {upcoming.map((i, n) => (
+                // The next interview has these actions at the top of the page.
+                <InterviewRow key={i.id} interview={i} actions={n > 0 && <InterviewActions interview={i} canChange={i.at.getTime() > Date.now()} onChanged={onChanged} />}>
+                  {i.meetingLink ? (
+                    <a href={i.meetingLink} target="_blank" rel="noreferrer" className={cn(textLink, 'min-h-10')} aria-label={`Meeting link for ${dayText(i.at)}, ${timeText(i.at)}`}>
+                      Meeting link
+                    </a>
+                  ) : (
+                    <span className="text-sm text-slate-500">Finding an interviewer</span>
+                  )}
+                </InterviewRow>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-4 text-slate-500">No interviews booked.</p>
+          )}
+          <Link to="/dashboard/candidate/schedule" className={cn(textLink, 'mt-3 min-h-10')}>{upcoming.length + past.length > 0 ? 'Book another interview' : 'Book an interview'}</Link>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="completed" className="mt-3 outline-none">
+          {past.length > 0 ? (
+            <ul className="divide-y divide-slate-100">
+              {past.map((i) => {
+                const { text, icon: Icon, className } = result(i);
+                return (
+                  <InterviewRow key={i.id} interview={i}>
+                    <span className={cn('inline-flex items-center gap-1.5 text-sm font-bold', className)}>
+                      <Icon className="w-4 h-4" aria-hidden="true" />
+                      {text}
+                    </span>
+                  </InterviewRow>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="py-4 text-slate-500">Your results appear here after your first interview.</p>
+          )}
+        </Tabs.Panel>
+      </Tabs.Root>
+    </section>
+  );
+}
+
+function InterviewRow({ interview, actions, children }: { key?: string; interview: MyInterview; actions?: ReactNode; children: ReactNode }) {
+  return (
+    <li className="py-4">
+      <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <p className="font-bold">{listText(interview.skills)}</p>
+        <p className="text-sm text-slate-500">{whenText(interview)}</p>
       </div>
-    </div>
+      <div className="shrink-0">{children}</div>
+      </div>
+      {actions}
+    </li>
+  );
+}
+
+function SideSection({ title, icon: Icon, to, linkText, children }: { title: string; icon: LucideIcon; to?: string; linkText?: string; children: ReactNode }) {
+  return (
+    <section className={cn(card, 'p-6')}>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <Icon className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+          {title}
+        </h2>
+        {to && <Link to={to} className={textLink}>{linkText}</Link>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Applications({ items, loading, error, reload }: ReturnType<typeof useMyApplications>) {
+  return (
+    <SideSection title="My applications" icon={Briefcase} to="/dashboard/candidate/apply?tab=applied" linkText="View all">
+      {items.length > 0 ? (
+        <ul className="mt-4 space-y-4">
+          {items.slice(0, 3).map(({ id, status, job }) => {
+            const stage = APPLICATION_STAGE[status] ?? 1;
+            const closed = status === 'Not Selected';
+            return (
+              <li key={id}>
+                <p className="font-bold">{job.jobTitle}</p>
+                <p className="text-sm text-slate-500">{job.company}</p>
+                <div className="mt-2 flex items-center gap-3">
+                  <span className="flex flex-1 gap-1" aria-hidden="true">
+                    {[1, 2, 3, 4].map((s) => (
+                      <span key={s} className={cn('h-1.5 flex-1 rounded-full', s > stage ? 'bg-slate-100' : closed ? 'bg-slate-300' : 'bg-[#0085F7]')} />
+                    ))}
+                  </span>
+                  <span className={cn('text-sm', closed ? 'text-slate-500' : 'font-bold')}>{status[0] + status.slice(1).toLowerCase()}</span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <>
+          <p role={error ? 'alert' : 'status'} className="mt-3 text-sm text-slate-500">
+            {loading ? 'Loading your applications...' : error || 'You have not applied for a job yet.'}
+          </p>
+          {error && <button type="button" onClick={reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
+        </>
+      )}
+    </SideSection>
+  );
+}
+
+function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: ReturnType<typeof useOpenJobs> & { mySkills: string[]; onExplain: (job: JobMatchCoachInput) => void }) {
+  const matches = rankJobs(jobs, mySkills).filter(({ shared }) => shared.length > 0).slice(0, 2);
+
+  return (
+    <SideSection title="Jobs for you" icon={Target} to="/dashboard/candidate/apply" linkText="View all">
+      {matches.length > 0 ? (
+        <ul className="mt-4 space-y-4">
+          {matches.map(({ job, shared, missing }) => (
+            <li key={job.id}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-bold">{job.jobTitle}</p>
+                  <p className="text-sm text-slate-500">{job.company}, {locationText(job)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onExplain({ id: job.id, title: job.jobTitle, company: job.company, experience: experienceText(job), skills: job.skills, description: job.description })}
+                  className={cn(textLink, 'shrink-0 text-xs')}
+                >
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  Explain fit
+                </button>
+              </div>
+              <div className="mt-2 rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-3 text-sm">
+                <p className="font-bold">You match {shared.length} of {job.skills.length} skills</p>
+                <p className="mt-1.5 flex gap-2 text-slate-600">
+                  <CheckCircle className="mt-0.5 w-4 h-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <span>Matches {listText(shared)}</span>
+                </p>
+                {missing.length > 0 && (
+                  <p className="mt-1 flex gap-2 text-slate-600">
+                    <XCircle className="mt-0.5 w-4 h-4 shrink-0 text-slate-400" aria-hidden="true" />
+                    <span>Missing {listText(missing)}</span>
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <p role={error ? 'alert' : 'status'} className="mt-3 text-sm text-slate-500">
+            {loading ? 'Loading jobs...' : error || (mySkills.length === 0 ? 'Add your skills in My Profile to see matching jobs.' : 'No jobs match your skills right now.')}
+          </p>
+          {error && <button type="button" onClick={reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
+        </>
+      )}
+    </SideSection>
+  );
+}
+
+function ProfileViews({ views }: { views: ProfileViewItem[] }) {
+  return (
+    <SideSection title="Who viewed you" icon={Eye} to="/dashboard/candidate/viewed" linkText="View all">
+      {views.length === 0 && <p className="mt-3 text-sm text-slate-500">Nobody has viewed your profile yet.</p>}
+      <ul className="mt-4 space-y-3 empty:hidden">
+        {views.slice(0, 3).map((v) => (
+          <li key={v.id} className="flex items-baseline justify-between gap-4">
+            <span className="font-medium">{v.company}</span>
+            <span className="shrink-0 text-sm text-slate-500">{v.viewedAt}</span>
+          </li>
+        ))}
+      </ul>
+    </SideSection>
   );
 }

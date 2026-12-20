@@ -9,24 +9,24 @@ import {
   RefreshCw,
   Globe,
   FileEdit,
-  X
+  X,
+  Sparkles,
+  AlertCircle,
+  CheckCircle2
 } from "lucide-react";
-
-const DOMAIN_NAMES = [
-  "Healthcare", "Fintech", "E-commerce", "EdTech", "Logistics", 
-  "Artificial Intelligence", "Cybersecurity", "Blockchain", "SaaS", 
-  "Real Estate", "Automotive", "Entertainment", "Agriculture", 
-  "Renewable Energy", "Telecommunications"
-];
-
-const MOCK_DOMAINS = Array.from({ length: 45 }).map((_, i) => ({
-  id: `DOM-${1000 + i}`,
-  name: DOMAIN_NAMES[i % DOMAIN_NAMES.length] + (i >= DOMAIN_NAMES.length ? ` ${Math.floor(i/DOMAIN_NAMES.length) + 1}` : ""),
-  description: "Comprehensive solutions and innovations tailored specifically for this industry vertical."
-}));
+import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../lib/auth";
+import { resolveClientCompany } from "../../lib/portalData";
+import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
 export default function AnternClientDomain() {
-  const [domains, setDomains] = useState(MOCK_DOMAINS);
+  const { user } = useAuth();
+  const [domains, setDomains] = useState<{ id: string; name: string; description: string }[]>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [companyName, setCompanyName] = useState("Client Organization");
+  const [isLoading, setIsLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   
   // Modal State
@@ -42,6 +42,31 @@ export default function AnternClientDomain() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 9;
 
+  const loadDomains = async () => {
+    setIsLoading(true);
+    try {
+      const [ctx, res] = await Promise.all([
+        resolveClientCompany(user?.id),
+        supabase
+          .from("company_domains")
+          .select("id, name, description")
+          .order("created_at", { ascending: false }),
+      ]);
+      if (res.error) throw res.error;
+      setClientCompanyId(ctx.companyId);
+      if (ctx.companyName) setCompanyName(ctx.companyName);
+      setDomains((res.data ?? []).map((d: any) => ({ id: d.id, name: d.name, description: d.description || "" })));
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load domains." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadDomains();
+  }, [user?.id]);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
@@ -55,6 +80,19 @@ export default function AnternClientDomain() {
 
   const handleReload = () => {
     setSearchTerm("");
+    void loadDomains();
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm("Are you sure you want to delete this domain?")) {
+      const { error } = await supabase.from("company_domains").delete().eq("id", id);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      setDomains(domains.filter(d => d.id !== id));
+      setBanner({ type: "success", text: "Domain removed." });
+    }
   };
 
   const openAddModal = () => {
@@ -90,7 +128,42 @@ export default function AnternClientDomain() {
             Manage industry domains and functional areas
           </motion.p>
         </div>
+        <button
+          onClick={() => setAiOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+        >
+          <Sparkles className="w-4 h-4" />
+          AI Suggest Domains
+        </button>
       </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Industry Domain & Vertical Strategy Brief"
+        subtitle="Gemini overview of vertical specializations and domain interview focus areas"
+        scope="antern_client_domains"
+        summaryData={{
+          companyName,
+          domainCount: domains.length,
+          loading: isLoading,
+          domains: domains.map((d) => d.name),
+        }}
+      />
 
       {/* Toolbar */}
       <motion.div 
@@ -116,9 +189,10 @@ export default function AnternClientDomain() {
               className="flex items-center justify-center gap-2 h-[42px] px-4 bg-slate-100 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all"
               title="Reload Data"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </button>
             <button 
+              onClick={() => setCurrentPage(1)}
               className="flex items-center justify-center gap-2 h-[42px] px-6 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all"
             >
               <Search className="w-4 h-4" />
@@ -176,6 +250,7 @@ export default function AnternClientDomain() {
                   <FileEdit className="w-4 h-4" />
                 </button>
                 <button
+                  onClick={() => void handleDelete(dom.id)}
                   className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 transition-all"
                   title="Delete Domain"
                 >
@@ -333,7 +408,20 @@ export default function AnternClientDomain() {
                         Cancel
                       </button>
                       <button 
-                        onClick={() => {
+                        onClick={async () => {
+                          if (domainData.name.trim()) {
+                            const { error } = await supabase.from("company_domains").insert({
+                              company_id: clientCompanyId,
+                              name: domainData.name.trim(),
+                              description: domainData.description.trim(),
+                            });
+                            if (error) {
+                              setBanner({ type: "error", text: error.message });
+                              return;
+                            }
+                            setBanner({ type: "success", text: `Added domain ${domainData.name.trim()}.` });
+                            await loadDomains();
+                          }
                           setIsAddModalOpen(false);
                         }}
                         className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
@@ -441,7 +529,20 @@ export default function AnternClientDomain() {
                         Cancel
                       </button>
                       <button 
-                        onClick={() => {
+                        onClick={async () => {
+                          if (editDomainData.id && editDomainData.name.trim()) {
+                            const { error } = await supabase.from("company_domains").update({
+                              company_id: clientCompanyId,
+                              name: editDomainData.name.trim(),
+                              description: editDomainData.description.trim(),
+                            }).eq("id", editDomainData.id);
+                            if (error) {
+                              setBanner({ type: "error", text: error.message });
+                              return;
+                            }
+                            setBanner({ type: "success", text: `Updated domain ${editDomainData.name.trim()}.` });
+                            await loadDomains();
+                          }
                           setIsEditModalOpen(false);
                         }}
                         className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
@@ -500,6 +601,29 @@ export default function AnternClientDomain() {
           </div>
         )}
       </AnimatePresence>
+
+      <AdminTaxonomyPanel
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        title="AI Domain Vertical Suggestions"
+        mode="domains"
+        contextLabel={`${companyName} Industry Verticals & Hiring Domains`}
+        existingItems={domains.map((d) => d.name)}
+        acceptLabel="Add Domain"
+        onAcceptItem={async (item) => {
+          const { error } = await supabase.from("company_domains").insert({
+            company_id: clientCompanyId,
+            name: item.title,
+            description: item.description,
+          });
+          if (error) {
+            setBanner({ type: "error", text: error.message });
+            return;
+          }
+          await loadDomains();
+          setBanner({ type: "success", text: `Added domain "${item.title}" to Supabase.` });
+        }}
+      />
     </div>
   );
 }

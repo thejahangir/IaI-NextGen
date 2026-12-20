@@ -25,6 +25,16 @@ export interface IaiUserRow {
   phone: string | null;
   role: IaiUserRole;
   is_active: boolean;
+  city?: string | null;
+  department?: string | null;
+  created_at: string;
+}
+
+export interface CountryRow {
+  id: string;
+  name: string;
+  code: string;
+  flag_url: string;
   created_at: string;
 }
 
@@ -45,6 +55,22 @@ export interface SkillRow {
   created_at: string;
 }
 
+export interface SecondarySkillTopicRow {
+  id: string;
+  secondary_skill_id: string;
+  name: string;
+  description: string;
+  created_at: string;
+}
+
+export interface SecondarySkillRow {
+  id: string;
+  primary_skill_id: string;
+  name: string;
+  description: string;
+  created_at: string;
+}
+
 export interface CompanyRow {
   id: string;
   name: string;
@@ -54,6 +80,8 @@ export interface CompanyRow {
   city_id: string | null;
   account_manager_id: string | null;
   status: CompanyStatus;
+  contract_start?: string | null;
+  contract_end?: string | null;
   created_at: string;
 }
 
@@ -69,6 +97,13 @@ export interface CandidateRow {
   status: CandidateStatus;
   company_id: string | null;
   is_verified: boolean;
+  notice_period?: string | null;
+  job_code?: string | null;
+  vendor_source?: string | null;
+  recruiter_name?: string | null;
+  payment_bypassed?: boolean;
+  bypass_reason?: string | null;
+  bypassed_at?: string | null;
   created_at: string;
 }
 
@@ -99,6 +134,11 @@ export interface InterviewRow {
   feedback: string | null;
   meeting_link: string | null;
   rated_at: string | null;
+  edit_locked?: boolean;
+  is_genuine?: boolean;
+  recommend_next_round?: boolean;
+  follow_up_date?: string | null;
+  recording_url?: string | null;
   created_at: string;
 }
 
@@ -106,12 +146,27 @@ export interface ClientEscalationRow {
   id: string;
   company_id: string;
   interview_id: string | null;
+  job_id?: string | null;
+  job_code?: string | null;
   title: string;
   description: string | null;
   severity: EscalationSeverity;
   status: EscalationStatus;
   assigned_to: string | null;
   follow_up_date: string | null;
+  created_at: string;
+}
+
+export type AuditEntityType = 'escalation' | 'interview' | 'follow_up' | 'candidate' | 'job';
+
+export interface AuditHistoryRow {
+  id: string;
+  entity_type: AuditEntityType;
+  entity_id: string;
+  status_label: string;
+  follow_up_date: string | null;
+  notes: string;
+  actor_name: string;
   created_at: string;
 }
 
@@ -132,6 +187,7 @@ export interface ActivityLogRow {
   action_type: ActivityActionType;
   description: string;
   entity_id: string | null;
+  is_read?: boolean;
   created_at: string;
 }
 

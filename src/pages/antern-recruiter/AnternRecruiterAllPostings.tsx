@@ -22,52 +22,22 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
-  UserPlus
+  UserPlus,
+  Sparkles,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-// Dummy data for postings
-const initialPostings = Array.from({ length: 24 }).map((_, i) => ({
-  id: `REQ-00${i + 1}`,
-  title: [
-    "Senior Full Stack Engineer",
-    "Product Designer (UI/UX)",
-    "Lead Senior Enterprise DevOps Solutions Cloud Migration Architect (Remote)",
-    "Backend Developer",
-    "Frontend Developer",
-    "Data Scientist",
-    "Cloud Solutions Architect",
-    "QA Automation Engineer"
-  ][i % 8],
-  postedBy: ["Sarah Jenkins", "David Chen", "Michael Ross", "Emily Wang"][i % 4],
-  postedOn: `${Math.floor(Math.random() * 28) + 1} Oct 2026`,
-  experience: ["2-4 Years", "3-5 Years", "5-8 Years", "8+ Years"][i % 4],
-  designation: ["SDE II", "SDE III", "Lead Designer", "Principal Engineer"][i % 4],
-  skills: [
-    ["React", "Node.js", "AWS", "TypeScript", "GraphQL", "MongoDB", "Redux", "Express", "Docker", "Jest", "Tailwind", "Next.js"],
-    ["Figma", "Prototyping", "User Research"],
-    ["Kubernetes", "Terraform", "CI/CD", "GCP", "Jenkins", "Ansible", "Linux", "Prometheus", "Grafana", "Bash"],
-    ["Python", "Django", "PostgreSQL", "FastAPI"],
-    ["Vue.js", "Nuxt.js", "Tailwind CSS", "JavaScript"],
-    ["Python", "TensorFlow", "PyTorch", "SQL"],
-    ["AWS", "Azure", "Docker", "Microservices"],
-    ["Selenium", "Cypress", "Jest", "Playwright"]
-  ][i % 8],
-  status: ["Open", "On-Hold", "Closed"][i % 3],
-  metrics: { 
-    related: Math.floor(Math.random() * 100) + 10, 
-    applied: Math.floor(Math.random() * 50) + 5, 
-    shortlisted: Math.floor(Math.random() * 10) 
-  }
-}));
-
-const mockEscalationHistory = [
-  { id: 1, date: "14 Oct 2026", status: "Medium", comments: "Not receiving enough quality profiles for this role." },
-  { id: 2, date: "15 Oct 2026", status: "High", comments: "Still waiting on vendor responses. Requirement is critical." },
-  { id: 3, date: "16 Oct 2026", status: "Resolved", comments: "Vendor strategy updated. New profiles expected by Friday." },
-  { id: 4, date: "18 Oct 2026", status: "Medium", comments: "Profiles received but do not match the required skill set." },
-  { id: 5, date: "20 Oct 2026", status: "Resolved", comments: "Conducted a sync with the recruitment team to recalibrate the requirement." },
-];
+import {
+  fetchPostingsWithMetrics,
+  fetchEscalationsList,
+  fetchLookupOptions,
+  appendAuditHistory,
+  resolveClientCompany,
+} from "../../lib/portalData";
+import { useAuth } from "../../lib/auth";
+import { supabase } from "../../../lib/supabase";
+import { callAI, useAI } from "../../lib/ai";
+import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
 const STATUS_COLORS = {
   "Open": "bg-emerald-50 text-emerald-600 border-emerald-200",
@@ -77,7 +47,17 @@ const STATUS_COLORS = {
 
 export default function AnternRecruiterAllPostings() {
   const navigate = useNavigate();
-  const [postings, setPostings] = useState(initialPostings);
+  const { user } = useAuth();
+  const [postings, setPostings] = useState<any[]>([]);
+  const [escalationHistory, setEscalationHistory] = useState<any[]>([]);
+  const [assigneeOptions, setAssigneeOptions] = useState<Array<{ value: string; label: string; userId?: string }>>([]);
+  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const aiDraft = useAI("Unable to generate escalation draft right now.");
+  const [triageOpen, setTriageOpen] = useState(false);
+  const [triagePosting, setTriagePosting] = useState<any>(null);
   
   // Filter state
   const [searchTerm, setSearchTerm] = useState("");
@@ -97,6 +77,50 @@ export default function AnternRecruiterAllPostings() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
+  const loadPostings = async () => {
+    setIsLoading(true);
+    try {
+      const [ctx, rows, escs, lookups, subRes] = await Promise.all([
+        resolveClientCompany(user?.id),
+        fetchPostingsWithMetrics(),
+        fetchEscalationsList(),
+        fetchLookupOptions(),
+        supabase.from("company_sub_users").select("id, full_name, role").order("full_name"),
+      ]);
+      setClientCompanyId(ctx.companyId);
+      setPostings(rows.map((r) => ({ ...r, id: r.jobCode, dbId: r.id })));
+      setEscalationHistory(
+        escs.map((e) => ({
+          id: e.id,
+          jobId: e.jobId,
+          jobCode: e.jobCode,
+          title: e.title,
+          date: e.escalatedDate,
+          status: e.status,
+          comments: e.comments,
+        }))
+      );
+      const staffOpts = (lookups.iaiUsers || []).map((u) => ({
+        value: u.id,
+        label: `${u.full_name} (${u.role})`,
+        userId: u.id,
+      }));
+      const subOpts = (subRes.data || []).map((su: any) => ({
+        value: `sub:${su.full_name}`,
+        label: `${su.full_name} (${su.role})`,
+      }));
+      setAssigneeOptions([...staffOpts, ...subOpts]);
+    } catch (err: any) {
+      setBanner({ type: "error", text: err?.message || "Failed to load postings." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadPostings();
+  }, [user?.id]);
+
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
@@ -113,13 +137,43 @@ export default function AnternRecruiterAllPostings() {
   const [comments, setComments] = useState("");
   const [escalationError, setEscalationError] = useState("");
 
-  const handleStatusChange = (id: string, newStatus: string) => {
-    setPostings(prev => prev.map(p => p.id === id ? { ...p, status: newStatus } : p));
+  const handleStatusChange = async (id: string, nextStatus: string, selectedAssigneeVal?: string, notes?: string) => {
+    const target = postings.find((p) => p.id === id);
+    setPostings(prev => prev.map(p => p.id === id ? { ...p, status: nextStatus } : p));
+    if (target?.dbId) {
+      const dbStatus = nextStatus === "Open" ? "Active" : nextStatus === "On-Hold" ? "Pending" : "Inactive";
+      const matchedOpt = assigneeOptions.find((a) => a.value === selectedAssigneeVal);
+      const { error } = await supabase
+        .from("jobs")
+        .update({
+          status: dbStatus,
+          ...(matchedOpt?.userId ? { assigned_to: matchedOpt.userId } : {}),
+        })
+        .eq("id", target.dbId);
+      if (error) {
+        setBanner({ type: "error", text: error.message });
+        return;
+      }
+      await appendAuditHistory({
+        entityType: "job",
+        entityId: target.dbId,
+        statusLabel: nextStatus,
+        notes: [
+          matchedOpt ? `Assigned to ${matchedOpt.label}` : null,
+          notes?.trim() || `Posting status set to ${nextStatus}.`,
+        ]
+          .filter(Boolean)
+          .join(" • "),
+        actorName: user?.name || "Antern Recruiter",
+      });
+      setBanner({ type: "success", text: `Updated ${target.id} status to ${nextStatus}.` });
+    }
   };
 
   const openModal = (posting: any) => {
     setSelectedPosting(posting);
     setActiveTab("history");
+    setEscalationError("");
     setIsModalOpen(true);
   };
 
@@ -130,14 +184,88 @@ export default function AnternRecruiterAllPostings() {
     setSelectedStatusPosting(null);
   };
 
-  const handleSubmitEscalation = (e: React.FormEvent) => {
+  const handleAiDraftEscalation = () => {
+    if (!selectedPosting) return;
+    aiDraft.run(async () => {
+      const res = await callAI(
+        {
+          escalationTriage: {
+            company: selectedPosting.companyName || "Client",
+            severity: newStatus,
+            status: "open",
+            title: `${selectedPosting.id} - ${selectedPosting.title}`,
+            description: `Applied: ${selectedPosting.metrics?.applied ?? 0}, Shortlisted: ${selectedPosting.metrics?.shortlisted ?? 0}, Status: ${selectedPosting.status}. ${comments}`,
+          },
+        },
+        "Unable to generate escalation draft."
+      );
+      const draft = res?.escalationTriage?.clientReplyDraft || res?.escalationTriage?.rootCause;
+      if (draft) setComments(draft);
+    });
+  };
+
+  const handleSubmitEscalation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStatus) {
       setEscalationError("Please select a status level");
       return;
     }
-    closeModal();
-    // In a real app, we'd add the new escalation to the history state here
+    const targetCompanyId = selectedPosting?.companyId || clientCompanyId;
+    if (!targetCompanyId) {
+      setEscalationError("Unable to resolve company record for escalation.");
+      return;
+    }
+    setIsSaving(true);
+    try {
+      const titleText = selectedPosting ? `${selectedPosting.id} - ${selectedPosting.title}` : "Posting Escalation";
+      const descText = comments.trim() || "Escalated by recruiter";
+      const { data: inserted, error } = await supabase
+        .from("client_escalations")
+        .insert({
+          company_id: targetCompanyId,
+          job_id: selectedPosting?.dbId || null,
+          job_code: selectedPosting?.id || null,
+          title: titleText,
+          description: descText,
+          severity: newStatus === "High" ? "high" : newStatus === "Medium" ? "medium" : "low",
+          status: newStatus === "Resolved" ? "resolved" : "open",
+          follow_up_date: followUpDate || null,
+        })
+        .select("id")
+        .single();
+      if (error) {
+        setEscalationError(error.message);
+        return;
+      }
+      if (inserted?.id) {
+        await appendAuditHistory({
+          entityType: "escalation",
+          entityId: inserted.id,
+          statusLabel: newStatus === "Resolved" ? "Resolved" : "Open",
+          followUpDate: followUpDate || null,
+          notes: descText,
+          actorName: user?.name || "Antern Recruiter",
+        });
+      }
+      const escs = await fetchEscalationsList();
+      setEscalationHistory(
+        escs.map((esc) => ({
+          id: esc.id,
+          jobId: esc.jobId,
+          jobCode: esc.jobCode,
+          title: esc.title,
+          date: esc.escalatedDate,
+          status: esc.status,
+          comments: esc.comments,
+        }))
+      );
+      setComments("");
+      setFollowUpDate("");
+      setBanner({ type: "success", text: `Escalation submitted for ${selectedPosting?.id || "posting"}.` });
+      closeModal();
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const filteredPostings = postings.filter(p => {
@@ -149,8 +277,8 @@ export default function AnternRecruiterAllPostings() {
   });
 
   // Extract unique skills and job codes for dropdowns
-  const uniqueSkills = Array.from(new Set(postings.flatMap(p => p.skills))).sort();
-  const uniqueJobCodes = Array.from(new Set(postings.map(p => p.id))).sort();
+  const uniqueSkills = Array.from(new Set<string>(postings.flatMap(p => p.skills))).sort();
+  const uniqueJobCodes = Array.from(new Set<string>(postings.map(p => p.id))).sort();
 
   // Pagination logic
   const totalPages = Math.ceil(filteredPostings.length / itemsPerPage);
@@ -165,6 +293,38 @@ export default function AnternRecruiterAllPostings() {
           <p className="text-slate-500 mt-1">Manage and track your organization's job requirements</p>
         </div>
       </div>
+
+      {banner && (
+        <div
+          className={cn(
+            "px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3",
+            banner.type === "success"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+              : "bg-rose-50 border-rose-200 text-rose-700"
+          )}
+        >
+          <span className="flex items-center gap-2">
+            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {banner.text}
+          </span>
+          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Recruiting Postings & Pipeline Coach"
+        subtitle="Gemini insights on low-applicant requisitions, interview throughput, and open escalations"
+        scope="antern_recruiter_postings"
+        summaryData={{
+          totalPostings: postings.length,
+          openPostings: postings.filter((p) => p.status === "Open").length,
+          onHoldPostings: postings.filter((p) => p.status === "On-Hold").length,
+          lowApplicantOpenings: postings
+            .filter((p) => p.status === "Open" && (p.metrics?.applied ?? 0) === 0)
+            .map((p) => `${p.id} ${p.title}`),
+          openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
+        }}
+      />
 
       {/* Filter Panel */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
@@ -227,13 +387,17 @@ export default function AnternRecruiterAllPostings() {
               setFilterSkill("");
               setFilterJobCode("");
               setFilterStatus("");
+              void loadPostings();
             }}
             className="w-[42px] shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center transition-colors" 
             title="Reload Data"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
           </button>
-          <button className="px-6 py-2.5 bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors">
+          <button
+            onClick={() => setCurrentPage(1)}
+            className="px-6 py-2.5 bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors"
+          >
             Search
           </button>
         </div>
@@ -328,20 +492,27 @@ export default function AnternRecruiterAllPostings() {
                   </div>
                 </div>
 
-                <div className="pt-2 mt-auto grid grid-cols-2 gap-2">
+                <div className="pt-2 mt-auto grid grid-cols-3 gap-2">
                   <button 
                     onClick={() => navigate(`/dashboard/antern-recruiter/postings/${posting.id}/profiles`)}
                     className="w-full flex items-center justify-center gap-1.5 py-2 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-lg text-[11px] sm:text-xs font-bold transition-colors"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
-                    Add Profile
+                    Profiles
                   </button>
                   <button 
                     onClick={() => openModal(posting)}
                     className="w-full flex items-center justify-center gap-1.5 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-100 rounded-lg text-[11px] sm:text-xs font-bold transition-colors"
                   >
                     <AlertCircle className="w-3.5 h-3.5" />
-                    Escalate Issue
+                    Escalate
+                  </button>
+                  <button 
+                    onClick={() => { setTriagePosting(posting); setTriageOpen(true); }}
+                    className="w-full flex items-center justify-center gap-1.5 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-lg text-[11px] sm:text-xs font-bold transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    AI Triage
                   </button>
                 </div>
               </div>
@@ -533,31 +704,48 @@ export default function AnternRecruiterAllPostings() {
               <div className="p-6 overflow-y-auto">
                 {activeTab === "history" ? (
                   <div className="space-y-6">
-                    {mockEscalationHistory.map((item) => (
-                      <div key={item.id} className="relative pl-6 pb-6 border-l-2 border-slate-100 last:border-transparent last:pb-0">
-                        <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
-                        <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5" /> {item.date}
-                            </span>
-                            <span className={cn(
-                              "px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg",
-                              item.status === "Resolved" ? "bg-emerald-100 text-emerald-700" :
-                              item.status === "High" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"
-                            )}>
-                              {item.status}
-                            </span>
+                    {(() => {
+                      const scopedHistory = escalationHistory.filter((item) => {
+                        if (!selectedPosting) return true;
+                        return (
+                          (item.jobId && item.jobId === selectedPosting.dbId) ||
+                          (item.jobCode && item.jobCode === selectedPosting.id) ||
+                          (item.title && item.title.includes(selectedPosting.id))
+                        );
+                      });
+                      if (scopedHistory.length === 0) {
+                        return (
+                          <div className="py-10 text-center text-slate-500 text-sm font-medium bg-slate-50 rounded-2xl border border-slate-100">
+                            No escalations recorded for {selectedPosting?.id} yet.
                           </div>
-                          <div className="flex gap-2">
-                            <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                            <p className="text-sm text-slate-700 font-medium leading-relaxed">
-                              {item.comments}
-                            </p>
+                        );
+                      }
+                      return scopedHistory.map((item) => (
+                        <div key={item.id} className="relative pl-6 pb-6 border-l-2 border-slate-100 last:border-transparent last:pb-0">
+                          <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
+                          <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                                <Calendar className="w-3.5 h-3.5" /> {item.date}
+                              </span>
+                              <span className={cn(
+                                "px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg",
+                                item.status === "Resolved" ? "bg-emerald-100 text-emerald-700" :
+                                item.status === "High" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"
+                              )}>
+                                {item.status}
+                              </span>
+                            </div>
+                            <div className="flex gap-2">
+                              <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                              <p className="text-sm text-slate-700 font-medium leading-relaxed">
+                                {item.comments}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      ));
+                    })()}
                   </div>
                 ) : (
                   <form onSubmit={handleSubmitEscalation} className="space-y-5">
@@ -606,7 +794,18 @@ export default function AnternRecruiterAllPostings() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-bold text-slate-700 mb-2">Comments</label>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-sm font-bold text-slate-700">Comments</label>
+                        <button
+                          type="button"
+                          onClick={handleAiDraftEscalation}
+                          disabled={aiDraft.loading}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-bold border border-purple-200 transition-colors disabled:opacity-60"
+                        >
+                          {aiDraft.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                          AI Draft Note
+                        </button>
+                      </div>
                       <textarea 
                         value={comments}
                         onChange={(e) => setComments(e.target.value)}
@@ -689,10 +888,9 @@ export default function AnternRecruiterAllPostings() {
                       setStatusErrors(newErrors);
                       return;
                     }
-                    const newPostings = postings.map(p => 
-                      p.id === selectedStatusPosting.id ? { ...p, status: updateStatusVal } : p
-                    );
-                    setPostings(newPostings);
+                    if (selectedStatusPosting?.id) {
+                      void handleStatusChange(selectedStatusPosting.id, updateStatusVal, assignee, statusComments);
+                    }
                     setIsStatusModalOpen(false);
                   }} 
                   className="space-y-5"
@@ -751,12 +949,7 @@ export default function AnternRecruiterAllPostings() {
                         setStatusErrors(prev => ({ ...prev, assignee: "" }));
                       }}
                       placeholder="Select Assignee..."
-                      options={[
-                        { value: "Sarah Jenkins", label: "Sarah Jenkins" },
-                        { value: "David Chen", label: "David Chen" },
-                        { value: "Michael Ross", label: "Michael Ross" },
-                        { value: "Emily Wang", label: "Emily Wang" }
-                      ]}
+                      options={assigneeOptions}
                       className="h-[42px]"
                     />
                   </div>
@@ -794,6 +987,28 @@ export default function AnternRecruiterAllPostings() {
           </div>
         )}
       </AnimatePresence>
+
+      <AdminTriagePanel
+        open={triageOpen}
+        onOpenChange={setTriageOpen}
+        title={triagePosting ? `AI Requisition Triage — ${triagePosting.id}` : "AI Requisition Triage"}
+        mode="job"
+        subjectLabel={triagePosting ? triagePosting.title : "Posting"}
+        subject={
+          triagePosting
+            ? {
+                jobCode: triagePosting.id,
+                title: triagePosting.title,
+                skills: triagePosting.skills,
+                experience: triagePosting.experience,
+                status: triagePosting.status,
+                applied: triagePosting.metrics?.applied,
+                shortlisted: triagePosting.metrics?.shortlisted,
+                description: triagePosting.description,
+              }
+            : null
+        }
+      />
     </div>
   );
 }

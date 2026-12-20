@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { Search, RotateCcw, FileText, CalendarCheck, Star, Building2, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type RecruiterPipeline = {
   name: string;
@@ -149,6 +150,24 @@ export default function SuperAdminProfilesDashboard() {
         <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Profiles Dashboard</h2>
         <p className="text-muted-foreground mt-1">Overview of candidate profile pipeline across companies.</p>
       </div>
+
+      <AdminBriefingCard
+        title="AI Funnel Conversion & Bottleneck Insights"
+        subtitle="Analyze Received → Scheduled → Rated conversion across client accounts and recruiters."
+        scope="Company Profiles Funnel"
+        summaryData={{
+          received: stats.received,
+          scheduled: stats.scheduled,
+          rated: stats.rated,
+          companyBreakdown: filteredData.slice(0, 10).map((c) => ({
+            company: c.companyName,
+            received: c.profilesReceived,
+            scheduled: c.profilesScheduled,
+            rated: c.profilesRated,
+          })),
+        }}
+        buttonLabel="Analyze Funnel"
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

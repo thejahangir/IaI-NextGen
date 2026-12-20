@@ -12,11 +12,17 @@ import {
   ChevronRight,
   Briefcase,
   Layers,
-  CalendarClock
+  CalendarClock,
+  Sparkles,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import { useAuth } from '../../lib/auth';
+import { supabase } from '../../../lib/supabase';
+import { fetchLookupOptions } from '../../lib/portalData';
+import { callAI, useAI } from '../../lib/ai';
 
 // Types
 interface Profile {
@@ -27,49 +33,42 @@ interface Profile {
   interviewsCount: number;
 }
 
-const SKILL_OPTIONS = [
-  { value: 'React.js', label: 'React.js' },
-  { value: 'Node.js', label: 'Node.js' },
-  { value: 'Python', label: 'Python' },
-  { value: 'Java / Spring', label: 'Java / Spring' },
-  { value: 'C# .NET', label: 'C# .NET' },
-  { value: 'DevOps', label: 'DevOps' },
-  { value: 'AWS', label: 'AWS' },
-  { value: 'Docker', label: 'Docker' },
-  { value: 'UI/UX Design', label: 'UI/UX Design' },
-  { value: 'System Design', label: 'System Design' },
-  { value: 'Angular', label: 'Angular' },
-  { value: 'Vue.js', label: 'Vue.js' },
-  { value: 'Data Science', label: 'Data Science' }
-];
-
-// Generate Mock Data
-const initialMockProfiles: Profile[] = Array.from({ length: 22 }, (_, i) => {
-  const primary = SKILL_OPTIONS[i % SKILL_OPTIONS.length].label;
-  
-  // Vary the number of secondary skills between 2 and 5
-  const numSecondary = 2 + (i % 4); 
-  const secondarySkills = [];
-  for(let j = 0; j < numSecondary; j++) {
-    secondarySkills.push(SKILL_OPTIONS[(i + j + 1) % SKILL_OPTIONS.length].label);
-  }
-  
-  const interviewsCount = i === 0 ? 0 : 12 + (i * 3);
-
-  return {
-    id: `PROF-${(i + 1).toString().padStart(3, '0')}`,
-    profileName: `${primary} Specialist`,
-    primarySkill: primary,
-    secondarySkills,
-    interviewsCount
-  };
-});
-
 export default function InterviewerProfile() {
-  const [profiles, setProfiles] = useState<Profile[]>(initialMockProfiles);
+  const { user } = useAuth();
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [skillOptions, setSkillOptions] = useState<{ value: string; label: string }[]>([]);
   const [viewMode, setViewMode] = useState<'cards' | 'grid'>('cards');
   const [searchQuery, setSearchQuery] = useState('');
   const [isReloading, setIsReloading] = useState(false);
+
+  const loadProfiles = async () => {
+    setIsReloading(true);
+    try {
+      const [{ data }, lookups] = await Promise.all([
+        supabase
+          .from('interviewer_skill_profiles')
+          .select('id, profile_name, primary_skill, secondary_skills, interviews_count')
+          .order('created_at', { ascending: false }),
+        fetchLookupOptions(),
+      ]);
+      setSkillOptions(lookups.skills.map((s) => ({ value: s.name, label: s.name })));
+      setProfiles(
+        (data ?? []).map((p: any) => ({
+          id: p.id,
+          profileName: p.profile_name,
+          primarySkill: p.primary_skill,
+          secondarySkills: Array.isArray(p.secondary_skills) ? p.secondary_skills : [],
+          interviewsCount: p.interviews_count ?? 0,
+        }))
+      );
+    } finally {
+      setIsReloading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadProfiles();
+  }, [user?.id]);
   
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -78,6 +77,38 @@ export default function InterviewerProfile() {
   const [formName, setFormName] = useState('');
   const [formPrimarySkill, setFormPrimarySkill] = useState('');
   const [formSecondarySkills, setFormSecondarySkills] = useState<string[]>(['', '', '', '', '', '']);
+  const [aiRationale, setAiRationale] = useState('');
+  const suggestAI = useAI('Could not suggest profile skills right now. Please try again.');
+
+  const handleSuggestProfile = () => {
+    if (!formPrimarySkill) return;
+    setAiRationale('');
+    void suggestAI.run(async () => {
+      const res = await callAI(
+        {
+          panelistProfile: {
+            primarySkill: formPrimarySkill,
+            catalogSkills: skillOptions.map((o) => o.value),
+            notes: formName.trim(),
+          },
+        },
+        'Could not suggest profile skills right now. Please try again.'
+      );
+      const data = res.panelistProfile as { profileName?: string; secondarySkills?: string[]; rationale?: string } | undefined;
+      if (!data) return;
+      if (data.profileName && !formName.trim()) {
+        setFormName(data.profileName);
+      }
+      if (Array.isArray(data.secondarySkills) && data.secondarySkills.length > 0) {
+        const next = ['', '', '', '', '', ''];
+        data.secondarySkills.slice(0, 6).forEach((s, i) => {
+          next[i] = s;
+        });
+        setFormSecondarySkills(next);
+      }
+      if (data.rationale) setAiRationale(data.rationale);
+    });
+  };
 
   // Filter Data
   const filteredProfiles = profiles.filter(profile => 
@@ -98,30 +129,34 @@ export default function InterviewerProfile() {
   }, [searchQuery]);
 
   const handleReload = () => {
-    setIsReloading(true);
-    setTimeout(() => setIsReloading(false), 800);
+    void loadProfiles();
   };
 
-  const handleDelete = (id: string) => {
-    if(confirm("Are you sure you want to delete this profile?")) {
+  const handleDelete = async (id: string) => {
+    if (confirm("Are you sure you want to delete this profile?")) {
+      await supabase.from('interviewer_skill_profiles').delete().eq('id', id);
       setProfiles(prev => prev.filter(p => p.id !== id));
     }
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     // Validate
-    if(!formName || !formPrimarySkill) {
+    if (!formName || !formPrimarySkill) {
       alert("Profile Name and Primary Skill are required.");
       return;
     }
-    const newProfile: Profile = {
-      id: `PROF-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`,
-      profileName: formName,
-      primarySkill: formPrimarySkill,
-      secondarySkills: formSecondarySkills.filter(s => s !== ''),
-      interviewsCount: 0
-    };
-    setProfiles([newProfile, ...profiles]);
+    const { error } = await supabase.from('interviewer_skill_profiles').insert({
+      account_id: user?.id || null,
+      profile_name: formName.trim(),
+      primary_skill: formPrimarySkill,
+      secondary_skills: formSecondarySkills.filter(s => s !== ''),
+      interviews_count: 0,
+    });
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    await loadProfiles();
     setIsModalOpen(false);
     
     // Reset form
@@ -484,14 +519,43 @@ export default function InterviewerProfile() {
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2">Primary Skill <span className="text-rose-500">*</span></label>
                     <SearchableSelect
-                      options={SKILL_OPTIONS}
+                      options={skillOptions}
                       value={formPrimarySkill}
-                      onChange={setFormPrimarySkill}
+                      onChange={(val) => {
+                        setFormPrimarySkill(val);
+                        setAiRationale('');
+                      }}
                       placeholder="Search and select primary skill..."
                       icon={<Briefcase className="w-4 h-4 text-slate-400" />}
                       className="h-[46px]"
                     />
                   </div>
+
+                  {formPrimarySkill && (
+                    <div className="rounded-2xl bg-blue-50/70 border border-blue-100 p-4 space-y-2.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-xs font-bold text-[#0085F7]">
+                          <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          AI Skill Cluster Builder
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleSuggestProfile}
+                          disabled={suggestAI.loading}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition-colors"
+                        >
+                          {suggestAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
+                          {suggestAI.loading ? 'Suggesting...' : 'Suggest Name & Complementary Skills'}
+                        </button>
+                      </div>
+                      {suggestAI.error && (
+                        <p role="alert" className="text-xs font-medium text-rose-600">{suggestAI.error}</p>
+                      )}
+                      {aiRationale && !suggestAI.error && (
+                        <p className="text-xs text-slate-600 leading-relaxed">{aiRationale}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-6 border-t border-slate-100">
@@ -511,7 +575,7 @@ export default function InterviewerProfile() {
                         </span>
                         <div className="flex-1">
                           <SearchableSelect
-                            options={SKILL_OPTIONS}
+                            options={skillOptions}
                             value={formSecondarySkills[idx]}
                             onChange={(val) => updateSecondarySkill(idx, val)}
                             placeholder={`Secondary Skill ${idx + 1}...`}

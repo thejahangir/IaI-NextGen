@@ -23,42 +23,24 @@ import {
   ChevronRight
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-// Dummy data for postings
-const initialPostings = Array.from({ length: 24 }).map((_, i) => ({
-  id: `REQ-00${i + 1}`,
-  title: [
-    "Senior Full Stack Engineer",
-    "Product Designer (UI/UX)",
-    "Lead Senior Enterprise DevOps Solutions Cloud Migration Architect (Remote)",
-    "Backend Developer",
-    "Frontend Developer",
-    "Data Scientist",
-    "Cloud Solutions Architect",
-    "QA Automation Engineer"
-  ][i % 8],
-  postedBy: ["Sarah Jenkins", "David Chen", "Michael Ross", "Emily Wang"][i % 4],
-  postedOn: `${Math.floor(Math.random() * 28) + 1} Oct 2026`,
-  experience: ["2-4 Years", "3-5 Years", "5-8 Years", "8+ Years"][i % 4],
-  designation: ["SDE II", "SDE III", "Lead Designer", "Principal Engineer"][i % 4],
-  skills: [
-    ["React", "Node.js", "AWS", "TypeScript", "GraphQL", "MongoDB", "Redux", "Express", "Docker", "Jest", "Tailwind", "Next.js"],
-    ["Figma", "Prototyping", "User Research"],
-    ["Kubernetes", "Terraform", "CI/CD", "GCP", "Jenkins", "Ansible", "Linux", "Prometheus", "Grafana", "Bash"],
-    ["Python", "Django", "PostgreSQL", "FastAPI"],
-    ["Vue.js", "Nuxt.js", "Tailwind CSS", "JavaScript"],
-    ["Python", "TensorFlow", "PyTorch", "SQL"],
-    ["AWS", "Azure", "Docker", "Microservices"],
-    ["Selenium", "Cypress", "Jest", "Playwright"]
-  ][i % 8],
-  status: ["Open", "On-Hold", "Closed"][i % 3],
-  metrics: { 
-    related: Math.floor(Math.random() * 100) + 10, 
-    applied: Math.floor(Math.random() * 50) + 5, 
-    shortlisted: Math.floor(Math.random() * 10) 
-  }
-}));
-
+import { useNavigate } from "react-router-dom";
+import {
+  Sparkles as AiSparklesIcon,
+  Eye as PreviewEyeIcon,
+  UserPlus as SubmitUserIcon,
+  AlertCircle as ErrAlertIcon,
+  CheckCircle2 as OkCheckIcon,
+  Building2 as AgencyBuildingIcon,
+} from "lucide-react";
+import { useAuth } from "../../lib/auth";
+import {
+  fetchPostingsWithMetrics,
+  resolveVendorContext,
+  appendAuditHistory,
+  type VendorContext,
+} from "../../lib/portalData";
+import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
+import { supabase } from "../../../lib/supabase";
 
 const STATUS_COLORS = {
   "Open": "bg-emerald-50 text-emerald-600 border-emerald-200",
@@ -67,7 +49,7 @@ const STATUS_COLORS = {
 };
 
 export default function VendorAllPostings() {
-  const [postings, setPostings] = useState(initialPostings);
+  const [postings, setPostings] = useState<any[]>([]);
   
   // Filter state
   const [searchTerm, setSearchTerm] = useState("");
@@ -87,6 +69,95 @@ export default function VendorAllPostings() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [vendorCtx, setVendorCtx] = useState<VendorContext | null>(null);
+  const [allPostings, setAllPostings] = useState<any[]>([]);
+  const [assignedJobIds, setAssignedJobIds] = useState<Set<string>>(new Set());
+  const [vendorRecruiters, setVendorRecruiters] = useState<any[]>([]);
+  const [scopeFilter, setScopeFilter] = useState<"all" | "assigned">("all");
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [actionFeedback, setActionFeedback] = useState("");
+  const [jdModalPosting, setJdModalPosting] = useState<any | null>(null);
+  const [aiTriagePosting, setAiTriagePosting] = useState<any | null>(null);
+  const [showBriefingDrawer, setShowBriefingDrawer] = useState(false);
+
+  const loadVendorPostings = async () => {
+    if (!supabase) {
+      setErrorMsg("Supabase client is not configured.");
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    setErrorMsg("");
+    try {
+      const ctx = await resolveVendorContext(user?.id, user?.email);
+      setVendorCtx(ctx);
+
+      const [rows, jvRes, vuRes] = await Promise.all([
+        fetchPostingsWithMetrics(),
+        ctx.vendorId
+          ? supabase.from("job_vendors").select("job_id").eq("vendor_id", ctx.vendorId)
+          : supabase.from("job_vendors").select("job_id"),
+        ctx.vendorId
+          ? supabase
+              .from("vendor_users")
+              .select("id, full_name, email, assigned_job_id, vendor_id")
+              .eq("vendor_id", ctx.vendorId)
+              .order("full_name")
+          : supabase
+              .from("vendor_users")
+              .select("id, full_name, email, assigned_job_id, vendor_id")
+              .order("full_name"),
+      ]);
+
+      if (jvRes.error) setErrorMsg(jvRes.error.message);
+      if (vuRes.error) setErrorMsg((prev) => prev || vuRes.error.message);
+
+      const recList = vuRes.data ?? [];
+      const jobRecruiterMap = new Map<string, string>();
+      recList.forEach((r: any) => {
+        if (r.assigned_job_id) jobRecruiterMap.set(r.assigned_job_id, r.full_name);
+      });
+
+      const assignedSet = new Set<string>(
+        (jvRes.data ?? []).map((r: any) => r.job_id).filter(Boolean)
+      );
+      setAssignedJobIds(assignedSet);
+      setVendorRecruiters(recList);
+
+      const mapped = rows.map((r: any) => ({
+        ...r,
+        id: r.jobCode,
+        dbId: r.id,
+        isAssignedToAgency: assignedSet.has(r.id),
+        assignedRecruiter: jobRecruiterMap.get(r.id) || "",
+      }));
+      setAllPostings(mapped);
+      setPostings(
+        scopeFilter === "assigned" ? mapped.filter((p: any) => p.isAssignedToAgency) : mapped
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to load postings.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadVendorPostings();
+  }, [user?.id, user?.email]);
+
+  useEffect(() => {
+    setPostings(
+      scopeFilter === "assigned"
+        ? allPostings.filter((p: any) => assignedJobIds.has(p.dbId))
+        : allPostings
+    );
+    setCurrentPage(1);
+  }, [scopeFilter, allPostings, assignedJobIds]);
+
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
@@ -102,8 +173,8 @@ export default function VendorAllPostings() {
   });
 
   // Extract unique skills and job codes for dropdowns
-  const uniqueSkills = Array.from(new Set(postings.flatMap(p => p.skills))).sort();
-  const uniqueJobCodes = Array.from(new Set(postings.map(p => p.id))).sort();
+  const uniqueSkills = Array.from(new Set<string>(postings.flatMap(p => p.skills))).sort();
+  const uniqueJobCodes = Array.from(new Set<string>(postings.map(p => p.id))).sort();
 
   // Pagination logic
   const totalPages = Math.ceil(filteredPostings.length / itemsPerPage);
@@ -174,19 +245,52 @@ export default function VendorAllPostings() {
         </div>
 
         <div className="flex gap-2 w-full sm:w-auto shrink-0 ml-auto">
-          <button 
+          <button
+            type="button"
+            onClick={() => setScopeFilter((prev) => (prev === "all" ? "assigned" : "all"))}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
+              scopeFilter === "assigned"
+                ? "bg-primary text-white border-primary"
+                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+            }`}
+            title="Toggle between all open postings and agency-assigned postings"
+          >
+            <AgencyBuildingIcon className="w-3.5 h-3.5" />
+            {scopeFilter === "assigned"
+              ? `Assigned (${assignedJobIds.size})`
+              : `All Open (${allPostings.length})`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowBriefingDrawer((v) => !v)}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
+              showBriefingDrawer
+                ? "bg-indigo-600 text-white border-indigo-600"
+                : "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
+            }`}
+          >
+            <AiSparklesIcon className="w-3.5 h-3.5" />
+            AI Brief
+          </button>
+          <button
             onClick={() => {
               setSearchTerm("");
               setFilterSkill("");
               setFilterJobCode("");
               setFilterStatus("");
+              setScopeFilter("all");
+              void loadVendorPostings();
             }}
-            className="w-[42px] shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center transition-colors" 
+            className="w-[42px] shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center transition-colors"
             title="Reload Data"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
           </button>
-          <button className="px-6 py-2.5 bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors">
+          <button
+            type="button"
+            onClick={() => setCurrentPage(1)}
+            className="px-6 py-2.5 bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors"
+          >
             Search
           </button>
         </div>
@@ -281,11 +385,111 @@ export default function VendorAllPostings() {
                   </div>
                 </div>
 
+                {((posting as any).assignedRecruiter || (posting as any).isAssignedToAgency) && (
+                  <div className="flex items-center justify-between gap-2 pt-2 text-[11px] text-slate-600 bg-slate-50 rounded-xl px-2.5 py-1.5 border border-slate-100">
+                    <span className="font-semibold text-primary">
+                      {(posting as any).isAssignedToAgency ? "Agency Assigned" : "Shared Pool"}
+                    </span>
+                    {(posting as any).assignedRecruiter && (
+                      <span className="truncate font-medium">
+                        Recruiter: <strong className="text-slate-800">{(posting as any).assignedRecruiter}</strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <div className="pt-3 mt-2 border-t border-slate-100 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setJdModalPosting(posting)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 transition-colors"
+                  >
+                    <PreviewEyeIcon className="w-3.5 h-3.5" />
+                    View JD
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/dashboard/vendor/profiles?jobCode=${encodeURIComponent(posting.id)}`)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-primary text-white hover:bg-primary/90 text-xs font-bold shadow-sm transition-colors"
+                  >
+                    <SubmitUserIcon className="w-3.5 h-3.5" />
+                    Submit Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAiTriagePosting(posting)}
+                    className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition-colors"
+                    title="AI Requisition Match & Sourcing Triage"
+                  >
+                    <AiSparklesIcon className="w-3.5 h-3.5" />
+                    AI
+                  </button>
+                </div>
+
               </div>
             </motion.div>
           ))}
         </AnimatePresence>
       </div>
+
+      {errorMsg && (
+        <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium">
+          <ErrAlertIcon className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {actionFeedback && (
+        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
+          <div className="flex items-center gap-2">
+            <OkCheckIcon className="w-4 h-4 shrink-0" />
+            <span>{actionFeedback}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionFeedback("")}
+            className="text-xs font-bold underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {showBriefingDrawer && (
+        <AdminBriefingCard
+          title="AI Vendor Requisition Match & Priority Coach"
+          subtitle="Gemini ranking of open requisitions by submission gap, urgency, and recruiter coverage"
+          scope="vendor_postings"
+          summaryData={{
+            agency: vendorCtx?.companyName || "Vendor Agency",
+            scopeFilter,
+            totalShown: filteredPostings.length,
+            assignedCount: assignedJobIds.size,
+            recruiters: vendorRecruiters.map((r) => ({
+              name: r.full_name,
+              assignedJobId: r.assigned_job_id,
+            })),
+            samplePostings: filteredPostings.slice(0, 8).map((p: any) => ({
+              jobCode: p.id,
+              title: p.title,
+              company: p.company,
+              status: p.status,
+              skills: p.skills,
+              profilesCount: p.profilesCount,
+              assignedRecruiter: p.assignedRecruiter || "Unassigned",
+            })),
+          }}
+        />
+      )}
+
+      {!isLoading && filteredPostings.length === 0 && (
+        <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-10 text-center">
+          <p className="text-base font-bold text-slate-700">No postings match your current filters</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Try switching to "All Open" or clearing your search filters.
+          </p>
+        </div>
+      )}
 
       {/* Pagination Controls */}
       {totalPages > 1 && filteredPostings.length > 0 && (
@@ -383,6 +587,113 @@ export default function VendorAllPostings() {
 
 
 
+      {/* View JD Modal */}
+      {jdModalPosting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            onClick={() => setJdModalPosting(null)}
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+          />
+          <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                  {jdModalPosting.id} · {jdModalPosting.company || "Client Requisition"}
+                </span>
+                <h3 className="text-xl font-bold text-slate-800 mt-0.5">{jdModalPosting.title}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setJdModalPosting(null)}
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto space-y-4 text-sm text-slate-700">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <div>
+                  <div className="text-[11px] font-bold uppercase text-slate-400">Status</div>
+                  <div className="font-semibold text-slate-800">{jdModalPosting.status}</div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold uppercase text-slate-400">Experience</div>
+                  <div className="font-semibold text-slate-800">{jdModalPosting.experience || "Flexible"}</div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold uppercase text-slate-400">Location</div>
+                  <div className="font-semibold text-slate-800">{jdModalPosting.location || "Remote / Hybrid"}</div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold uppercase text-slate-400">Submissions</div>
+                  <div className="font-semibold text-slate-800">{jdModalPosting.profilesCount ?? 0}</div>
+                </div>
+              </div>
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Required Skills</h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {(jdModalPosting.skills || []).map((skill: string) => (
+                    <span
+                      key={skill}
+                      className="px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-lg border border-indigo-100"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Job Description</h4>
+                <p className="whitespace-pre-line leading-relaxed text-slate-600 bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
+                  {jdModalPosting.description || "No detailed job description provided for this requisition yet."}
+                </p>
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-3 bg-slate-50/50">
+              <button
+                type="button"
+                onClick={() => setJdModalPosting(null)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const code = jdModalPosting.id;
+                  setJdModalPosting(null);
+                  navigate(`/dashboard/vendor/profiles?jobCode=${encodeURIComponent(code)}`);
+                }}
+                className="px-5 py-2 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
+              >
+                <SubmitUserIcon className="w-4 h-4" />
+                Submit Candidate
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Per-Job AI Triage Drawer */}
+      <AdminTriagePanel
+        open={Boolean(aiTriagePosting)}
+        onOpenChange={(open) => {
+          if (!open) setAiTriagePosting(null);
+        }}
+        title={aiTriagePosting ? `AI Sourcing Plan · ${aiTriagePosting.id}` : "AI Sourcing Plan"}
+        mode="job"
+        subject={aiTriagePosting || {}}
+        subjectLabel={
+          aiTriagePosting ? `${aiTriagePosting.title} (${aiTriagePosting.company || "Client"})` : ""
+        }
+        actionLabel="Submit Candidate for Role"
+        onApplyAction={() => {
+          const code = aiTriagePosting?.id;
+          setAiTriagePosting(null);
+          if (code) navigate(`/dashboard/vendor/profiles?jobCode=${encodeURIComponent(code)}`);
+        }}
+      />
+
       {/* Status Update Modal */}
       <AnimatePresence>
         {isStatusModalOpen && selectedStatusPosting && (
@@ -416,7 +727,7 @@ export default function VendorAllPostings() {
 
               <div className="p-6">
                 <form 
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     let hasError = false;
                     const newErrors = { status: "", assignee: "" };
@@ -432,10 +743,67 @@ export default function VendorAllPostings() {
                       setStatusErrors(newErrors);
                       return;
                     }
-                    const newPostings = postings.map(p => 
-                      p.id === selectedStatusPosting.id ? { ...p, status: updateStatusVal } : p
+                    const target = selectedStatusPosting;
+                    const chosenRecruiter = vendorRecruiters.find(
+                      (r) => r.id === assignee || r.full_name === assignee
                     );
-                    setPostings(newPostings);
+                    const recruiterDisplay = chosenRecruiter?.full_name || assignee;
+                    if (supabase && target?.dbId) {
+                      if (chosenRecruiter?.id) {
+                        const { error: vuErr } = await supabase
+                          .from("vendor_users")
+                          .update({ assigned_job_id: target.dbId })
+                          .eq("id", chosenRecruiter.id);
+                        if (vuErr) setErrorMsg(vuErr.message);
+                      }
+                      if (vendorCtx?.vendorId) {
+                        const { data: existingJv } = await supabase
+                          .from("job_vendors")
+                          .select("job_id")
+                          .eq("vendor_id", vendorCtx.vendorId)
+                          .eq("job_id", target.dbId)
+                          .maybeSingle();
+                        if (!existingJv) {
+                          await supabase.from("job_vendors").insert({
+                            vendor_id: vendorCtx.vendorId,
+                            job_id: target.dbId,
+                          });
+                        }
+                      }
+                      await appendAuditHistory({
+                        entityType: "job",
+                        entityId: target.dbId,
+                        statusLabel: "Vendor Pipeline Update",
+                        notes: `Vendor stage marked "${updateStatusVal}" · Assigned to ${recruiterDisplay}`,
+                        actorName: user?.email || vendorCtx?.companyName || "Vendor",
+                      });
+                      await supabase.from("activity_logs").insert({
+                        action_type: "vendor_assignment",
+                        description: `${vendorCtx?.companyName || "Vendor"} assigned ${target.id} (${target.title}) to ${recruiterDisplay} [${updateStatusVal}]`,
+                        entity_id: target.dbId,
+                      });
+                    }
+                    const newPostings = allPostings.map((p) =>
+                      p.id === selectedStatusPosting.id
+                        ? {
+                            ...p,
+                            status: updateStatusVal,
+                            assignedRecruiter: recruiterDisplay,
+                            isAssignedToAgency: true,
+                          }
+                        : p
+                    );
+                    setAllPostings(newPostings);
+                    if (target?.dbId) {
+                      setAssignedJobIds((prev) => {
+                        const next = new Set(prev);
+                        next.add(target.dbId);
+                        return next;
+                      });
+                    }
+                    setActionFeedback(
+                      `Updated ${target.id} assignment for ${recruiterDisplay} (${updateStatusVal}).`
+                    );
                     setIsStatusModalOpen(false);
                   }} 
                   className="space-y-5"
@@ -493,13 +861,19 @@ export default function VendorAllPostings() {
                         setAssignee(val);
                         setStatusErrors(prev => ({ ...prev, assignee: "" }));
                       }}
-                      placeholder="Select Assignee..."
-                      options={[
-                        { value: "Sarah Jenkins", label: "Sarah Jenkins" },
-                        { value: "David Chen", label: "David Chen" },
-                        { value: "Michael Ross", label: "Michael Ross" },
-                        { value: "Emily Wang", label: "Emily Wang" }
-                      ]}
+                      placeholder={
+                        vendorRecruiters.length > 0
+                          ? "Select Agency Recruiter..."
+                          : "No recruiters configured yet..."
+                      }
+                      options={
+                        vendorRecruiters.length > 0
+                          ? vendorRecruiters.map((r) => ({
+                              value: r.id,
+                              label: `${r.full_name}${r.email ? ` (${r.email})` : ""}`,
+                            }))
+                          : [{ value: "Agency Lead", label: "Agency Lead (Default)" }]
+                      }
                       className="h-[42px]"
                     />
                   </div>

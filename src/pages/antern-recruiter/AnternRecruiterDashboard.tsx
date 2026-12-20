@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion } from "motion/react";
 import { 
   Users, 
@@ -26,97 +26,196 @@ import {
   ResponsiveContainer,
   Cell
 } from "recharts";
-
-const FUNNEL_DATA = [
-  { name: 'Profiles Added', value: 1250 },
-  { name: 'Scheduled', value: 850 },
-  { name: 'Interviewed', value: 650 },
-  { name: 'Selected', value: 180 },
-];
-
-const TIMELINE_DATA = [
-  { name: 'Mon', interviews: 24, profiles: 45 },
-  { name: 'Tue', interviews: 35, profiles: 52 },
-  { name: 'Wed', interviews: 42, profiles: 38 },
-  { name: 'Thu', interviews: 28, profiles: 65 },
-  { name: 'Fri', interviews: 45, profiles: 48 },
-  { name: 'Sat', interviews: 12, profiles: 15 },
-  { name: 'Sun', interviews: 8, profiles: 10 },
-];
+import { supabase, toLocalDateString } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 const COLORS = ['#94a3b8', '#60a5fa', '#3b82f6', '#10b981'];
 
 export default function AnternRecruiterDashboard() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [candidates, setCandidates] = useState<any[]>([]);
+  const [interviews, setInterviews] = useState<any[]>([]);
+  const [escalations, setEscalations] = useState<any[]>([]);
+  const [jobsCount, setJobsCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  // Calculate mock multipliers based on date presence to simulate data changing
-  const multiplier = useMemo(() => {
-    if (startDate && endDate) return 1.4;
-    if (startDate || endDate) return 0.8;
-    return 1;
-  }, [startDate, endDate]);
-
-  const kpis = [
-    {
-      title: "No of Profiles Added",
-      value: Math.floor(1250 * multiplier).toLocaleString(),
-      trend: "+12.5%",
-      isPositive: true,
-      icon: Users,
-      color: "text-blue-600",
-      bg: "bg-blue-50"
-    },
-    {
-      title: "Interviews Scheduled",
-      value: Math.floor(850 * multiplier).toLocaleString(),
-      trend: "+5.2%",
-      isPositive: true,
-      icon: CalendarClock,
-      color: "text-indigo-600",
-      bg: "bg-indigo-50"
-    },
-    {
-      title: "Interviews Rated",
-      value: Math.floor(650 * multiplier).toLocaleString(),
-      trend: "-2.1%",
-      isPositive: false,
-      icon: Star,
-      color: "text-amber-500",
-      bg: "bg-amber-50"
-    },
-    {
-      title: "Escalations",
-      value: Math.floor(12 * (2 - multiplier)).toString(),
-      trend: "-15.0%",
-      isPositive: true, // Lower escalations is positive
-      icon: AlertTriangle,
-      color: "text-rose-500",
-      bg: "bg-rose-50"
-    },
-    {
-      title: "Today's Interviews",
-      value: Math.floor(45 * multiplier).toString(),
-      trend: "+8.4%",
-      isPositive: true,
-      icon: Clock,
-      color: "text-emerald-600",
-      bg: "bg-emerald-50"
-    },
-    {
-      title: "No Of Postings",
-      value: Math.floor(28 * multiplier).toString(),
-      trend: "Stable",
-      isPositive: true,
-      icon: Briefcase,
-      color: "text-purple-600",
-      bg: "bg-purple-50"
+  const loadDashboard = async () => {
+    setIsLoading(true);
+    setErrorMsg("");
+    try {
+      const [candRes, intRes, escRes, jobsRes] = await Promise.all([
+        supabase.from("candidates").select("id, status, created_at"),
+        supabase.from("interviews").select("id, status, scheduled_at, rating, created_at"),
+        supabase.from("client_escalations").select("id, status, created_at"),
+        supabase.from("jobs").select("id", { count: "exact", head: true }),
+      ]);
+      if (candRes.error || intRes.error || escRes.error || jobsRes.error) {
+        setErrorMsg(
+          candRes.error?.message ||
+            intRes.error?.message ||
+            escRes.error?.message ||
+            jobsRes.error?.message ||
+            "Failed to load dashboard metrics."
+        );
+      }
+      setCandidates(candRes.data ?? []);
+      setInterviews(intRes.data ?? []);
+      setEscalations(escRes.data ?? []);
+      setJobsCount(jobsRes.count ?? 0);
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
+
+  useEffect(() => {
+    void loadDashboard();
+  }, []);
+
+  const inRange = (iso?: string | null) => {
+    if (!iso) return true;
+    const d = iso.slice(0, 10);
+    if (startDate && d < startDate) return false;
+    if (endDate && d > endDate) return false;
+    return true;
+  };
+
+  const { kpis, funnelData, timelineData } = useMemo(() => {
+    const fCands = candidates.filter((c) => inRange(c.created_at));
+    const fInts = interviews.filter((i) => inRange(i.scheduled_at || i.created_at));
+    const fEscs = escalations.filter((e) => inRange(e.created_at));
+
+    const scheduledCount = fInts.filter((i) => i.status === "scheduled" || i.status === "completed").length;
+    const ratedCount = fInts.filter((i) => i.rating != null).length;
+    const openEscCount = fEscs.filter((e) => e.status !== "resolved").length;
+    const todayStr = toLocalDateString(new Date());
+    const todaysCount = interviews.filter((i) => (i.scheduled_at || "").slice(0, 10) === todayStr).length;
+    const completedCount = fInts.filter((i) => i.status === "completed").length;
+    const selectedCount = fCands.filter((c) => c.status === "hired" || c.status === "in_process").length;
+
+    const endDt = endDate ? new Date(`${endDate}T23:59:59`) : new Date();
+    const startDt = startDate ? new Date(`${startDate}T00:00:00`) : new Date(endDt.getTime() - 7 * 86400000);
+    const spanMs = Math.max(86400000, endDt.getTime() - startDt.getTime());
+    const prevEnd = new Date(startDt.getTime() - 1);
+    const prevStart = new Date(prevEnd.getTime() - spanMs);
+    const inPrev = (iso?: string | null) => {
+      if (!iso) return false;
+      const t = new Date(iso).getTime();
+      return t >= prevStart.getTime() && t <= prevEnd.getTime();
+    };
+    const inCurr = (iso?: string | null) => {
+      if (!iso) return false;
+      const t = new Date(iso).getTime();
+      return t >= startDt.getTime() && t <= endDt.getTime();
+    };
+    const pctDelta = (curr: number, prev: number) => {
+      if (prev === 0) return { label: curr > 0 ? `+${curr} new` : "0%", isPositive: true };
+      const diff = Math.round(((curr - prev) / prev) * 100);
+      return { label: `${diff >= 0 ? "+" : ""}${diff}%`, isPositive: diff >= 0 };
+    };
+
+    const candDelta = pctDelta(
+      candidates.filter((c) => inCurr(c.created_at)).length,
+      candidates.filter((c) => inPrev(c.created_at)).length
+    );
+    const intDelta = pctDelta(
+      interviews.filter((i) => inCurr(i.scheduled_at || i.created_at) && (i.status === "scheduled" || i.status === "completed")).length,
+      interviews.filter((i) => inPrev(i.scheduled_at || i.created_at) && (i.status === "scheduled" || i.status === "completed")).length
+    );
+    const ratedDelta = pctDelta(
+      interviews.filter((i) => inCurr(i.scheduled_at || i.created_at) && i.rating != null).length,
+      interviews.filter((i) => inPrev(i.scheduled_at || i.created_at) && i.rating != null).length
+    );
+
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const tMap = Object.fromEntries(days.map((d) => [d, { name: d, interviews: 0, profiles: 0 }]));
+    const dayIdxToName = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    fCands.forEach((c) => {
+      if (c.created_at) {
+        const name = dayIdxToName[new Date(c.created_at).getDay()];
+        if (tMap[name]) tMap[name].profiles += 1;
+      }
+    });
+    fInts.forEach((i) => {
+      const dt = i.scheduled_at || i.created_at;
+      if (dt) {
+        const name = dayIdxToName[new Date(dt).getDay()];
+        if (tMap[name]) tMap[name].interviews += 1;
+      }
+    });
+
+    return {
+      kpis: [
+        {
+          title: "No of Profiles Added",
+          value: fCands.length.toLocaleString(),
+          trend: candDelta.label,
+          isPositive: candDelta.isPositive,
+          icon: Users,
+          color: "text-blue-600",
+          bg: "bg-blue-50"
+        },
+        {
+          title: "Interviews Scheduled",
+          value: scheduledCount.toLocaleString(),
+          trend: intDelta.label,
+          isPositive: intDelta.isPositive,
+          icon: CalendarClock,
+          color: "text-indigo-600",
+          bg: "bg-indigo-50"
+        },
+        {
+          title: "Interviews Rated",
+          value: ratedCount.toLocaleString(),
+          trend: ratedDelta.label,
+          isPositive: ratedDelta.isPositive,
+          icon: Star,
+          color: "text-amber-500",
+          bg: "bg-amber-50"
+        },
+        {
+          title: "Escalations",
+          value: openEscCount.toString(),
+          trend: openEscCount > 3 ? "High" : "Controlled",
+          isPositive: openEscCount <= 3,
+          icon: AlertTriangle,
+          color: "text-rose-500",
+          bg: "bg-rose-50"
+        },
+        {
+          title: "Today's Interviews",
+          value: todaysCount.toString(),
+          trend: "Live",
+          isPositive: true,
+          icon: Clock,
+          color: "text-emerald-600",
+          bg: "bg-emerald-50"
+        },
+        {
+          title: "No Of Postings",
+          value: jobsCount.toString(),
+          trend: "Active",
+          isPositive: true,
+          icon: Briefcase,
+          color: "text-purple-600",
+          bg: "bg-purple-50"
+        }
+      ],
+      funnelData: [
+        { name: 'Profiles Added', value: fCands.length },
+        { name: 'Scheduled', value: scheduledCount },
+        { name: 'Interviewed', value: completedCount },
+        { name: 'Selected', value: selectedCount },
+      ],
+      timelineData: days.map((d) => tMap[d]),
+    };
+  }, [candidates, interviews, escalations, jobsCount, startDate, endDate]);
 
   const handleReload = () => {
     setStartDate("");
     setEndDate("");
+    void loadDashboard();
   };
 
   return (
@@ -172,19 +271,38 @@ export default function AnternRecruiterDashboard() {
             <button 
               onClick={handleReload}
               className="flex items-center justify-center w-[42px] h-[42px] bg-white border border-slate-200 text-slate-500 rounded-xl hover:bg-slate-50 hover:text-rose-500 transition-colors shadow-sm shrink-0"
-              title="Clear Dates"
+              title="Clear Dates & Reload"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </button>
             <button 
+              onClick={() => void loadDashboard()}
               className="flex items-center justify-center w-[42px] h-[42px] bg-primary text-white rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 shrink-0"
-              title="Filter"
+              title="Refresh Filtered Metrics"
             >
               <Search className="w-4 h-4" />
             </button>
           </div>
         </motion.div>
       </div>
+
+      {errorMsg && (
+        <div className="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
+          {errorMsg}
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Recruiter Funnel & SLA Briefing"
+        subtitle="Gemini-powered analysis of interview conversion, open escalations, and daily interview load"
+        scope="antern_recruiter_dashboard"
+        summaryData={{
+          dateRange: { startDate: startDate || "All", endDate: endDate || "All" },
+          jobsCount,
+          kpis: kpis.map((k) => ({ title: k.title, value: k.value, trend: k.trend })),
+          funnelData,
+        }}
+      />
 
       {/* KPIs Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -235,7 +353,7 @@ export default function AnternRecruiterDashboard() {
           </div>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={FUNNEL_DATA} layout="vertical" margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
+              <BarChart data={funnelData} layout="vertical" margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9" />
                 <XAxis type="number" hide />
                 <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12, fontWeight: 600 }} width={100} />
@@ -244,7 +362,7 @@ export default function AnternRecruiterDashboard() {
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />
                 <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={32}>
-                  {FUNNEL_DATA.map((entry, index) => (
+                  {funnelData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Bar>
@@ -266,7 +384,7 @@ export default function AnternRecruiterDashboard() {
           </div>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={TIMELINE_DATA} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+              <AreaChart data={timelineData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorInterviews" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>

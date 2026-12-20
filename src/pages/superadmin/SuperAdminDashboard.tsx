@@ -33,6 +33,7 @@ import {
   type ActivityActionType,
   type ActivityLogRow,
 } from "../../../lib/supabase";
+import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type MetricCard = {
   title: string;
@@ -483,6 +484,27 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
       </div>
+
+      {/* AI Executive Ops Briefing */}
+      <AdminBriefingCard
+        title="AI Executive Ops Briefing"
+        subtitle="Synthesize live KPIs, weekday interview velocity, and recent alerts into prioritized actions."
+        scope="SuperAdmin Executive Dashboard"
+        summaryData={{
+          dateRange: appliedRange,
+          metrics: metrics.map((m) => ({ label: m.title, value: m.value, trend: m.trend })),
+          weekdayVolume: chartData,
+          recentEvents: recentActivity.slice(0, 6).map((a) => `${a.action}: ${a.target}`),
+        }}
+        buttonLabel="Generate Ops Briefing"
+        onActionClick={(act) => {
+          const low = act.toLowerCase();
+          if (low.includes("escalat")) navigate("/dashboard/superadmin/escalation");
+          else if (low.includes("follow")) navigate("/dashboard/superadmin/follow-ups");
+          else if (low.includes("rating") || low.includes("score")) navigate("/dashboard/superadmin/interviews/rating");
+          else navigate("/dashboard/superadmin/interviews");
+        }}
+      />
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">

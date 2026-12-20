@@ -1,189 +1,389 @@
-import React, { useState } from 'react';
-import { 
-  Calendar, 
-  Clock, 
-  BookOpen, 
-  CheckCircle2, 
-  Send,
+import { useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Clock,
   Info,
-  HelpCircle
+  Layers,
+  RotateCcw,
+  Send,
+  Sparkles,
+  Video,
 } from 'lucide-react';
-import { SearchableSelect } from '../../components/SearchableSelect';
+import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { BookedPrepRoadmap, ScheduleAIAssistantBar, ScopeBlueprintPanel } from '../../components/ScheduleAIComponents';
+import { SearchableSelect } from '../../components/SearchableSelect';
+import { mySkills } from '../../lib/candidateSkills';
+import { bookInterview, firstDay, interviewAt, interviewTimes, lastDay, skillFeedback, useInterviewSkills, useMyInterviews } from '../../lib/interviews';
+import { useOpenJobs } from '../../lib/jobs';
+import { useProfile } from '../../lib/profile';
+import { skillKey } from '../../lib/skills';
 
-// Mock Options
-const timeSlotOptions = [
-  { value: '10:00 AM - 11:00 AM', label: '10:00 AM - 11:00 AM' },
-  { value: '11:30 AM - 12:30 PM', label: '11:30 AM - 12:30 PM' },
-  { value: '02:00 PM - 03:00 PM', label: '02:00 PM - 03:00 PM' },
-  { value: '04:00 PM - 05:00 PM', label: '04:00 PM - 05:00 PM' },
-];
+const quickDates = (count = 6) => {
+  const days: { value: string; weekday: string; dayNum: string; month: string; tag?: string }[] = [];
+  for (let offset = 1; offset <= count; offset++) {
+    const dt = new Date(Date.now() + offset * 86_400_000);
+    const value = dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const weekday = dt.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' });
+    const dayNum = dt.toLocaleDateString('en-IN', { day: '2-digit', timeZone: 'Asia/Kolkata' });
+    const month = dt.toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' });
+    days.push({ value, weekday, dayNum, month, tag: offset === 1 ? 'Tomorrow' : undefined });
+  }
+  return days;
+};
 
-const skillOptions = [
-  { value: 'react', label: 'React.js' },
-  { value: 'node', label: 'Node.js' },
-  { value: 'java', label: 'Java' },
-  { value: 'python', label: 'Python' },
-  { value: 'aws', label: 'AWS' },
-  { value: 'docker', label: 'Docker' },
-  { value: 'kubernetes', label: 'Kubernetes' },
-  { value: 'sql', label: 'SQL / Databases' },
-  { value: 'typescript', label: 'TypeScript' },
-  { value: 'system-design', label: 'System Design' },
-];
+const formatReadableDate = (iso: string) => {
+  if (!iso) return 'Not selected';
+  const dt = new Date(`${iso}T00:00:00+05:30`);
+  return dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+};
 
 export default function CandidateScheduleInterview() {
+  const { profile } = useProfile();
+  const skills = useInterviewSkills();
+  const interviews = useMyInterviews();
+  const openJobs = useOpenJobs();
+  const pastScores = useMemo(
+    () => skillFeedback(interviews.items, profile?.primarySkill ?? '').map((s) => ({ name: s.name, score: s.score })),
+    [interviews.items, profile?.primarySkill]
+  );
+  const upcomingDays = useMemo(() => quickDates(6), []);
+
   const [formData, setFormData] = useState({
-    date: '',
+    date: upcomingDays[0]?.value ?? '',
     timeSlot: '',
     primarySkill: '',
     secondarySkills: ['', '', '', '', ''],
-    agreed: false
+    agreed: false,
   });
+  const [scopeOpen, setScopeOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSelectChange = (field: string) => (value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
+  const chosen = [formData.primarySkill, ...formData.secondarySkills].filter(Boolean);
+  const mandatoryCount = formData.secondarySkills.slice(0, 3).filter(Boolean).length;
+  const selectedSlotLabel = interviewTimes.find((t) => t.value === formData.timeSlot)?.label ?? '';
+
+  const skillOptions = (current: string) =>
+    skills.items
+      .filter((name) => name === current || !chosen.includes(name))
+      .map((name) => ({ value: name, label: name }));
 
   const handleSecondarySkillChange = (index: number) => (value: string) => {
-    setFormData(prev => {
-      const newSkills = [...prev.secondarySkills];
-      newSkills[index] = value;
-      return { ...prev, secondarySkills: newSkills };
+    setFormData((prev) => {
+      const next = [...prev.secondarySkills];
+      next[index] = value;
+      return { ...prev, secondarySkills: next };
     });
   };
 
-  const isFormValid = () => {
-    const hasMandatorySecondary = formData.secondarySkills.slice(0, 3).every(skill => skill !== '');
-    return (
-      formData.date !== '' &&
-      formData.timeSlot !== '' &&
-      formData.primarySkill !== '' &&
-      hasMandatorySecondary &&
-      formData.agreed
-    );
+  const canFillFromProfile = Boolean(profile && skills.items.length > 0 && mySkills(profile).length > 0);
+
+  const handleFillFromProfile = () => {
+    if (!profile || skills.items.length === 0) return;
+    const matchCatalog = (raw: string) =>
+      skills.items.find((item) => skillKey(item) === skillKey(raw));
+
+    const profileAll = mySkills(profile).map(matchCatalog).filter((x): x is string => Boolean(x));
+    const primary = (profile.primarySkill && matchCatalog(profile.primarySkill)) || profileAll[0] || '';
+    const uniqueSecondary = [...new Set(profileAll.filter((s) => s !== primary))].slice(0, 5);
+    const padded = [0, 1, 2, 3, 4].map((i) => uniqueSecondary[i] ?? '');
+
+    setFormData((prev) => ({
+      ...prev,
+      primarySkill: primary || prev.primarySkill,
+      secondarySkills: padded.some(Boolean) ? padded : prev.secondarySkills,
+    }));
   };
 
-  const handleSubmit = () => {
-    if (!isFormValid()) return;
+  const isSlotReady = formData.date !== '' && formData.timeSlot !== '';
+  const isPrimaryReady = formData.primarySkill !== '';
+  const isSecondaryReady = mandatoryCount === 3;
+  const isFormValid = isSlotReady && isPrimaryReady && isSecondaryReady && formData.agreed;
+
+  const handleSubmit = async () => {
+    if (!isFormValid || isSubmitting) return;
     setIsSubmitting(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setError('');
+    try {
+      await bookInterview(interviewAt(formData.date, formData.timeSlot), chosen);
       setSubmitted(true);
-    }, 1500);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (submitted) {
+    const bookedAt = formData.date && formData.timeSlot ? interviewAt(formData.date, formData.timeSlot) : new Date(Date.now() + 86_400_000);
+    const daysUntil = Math.max(1, Math.ceil((bookedAt.getTime() - Date.now()) / 86_400_000));
     return (
-      <div className="w-full flex flex-col items-center justify-center py-20">
-        <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-6">
-          <CheckCircle2 className="w-10 h-10" />
+      <div className="w-full flex flex-col items-center justify-center py-12 space-y-8">
+        <div className="bg-white rounded-3xl border border-slate-200/70 shadow-sm p-8 sm:p-10 max-w-lg w-full text-center space-y-6">
+          <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-10 h-10" />
+          </div>
+          <div>
+            <h2 className="text-3xl font-bold font-heading text-slate-800">Interview booked</h2>
+            <p className="text-slate-500 mt-2 text-sm leading-relaxed">
+              We are matching you with a specialist interviewer. Their name and your video link will appear on your dashboard as soon as confirmed.
+            </p>
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200/70 rounded-2xl p-4 text-left text-sm space-y-2">
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Date & Time</span>
+              <span className="font-bold text-slate-800">{formatReadableDate(formData.date)} • {selectedSlotLabel}</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500">Primary Focus</span>
+              <span className="font-bold text-[#0085F7]">{formData.primarySkill}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link to="/dashboard/candidate" className="px-6 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors">
+              Go to dashboard
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setSubmitted(false);
+                setFormData({
+                  date: upcomingDays[0]?.value ?? '',
+                  timeSlot: '',
+                  primarySkill: '',
+                  secondarySkills: ['', '', '', '', ''],
+                  agreed: false,
+                });
+              }}
+              className="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
+            >
+              Schedule another
+            </button>
+          </div>
         </div>
-        <h2 className="text-3xl font-bold font-heading text-slate-800 mb-2">Interview Scheduled!</h2>
-        <p className="text-slate-500 max-w-md text-center mb-8">
-          Your interview has been successfully scheduled. You will receive an email confirmation with the meeting link shortly.
-        </p>
-        <button 
-          onClick={() => {
-            setSubmitted(false);
-            setFormData({
-              date: '',
-              timeSlot: '',
-              primarySkill: '',
-              secondarySkills: ['', '', '', '', ''],
-              agreed: false
-            });
-          }}
-          className="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium transition-colors"
-        >
-          Schedule Another
-        </button>
+
+        <BookedPrepRoadmap primarySkill={formData.primarySkill} skills={chosen} daysUntil={daysUntil} />
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold font-heading text-slate-800">Schedule Interview</h1>
-        <p className="text-slate-500 mt-1">Select your preferred time and list your core competencies.</p>
+    <div className="w-full space-y-8 pb-10">
+      {/* Page Header + Step Progress Strip */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#0085F7] border border-blue-100 text-xs font-bold uppercase tracking-wider">
+            <Video className="w-3.5 h-3.5" aria-hidden="true" />
+            60-Min Live Technical Evaluation
+          </span>
+          <h1 className="text-3xl font-bold font-heading text-slate-800 mt-2">Schedule Interview</h1>
+          <p className="text-slate-500 mt-1">Pick a convenient slot in IST and choose the skills you want evaluated.</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          {[
+            { label: '1. Date & Slot', done: isSlotReady },
+            { label: '2. Primary Skill', done: isPrimaryReady },
+            { label: '3. Supporting Stack', done: isSecondaryReady },
+          ].map((step) => (
+            <span
+              key={step.label}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors',
+                step.done
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-white text-slate-500 border-slate-200'
+              )}
+            >
+              {step.done && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+              {step.label}
+            </span>
+          ))}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Left Column: Form Fields */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        {/* Left 2 Columns: Visual Scheduler & Skill Stack */}
         <div className="lg:col-span-2 space-y-8">
-          
-          {/* Card 1: Timing & Availability */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/60">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-blue-50 text-[#0085F7] rounded-xl flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-slate-800">Timing & Availability</h2>
-              <p className="text-sm text-slate-500">When would you like to schedule your interview?</p>
-            </div>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-slate-700 ml-1">
-                Interview Date <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
+          {/* Card 1: Quick Date Strip + Clickable Time Slots */}
+          <section className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/70 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 bg-blue-50 text-[#0085F7] rounded-2xl flex items-center justify-center border border-blue-100 shrink-0">
+                  <Calendar className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">1. Choose Date & Time (IST)</h2>
+                  <p className="text-sm text-slate-500">Select one of the next available days or pick any date up to 60 days ahead.</p>
+                </div>
+              </div>
+
+              <div className="w-full sm:w-auto">
+                <label className="sr-only" htmlFor="schedule-custom-date">Custom Interview Date</label>
                 <input
+                  id="schedule-custom-date"
                   type="date"
+                  aria-label="Interview Date"
+                  min={firstDay()}
+                  max={lastDay()}
                   value={formData.date}
-                  onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all text-slate-700 font-medium"
+                  onChange={(e) => setFormData((prev) => ({ ...prev, date: e.target.value }))}
+                  className="w-full sm:w-auto px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-slate-700 ml-1">
-                Time Slot <span className="text-red-500">*</span>
-              </label>
-              <SearchableSelect
-                options={timeSlotOptions}
-                value={formData.timeSlot}
-                onChange={handleSelectChange('timeSlot')}
-                placeholder="Select Time Slot"
-                icon={<Clock className="w-4 h-4" />}
-              />
+            {/* Quick Date Pills */}
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+              {upcomingDays.map((d) => {
+                const active = formData.date === d.value;
+                return (
+                  <button
+                    key={d.value}
+                    type="button"
+                    onClick={() => setFormData((prev) => ({ ...prev, date: d.value }))}
+                    className={cn(
+                      'flex flex-col items-center justify-center rounded-2xl p-3 border text-center transition-all',
+                      active
+                        ? 'bg-[#0085F7] text-white border-[#0085F7] shadow-sm shadow-[#0085F7]/25'
+                        : 'bg-slate-50/70 hover:bg-blue-50/50 text-slate-700 border-slate-200/80 hover:border-blue-200'
+                    )}
+                  >
+                    <span className={cn('text-[11px] font-bold uppercase tracking-wider', active ? 'text-blue-100' : 'text-slate-400')}>
+                      {d.tag ?? d.weekday}
+                    </span>
+                    <span className="text-xl font-bold font-heading leading-tight mt-0.5">{d.dayNum}</span>
+                    <span className={cn('text-xs font-medium', active ? 'text-blue-100' : 'text-slate-500')}>{d.month}</span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
-        </div>
 
-        {/* Card 2: Skill Assessment */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/60">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-slate-800">Skill Assessment</h2>
-              <p className="text-sm text-slate-500">Select the skills you want to be evaluated on.</p>
-            </div>
-          </div>
+            {/* Clickable Time Slot Cards */}
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-bold text-slate-700 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                  Available 60-minute slots <span className="text-red-500">*</span>
+                </p>
+                <span className="text-xs font-medium text-slate-400">Asia/Kolkata (IST)</span>
+              </div>
 
-          <div className="space-y-8">
-            {/* Primary Skill */}
-            <div className="space-y-2 border-b border-slate-100 pb-8">
-              <label className="text-sm font-bold text-slate-700 ml-1">
-                Primary Skill <span className="text-red-500">*</span>
-              </label>
-              <p className="text-xs text-slate-500 ml-1 mb-2">This will be the main focus of your technical interview.</p>
-              <div className="max-w-md">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {interviewTimes.map((slot) => {
+                  const active = formData.timeSlot === slot.value;
+                  return (
+                    <button
+                      key={slot.value}
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, timeSlot: slot.value }))}
+                      className={cn(
+                        'flex items-center justify-between rounded-2xl px-4 py-3.5 border text-left transition-all',
+                        active
+                          ? 'bg-blue-50/80 border-[#0085F7] text-[#0085F7] ring-2 ring-[#0085F7]/20'
+                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                      )}
+                    >
+                      <span className="flex items-center gap-2.5 text-sm font-bold">
+                        <Clock className={cn('w-4 h-4', active ? 'text-[#0085F7]' : 'text-slate-400')} aria-hidden="true" />
+                        {slot.label}
+                      </span>
+                      <span
+                        className={cn(
+                          'w-5 h-5 rounded-full border flex items-center justify-center transition-colors',
+                          active ? 'bg-[#0085F7] border-[#0085F7] text-white' : 'border-slate-300'
+                        )}
+                      >
+                        {active && <Check className="w-3 h-3" aria-hidden="true" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Card 2: Evaluation Skills */}
+          <section className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/70 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center border border-indigo-100 shrink-0">
+                  <BookOpen className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-800">2. Skill Assessment Stack</h2>
+                  <p className="text-sm text-slate-500">Choose 1 primary deep-dive skill and 3–5 supporting skills.</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {canFillFromProfile && (
+                  <button
+                    type="button"
+                    onClick={handleFillFromProfile}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 text-xs font-bold transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
+                    Auto-fill from profile
+                  </button>
+                )}
+                {chosen.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({ ...prev, primarySkill: '', secondarySkills: ['', '', '', '', ''] }))
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {skills.error && (
+              <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl p-3">
+                {skills.error}{' '}
+                <button type="button" onClick={skills.reload} className="font-bold underline">
+                  Try again
+                </button>
+              </p>
+            )}
+
+            <ScheduleAIAssistantBar
+              designation={profile?.designation ?? ''}
+              candidateSkills={mySkills(profile)}
+              availableSkills={skills.items}
+              pastScores={pastScores}
+              openJobs={openJobs.jobs}
+              onApplyStack={(primary, secondary) => {
+                const padded = [0, 1, 2, 3, 4].map((i) => secondary[i] ?? '');
+                setFormData((prev) => ({ ...prev, primarySkill: primary, secondarySkills: padded }));
+              }}
+            />
+
+            {/* Primary Skill Spotlight */}
+            <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-bold text-slate-800">
+                  Primary Focus Skill <span className="text-red-500">*</span>
+                </label>
+                <span className="text-xs font-semibold text-blue-600">~60% of interview time</span>
+              </div>
+              <p className="text-xs text-slate-500">Your interviewer will be matched primarily on this specialty.</p>
+              <div className="max-w-md pt-1">
                 <SearchableSelect
-                  options={skillOptions}
+                  options={skillOptions(formData.primarySkill)}
                   value={formData.primarySkill}
-                  onChange={handleSelectChange('primarySkill')}
+                  onChange={(val) => setFormData((prev) => ({ ...prev, primarySkill: val }))}
                   placeholder="Select Primary Skill"
                 />
               </div>
@@ -191,11 +391,23 @@ export default function CandidateScheduleInterview() {
 
             {/* Secondary Skills */}
             <div className="space-y-4">
-              <label className="text-sm font-bold text-slate-700 ml-1 block">
-                Secondary Skills
-              </label>
-              <p className="text-xs text-slate-500 ml-1 mb-4">Please select up to 5 additional skills. The first 3 are mandatory.</p>
-              
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">Supporting Skills</h3>
+                  <p className="text-xs text-slate-500">Pick 3 mandatory skills and up to 2 optional extras.</p>
+                </div>
+                <span
+                  className={cn(
+                    'px-2.5 py-1 rounded-full text-xs font-bold border',
+                    isSecondaryReady
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                  )}
+                >
+                  {mandatoryCount} / 3 mandatory selected
+                </span>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[0, 1, 2, 3, 4].map((index) => {
                   const isMandatory = index < 3;
@@ -206,7 +418,7 @@ export default function CandidateScheduleInterview() {
                         {!isMandatory && <span className="text-slate-400 font-normal ml-1">(Optional)</span>}
                       </label>
                       <SearchableSelect
-                        options={skillOptions}
+                        options={skillOptions(formData.secondarySkills[index])}
                         value={formData.secondarySkills[index]}
                         onChange={handleSecondarySkillChange(index)}
                         placeholder={`Select Skill ${index + 1}`}
@@ -216,95 +428,139 @@ export default function CandidateScheduleInterview() {
                 })}
               </div>
             </div>
-          </div>
+          </section>
         </div>
 
-        </div>
-
-        {/* Right Column: Information Cards */}
-        <div className="space-y-8">
-          
-          {/* What to Expect Card */}
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl p-6 shadow-sm border border-blue-100">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
-                <Info className="w-5 h-5" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-800">What to Expect</h3>
+        {/* Right Sticky Column: Booking Summary & Confirmation + What to Expect */}
+        <div className="space-y-6 lg:sticky lg:top-6">
+          <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/70 space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h2 className="text-lg font-bold font-heading text-slate-800">Booking Summary</h2>
+              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">60 mins</span>
             </div>
-            <ul className="space-y-3 text-sm text-slate-600 mb-2">
-              <li className="flex items-start gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-400 mt-1.5 shrink-0" />
-                <p>The interview will be conducted via video call and lasts approximately 60 minutes.</p>
+
+            <dl className="space-y-3 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <dt className="text-slate-500">Date</dt>
+                <dd className="font-bold text-slate-800 text-right">{formatReadableDate(formData.date)}</dd>
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <dt className="text-slate-500">Time (IST)</dt>
+                <dd className={cn('font-bold text-right', selectedSlotLabel ? 'text-slate-800' : 'text-slate-400')}>
+                  {selectedSlotLabel || 'Choose a slot'}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <dt className="text-slate-500">Primary focus</dt>
+                <dd className={cn('font-bold text-right', formData.primarySkill ? 'text-[#0085F7]' : 'text-slate-400')}>
+                  {formData.primarySkill || 'Not chosen'}
+                </dd>
+              </div>
+            </dl>
+
+            {formData.secondarySkills.some(Boolean) && (
+              <div className="pt-2 border-t border-slate-100">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Supporting Skills</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {formData.secondarySkills.filter(Boolean).map((sk) => (
+                    <span key={sk} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+                      {sk}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {isPrimaryReady && (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setScopeOpen(true)}
+                className="w-full py-2.5 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 text-xs font-bold transition-colors flex items-center justify-center gap-2"
+              >
+                <Layers className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                Preview 60-min interview blueprint
+              </button>
+            )}
+
+            <label className="flex items-start gap-3 cursor-pointer group pt-3 border-t border-slate-100">
+              <div className="relative flex items-center justify-center mt-0.5 shrink-0">
+                <input
+                  type="checkbox"
+                  checked={formData.agreed}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, agreed: e.target.checked }))}
+                  className="peer sr-only"
+                />
+                <div className="w-5 h-5 border-2 border-slate-300 rounded-[6px] peer-checked:bg-[#0085F7] peer-checked:border-[#0085F7] transition-all group-hover:border-[#0085F7]" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-white absolute pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity" />
+              </div>
+              <span className="text-xs text-slate-600 leading-relaxed">
+                <strong className="text-slate-800 block">I confirm availability & agree to interview policy *</strong>
+                You will join on time with working camera/mic.
+              </span>
+            </label>
+
+            {error && (
+              <p role="alert" className="rounded-xl bg-red-50 border border-red-100 p-3 text-xs font-medium text-red-600">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={!isFormValid || isSubmitting}
+              className={cn(
+                'w-full py-3.5 px-6 rounded-xl font-bold transition-all shadow-sm flex items-center justify-center gap-2',
+                isFormValid
+                  ? 'bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20'
+                  : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+              )}
+            >
+              {isSubmitting ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                  Schedule Interview
+                </>
+              )}
+            </button>
+          </section>
+
+          {/* What to Expect Card */}
+          <section className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl p-6 shadow-sm border border-blue-100">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-9 h-9 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
+                <Info className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <h3 className="text-base font-bold text-slate-800">What to Expect</h3>
+            </div>
+            <ul className="space-y-2.5 text-sm text-slate-600">
+              <li className="flex items-start gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 shrink-0" />
+                <span>60-minute live video round scored independently per skill.</span>
               </li>
-              <li className="flex items-start gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-400 mt-1.5 shrink-0" />
-                <p>You will be evaluated primarily on the <strong>Primary Skill</strong> you select.</p>
+              <li className="flex items-start gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 shrink-0" />
+                <span>Hiring companies view your verified skill ratings and summary.</span>
               </li>
-              <li className="flex items-start gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-400 mt-1.5 shrink-0" />
-                <p>Be prepared to discuss your experience related to your mandatory Secondary Skills.</p>
+              <li className="flex items-start gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 shrink-0" />
+                <span>Need prep first? Use Practice with AI from your dashboard right after booking.</span>
               </li>
             </ul>
-          </div>
-
-          {/* Need Help Card */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 flex flex-col items-center text-center">
-            <div className="w-12 h-12 bg-slate-50 text-slate-500 rounded-2xl flex items-center justify-center mb-4 border border-slate-100">
-              <HelpCircle className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-800">Need Assistance?</h3>
-            <p className="text-sm text-slate-500 mt-1 mb-5">
-              Having trouble finding a suitable time slot or have questions about the process?
-            </p>
-            <button className="w-full py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-sm font-bold transition-colors">
-              Contact Support
-            </button>
-          </div>
-
+          </section>
         </div>
       </div>
 
-      {/* Action Area (Full Width / Bottom) */}
-      <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <label className="flex items-start gap-3 cursor-pointer group">
-            <div className="relative flex items-center justify-center mt-0.5">
-              <input
-                type="checkbox"
-                checked={formData.agreed}
-                onChange={(e) => setFormData(prev => ({ ...prev, agreed: e.target.checked }))}
-                className="peer sr-only"
-              />
-              <div className="w-5 h-5 border-2 border-slate-300 rounded-[6px] peer-checked:bg-[#0085F7] peer-checked:border-[#0085F7] transition-all group-hover:border-[#0085F7]" />
-              <CheckCircle2 className="w-3.5 h-3.5 text-white absolute pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity" />
-            </div>
-            <div className="text-sm">
-              <p className="font-semibold text-slate-800">I Agree to the Terms & Conditions <span className="text-red-500">*</span></p>
-              <p className="text-slate-500 mt-0.5 max-w-md">By scheduling, you agree to our interview policy and confirm your availability for the selected time slot.</p>
-            </div>
-          </label>
-
-          <button
-            onClick={handleSubmit}
-            disabled={!isFormValid() || isSubmitting}
-            className={cn(
-              "shrink-0 px-8 py-3.5 rounded-xl font-bold transition-all shadow-sm flex items-center gap-2",
-              isFormValid() 
-                ? "bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20" 
-                : "bg-slate-200 text-slate-400 cursor-not-allowed"
-            )}
-          >
-            {isSubmitting ? (
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <>
-                <Send className="w-4 h-4" />
-                Schedule Interview
-              </>
-            )}
-          </button>
-        </div>
-
+      <ScopeBlueprintPanel
+        open={scopeOpen}
+        onOpenChange={setScopeOpen}
+        primarySkill={formData.primarySkill}
+        secondarySkills={formData.secondarySkills}
+        designation={profile?.designation ?? ''}
+      />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   User,
+  KeyRound,
   PanelLeftClose,
   PanelLeftOpen,
   LogOut,
@@ -23,6 +24,8 @@ import {
 } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { motion, AnimatePresence } from "motion/react";
+import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../lib/supabase";
+import { type PortalNotification } from "../lib/portalData";
 
 type SubNavItem = {
   title: string;
@@ -54,18 +57,40 @@ const navItems: NavItem[] = [
   }
 ];
 
-const mockNotifications = [
-  { id: 1, title: "New Interview Scheduled", message: "An interview is scheduled for 2:00 PM.", time: "10m ago", read: false },
-  { id: 2, title: "Candidate Follow-up", message: "Reminder to follow up with candidate John Doe.", time: "1h ago", read: false },
-];
+const AM_ACTION_TITLES: Record<ActivityActionType, string> = {
+  company_added: "New Company Registered",
+  escalation_created: "Client Escalation",
+  interview_completed: "Interview Completed",
+  candidate_rejected: "Candidate Status Updated",
+  self_registered: "Candidate Self-Registered",
+  interview_rated: "Interview Rated",
+};
 
 export default function AccountManagerLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [companyLogo, setCompanyLogo] = useState("https://upload.wikimedia.org/wikipedia/commons/0/0e/Tata_Consultancy_Services_old_logo.svg");
-  const handleLogoUpload = (e: any) => {
-    if (e.target.files && e.target.files[0]) {
-      setCompanyLogo(URL.createObjectURL(e.target.files[0]));
+  const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  const [companyLogo, setCompanyLogo] = useState<string>(() => {
+    try {
+      return localStorage.getItem("iai_am_brand_logo") || "";
+    } catch {
+      return "";
     }
+  });
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setCompanyLogo(reader.result);
+        try {
+          localStorage.setItem("iai_am_brand_logo", reader.result);
+        } catch {
+          // Ignore storage quota errors.
+        }
+      }
+    };
+    reader.readAsDataURL(file);
   };
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -73,7 +98,46 @@ export default function AccountManagerLayout() {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const userInitials = (user?.name || "Account Manager")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase
+      .from("activity_logs")
+      .select("id, action_type, description, is_read, created_at")
+      .order("created_at", { ascending: false })
+      .limit(6)
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        setNotifications(
+          (data as ActivityLogRow[]).map((row) => ({
+            id: row.id,
+            title: AM_ACTION_TITLES[row.action_type] ?? row.action_type,
+            message: row.description,
+            time: formatRelativeTime(row.created_at),
+            read: Boolean(row.is_read),
+          }))
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const markNotificationRead = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    if (supabase) {
+      await supabase.from("activity_logs").update({ is_read: true }).eq("id", id);
+    }
+  };
 
   useEffect(() => {
     // Automatically expand the menu group that contains the active route
@@ -274,8 +338,14 @@ export default function AccountManagerLayout() {
             
             {/* Client Company Logo */}
             <div className="hidden sm:flex items-center pl-4 border-l-2 border-border/50 ml-2 mr-1">
-              <label className="relative h-8 min-w-[2rem] max-w-[12rem] flex items-center justify-center shrink-0 cursor-pointer group overflow-hidden" title="Upload new logo">
-                <img src={companyLogo} alt="Company Logo" className="h-full w-auto object-contain" />
+              <label className="relative h-8 min-w-[2rem] max-w-[12rem] flex items-center justify-center shrink-0 cursor-pointer group overflow-hidden rounded-lg" title="Upload client logo">
+                {companyLogo ? (
+                  <img src={companyLogo} alt="Client Logo" className="h-full w-auto object-contain" />
+                ) : (
+                  <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-bold border border-primary/20">
+                    Upload Logo
+                  </span>
+                )}
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                   <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                 </div>
@@ -291,7 +361,9 @@ export default function AccountManagerLayout() {
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              {notifications.some((n) => !n.read) && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              )}
             </button>
             
             {/* User Profile Dropdown */}
@@ -299,8 +371,9 @@ export default function AccountManagerLayout() {
               <button 
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                 className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary text-sm hover:ring-2 hover:ring-primary/30 transition-all cursor-pointer focus:outline-none"
+                title={user?.name || "Account Manager"}
               >
-                AM
+                {userInitials}
               </button>
               
               <AnimatePresence>
@@ -325,6 +398,14 @@ export default function AccountManagerLayout() {
                         >
                           <User className="w-4 h-4 text-muted-foreground" />
                           My Profile
+                        </Link>
+                        <Link 
+                          to="/dashboard/account-manager/change-password" 
+                          onClick={() => setProfileDropdownOpen(false)}
+                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/50 transition-colors"
+                        >
+                          <KeyRound className="w-4 h-4 text-muted-foreground" />
+                          Change Password
                         </Link>
                         <div className="h-px bg-border/50 my-1" />
                         <button 
@@ -428,9 +509,12 @@ export default function AccountManagerLayout() {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {mockNotifications.map(n => (
+                {notifications.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">No recent notifications.</p>
+                ) : notifications.map(n => (
                   <div 
                     key={n.id} 
+                    onClick={() => void markNotificationRead(n.id)}
                     className={cn(
                       "flex gap-4 p-4 rounded-xl border transition-all cursor-pointer",
                       !n.read 

@@ -13,32 +13,34 @@ import {
   LayoutGrid,
   List,
   Mail,
-  Phone
+  Phone,
+  Briefcase,
+  Pencil,
+  Sparkles,
+  CheckCircle2,
 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
-
-const MOCK_REQUIREMENTS = [
-  { id: "REQ-001", title: "Senior Frontend Engineer", jobCode: "JC-FE-01", company: "TechCorp India" },
-  { id: "REQ-002", title: "Backend Developer (Node.js)", jobCode: "JC-BE-02", company: "InnovateTech" },
-  { id: "REQ-003", title: "Full Stack Developer", jobCode: "JC-FS-03", company: "Global Systems" },
-  { id: "REQ-004", title: "DevOps Engineer", jobCode: "JC-DE-04", company: "CloudNet Solutions" },
-  { id: "REQ-005", title: "UI/UX Designer", jobCode: "JC-UX-05", company: "Creative Minds" },
-];
-
-const INDIAN_NAMES = ["Aarav Sharma", "Priya Patel", "Vikram Singh", "Neha Gupta", "Rohan Desai", "Anjali Reddy", "Kiran Verma", "Sneha Iyer", "Arjun Nair", "Pooja Joshi"];
-
-const MOCK_USERS = Array.from({ length: 25 }).map((_, i) => ({
-  id: `V-USR-${1000 + i}`,
-  name: INDIAN_NAMES[i % INDIAN_NAMES.length],
-  email: `${INDIAN_NAMES[i % INDIAN_NAMES.length].split(' ')[0].toLowerCase()}${i+1}@vendor.com`,
-  mobile: `+91 ${90000 + Math.floor(Math.random() * 9999)} ${10000 + Math.floor(Math.random() * 89999)}`
-}));
+import { useAuth } from "../../lib/auth";
+import { resolveVendorContext, appendAuditHistory, type VendorContext } from "../../lib/portalData";
+import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
+import { supabase } from "../../../lib/supabase";
 
 export default function VendorUsers() {
-  const [users, setUsers] = useState(MOCK_USERS);
+  const { user } = useAuth();
+  const [vendorCtx, setVendorCtx] = useState<VendorContext | null>(null);
+  const [users, setUsers] = useState<any[]>([]);
+  const [requirements, setRequirements] = useState<{ id: string; title: string; jobCode: string; company: string }[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeSearchTerm, setActiveSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState<"card" | "grid">("card");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [feedbackMsg, setFeedbackMsg] = useState("");
+  const [mapError, setMapError] = useState("");
+  const [deleteTargetUser, setDeleteTargetUser] = useState<any | null>(null);
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [aiAdvisorOpen, setAiAdvisorOpen] = useState(false);
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -52,6 +54,74 @@ export default function VendorUsers() {
     mobile: ""
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const loadData = async () => {
+    if (!supabase) {
+      setErrorMsg("Supabase client is not configured.");
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    setErrorMsg("");
+    try {
+      const ctx = await resolveVendorContext(user?.id, user?.email);
+      setVendorCtx(ctx);
+
+      const vuQuery = ctx.vendorId
+        ? supabase
+            .from("vendor_users")
+            .select("id, full_name, email, phone, assigned_job_id, vendor_id")
+            .eq("vendor_id", ctx.vendorId)
+            .order("created_at", { ascending: false })
+        : supabase
+            .from("vendor_users")
+            .select("id, full_name, email, phone, assigned_job_id, vendor_id")
+            .order("created_at", { ascending: false });
+
+      const [vuRes, jobsRes] = await Promise.all([
+        vuQuery,
+        supabase
+          .from("jobs")
+          .select("id, job_code, title, companies(name)")
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (vuRes.error) setErrorMsg(vuRes.error.message);
+      if (jobsRes.error) setErrorMsg((prev) => prev || jobsRes.error.message);
+
+      const reqList = (jobsRes.data ?? []).map((j: any) => ({
+        id: j.id,
+        jobCode: j.job_code || "REQ",
+        title: j.title,
+        company: (Array.isArray(j.companies) ? j.companies[0]?.name : j.companies?.name) || "IaI Client",
+      }));
+      setRequirements(reqList);
+
+      const reqMap = new Map(reqList.map((r) => [r.id, r]));
+      setUsers(
+        (vuRes.data ?? []).map((u: any) => {
+          const req = u.assigned_job_id ? reqMap.get(u.assigned_job_id) : undefined;
+          return {
+            id: u.id,
+            name: u.full_name,
+            email: u.email,
+            mobile: u.phone || "",
+            assignedJobId: u.assigned_job_id || "",
+            assignedJobCode: req?.jobCode || "",
+            assignedJobTitle: req?.title || "",
+          };
+        })
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to load vendor recruiters.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadData();
+  }, [user?.id, user?.email]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -72,12 +142,31 @@ export default function VendorUsers() {
   const handleReload = () => {
     setSearchTerm("");
     setActiveSearchTerm("");
-    setUsers(MOCK_USERS);
+    void loadData();
   };
 
-  const handleDelete = (id: string) => {
-    if (window.confirm("Are you sure you want to delete this vendor recruiter?")) {
-      setUsers(users.filter(u => u.id !== id));
+  const handleDelete = (targetUser: any) => {
+    setDeleteTargetUser(targetUser);
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!supabase || !deleteTargetUser) return;
+    setIsSubmitting(true);
+    setErrorMsg("");
+    try {
+      const { error } = await supabase
+        .from("vendor_users")
+        .delete()
+        .eq("id", deleteTargetUser.id);
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      setUsers((prev) => prev.filter((u) => u.id !== deleteTargetUser.id));
+      setFeedbackMsg(`Removed recruiter ${deleteTargetUser.name}.`);
+      setDeleteTargetUser(null);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -87,33 +176,72 @@ export default function VendorUsers() {
   const [selectedMapUser, setSelectedMapUser] = useState<string | null>(null);
   const [selectedRequirementId, setSelectedRequirementId] = useState("");
   
-  const selectedRequirement = MOCK_REQUIREMENTS.find(r => r.id === selectedRequirementId);
+  const selectedRequirement = requirements.find(r => r.id === selectedRequirementId);
 
   const handleMapRequirement = (id: string) => {
+    const existing = users.find((u) => u.id === id);
     setSelectedMapUser(id);
-    setSelectedRequirementId("");
+    setSelectedRequirementId(existing?.assignedJobId || "");
+    setMapError("");
     setIsMapModalOpen(true);
   };
 
   const submitMapRequirement = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRequirementId) {
-      alert("Please select a requirement first");
+      setMapError("Please select a requirement before confirming.");
       return;
     }
-    
+    setMapError("");
     setIsConfirmModalOpen(true);
   };
 
-  const executeMapRequirement = () => {
-    setIsConfirmModalOpen(false);
-    setIsMapModalOpen(false);
-    setSelectedMapUser(null);
-    setSelectedRequirementId("");
+  const executeMapRequirement = async () => {
+    if (!supabase || !selectedMapUser || !selectedRequirementId) return;
+    setIsSubmitting(true);
+    setErrorMsg("");
+    try {
+      const { error } = await supabase
+        .from("vendor_users")
+        .update({ assigned_job_id: selectedRequirementId })
+        .eq("id", selectedMapUser);
+      if (error) {
+        setErrorMsg(error.message);
+        return;
+      }
+      const targetUser = users.find((u) => u.id === selectedMapUser);
+      if (selectedRequirement) {
+        await appendAuditHistory({
+          entityType: "job",
+          entityId: selectedRequirement.id,
+          statusLabel: "Recruiter Mapped",
+          notes: `Assigned ${targetUser?.name || "recruiter"} to ${selectedRequirement.jobCode} (${selectedRequirement.title})`,
+          actorName: user?.email || vendorCtx?.companyName || "Vendor",
+        });
+      }
+      await loadData();
+      setFeedbackMsg(
+        `Mapped ${targetUser?.name || "recruiter"} to ${selectedRequirement?.jobCode || "requirement"}.`
+      );
+      setIsConfirmModalOpen(false);
+      setIsMapModalOpen(false);
+      setSelectedMapUser(null);
+      setSelectedRequirementId("");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const openAddModal = () => {
+    setEditingUserId(null);
     setFormData({ name: "", email: "", mobile: "" });
+    setFormErrors({});
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (u: any) => {
+    setEditingUserId(u.id);
+    setFormData({ name: u.name || "", email: u.email || "", mobile: u.mobile || "" });
     setFormErrors({});
     setIsModalOpen(true);
   };
@@ -129,16 +257,52 @@ export default function VendorUsers() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
-    
-    const newUser = {
-      id: `V-USR-${Math.floor(Math.random() * 9000) + 1000}`,
-      ...formData
-    };
-    setUsers([newUser, ...users]);
-    setIsModalOpen(false);
+    if (!validateForm() || !supabase) return;
+    setIsSubmitting(true);
+    setErrorMsg("");
+    try {
+      if (editingUserId) {
+        const { error } = await supabase
+          .from("vendor_users")
+          .update({
+            full_name: formData.name.trim(),
+            email: formData.email.trim(),
+            phone: formData.mobile.trim(),
+          })
+          .eq("id", editingUserId);
+        if (error) {
+          setErrorMsg(error.message);
+          return;
+        }
+        setFeedbackMsg(`Updated recruiter ${formData.name.trim()}.`);
+      } else {
+        const payload: Record<string, any> = {
+          full_name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.mobile.trim(),
+        };
+        if (vendorCtx?.vendorId) {
+          payload.vendor_id = vendorCtx.vendorId;
+        }
+        const { error } = await supabase.from("vendor_users").insert(payload);
+        if (error) {
+          setErrorMsg(error.message);
+          return;
+        }
+        await supabase.from("activity_logs").insert({
+          action_type: "vendor_recruiter_added",
+          description: `${vendorCtx?.companyName || "Vendor"} added recruiter ${formData.name.trim()} (${formData.email.trim()})`,
+        });
+        setFeedbackMsg(`Added recruiter ${formData.name.trim()}.`);
+      }
+      await loadData();
+      setIsModalOpen(false);
+      setEditingUserId(null);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -159,10 +323,45 @@ export default function VendorUsers() {
             transition={{ delay: 0.1 }}
             className="text-slate-500 mt-2 font-medium"
           >
-            Manage your vendor recruiters
+            Manage {vendorCtx?.companyName ? `${vendorCtx.companyName} recruiters` : "your vendor recruiters"} and requisition coverage
           </motion.p>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {feedbackMsg && (
+        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-medium">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{feedbackMsg}</span>
+          </div>
+          <button type="button" onClick={() => setFeedbackMsg("")} className="text-xs font-bold underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <AdminBriefingCard
+        title="AI Recruiter Capacity & Workload Brief"
+        subtitle="Gemini assessment of recruiter coverage, unassigned requisitions, and load balancing"
+        scope="vendor_users"
+        summaryData={{
+          agency: vendorCtx?.companyName || "Vendor Agency",
+          recruiterCount: users.length,
+          assignedRecruiters: users.filter((u) => Boolean(u.assignedJobId)).length,
+          openRequirementsCount: requirements.length,
+          recruiters: users.map((u) => ({
+            name: u.name,
+            assignedJob: u.assignedJobCode ? `${u.assignedJobCode} - ${u.assignedJobTitle}` : "Unassigned",
+          })),
+        }}
+      />
 
       {/* Toolbar / Filter Panel */}
       <motion.div 
@@ -214,6 +413,14 @@ export default function VendorUsers() {
               <List className="w-5 h-5" />
             </button>
           </div>
+          <button
+            type="button"
+            onClick={() => setAiAdvisorOpen(true)}
+            className="flex items-center justify-center gap-2 h-[42px] px-4 bg-indigo-50 text-indigo-700 border border-indigo-200 text-sm font-bold rounded-xl hover:bg-indigo-100 transition-all shrink-0"
+          >
+            <Sparkles className="w-4 h-4" />
+            AI Advisor
+          </button>
           <button 
             onClick={openAddModal}
             className="flex items-center justify-center gap-2 h-[42px] px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all w-full sm:w-auto shrink-0"
@@ -234,6 +441,7 @@ export default function VendorUsers() {
                   <th className="px-6 py-4">Vendor Sub User Name</th>
                   <th className="px-6 py-4">Email ID</th>
                   <th className="px-6 py-4">Mobile No</th>
+                  <th className="px-6 py-4">Assigned Requirement</th>
                   <th className="px-6 py-4 text-center">Action</th>
                 </tr>
               </thead>
@@ -258,7 +466,26 @@ export default function VendorUsers() {
                         {user.mobile}
                       </td>
                       <td className="px-6 py-4">
+                        {user.assignedJobCode ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-bold">
+                            <Briefcase className="w-3 h-3" />
+                            {user.assignedJobCode}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold">
+                            Unassigned
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
                         <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => openEditModal(user)}
+                            className="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
+                            title="Edit Recruiter"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
                           <button
                             onClick={() => handleMapRequirement(user.id)}
                             className="p-1.5 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-100 transition-all"
@@ -267,7 +494,7 @@ export default function VendorUsers() {
                             <LinkIcon className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => handleDelete(user.id)}
+                            onClick={() => handleDelete(user)}
                             className="p-1.5 rounded-lg text-rose-500 bg-rose-50 hover:bg-rose-100 transition-all"
                             title="Delete"
                           >
@@ -277,9 +504,9 @@ export default function VendorUsers() {
                       </td>
                     </motion.tr>
                   ))}
-                  {filteredUsers.length === 0 && (
+                  {!isLoading && filteredUsers.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
+                      <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
                         No vendor users found matching your search.
                       </td>
                     </tr>
@@ -311,6 +538,13 @@ export default function VendorUsers() {
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
+                      onClick={() => openEditModal(user)}
+                      className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-all"
+                      title="Edit Recruiter"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
                       onClick={() => handleMapRequirement(user.id)}
                       className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all"
                       title="Map Requirement"
@@ -318,7 +552,7 @@ export default function VendorUsers() {
                       <LinkIcon className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => handleDelete(user.id)}
+                      onClick={() => handleDelete(user)}
                       className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-all"
                       title="Delete"
                     >
@@ -339,6 +573,18 @@ export default function VendorUsers() {
                       <Phone className="w-4 h-4 text-slate-400" />
                     </div>
                     <span className="truncate">{user.mobile}</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs font-semibold pt-1">
+                    <div className="w-8 h-8 rounded-full bg-primary/5 flex items-center justify-center shrink-0">
+                      <Briefcase className="w-4 h-4 text-primary" />
+                    </div>
+                    {user.assignedJobCode ? (
+                      <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary truncate">
+                        {user.assignedJobCode} · {user.assignedJobTitle}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">No requirement assigned</span>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -466,10 +712,10 @@ export default function VendorUsers() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">
-                    Add Vendor Recruiter
+                    {editingUserId ? "Edit Vendor Recruiter" : "Add Vendor Recruiter"}
                   </h2>
                   <p className="text-sm font-medium text-slate-500 mt-0.5">
-                    Create a new recruiter account
+                    {editingUserId ? "Update recruiter contact details" : "Create a new recruiter account"}
                   </p>
                 </div>
                 <button 
@@ -567,6 +813,12 @@ export default function VendorUsers() {
                     />
                   </div>
 
+                  {mapError && (
+                    <div className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl">
+                      {mapError}
+                    </div>
+                  )}
+
                   <div className="pt-4 flex gap-3 mt-8 border-t border-slate-100">
                     <button 
                       type="button"
@@ -577,9 +829,10 @@ export default function VendorUsers() {
                     </button>
                     <button 
                       type="submit"
-                      className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      disabled={isSubmitting}
+                      className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-60 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
-                      Save Recruiter
+                      {isSubmitting ? "Saving..." : editingUserId ? "Update Recruiter" : "Save Recruiter"}
                     </button>
                   </div>
                 </form>
@@ -634,7 +887,7 @@ export default function VendorUsers() {
                     <SearchableSelect
                       value={selectedRequirementId}
                       onChange={setSelectedRequirementId}
-                      options={MOCK_REQUIREMENTS.map(r => ({ value: r.id, label: `${r.id} - ${r.title}` }))}
+                      options={requirements.map(r => ({ value: r.id, label: `${r.jobCode} - ${r.title}` }))}
                       placeholder="Search and select requirement..."
                       className="h-[42px]"
                     />
@@ -661,6 +914,12 @@ export default function VendorUsers() {
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none transition-all text-slate-500"
                     />
                   </div>
+
+                  {mapError && (
+                    <div className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl">
+                      {mapError}
+                    </div>
+                  )}
 
                   <div className="pt-4 flex gap-3 mt-8 border-t border-slate-100">
                     <button 
@@ -729,6 +988,73 @@ export default function VendorUsers() {
           </div>
         )}
       </AnimatePresence>
+      {/* Delete Confirmation Modal */}
+      <AnimatePresence>
+        {deleteTargetUser && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setDeleteTargetUser(null)}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 flex flex-col items-center text-center"
+            >
+              <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mb-4">
+                <Trash2 className="w-6 h-6" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-800">Remove Recruiter?</h2>
+              <p className="text-sm font-medium text-slate-500 mt-2 mb-6">
+                Are you sure you want to remove <span className="font-bold text-slate-700">{deleteTargetUser.name}</span> from your vendor roster?
+              </p>
+              <div className="flex gap-3 w-full">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTargetUser(null)}
+                  className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={confirmDeleteUser}
+                  className="flex-1 py-3 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-xl transition-colors shadow-sm"
+                >
+                  {isSubmitting ? "Removing..." : "Remove"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* AI Sourcing Advisor */}
+      <AdminTaxonomyPanel
+        open={aiAdvisorOpen}
+        onOpenChange={setAiAdvisorOpen}
+        title="AI Recruiter Assignment & Sourcing Advisor"
+        mode="vendor_match"
+        contextLabel={`${vendorCtx?.companyName || "Vendor Agency"} · ${requirements.slice(0, 5).map((r) => `${r.jobCode} ${r.title}`).join(", ")}`}
+        existingItems={users.map((u) => `${u.name}${u.assignedJobCode ? ` (${u.assignedJobCode})` : ""}`)}
+        acceptLabel="Pre-fill Recruiter Invite"
+        onAcceptItem={(item) => {
+          setEditingUserId(null);
+          setFormData({
+            name: item.title,
+            email: `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, ".")}@agency.example.com`,
+            mobile: "",
+          });
+          setFormErrors({});
+          setAiAdvisorOpen(false);
+          setIsModalOpen(true);
+        }}
+      />
     </div>
   );
 }

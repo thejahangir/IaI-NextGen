@@ -1,79 +1,68 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   CalendarDays, 
   Clock, 
   Briefcase, 
-  FileText, 
+  Code, 
   CalendarCheck,
-  CheckCircle2,
   Hand,
   LayoutGrid,
-  List
+  List,
+  Sparkles
 } from 'lucide-react';
+import MeetingLinkPanel from '../../components/MeetingLinkPanel';
+import { PickupScopePanel } from '../../components/InterviewerAIComponents';
+import { endOf, pickUpInterview, timeText, useAssignedInterviews, useInterviewRequests, type InterviewRequest } from '../../lib/interviews';
+import { useAuth } from '../../lib/auth';
+import { supabase } from '../../../lib/supabase';
 import { cn } from '@/lib/utils';
 
-interface PickupEntry {
-  id: string;
-  date: string;
-  timeSlot: string;
-  experience: string;
-  notes: string;
-  bookedSlotsForDay: string[];
-  status: 'available' | 'picked';
-}
-
-const mockPickupData: PickupEntry[] = [
-  {
-    id: 'PK-001',
-    date: '2026-06-29',
-    timeSlot: '09:00 AM - 10:00 AM',
-    experience: '5-8 Years',
-    notes: 'Requires strong React & Node.js knowledge.',
-    bookedSlotsForDay: ['11:00 AM - 12:00 PM', '04:00 PM - 05:00 PM'],
-    status: 'available'
-  },
-  {
-    id: 'PK-002',
-    date: '2026-06-29',
-    timeSlot: '11:00 AM - 12:00 PM',
-    experience: '3-5 Years',
-    notes: 'Focus on System Design basics.',
-    bookedSlotsForDay: ['09:00 AM - 10:00 AM', '04:00 PM - 05:00 PM'],
-    status: 'available'
-  },
-  {
-    id: 'PK-003',
-    date: '2026-06-30',
-    timeSlot: '02:00 PM - 03:00 PM',
-    experience: '8-12 Years',
-    notes: 'Principal Engineer role - deep dive into architecture.',
-    bookedSlotsForDay: [],
-    status: 'available'
-  },
-  {
-    id: 'PK-004',
-    date: '2026-07-01',
-    timeSlot: '10:00 AM - 11:00 AM',
-    experience: '1-3 Years',
-    notes: 'Standard frontend interview (CSS, JS basics).',
-    bookedSlotsForDay: ['02:00 PM - 03:00 PM'],
-    status: 'available'
-  }
-];
+const dateText = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const slotText = (at: Date) => `${timeText(at)} - ${timeText(endOf(at))}`;
 
 export default function InterviewerPickupSchedule() {
-  const [interviews, setInterviews] = useState<PickupEntry[]>(mockPickupData);
+  const { user } = useAuth();
+  const requests = useInterviewRequests();
+  const mine = useAssignedInterviews();
+  const interviews = requests.items;
+  // The interview stays set while the panel closes.
+  const [picking, setPicking] = useState<InterviewRequest | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [scopeRequest, setScopeRequest] = useState<InterviewRequest | null>(null);
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const [panelistSkills, setPanelistSkills] = useState<string[]>([]);
+  const [done, setDone] = useState('');
   const [viewMode, setViewMode] = useState<'cards' | 'grid'>('cards');
 
-  const handlePickup = (id: string) => {
-    setInterviews(prev => 
-      prev.map(interview => 
-        interview.id === id 
-          ? { ...interview, status: 'picked' }
-          : interview
-      )
-    );
+  useEffect(() => {
+    supabase
+      .from('interviewer_skill_profiles')
+      .select('primary_skill, secondary_skills')
+      .then(({ data }) => {
+        const list = (data ?? []).flatMap((p: any) => [p.primary_skill, ...(Array.isArray(p.secondary_skills) ? p.secondary_skills : [])]);
+        setPanelistSkills([...new Set(list.filter(Boolean))]);
+      });
+  }, [user?.id]);
+
+  const matchCount = (interview: InterviewRequest) => {
+    if (panelistSkills.length === 0) return 0;
+    const set = new Set(panelistSkills.map((s) => s.toLowerCase()));
+    return interview.skills.filter((s) => set.has(s.toLowerCase())).length;
   };
+
+  const openScope = (interview: InterviewRequest) => {
+    setScopeRequest(interview);
+    setScopeOpen(true);
+  };
+
+  const pickUp = (interview: InterviewRequest) => {
+    setDone('');
+    setPicking(interview);
+    setPanelOpen(true);
+  };
+
+  const bookedSlots = (interview: InterviewRequest) =>
+    mine.items.filter((i) => i.status === 'scheduled' && i.at.toDateString() === interview.at.toDateString()).reverse().map((i) => slotText(i.at));
 
   return (
     <div className="w-full space-y-6">
@@ -82,7 +71,7 @@ export default function InterviewerPickupSchedule() {
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Pickup Interviews</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Browse and pick up unassigned interview requests that match your availability.
+            Choose an interview and add a meeting link. It then appears on your dashboard.
           </p>
         </div>
         
@@ -115,7 +104,17 @@ export default function InterviewerPickupSchedule() {
         </div>
       </div>
 
-      {viewMode === 'cards' ? (
+      <p role="status" className={done ? 'rounded-2xl bg-emerald-50 border border-emerald-100 p-4 text-sm font-medium text-emerald-700' : 'sr-only'}>{done}</p>
+
+      {(requests.error || interviews.length === 0) && (
+        <div className="bg-white rounded-3xl border border-border/50 p-12 text-center shadow-sm">
+          <CalendarCheck className="mx-auto w-8 h-8 text-slate-300 mb-3" aria-hidden="true" />
+          <p role={requests.error ? 'alert' : 'status'} className="font-medium text-slate-600">{requests.error || (requests.loading ? 'Loading interviews...' : 'No interviews need an interviewer right now.')}</p>
+          <button type="button" onClick={requests.reload} className="mt-3 text-sm font-bold text-[#0085F7] hover:underline underline-offset-4">{requests.error ? 'Try again' : 'Check again'}</button>
+        </div>
+      )}
+
+      {interviews.length > 0 && (viewMode === 'cards' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {interviews.map(interview => (
             <div key={interview.id} className="bg-white rounded-3xl p-6 shadow-sm border border-border/50 hover:shadow-md hover:border-[#0085F7]/20 transition-all flex flex-col group relative overflow-hidden">
@@ -127,12 +126,12 @@ export default function InterviewerPickupSchedule() {
                   <div className="flex items-center gap-2">
                     <CalendarDays className="w-4 h-4 text-[#0085F7]" />
                     <span className="font-bold text-slate-800">
-                      {new Date(interview.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                      {dateText(interview.at)}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold border border-slate-200 w-fit">
                     <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    {interview.timeSlot}
+                    {slotText(interview.at)}
                   </span>
                 </div>
               </div>
@@ -143,16 +142,24 @@ export default function InterviewerPickupSchedule() {
                   <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Experience</h4>
                   <p className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                     <Briefcase className="w-4 h-4 text-slate-400" />
-                    {interview.experience}
+                    {interview.experience || 'Not given'}
                   </p>
                 </div>
                 
                 <div>
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Special Notes</h4>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Skills</h4>
+                    {matchCount(interview) > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                        <Sparkles className="w-3 h-3" aria-hidden="true" />
+                        {matchCount(interview)} skill match
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-start gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <FileText className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                    <p className="text-sm text-slate-600 line-clamp-2" title={interview.notes}>
-                      {interview.notes}
+                    <Code className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                    <p className="text-sm text-slate-600 line-clamp-2" title={interview.skills.join(', ')}>
+                      {interview.skills.join(', ')}
                     </p>
                   </div>
                 </div>
@@ -160,35 +167,37 @@ export default function InterviewerPickupSchedule() {
                 <div>
                   <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Your Booked Slots</h4>
                   <div className="flex flex-wrap gap-2">
-                    {interview.bookedSlotsForDay.length > 0 ? (
-                      interview.bookedSlotsForDay.map((slot, idx) => (
+                    {bookedSlots(interview).length > 0 ? (
+                      bookedSlots(interview).map((slot, idx) => (
                         <span key={idx} className="inline-flex items-center px-2 py-1 bg-slate-100 text-slate-600 rounded text-[11px] font-semibold border border-slate-200 whitespace-nowrap">
                           {slot}
                         </span>
                       ))
                     ) : (
-                      <span className="text-xs text-slate-400 italic">No slots booked today</span>
+                      <span className="text-xs text-slate-400 italic">Nothing booked on this day</span>
                     )}
                   </div>
                 </div>
               </div>
 
               {/* Action Button */}
-              <div className="mt-6 pt-4 border-t border-slate-100 relative z-10">
-                {interview.status === 'available' ? (
+              <div className="mt-6 pt-4 border-t border-slate-100 relative z-10 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openScope(interview)}
+                    className="inline-flex justify-center items-center gap-1.5 px-3 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-sm font-bold transition-colors shrink-0"
+                    title="Preview AI interview scope & fit"
+                  >
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                    AI Scope
+                  </button>
                   <button 
-                    onClick={() => handlePickup(interview.id)}
-                    className="w-full inline-flex justify-center items-center gap-2 px-4 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                    onClick={() => pickUp(interview)}
+                    className="flex-1 inline-flex justify-center items-center gap-2 px-4 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#0085F7]/20"
                   >
                     <Hand className="w-4 h-4" />
                     PickUp Interview
                   </button>
-                ) : (
-                  <span className="w-full inline-flex justify-center items-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-600 rounded-xl text-sm font-bold border border-emerald-100">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Picked Up
-                  </span>
-                )}
               </div>
             </div>
           ))}
@@ -203,7 +212,7 @@ export default function InterviewerPickupSchedule() {
                 <th className="px-6 py-4 font-bold tracking-wider">Interview Date</th>
                 <th className="px-6 py-4 font-bold tracking-wider">Time</th>
                 <th className="px-6 py-4 font-bold tracking-wider">Years of Experience</th>
-                <th className="px-6 py-4 font-bold tracking-wider">Special Notes</th>
+                <th className="px-6 py-4 font-bold tracking-wider">Skills</th>
                 <th className="px-6 py-4 font-bold tracking-wider text-center">Your booked slots for the day</th>
                 <th className="px-6 py-4 font-bold tracking-wider text-right">Action</th>
               </tr>
@@ -219,7 +228,7 @@ export default function InterviewerPickupSchedule() {
                         <CalendarDays className="w-4 h-4" />
                       </div>
                       <span className="font-bold text-slate-800">
-                        {new Date(interview.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                        {dateText(interview.at)}
                       </span>
                     </div>
                   </td>
@@ -228,7 +237,7 @@ export default function InterviewerPickupSchedule() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold border border-slate-200">
                       <Clock className="w-3.5 h-3.5 text-slate-500" />
-                      {interview.timeSlot}
+                      {slotText(interview.at)}
                     </span>
                   </td>
 
@@ -236,16 +245,16 @@ export default function InterviewerPickupSchedule() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
                       <Briefcase className="w-4 h-4 text-slate-400" />
-                      {interview.experience}
+                      {interview.experience || 'Not given'}
                     </span>
                   </td>
 
                   {/* Special Notes */}
                   <td className="px-6 py-4">
                     <div className="flex items-start gap-2 max-w-xs">
-                      <FileText className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                      <p className="text-slate-600 line-clamp-2" title={interview.notes}>
-                        {interview.notes}
+                      <Code className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                      <p className="text-slate-600 line-clamp-2" title={interview.skills.join(', ')}>
+                        {interview.skills.join(', ')}
                       </p>
                     </div>
                   </td>
@@ -253,53 +262,74 @@ export default function InterviewerPickupSchedule() {
                   {/* Booked Slots */}
                   <td className="px-6 py-4">
                     <div className="flex flex-wrap gap-2 max-w-[200px]">
-                      {interview.bookedSlotsForDay.length > 0 ? (
-                        interview.bookedSlotsForDay.map((slot, idx) => (
+                      {bookedSlots(interview).length > 0 ? (
+                        bookedSlots(interview).map((slot, idx) => (
                           <span key={idx} className="inline-flex items-center px-2 py-1 bg-slate-100 text-slate-600 rounded text-[11px] font-semibold border border-slate-200 whitespace-nowrap">
                             {slot}
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-slate-400 italic">No slots booked</span>
+                        <span className="text-xs text-slate-400 italic">Nothing booked</span>
                       )}
                     </div>
                   </td>
 
                   {/* Action */}
                   <td className="px-6 py-4 whitespace-nowrap text-right">
-                    {interview.status === 'available' ? (
-                      <button 
-                        onClick={() => handlePickup(interview.id)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#0085F7]/20"
-                      >
-                        <Hand className="w-4 h-4" />
-                        PickUp
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl text-sm font-bold border border-emerald-100">
-                        <CheckCircle2 className="w-4 h-4" />
-                        Picked Up
-                      </span>
-                    )}
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openScope(interview)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-sm font-bold transition-colors"
+                        >
+                          <Sparkles className="w-4 h-4" aria-hidden="true" />
+                          Scope
+                        </button>
+                        <button 
+                          onClick={() => pickUp(interview)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                        >
+                          <Hand className="w-4 h-4" />
+                          PickUp
+                        </button>
+                      </div>
                   </td>
                 </tr>
               ))}
               
-              {interviews.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center">
-                    <div className="flex flex-col items-center justify-center text-slate-500">
-                      <CalendarCheck className="w-8 h-8 text-slate-300 mb-3" />
-                      <p className="font-medium text-slate-600">No interviews available for pickup.</p>
-                      <p className="text-xs mt-1">Check back later for new requests.</p>
-                    </div>
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
         </div>
         </div>
+      ))}
+
+      <PickupScopePanel
+        open={scopeOpen}
+        onOpenChange={setScopeOpen}
+        request={scopeRequest}
+        panelistSkills={panelistSkills}
+        bookedCountOnDay={scopeRequest ? bookedSlots(scopeRequest).length : 0}
+        onConfirmPickup={pickUp}
+      />
+
+      {picking && (
+        <MeetingLinkPanel
+          key={picking.id}
+          open={panelOpen}
+          onOpenChange={setPanelOpen}
+          title="Pick up interview"
+          action="Pick up interview"
+          interview={picking}
+          onSave={async (link) => {
+            try {
+              await pickUpInterview(picking.id, link);
+              setDone(`You picked up the interview on ${dateText(picking.at)}, ${slotText(picking.at)}. It is on your dashboard now.`);
+              mine.reload();
+            } finally {
+              requests.reload();
+            }
+          }}
+        />
       )}
     </div>
   );

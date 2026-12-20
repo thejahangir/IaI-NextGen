@@ -14,10 +14,19 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   KeyRound,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Building2,
+  Pencil
 } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { motion, AnimatePresence } from "motion/react";
+import {
+  fetchPortalNotifications,
+  markPortalNotificationRead,
+  resolveVendorRecruiterContext,
+  type PortalNotification,
+} from "../lib/portalData";
+import { supabase } from "../../lib/supabase";
 
 type SubNavItem = {
   title: string;
@@ -38,18 +47,33 @@ const navItems: NavItem[] = [
   { title: "All Profile", href: "/dashboard/vendor-recruiter/profiles", icon: Users },
 ];
 
-const mockNotifications = [
-  { id: 1, title: "System Update", message: "Global settings have been updated.", time: "10m ago", read: false },
-  { id: 2, title: "New Admin Registered", message: "A new admin user has been created.", time: "1h ago", read: false },
-];
-
 export default function VendorRecruiterLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [companyLogo, setCompanyLogo] = useState("https://upload.wikimedia.org/wikipedia/commons/d/d5/Tailwind_CSS_Logo.svg");
-  const handleLogoUpload = (e: any) => {
-    if (e.target.files && e.target.files[0]) {
-      setCompanyLogo(URL.createObjectURL(e.target.files[0]));
-    }
+  const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  const [vendorId, setVendorId] = useState<string | null>(null);
+  const [agencyName, setAgencyName] = useState("Vendor Recruiter Workspace");
+  const [recruiterDisplayName, setRecruiterDisplayName] = useState("");
+  const [companyLogo, setCompanyLogo] = useState(
+    () => localStorage.getItem("iai_vendor_recruiter_brand_logo") || ""
+  );
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) return;
+      setCompanyLogo(dataUrl);
+      try {
+        localStorage.setItem("iai_vendor_recruiter_brand_logo", dataUrl);
+      } catch {
+        // ignore storage quota errors
+      }
+      if (supabase && vendorId) {
+        await supabase.from("vendors").update({ logo_url: dataUrl }).eq("id", vendorId);
+      }
+    };
+    reader.readAsDataURL(file);
   };
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -57,7 +81,32 @@ export default function VendorRecruiterLayout() {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+
+  useEffect(() => {
+    fetchPortalNotifications(6).then(setNotifications);
+    resolveVendorRecruiterContext(user?.id, user?.email).then((ctx) => {
+      setVendorId(ctx.vendorId);
+      if (ctx.recruiterName) setRecruiterDisplayName(ctx.recruiterName);
+      if (ctx.vendorName) setAgencyName(`${ctx.vendorName} · Recruiter`);
+      if (ctx.logoUrl) {
+        setCompanyLogo(ctx.logoUrl);
+        try {
+          localStorage.setItem("iai_vendor_recruiter_brand_logo", ctx.logoUrl);
+        } catch {
+          // ignore
+        }
+      }
+    });
+  }, [user?.id, user?.email]);
+
+  const userInitials = (recruiterDisplayName || user?.name || user?.email || "VR")
+    .split(/[\s.@]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("") || "VR";
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
     // Automatically expand the menu group that contains the active route
@@ -256,17 +305,24 @@ export default function VendorRecruiterLayout() {
               {desktopSidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
                         </button>
             
-                                    {/* Client Company Logo */}
+            {/* Agency Logo */}
             <div className="hidden sm:flex items-center pl-4 border-l-2 border-border/50 ml-2 mr-1">
-              <label className="relative h-8 min-w-[2rem] max-w-[12rem] flex items-center justify-center shrink-0 cursor-pointer group overflow-hidden" title="Upload new logo">
-                <img src={companyLogo} alt="Company Logo" className="h-full w-auto object-contain" />
+              <label className="relative h-8 min-w-[2rem] max-w-[12rem] flex items-center justify-center shrink-0 cursor-pointer group overflow-hidden rounded-lg" title="Upload agency logo">
+                {companyLogo ? (
+                  <img src={companyLogo} alt="Agency Logo" className="h-full w-auto object-contain" />
+                ) : (
+                  <div className="h-8 px-2.5 bg-primary/10 text-primary rounded-lg flex items-center gap-1.5 text-xs font-bold">
+                    <Building2 className="w-4 h-4" />
+                    <span>Agency</span>
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                  <Pencil className="w-3 h-3 text-white" />
                 </div>
                 <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
               </label>
             </div>
-            <h1 className="text-xl font-bold font-heading hidden sm:block">Vendor Recruiter Workspace</h1>
+            <h1 className="text-xl font-bold font-heading hidden sm:block truncate max-w-[280px]">{agencyName}</h1>
           </div>
 
           <div className="flex items-center gap-4">
@@ -275,7 +331,9 @@ export default function VendorRecruiterLayout() {
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              )}
             </button>
             
             {/* User Profile Dropdown */}
@@ -283,8 +341,9 @@ export default function VendorRecruiterLayout() {
               <button 
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                 className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary text-sm hover:ring-2 hover:ring-primary/30 transition-all cursor-pointer focus:outline-none"
+                title={recruiterDisplayName || user?.email || "Recruiter"}
               >
-                VR
+                {userInitials}
               </button>
               
               <AnimatePresence>
@@ -299,7 +358,7 @@ export default function VendorRecruiterLayout() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 10, scale: 0.95 }}
                       transition={{ duration: 0.15 }}
-                      className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-border/50 overflow-hidden z-50"
+                      className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-border/50 overflow-hidden z-50"
                     >
                       <div className="py-2">
                         <Link 
@@ -309,6 +368,14 @@ export default function VendorRecruiterLayout() {
                         >
                           <User className="w-4 h-4 text-muted-foreground" />
                           My Profile
+                        </Link>
+                        <Link 
+                          to="/dashboard/vendor-recruiter/change-password" 
+                          onClick={() => setProfileDropdownOpen(false)}
+                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/50 transition-colors"
+                        >
+                          <KeyRound className="w-4 h-4 text-muted-foreground" />
+                          Change Password
                         </Link>
                         <div className="h-px bg-border/50 my-1" />
                         <button 
@@ -412,9 +479,17 @@ export default function VendorRecruiterLayout() {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {mockNotifications.map(n => (
+                {notifications.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">No recent notifications.</p>
+                ) : notifications.map(n => (
                   <div 
                     key={n.id} 
+                    onClick={async () => {
+                      if (!n.read) {
+                        setNotifications((prev) => prev.map((it) => (it.id === n.id ? { ...it, read: true } : it)));
+                        await markPortalNotificationRead(n.id);
+                      }
+                    }}
                     className={cn(
                       "flex gap-4 p-4 rounded-xl border transition-all cursor-pointer",
                       !n.read 
@@ -432,6 +507,15 @@ export default function VendorRecruiterLayout() {
                     </div>
                   </div>
                 ))}
+              </div>
+              <div className="p-4 border-t border-border/50 shrink-0">
+                <Link
+                  to="/dashboard/vendor-recruiter/notifications"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="w-full py-2.5 rounded-xl bg-primary/10 hover:bg-primary/15 text-primary text-sm font-bold flex items-center justify-center transition-colors"
+                >
+                  Show All Notifications
+                </Link>
               </div>
             </motion.div>
           </>

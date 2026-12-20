@@ -1,30 +1,25 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Pencil, Plus, RotateCcw, X, Code2, Trash2, Map, LayoutList, AlertTriangle, Search, Loader2 } from "lucide-react";
+import { Pencil, Plus, RotateCcw, X, Code2, Trash2, Map, LayoutList, AlertTriangle, Search, Loader2, Sparkles } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
-import { supabase, type SkillRow } from "../../../lib/supabase";
+import { supabase, type SecondarySkillRow, type SecondarySkillTopicRow, type SkillRow } from "../../../lib/supabase";
+import { AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
-const SECONDARY_SKILLS_TEMPLATE = [
-  { id: "SS-001", primarySkillName: "React", name: "React Hooks", description: "Advanced hook usage and custom hooks", topics: [{ id: "T-001", name: "useEffect", description: "Side effects in function components" }, { id: "T-002", name: "useState", description: "State management in function components" }] },
-  { id: "SS-002", primarySkillName: "Node.js", name: "Express.js", description: "Fast, unopinionated, minimalist web framework", topics: [] },
-  { id: "SS-003", primarySkillName: "React", name: "Redux Toolkit", description: "Standard way to write Redux logic", topics: [] },
-  { id: "SS-004", primarySkillName: "Next.js", name: "App Router", description: "React Server Components and streaming layouts", topics: [] },
-  { id: "SS-005", primarySkillName: "Node.js", name: "NestJS", description: "Progressive Node.js framework for scalable server-side apps", topics: [] },
-  { id: "SS-006", primarySkillName: "Python", name: "FastAPI", description: "Modern, fast web framework for building APIs with Python", topics: [] },
-  { id: "SS-007", primarySkillName: "Python", name: "Django", description: "High-level Python web framework for rapid development", topics: [] },
-  { id: "SS-008", primarySkillName: "Java", name: "Spring Boot", description: "Production-grade Spring microservices framework", topics: [] },
-  { id: "SS-009", primarySkillName: "AWS", name: "ECS & Lambda", description: "Serverless and containerized AWS compute", topics: [] },
-  { id: "SS-010", primarySkillName: "Kubernetes", name: "Helm & Ingress", description: "Package management and traffic routing in Kubernetes", topics: [] },
-  { id: "SS-011", primarySkillName: "QA Automation", name: "Playwright", description: "Cross-browser end-to-end test automation", topics: [] },
-  { id: "SS-012", primarySkillName: "AI/ML", name: "RAG & LangChain", description: "Retrieval-augmented generation and LLM orchestration", topics: [] },
-];
+type SecondarySkillItem = {
+  id: string;
+  primarySkillId: string;
+  primarySkillName: string;
+  name: string;
+  description: string;
+  topics: { id: string; name: string; description: string }[];
+};
 
 export default function SuperAdminSecondarySkills() {
   const [primarySkills, setPrimarySkills] = useState<SkillRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState(
-    SECONDARY_SKILLS_TEMPLATE.map((item) => ({ ...item, primarySkillId: item.primarySkillName }))
-  );
+  const [data, setData] = useState<SecondarySkillItem[]>([]);
+  const [aiSkillOpen, setAiSkillOpen] = useState(false);
+  const [aiTopicOpen, setAiTopicOpen] = useState(false);
   
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false);
@@ -56,19 +51,50 @@ export default function SuperAdminSecondarySkills() {
       return;
     }
     setLoading(true);
-    const { data: rows, error } = await supabase
-      .from("skills")
-      .select("id, name, category, description, created_at")
-      .order("name", { ascending: true });
-    if (!error && rows) {
-      const skillRows = rows as SkillRow[];
-      setPrimarySkills(skillRows);
-      setData((prev) =>
-        prev.map((item) => {
-          const match = skillRows.find((s) => s.name === item.primarySkillName);
-          return match ? { ...item, primarySkillId: match.id } : item;
-        })
-      );
+    const [primaryRes, secondaryRes, topicRes] = await Promise.all([
+      supabase
+        .from("skills")
+        .select("id, name, category, description, created_at")
+        .order("name", { ascending: true }),
+      supabase
+        .from("secondary_skills")
+        .select("id, primary_skill_id, name, description, created_at")
+        .order("name", { ascending: true }),
+      supabase
+        .from("secondary_skill_topics")
+        .select("id, secondary_skill_id, name, description, created_at")
+        .order("name", { ascending: true }),
+    ]);
+
+    const skillRows = (!primaryRes.error && primaryRes.data ? primaryRes.data : []) as SkillRow[];
+    setPrimarySkills(skillRows);
+
+    const skillMap = new Map<string, string>();
+    for (const s of skillRows) skillMap.set(s.id, s.name);
+
+    const topicsBySkill = new Map<string, { id: string; name: string; description: string }[]>();
+    if (!topicRes.error && topicRes.data) {
+      for (const t of topicRes.data as SecondarySkillTopicRow[]) {
+        const list = topicsBySkill.get(t.secondary_skill_id) ?? [];
+        list.push({ id: t.id, name: t.name, description: t.description });
+        topicsBySkill.set(t.secondary_skill_id, list);
+      }
+    }
+
+    if (!secondaryRes.error && secondaryRes.data) {
+      const mapped: SecondarySkillItem[] = (secondaryRes.data as SecondarySkillRow[]).map((row) => ({
+        id: row.id,
+        primarySkillId: row.primary_skill_id,
+        primarySkillName: skillMap.get(row.primary_skill_id) ?? "Unassigned",
+        name: row.name,
+        description: row.description,
+        topics: topicsBySkill.get(row.id) ?? [],
+      }));
+      setData(mapped);
+      if (selectedSkill) {
+        const refreshed = mapped.find((m) => m.id === selectedSkill.id);
+        if (refreshed) setSelectedSkill(refreshed);
+      }
     }
     setLoading(false);
   };
@@ -119,83 +145,74 @@ export default function SuperAdminSecondarySkills() {
     return isValid;
   };
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
-    
-    const primarySkill = primarySkills.find(ps => ps.id === form.primarySkillId);
-    const newSkill = {
-      id: `SS-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`,
-      primarySkillId: form.primarySkillId,
-      primarySkillName: primarySkill ? primarySkill.name : "Unknown",
-      name: form.name,
-      description: form.description,
-      topics: []
-    };
-    
-    setData([...data, newSkill]);
+
+    if (supabase) {
+      await supabase.from("secondary_skills").insert({
+        primary_skill_id: form.primarySkillId,
+        name: form.name.trim(),
+        description: form.description.trim(),
+      });
+      await loadPrimarySkills();
+    }
     setShowAddModal(false);
     setForm({ primarySkillId: "", name: "", description: "" });
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
+  const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm() || !selectedSkill) return;
 
-    const primarySkill = primarySkills.find(ps => ps.id === form.primarySkillId);
-    
-    setData(data.map(item => item.id === selectedSkill.id ? { 
-      ...item, 
-      primarySkillId: form.primarySkillId,
-      primarySkillName: primarySkill ? primarySkill.name : item.primarySkillName,
-      name: form.name, 
-      description: form.description 
-    } : item));
-    
+    if (supabase) {
+      await supabase
+        .from("secondary_skills")
+        .update({
+          primary_skill_id: form.primarySkillId,
+          name: form.name.trim(),
+          description: form.description.trim(),
+        })
+        .eq("id", selectedSkill.id);
+      await loadPrimarySkills();
+    }
+
     setShowEditModal(false);
     setSelectedSkill(null);
     setForm({ primarySkillId: "", name: "", description: "" });
   };
 
-  const handleDelete = () => {
-    setData(data.filter(item => item.id !== selectedSkill.id));
+  const handleDelete = async () => {
+    if (!selectedSkill) return;
+    if (supabase) {
+      await supabase.from("secondary_skills").delete().eq("id", selectedSkill.id);
+      await loadPrimarySkills();
+    }
     setShowDeleteModal(false);
     setSelectedSkill(null);
   };
 
-  const handleAddTopic = (e: React.FormEvent) => {
+  const handleAddTopic = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateTopicForm()) return;
+    if (!validateTopicForm() || !selectedSkill) return;
 
-    const newTopic = {
-      id: `T-${Math.floor(Math.random() * 10000).toString()}`,
-      name: topicForm.name,
-      description: topicForm.description
-    };
-
-    const updatedData = data.map(item => {
-      if (item.id === selectedSkill.id) {
-        const updatedItem = { ...item, topics: [...item.topics, newTopic] };
-        setSelectedSkill(updatedItem); // update modal state
-        return updatedItem;
-      }
-      return item;
-    });
-
-    setData(updatedData);
+    if (supabase) {
+      await supabase.from("secondary_skill_topics").insert({
+        secondary_skill_id: selectedSkill.id,
+        name: topicForm.name.trim(),
+        description: topicForm.description.trim(),
+      });
+      await loadPrimarySkills();
+    }
     setTopicForm({ name: "", description: "" });
   };
 
-  const handleDeleteTopic = (topicId: string) => {
-    const updatedData = data.map(item => {
-      if (item.id === selectedSkill.id) {
-        const updatedItem = { ...item, topics: item.topics.filter(t => t.id !== topicId) };
-        setSelectedSkill(updatedItem);
-        return updatedItem;
-      }
-      return item;
-    });
-    setData(updatedData);
+  const handleDeleteTopic = async (topicId: string) => {
+    if (!selectedSkill) return;
+    if (supabase) {
+      await supabase.from("secondary_skill_topics").delete().eq("id", topicId);
+      await loadPrimarySkills();
+    }
   };
 
   return (
@@ -242,6 +259,14 @@ export default function SuperAdminSecondarySkills() {
           </div>
           
           <div className="flex items-center gap-3 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setAiSkillOpen(true)}
+              className="flex items-center justify-center gap-2 h-12 px-4 bg-blue-50 text-[#0085F7] hover:bg-blue-100 text-xs font-bold rounded-2xl transition-all shrink-0"
+            >
+              <Sparkles className="w-4 h-4 shrink-0" />
+              AI Sub-Skills
+            </button>
             <button 
               onClick={handleReload}
               className="flex items-center justify-center gap-2 h-12 px-5 bg-secondary text-secondary-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all active:scale-95 shrink-0"
@@ -750,7 +775,17 @@ export default function SuperAdminSecondarySkills() {
                 
                 {/* Add Topic Form Panel */}
                 <div className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm">
-                  <h4 className="text-sm font-bold text-foreground mb-4">Add New Topic</h4>
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <h4 className="text-sm font-bold text-foreground">Add New Topic</h4>
+                    <button
+                      type="button"
+                      onClick={() => setAiTopicOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      AI Generate Topics
+                    </button>
+                  </div>
                   <form onSubmit={handleAddTopic} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start" noValidate>
                     <div className="md:col-span-4 space-y-1.5">
                       <div className="flex justify-between items-center">
@@ -887,6 +922,46 @@ export default function SuperAdminSecondarySkills() {
           </>
         )}
       </AnimatePresence>
+      <AdminTaxonomyPanel
+        open={aiSkillOpen}
+        onOpenChange={setAiSkillOpen}
+        title="AI Secondary Skill Builder"
+        mode="secondary_skills"
+        contextLabel={primarySkills.find((p) => p.name.toLowerCase().includes(searchTerm.toLowerCase()))?.name || primarySkills[0]?.name || "Full Stack"}
+        existingItems={data.map((d) => d.name)}
+        acceptLabel="Add Sub-Skill"
+        onAcceptItem={async (item) => {
+          if (!supabase || primarySkills.length === 0) return;
+          const targetPrimary =
+            primarySkills.find((p) => `${item.subtitle} ${item.title}`.toLowerCase().includes(p.name.toLowerCase())) ??
+            primarySkills[0];
+          await supabase.from("secondary_skills").insert({
+            primary_skill_id: targetPrimary.id,
+            name: item.title.slice(0, 80),
+            description: item.description,
+          });
+          await loadPrimarySkills();
+        }}
+      />
+
+      <AdminTaxonomyPanel
+        open={aiTopicOpen}
+        onOpenChange={setAiTopicOpen}
+        title="AI Evaluation Topics Builder"
+        mode="topics"
+        contextLabel={selectedSkill ? `${selectedSkill.primarySkillName} - ${selectedSkill.name}` : ""}
+        existingItems={(selectedSkill?.topics ?? []).map((t: any) => t.name)}
+        acceptLabel="Add Topic"
+        onAcceptItem={async (item) => {
+          if (!supabase || !selectedSkill) return;
+          await supabase.from("secondary_skill_topics").insert({
+            secondary_skill_id: selectedSkill.id,
+            name: item.title.slice(0, 80),
+            description: item.description,
+          });
+          await loadPrimarySkills();
+        }}
+      />
     </div>
   );
 }

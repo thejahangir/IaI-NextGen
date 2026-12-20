@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   CalendarDays, 
   Clock, 
@@ -11,17 +11,30 @@ import {
   X,
   Save,
   CheckCircle2,
-  RefreshCw
+  RefreshCw,
+  Sparkles,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SearchableSelect } from '../../components/SearchableSelect';
+import { useAuth } from '../../lib/auth';
+import { supabase, toLocalDateString } from '../../../lib/supabase';
+import { callAI, useAI } from '../../lib/ai';
+import { endOf, timeText, useInterviewRequests } from '../../lib/interviews';
 
 // Types
 interface ScheduleEntry {
   id: string;
   date: string;
   timeSlot: string;
+}
+
+interface RecommendedSlot {
+  date: string;
+  timeSlot: string;
+  waitingCount: number;
+  reason: string;
 }
 
 const TIME_SLOT_OPTIONS = [
@@ -35,38 +48,94 @@ const TIME_SLOT_OPTIONS = [
   { value: '05:00 PM - 06:00 PM', label: '05:00 PM - 06:00 PM' },
 ];
 
-// Generate Initial Mock Data
-const initialSetSchedules: ScheduleEntry[] = [
-  { id: 'SCH-001', date: '2026-06-28', timeSlot: '10:00 AM - 11:00 AM' },
-  { id: 'SCH-002', date: '2026-06-28', timeSlot: '02:00 PM - 03:00 PM' },
-  { id: 'SCH-003', date: '2026-06-29', timeSlot: '11:00 AM - 12:00 PM' },
-];
-
-const initialSearchedSchedules: ScheduleEntry[] = [
-  { id: 'SCH-101', date: '2026-06-28', timeSlot: '10:00 AM - 11:00 AM' },
-  { id: 'SCH-102', date: '2026-06-28', timeSlot: '02:00 PM - 03:00 PM' },
-  { id: 'SCH-103', date: '2026-06-30', timeSlot: '09:00 AM - 10:00 AM' },
-  { id: 'SCH-104', date: '2026-07-01', timeSlot: '04:00 PM - 05:00 PM' },
-  { id: 'SCH-105', date: '2026-07-02', timeSlot: '11:00 AM - 12:00 PM' },
-];
-
 export default function InterviewerSchedule() {
+  const { user } = useAuth();
+  const requests = useInterviewRequests();
   const [activeTab, setActiveTab] = useState<'set' | 'search'>('set');
   
   // Set Schedule State
-  const [setSchedules, setSetSchedules] = useState<ScheduleEntry[]>(initialSetSchedules);
+  const [setSchedules, setSetSchedules] = useState<ScheduleEntry[]>([]);
   const [setDate, setSetDate] = useState('');
   const [setTimeSlot, setSetTimeSlot] = useState('');
+  const [panelistSkills, setPanelistSkills] = useState<string[]>([]);
+  const [demandResult, setDemandResult] = useState<{ summary: string; recommendedSlots: RecommendedSlot[] } | null>(null);
+  const demandAI = useAI('Could not analyze candidate request demand right now. Please try again.');
   
   // Search Schedule State
-  const [searchedSchedules, setSearchedSchedules] = useState<ScheduleEntry[]>(initialSearchedSchedules);
+  const [searchedSchedules, setSearchedSchedules] = useState<ScheduleEntry[]>([]);
   const [searchDate, setSearchDate] = useState('');
   const [isSearching, setIsSearching] = useState(false);
 
   // Clone Modal State
   const [isCloneModalOpen, setIsCloneModalOpen] = useState(false);
+  const [cloneSourceSlot, setCloneSourceSlot] = useState('');
   const [cloneFromDate, setCloneFromDate] = useState('');
   const [cloneToDate, setCloneToDate] = useState('');
+
+  const loadSchedules = async () => {
+    const { data } = await supabase
+      .from('interviewer_availability')
+      .select('id, available_date, time_slot')
+      .order('available_date', { ascending: true });
+    const entries: ScheduleEntry[] = (data ?? []).map((r: any) => ({
+      id: r.id,
+      date: r.available_date,
+      timeSlot: r.time_slot,
+    }));
+    setSetSchedules(entries);
+    setSearchedSchedules(entries);
+  };
+
+  useEffect(() => {
+    void loadSchedules();
+    supabase
+      .from('interviewer_skill_profiles')
+      .select('primary_skill, secondary_skills')
+      .then(({ data }) => {
+        const list = (data ?? []).flatMap((p: any) => [p.primary_skill, ...(Array.isArray(p.secondary_skills) ? p.secondary_skills : [])]);
+        setPanelistSkills([...new Set(list.filter(Boolean))]);
+      });
+  }, [user?.id]);
+
+  const handleRecommendSlots = () => {
+    const openRequests = requests.items.slice(0, 20).map((r) => ({
+      date: toLocalDateString(r.at),
+      timeSlot: `${timeText(r.at)} - ${timeText(endOf(r.at))}`,
+      skills: r.skills,
+    }));
+    if (openRequests.length === 0) {
+      setDemandResult({
+        summary: 'No unpicked candidate interview requests are waiting right now.',
+        recommendedSlots: [],
+      });
+      return;
+    }
+    void demandAI.run(async () => {
+      const res = await callAI(
+        {
+          scheduleDemand: {
+            panelistSkills,
+            openRequests,
+          },
+        },
+        'Could not analyze candidate request demand right now. Please try again.'
+      );
+      if (res.scheduleDemand) {
+        setDemandResult(res.scheduleDemand);
+      }
+    });
+  };
+
+  const handleAddRecommendedSlot = async (slot: RecommendedSlot) => {
+    const alreadyExists = setSchedules.some((s) => s.date === slot.date && s.timeSlot === slot.timeSlot);
+    if (alreadyExists) return;
+    await supabase.from('interviewer_availability').insert({
+      account_id: user?.id || null,
+      available_date: slot.date,
+      time_slot: slot.timeSlot,
+    });
+    await loadSchedules();
+  };
 
   // Handlers for Tab 1 (Set)
   const handleSetClear = () => {
@@ -74,27 +143,52 @@ export default function InterviewerSchedule() {
     setSetTimeSlot('');
   };
 
-  const handleSetSave = () => {
+  const handleSetSave = async () => {
     if (!setDate || !setTimeSlot) return;
-    
-    const newEntry: ScheduleEntry = {
-      id: `SCH-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`,
-      date: setDate,
-      timeSlot: setTimeSlot
-    };
-    
-    setSetSchedules([newEntry, ...setSchedules]);
+    await supabase.from('interviewer_availability').insert({
+      account_id: user?.id || null,
+      available_date: setDate,
+      time_slot: setTimeSlot,
+    });
+    await loadSchedules();
     handleSetClear();
   };
 
   const handleClone = (id: string) => {
+    const found = setSchedules.find((s) => s.id === id);
+    setCloneSourceSlot(found?.timeSlot || '10:00 AM - 11:00 AM');
     setIsCloneModalOpen(true);
   };
 
-  const handleDeleteSet = (id: string) => {
-    if(confirm("Are you sure you want to delete this schedule?")) {
+  const handleDeleteSet = async (id: string) => {
+    if (confirm("Are you sure you want to delete this schedule?")) {
+      await supabase.from('interviewer_availability').delete().eq('id', id);
       setSetSchedules(prev => prev.filter(s => s.id !== id));
+      setSearchedSchedules(prev => prev.filter(s => s.id !== id));
     }
+  };
+
+  const handleCloneSubmit = async () => {
+    if (cloneFromDate && cloneToDate && cloneSourceSlot) {
+      const start = new Date(`${cloneFromDate}T00:00:00`);
+      const end = new Date(`${cloneToDate}T00:00:00`);
+      const inserts: { account_id: string | null; available_date: string; time_slot: string }[] = [];
+      for (let cur = new Date(start); cur <= end && inserts.length < 31; cur.setDate(cur.getDate() + 1)) {
+        const day = cur.getDay();
+        if (day !== 0 && day !== 6) {
+          inserts.push({
+            account_id: user?.id || null,
+            available_date: toLocalDateString(cur),
+            time_slot: cloneSourceSlot,
+          });
+        }
+      }
+      if (inserts.length > 0) {
+        await supabase.from('interviewer_availability').insert(inserts);
+        await loadSchedules();
+      }
+    }
+    setIsCloneModalOpen(false);
   };
 
   // Handlers for Tab 2 (Search)
@@ -232,6 +326,79 @@ export default function InterviewerSchedule() {
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* AI Peak-Demand Slot Recommender */}
+              <div className="bg-white p-6 rounded-3xl shadow-sm border border-blue-100 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                      AI Peak-Demand Slot Recommender
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Matches your skill profiles against {requests.items.length} waiting candidate requests to spotlight high-pickup windows.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRecommendSlots}
+                    disabled={demandAI.loading || requests.loading}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60"
+                  >
+                    {demandAI.loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
+                    {demandAI.loading ? 'Scanning Queue...' : 'Suggest High-Demand Slots'}
+                  </button>
+                </div>
+
+                {demandAI.error && (
+                  <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5">
+                    {demandAI.error}
+                  </p>
+                )}
+
+                {demandResult && !demandAI.error && (
+                  <div className="space-y-3 pt-1">
+                    <p className="text-xs font-medium text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5">
+                      {demandResult.summary}
+                    </p>
+                    {demandResult.recommendedSlots.length > 0 && (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {demandResult.recommendedSlots.map((slot, i) => {
+                          const exists = setSchedules.some((s) => s.date === slot.date && s.timeSlot === slot.timeSlot);
+                          return (
+                            <div key={`${slot.date}-${slot.timeSlot}-${i}`} className="rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3 bg-slate-50/40">
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-bold text-slate-800">{slot.date}</span>
+                                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#0085F7] text-[11px] font-bold">
+                                    {slot.waitingCount} waiting
+                                  </span>
+                                </div>
+                                <p className="text-xs font-semibold text-slate-600">{slot.timeSlot}</p>
+                                <p className="text-xs text-slate-500 leading-relaxed">{slot.reason}</p>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={exists}
+                                onClick={() => void handleAddRecommendedSlot(slot)}
+                                className={cn(
+                                  "w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors",
+                                  exists
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
+                                    : "bg-[#0085F7] hover:bg-[#0085F7]/90 text-white"
+                                )}
+                              >
+                                {exists ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
+                                {exists ? 'Added to Schedule' : 'Add Slot'}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Set Schedule Grid */}
@@ -481,7 +648,7 @@ export default function InterviewerSchedule() {
                   Clear
                 </button>
                 <button 
-                  onClick={() => setIsCloneModalOpen(false)}
+                  onClick={() => void handleCloneSubmit()}
                   className="px-8 py-2.5 h-[46px] flex items-center justify-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#0085F7]/20 w-full sm:w-auto"
                 >
                   <Copy className="w-4 h-4" />

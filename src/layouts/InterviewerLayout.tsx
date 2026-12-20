@@ -20,6 +20,11 @@ import {
 } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { motion, AnimatePresence } from "motion/react";
+import {
+  fetchPortalNotifications,
+  markPortalNotificationRead,
+  type PortalNotification,
+} from "../lib/portalData";
 
 type SubNavItem = {
   title: string;
@@ -42,20 +47,26 @@ const navItems: NavItem[] = [
   { title: "Pickup Schedule", href: "/dashboard/interviewer/pickup-schedule", icon: CalendarPlus },
 ];
 
-const mockNotifications = [
-  { id: 1, title: "New Interview Requested", message: "You have a new interview request for Java Developer.", time: "10m ago", read: false },
-  { id: 2, title: "Schedule Reminder", message: "Upcoming interview in 30 minutes.", time: "1h ago", read: false },
-];
-
 export default function InterviewerLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifications, setNotifications] = useState<PortalNotification[]>([]);
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const userInitials = (user?.name || user?.email || "IN")
+    .split(/[\s.@]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("") || "IN";
+
+  useEffect(() => {
+    fetchPortalNotifications(6).then(setNotifications);
+  }, []);
 
   useEffect(() => {
     // Automatically expand the menu group that contains the active route
@@ -262,7 +273,9 @@ export default function InterviewerLayout() {
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"
             >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              {notifications.some((n) => !n.read) && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full border-2 border-white" />
+              )}
             </button>
             
             {/* User Profile Dropdown */}
@@ -271,7 +284,7 @@ export default function InterviewerLayout() {
                 onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                 className="h-8 w-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center font-bold text-primary text-sm hover:ring-2 hover:ring-primary/30 transition-all cursor-pointer focus:outline-none"
               >
-                INT
+                {userInitials}
               </button>
               
               <AnimatePresence>
@@ -407,9 +420,17 @@ export default function InterviewerLayout() {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {mockNotifications.map(n => (
+                {notifications.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">No recent notifications.</p>
+                ) : notifications.map(n => (
                   <div 
                     key={n.id} 
+                    onClick={async () => {
+                      if (!n.read) {
+                        setNotifications((prev) => prev.map((it) => (it.id === n.id ? { ...it, read: true } : it)));
+                        await markPortalNotificationRead(n.id);
+                      }
+                    }}
                     className={cn(
                       "flex gap-4 p-4 rounded-xl border transition-all cursor-pointer",
                       !n.read 

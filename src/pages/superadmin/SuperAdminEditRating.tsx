@@ -1,7 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, X, Lock, Unlock, FileEdit, ChevronDown, ChevronUp, Eye, CheckCircle2, Star, ChevronLeft, ChevronRight, Copy, Loader2 } from "lucide-react";
+import { Search, RotateCcw, X, Lock, Unlock, FileEdit, ChevronDown, ChevronUp, Eye, CheckCircle2, Star, ChevronLeft, ChevronRight, Copy, Loader2, Sparkles } from "lucide-react";
 import { supabase, unwrapRel } from "../../../lib/supabase";
+import { callAI, useAI } from "../../lib/ai";
 
 type RatingInterviewItem = {
   id: string;
@@ -34,8 +35,17 @@ export default function SuperAdminEditRating() {
   const [showModal, setShowModal] = useState(false);
   const [selectedInterview, setSelectedInterview] = useState<RatingInterviewItem | null>(null);
   const [overallRatingInput, setOverallRatingInput] = useState<number>(4);
+  const [softRatingInput, setSoftRatingInput] = useState<number>(4);
+  const [techCommentInput, setTechCommentInput] = useState<string>("");
+  const [softCommentInput, setSoftCommentInput] = useState<string>("");
   const [overallFeedbackInput, setOverallFeedbackInput] = useState<string>("");
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const auditAI = useAI("Could not audit score consistency right now. Please try again.");
+  const [auditResult, setAuditResult] = useState<{
+    alignmentSummary: string;
+    flags: string[];
+    calibrationTip: string;
+  } | null>(null);
 
   const [techExpanded, setTechExpanded] = useState(true);
   const [softExpanded, setSoftExpanded] = useState(false);
@@ -54,6 +64,10 @@ export default function SuperAdminEditRating() {
         status,
         rating,
         feedback,
+        scores,
+        edit_locked,
+        is_genuine,
+        recommend_next_round,
         candidate:candidates(full_name, email, phone),
         interviewer:interviewers(full_name),
         skill:skills(name)
@@ -61,15 +75,18 @@ export default function SuperAdminEditRating() {
       .order("scheduled_at", { ascending: false });
 
     if (!error && rows) {
-      const mapped: RatingInterviewItem[] = rows.map((row: any, idx: number) => {
+      const mapped: RatingInterviewItem[] = rows.map((row: any) => {
         const cand = unwrapRel<any>(row.candidate);
         const intv = unwrapRel<any>(row.interviewer);
         const skl = unwrapRel<any>(row.skill);
         const skillName = skl?.name ?? "General";
-        const numRating = row.rating ?? 4;
+        const numRating = Number(row.rating ?? 4);
+        const storedScores: any[] = Array.isArray(row.scores) ? row.scores : [];
+        const techStored = storedScores.find((s) => s.category === "technical") ?? storedScores[0];
+        const softStored = storedScores.find((s) => s.category === "soft" || s.skill === "Communication");
         return {
           id: row.id,
-          shortId: `INT-${1001 + idx}`,
+          shortId: `INT-${String(row.id).slice(0, 6).toUpperCase()}`,
           date: row.scheduled_at ? new Date(row.scheduled_at).toLocaleString() : "",
           name: cand?.full_name ?? "Unknown",
           email: cand?.email ?? "—",
@@ -77,16 +94,16 @@ export default function SuperAdminEditRating() {
           interviewer: intv?.full_name ?? "Unassigned",
           primarySkill: skillName,
           rating: row.rating !== null && row.rating !== undefined ? `${row.rating}/5` : "Pending",
-          numericRating: numRating,
-          editMode: row.rating === null,
+          numericRating: techStored?.score ?? numRating,
+          editMode: row.edit_locked !== undefined ? !row.edit_locked : row.rating === null,
           technicalSkills: [
-            { id: "ts1", name: skillName, rating: String(numRating), comment: row.feedback ?? "" },
+            { id: "ts1", name: skillName, rating: String(techStored?.score ?? numRating), comment: techStored?.comment ?? row.feedback ?? "" },
           ],
           overallComment: row.feedback ?? "",
-          isGenuine: true,
-          recommendNextRound: (row.rating ?? 0) >= 4,
+          isGenuine: row.is_genuine ?? true,
+          recommendNextRound: row.recommend_next_round ?? numRating >= 4,
           softSkills: [
-            { id: "ss1", name: "Communication", rating: String(numRating), comment: "" },
+            { id: "ss1", name: "Communication", rating: String(softStored?.score ?? numRating), comment: softStored?.comment ?? "" },
           ],
         };
       });
@@ -122,25 +139,65 @@ export default function SuperAdminEditRating() {
     setCurrentPage(1);
   };
 
-  const toggleEditMode = (id: string) => {
-    setData(data.map(item => item.id === id ? { ...item, editMode: !item.editMode } : item));
+  const toggleEditMode = async (id: string) => {
+    const target = data.find((item) => item.id === id);
+    if (!target) return;
+    const nextEditMode = !target.editMode;
+    setData(data.map((item) => (item.id === id ? { ...item, editMode: nextEditMode } : item)));
+    if (supabase) {
+      await supabase.from("interviews").update({ edit_locked: !nextEditMode }).eq("id", id);
+    }
   };
 
   const openRatingModal = (item: RatingInterviewItem) => {
     setSelectedInterview(item);
-    setOverallRatingInput(item.numericRating || 4);
+    setOverallRatingInput(Number(item.technicalSkills[0]?.rating || item.numericRating || 4));
+    setSoftRatingInput(Number(item.softSkills[0]?.rating || item.numericRating || 4));
+    setTechCommentInput(item.technicalSkills[0]?.comment || "");
+    setSoftCommentInput(item.softSkills[0]?.comment || "");
     setOverallFeedbackInput(item.overallComment || "");
+    setAuditResult(null);
     setShowModal(true);
+  };
+
+  const handleAuditRating = () => {
+    if (!selectedInterview) return;
+    setAuditResult(null);
+    void auditAI.run(async () => {
+      const res = await callAI(
+        {
+          ratingAudit: {
+            skill: selectedInterview.primarySkill,
+            rating: overallRatingInput,
+            softRating: softRatingInput,
+            feedback: overallFeedbackInput || techCommentInput,
+            isGenuine: selectedInterview.isGenuine,
+            recommend: selectedInterview.recommendNextRound,
+          },
+        },
+        "Could not audit score consistency right now. Please try again."
+      );
+      if (res.ratingAudit) setAuditResult(res.ratingAudit);
+    });
   };
 
   const handleSaveRating = async () => {
     if (!supabase || !selectedInterview) return;
     setSaving(true);
+    const avgScore = Number(((overallRatingInput + softRatingInput) / 2).toFixed(1));
+    const scoresPayload = [
+      { skill: selectedInterview.primarySkill, score: overallRatingInput, comment: techCommentInput.trim(), category: "technical" },
+      { skill: "Communication", score: softRatingInput, comment: softCommentInput.trim(), category: "soft" },
+    ];
     const { error } = await supabase
       .from("interviews")
       .update({
-        rating: overallRatingInput,
-        feedback: overallFeedbackInput.trim() || null,
+        rating: avgScore,
+        feedback: overallFeedbackInput.trim() || techCommentInput.trim() || null,
+        scores: scoresPayload,
+        is_genuine: selectedInterview.isGenuine,
+        recommend_next_round: selectedInterview.recommendNextRound,
+        edit_locked: true,
         rated_at: new Date().toISOString(),
         status: "completed",
       })
@@ -529,8 +586,9 @@ export default function SuperAdminEditRating() {
                                 <div className="relative mt-2">
                                   <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Comments</div>
                                   <textarea 
-                                    defaultValue={skill.comment}
-                                    rows={1} 
+                                    value={techCommentInput}
+                                    onChange={(e) => setTechCommentInput(e.target.value)}
+                                    rows={2} 
                                     placeholder="Add comments on this skill..."
                                     className="w-full p-3 bg-white border border-border/50 rounded-xl text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50"
                                   />
@@ -572,8 +630,8 @@ export default function SuperAdminEditRating() {
                                 <div className="relative mt-2">
                                   <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Rating (1-5)</div>
                                   <select 
-                                    value={overallRatingInput}
-                                    onChange={(e) => setOverallRatingInput(Number(e.target.value))}
+                                    value={softRatingInput}
+                                    onChange={(e) => setSoftRatingInput(Number(e.target.value))}
                                     className="w-full h-11 px-3 bg-white border border-border/50 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer"
                                   >
                                     <option value="1">1</option>
@@ -589,8 +647,9 @@ export default function SuperAdminEditRating() {
                                 <div className="relative mt-2">
                                   <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Comments</div>
                                   <textarea 
-                                    defaultValue={skill.comment}
-                                    rows={1} 
+                                    value={softCommentInput}
+                                    onChange={(e) => setSoftCommentInput(e.target.value)}
+                                    rows={2} 
                                     placeholder="Add comments on this skill..."
                                     className="w-full p-3 bg-white border border-border/50 rounded-xl text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50"
                                   />
@@ -610,10 +669,33 @@ export default function SuperAdminEditRating() {
                 </div>
 
                 {/* Global Comments */}
-                <div className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm">
-                  <label className="text-[11px] font-bold text-foreground uppercase tracking-widest mb-2 block flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary" /> Overall Summary & Feedback
-                  </label>
+                <div className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold text-foreground uppercase tracking-widest flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-primary" /> Overall Summary & Feedback
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAuditRating}
+                      disabled={auditAI.loading}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors disabled:opacity-60"
+                    >
+                      {auditAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                      {auditAI.loading ? "Auditing..." : "AI Audit Consistency"}
+                    </button>
+                  </div>
+                  {auditAI.error && <p role="alert" className="text-xs text-rose-600 font-medium">{auditAI.error}</p>}
+                  {auditResult && !auditAI.error && (
+                    <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3 space-y-1.5 text-xs">
+                      <p className="font-bold text-slate-800">{auditResult.alignmentSummary}</p>
+                      {auditResult.flags.length > 0 && (
+                        <ul className="list-disc pl-4 text-amber-800 space-y-0.5">
+                          {auditResult.flags.map((f, i) => <li key={i}>{f}</li>)}
+                        </ul>
+                      )}
+                      <p className="text-slate-600">Tip: {auditResult.calibrationTip}</p>
+                    </div>
+                  )}
                   <textarea 
                     value={overallFeedbackInput}
                     onChange={(e) => setOverallFeedbackInput(e.target.value)}

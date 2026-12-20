@@ -1,18 +1,21 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "../lib/auth";
 import { ArrowRight, UserPlus, Mail, Lock, User } from "lucide-react";
 
 export default function Register() {
-  const navigate = useNavigate();
+  const { user, register } = useAuth();
+  const [sending, setSending] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     
@@ -38,9 +41,18 @@ export default function Register() {
     
     setFieldErrors({});
 
-    // Mock registration - route to login
-    navigate("/login");
+    // Without email confirmation the person is signed in, and the redirect below takes over.
+    setSending(true);
+    try {
+      setConfirmEmail(await register(name, email, password));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSending(false);
+    }
   };
+
+  if (user) return <Navigate to="/dashboard" replace />;
 
   return (
     <div className="min-h-screen w-full flex bg-background">
@@ -97,10 +109,19 @@ export default function Register() {
                 Create an Account
               </h1>
               <p className="text-muted-foreground text-lg">
-                Fill in your details to get started.
+                Fill in your details to start as a candidate.
               </p>
             </div>
 
+            {confirmEmail ? (
+              <div role="status" className="bg-primary/5 border border-primary/20 rounded-2xl p-8 text-center">
+                <Mail className="w-10 h-10 text-primary mx-auto mb-4" aria-hidden="true" />
+                <h2 className="text-xl font-bold mb-2">Check your inbox</h2>
+                <p className="text-muted-foreground">
+                  Open the link we sent to <strong>{email}</strong> to finish your account. If you already have an account, <Link to="/login" className="text-primary font-bold hover:underline">sign in</Link>.
+                </p>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-6" noValidate>
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
@@ -123,6 +144,9 @@ export default function Register() {
                 </div>
                 <input
                   type="text"
+                  aria-label="Full Name"
+                  autoComplete="name"
+                  maxLength={150}
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);
@@ -158,6 +182,8 @@ export default function Register() {
                 </div>
                 <input
                   type="email"
+                  aria-label="Email Address"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -193,6 +219,8 @@ export default function Register() {
                 </div>
                 <input
                   type="password"
+                  aria-label="Password"
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -209,6 +237,7 @@ export default function Register() {
 
               {error && (
                 <motion.div 
+                  role="alert"
                   initial={{ opacity: 0, height: 0 }} 
                   animate={{ opacity: 1, height: 'auto' }} 
                   className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium flex items-center gap-2"
@@ -218,8 +247,8 @@ export default function Register() {
                 </motion.div>
               )}
 
-              <Button type="submit" className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
-                Register
+              <Button type="submit" disabled={sending} className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+                {sending ? "Creating your account..." : "Register"}
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
               
@@ -228,6 +257,7 @@ export default function Register() {
                 <Link to="/login" className="text-primary font-bold text-sm hover:underline">Sign in</Link>
               </div>
             </form>
+            )}
 
             <div className="mt-8 text-center">
               <Link to="/" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors">
