@@ -159,8 +159,8 @@ export default function SuperAdminPrimarySkills() {
         </div>
 
         {/* Toolbar */}
-        <div className="md:col-span-8 lg:col-span-9 bg-white/80 backdrop-blur-xl p-4 rounded-3xl shadow-sm border border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="relative w-full sm:max-w-md group/input">
+        <div className="md:col-span-8 lg:col-span-9 bg-white/80 backdrop-blur-xl p-4 rounded-3xl shadow-sm border border-border/50 flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4">
+          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-52 sm:max-w-md group/input">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within/input:text-primary transition-colors">
               <Search className="w-5 h-5" />
             </div>
@@ -173,7 +173,7 @@ export default function SuperAdminPrimarySkills() {
             />
           </div>
           
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setAiOpen(true)}
@@ -195,7 +195,7 @@ export default function SuperAdminPrimarySkills() {
                 setFormErrors({ name: "", description: "" });
                 setShowAddModal(true);
               }}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-12 px-6 bg-primary text-white text-sm font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-12 px-6 bg-primary text-white text-sm font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 whitespace-nowrap"
             >
               <Plus className="w-5 h-5 shrink-0" />
               Add Skill
