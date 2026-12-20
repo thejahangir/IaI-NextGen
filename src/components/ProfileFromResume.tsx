@@ -57,7 +57,7 @@ export default function ProfileFromResume({ open, onOpenChange, toChanges, onApp
         {/* Only hidden while loading, so the file and consent are kept after an error. */}
         {!changes && (
           <div hidden={loading}>
-            <p className="mb-5 text-sm text-slate-600 leading-relaxed">AI reads your resume and suggests your profile details. You check them before anything changes.</p>
+            <p className="mb-5 text-sm text-slate-900 leading-relaxed">AI reads your resume and suggests your profile details. You check them before anything changes.</p>
             <ResumeForm action="Read my resume" loading={loading} onSubmit={read} />
             <div className="mt-5"><PanelError error={error} /></div>
           </div>
@@ -68,7 +68,7 @@ export default function ProfileFromResume({ open, onOpenChange, toChanges, onApp
           changes.length > 0 ? (
             <>
               <h3 className="font-bold">Check what we found</h3>
-              <p className="mt-1 text-sm text-slate-600 leading-relaxed">Untick anything that is wrong. AI can make mistakes.</p>
+              <p className="mt-1 text-sm text-slate-900 leading-relaxed">Untick anything that is wrong. AI can make mistakes.</p>
               <ul className="mt-5 space-y-3">
                 {changes.map((c) => (
                   <li key={c.field}>
@@ -80,9 +80,9 @@ export default function ProfileFromResume({ open, onOpenChange, toChanges, onApp
                         className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-[#0085F7]', focusRing)}
                       />
                       <span className="min-w-0 text-sm break-words">
-                        <span className="block text-slate-500">{c.label}</span>
+                        <span className="block text-slate-900">{c.label}</span>
                         <span className="block font-bold">{c.text}</span>
-                        {c.current && <span className="mt-0.5 block text-slate-500">Now: {c.current}</span>}
+                        {c.current && <span className="mt-0.5 block text-slate-900">Now: {c.current}</span>}
                       </span>
                     </label>
                   </li>
@@ -90,7 +90,7 @@ export default function ProfileFromResume({ open, onOpenChange, toChanges, onApp
               </ul>
             </>
           ) : (
-            <p className="text-sm text-slate-600">We found nothing new. Your profile already matches this resume.</p>
+            <p className="text-sm text-slate-900">We found nothing new. Your profile already matches this resume.</p>
           )
         )}
       </div>

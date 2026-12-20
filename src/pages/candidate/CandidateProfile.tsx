@@ -63,13 +63,13 @@ export default function CandidateProfile() {
     <div className="w-full space-y-8">
       <div>
         <h1 className="text-3xl font-bold font-heading text-slate-800">My Profile</h1>
-        <p className="text-slate-500 mt-2">Manage your personal details, resume, and visibility settings.</p>
+        <p className="text-slate-900 mt-2">Manage your personal details, resume, and visibility settings.</p>
       </div>
       {profile && user ? (
         <ProfileEditor user={user} saved={profile} onSaved={setProfile} />
       ) : (
         <div className="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/60">
-          <p role={error ? 'alert' : 'status'} className="text-slate-600">{error || 'Loading your profile...'}</p>
+          <p role={error ? 'alert' : 'status'} className="text-slate-900">{error || 'Loading your profile...'}</p>
           {error && <button type="button" onClick={reload} className="mt-4 px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold text-sm transition-colors">Try again</button>}
         </div>
       )}
@@ -169,14 +169,14 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                 <label className="text-sm font-bold text-slate-700 ml-1">Email ID</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail className="h-4 w-4 text-slate-400" />
+                    <Mail className="h-4 w-4 text-slate-900" />
                   </div>
                   <input
                     type="email"
                     name="email"
                     value={user.email}
                     readOnly
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-500 focus:outline-none cursor-not-allowed"
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -184,7 +184,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                 <label className="text-sm font-bold text-slate-700 ml-1">Mobile Number</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Phone className="h-4 w-4 text-slate-400" />
+                    <Phone className="h-4 w-4 text-slate-900" />
                   </div>
                   <input
                     type="tel"
@@ -199,7 +199,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                 <label className="text-sm font-bold text-slate-700 ml-1">LinkedIn Profile</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Linkedin className="h-4 w-4 text-slate-400" />
+                    <Linkedin className="h-4 w-4 text-slate-900" />
                   </div>
                   <input
                     type="text"
@@ -214,7 +214,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                 <label className="text-sm font-bold text-slate-700 ml-1">GitHub Portfolio</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Github className="h-4 w-4 text-slate-400" />
+                    <Github className="h-4 w-4 text-slate-900" />
                   </div>
                   <input
                     type="text"
@@ -275,7 +275,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                 <label className="text-sm font-bold text-slate-700 ml-1">Current Pay</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span className="text-slate-400 text-sm font-medium">₹</span>
+                    <span className="text-slate-900 text-sm font-medium">₹</span>
                   </div>
                   <input
                     type="text"
@@ -329,7 +329,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
             <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-4">
               <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${strength}%` }} />
             </div>
-            <p className="text-sm text-slate-500 leading-relaxed">
+            <p className="text-sm text-slate-900 leading-relaxed">
               {strength === 100 ? 'Your profile is complete. Keep your resume up to date.' : 'Fill in the empty details and add your resume to reach 100%. Recruiters see them when you apply.'}
             </p>
           </div>
@@ -411,7 +411,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
             </button>
             <ResumeBulletCoach open={bulletCoachOpen} onOpenChange={setBulletCoachOpen} profile={formData} />
 
-            <p className="text-xs text-slate-400 mt-5 text-center w-full">
+            <p className="text-xs text-slate-900 mt-5 text-center w-full">
               Supported formats: PDF, DOCX (Max 5MB)
             </p>
           </div>

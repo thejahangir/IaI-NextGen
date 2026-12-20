@@ -233,7 +233,7 @@ export default function AnternClientDashboard() {
               Interviews Overview
             </h3>
             <div className="sm:text-right bg-slate-50 px-4 py-2 rounded-xl border border-slate-100 self-start">
-              <p className="text-slate-500 text-xs font-semibold tracking-wider uppercase mb-0.5">Total Limit</p>
+              <p className="text-slate-900 text-xs font-semibold tracking-wider uppercase mb-0.5">Total Limit</p>
               <h4 className="text-xl font-bold text-slate-800">{stats.totalLimit.toLocaleString()}</h4>
             </div>
           </div>
@@ -259,7 +259,7 @@ export default function AnternClientDashboard() {
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-3xl font-bold text-slate-800">{stats.pctUsed}%</span>
-                  <span className="text-xs font-semibold text-slate-500 tracking-widest mt-1">USED</span>
+                  <span className="text-xs font-semibold text-slate-900 tracking-widest mt-1">USED</span>
                 </div>
               </div>
             </div>
@@ -270,7 +270,7 @@ export default function AnternClientDashboard() {
                   <div className="p-1.5 bg-amber-50 text-amber-500 rounded-lg">
                     <TrendingUp className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-semibold text-slate-600">Used</span>
+                  <span className="text-xs font-semibold text-slate-900">Used</span>
                 </div>
                 <h4 className="text-xl font-bold text-slate-800">{stats.used}</h4>
               </div>
@@ -280,7 +280,7 @@ export default function AnternClientDashboard() {
                   <div className="p-1.5 bg-blue-50 text-blue-500 rounded-lg">
                     <Hourglass className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-semibold text-slate-600">Remaining</span>
+                  <span className="text-xs font-semibold text-slate-900">Remaining</span>
                 </div>
                 <h4 className="text-xl font-bold text-slate-800">{stats.remaining}</h4>
               </div>
@@ -290,7 +290,7 @@ export default function AnternClientDashboard() {
                   <div className="p-1.5 bg-emerald-50 text-emerald-500 rounded-lg">
                     <CalendarCheck className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-semibold text-slate-600">Active</span>
+                  <span className="text-xs font-semibold text-slate-900">Active</span>
                 </div>
                 <h4 className="text-xl font-bold text-slate-800">{stats.activeSchedules}</h4>
               </div>
@@ -300,7 +300,7 @@ export default function AnternClientDashboard() {
                   <div className="p-1.5 bg-rose-50 text-rose-500 rounded-lg">
                     <Ban className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-semibold text-slate-600">Inactive</span>
+                  <span className="text-xs font-semibold text-slate-900">Inactive</span>
                 </div>
                 <h4 className="text-xl font-bold text-slate-800">{stats.cancelledSchedules}</h4>
               </div>
@@ -363,7 +363,7 @@ export default function AnternClientDashboard() {
                   <BriefcaseBusiness className="w-8 h-8" />
                 </div>
                 <span className="text-4xl font-bold text-slate-800">{stats.totalReqs}</span>
-                <span className="text-xs font-semibold text-slate-500 uppercase mt-2">Total Requirements Added</span>
+                <span className="text-xs font-semibold text-slate-900 uppercase mt-2">Total Requirements Added</span>
               </div>
             </div>
           </div>
@@ -385,19 +385,19 @@ export default function AnternClientDashboard() {
                   dataKey="skill" 
                   axisLine={{ stroke: '#e2e8f0' }} 
                   tickLine={false} 
-                  tick={{ fontSize: 12, fill: '#64748b' }} 
+                  tick={{ fontSize: 12, fill: '#0f172a' }} 
                   dy={10} 
                   height={60}
                 >
-                  <Label value="Primary Skill" offset={0} position="insideBottom" fill="#64748b" fontSize={14} fontWeight="medium" />
+                  <Label value="Primary Skill" offset={0} position="insideBottom" fill="#0f172a" fontSize={14} fontWeight="medium" />
                 </XAxis>
                 <YAxis 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 12, fill: '#64748b' }} 
+                  tick={{ fontSize: 12, fill: '#0f172a' }} 
                   width={80}
                 >
-                  <Label value="No Of Profiles" angle={-90} position="insideLeft" style={{ textAnchor: 'middle' }} fill="#64748b" fontSize={14} fontWeight="medium" offset={-20} />
+                  <Label value="No Of Profiles" angle={-90} position="insideLeft" style={{ textAnchor: 'middle' }} fill="#0f172a" fontSize={14} fontWeight="medium" offset={-20} />
                 </YAxis>
                 <Tooltip 
                   cursor={{ fill: '#f8fafc' }}
@@ -418,8 +418,8 @@ export default function AnternClientDashboard() {
             <ResponsiveContainer width="100%" height={320}>
               <LineChart data={hiringTrendsData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#0f172a' }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#0f172a' }} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />

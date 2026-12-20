@@ -87,7 +87,7 @@ export function PlainSearchBox({ skills, statuses, onApply }: {
       {error ? (
         <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>
       ) : explanation && (
-        <p role="status" className="text-xs text-slate-500">AI set the filters: {explanation} Check them below.</p>
+        <p role="status" className="text-xs text-slate-900">AI set the filters: {explanation} Check them below.</p>
       )}
     </div>
   );
@@ -186,12 +186,12 @@ export function CandidateMessageDraft({ status, job, company, comments, followUp
         </button>
       </div>
       {!draft && !error && (
-        <p className="text-xs text-slate-500">{status ? 'AI drafts a message about this status from your comments. The name is added here, not sent to AI.' : 'Choose a status first.'}</p>
+        <p className="text-xs text-slate-900">{status ? 'AI drafts a message about this status from your comments. The name is added here, not sent to AI.' : 'Choose a status first.'}</p>
       )}
       {error && <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>}
       {draft && (
         <>
-          <p className="text-sm"><span className="text-slate-500">Subject: </span><span className="font-bold text-slate-800">{draft.subject}</span></p>
+          <p className="text-sm"><span className="text-slate-900">Subject: </span><span className="font-bold text-slate-800">{draft.subject}</span></p>
           <textarea
             aria-label="Message"
             value={draft.body}
@@ -211,7 +211,7 @@ export function CandidateMessageDraft({ status, job, company, comments, followUp
               </a>
             )}
           </div>
-          <p className="text-xs text-slate-500">Check the message before you send it. AI can make mistakes.</p>
+          <p className="text-xs text-slate-900">Check the message before you send it. AI can make mistakes.</p>
         </>
       )}
     </div>
@@ -325,14 +325,14 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
               <span className="w-7 h-7 rounded-full bg-blue-50 text-[#0085F7] font-bold flex items-center justify-center shrink-0">{s.label}</span>
               <span className="min-w-0">
                 <span className="block font-bold truncate">{s.name}</span>
-                <span className="block text-slate-500 truncate">{s.skill} · {s.experience} · {s.rating > 0 ? `${s.rating.toFixed(1)} of 5` : 'Not rated'}</span>
+                <span className="block text-slate-900 truncate">{s.skill} · {s.experience} · {s.rating > 0 ? `${s.rating.toFixed(1)} of 5` : 'Not rated'}</span>
               </span>
             </li>
           ))}
         </ul>
         {!result && !loading && (
           <>
-            <p className="mt-5 text-sm text-slate-600 leading-relaxed">
+            <p className="mt-5 text-sm text-slate-900 leading-relaxed">
               AI compares the interview results only. It gets a letter for each candidate, never their name or contact details.
             </p>
             <button type="button" onClick={compare} disabled={labelled.length < 2} className={cn(primaryButton, 'mt-5 w-full disabled:opacity-50')}>
@@ -364,7 +364,7 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
                 </dl>
               </div>
             ))}
-            <p className="text-xs text-slate-500">The decision is yours. AI can make mistakes.</p>
+            <p className="text-xs text-slate-900">The decision is yours. AI can make mistakes.</p>
           </div>
         )}
       </div>
@@ -424,7 +424,7 @@ export function HiringSummary({ subject }: { subject: CompareSubject; key?: stri
             <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
             Hiring decision summary
           </p>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-900 mt-0.5">
             {rated.length === 0 ? 'Appears after the first interview with feedback.' : `From ${rated.length} ${rated.length === 1 ? 'interview' : 'interviews'}. No name or contact details go to AI.`}
           </p>
         </div>
@@ -452,7 +452,7 @@ export function HiringSummary({ subject }: { subject: CompareSubject; key?: stri
             <PointList title="Risks" className="text-rose-700" points={result.risks} empty="None found." />
           </dl>
           <p className="text-slate-700"><span className="font-bold">Next step: </span>{result.nextStep}</p>
-          <p className="text-xs text-slate-500">The decision is yours. AI can make mistakes.</p>
+          <p className="text-xs text-slate-900">The decision is yours. AI can make mistakes.</p>
         </div>
       )}
     </div>

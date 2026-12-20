@@ -309,7 +309,7 @@ export default function VendorRecruiterDashboard() {
               </span>
             )}
           </div>
-          <p className="text-slate-500 mt-1 text-sm">
+          <p className="text-slate-900 mt-1 text-sm">
             {recruiterCtx?.recruiterName
               ? `Welcome back, ${recruiterCtx.recruiterName} (${recruiterCtx.vendorName || "Vendor Agency"}).`
               : "Manage your active postings, submissions, and candidate interview follow-ups."}
@@ -388,7 +388,7 @@ export default function VendorRecruiterDashboard() {
             </div>
             <div>
               <h3 className="text-3xl font-black text-slate-800">{isLoading ? "—" : metric.value}</h3>
-              <p className="text-sm font-medium text-slate-500 mt-1">{metric.title}</p>
+              <p className="text-sm font-medium text-slate-900 mt-1">{metric.title}</p>
             </div>
           </motion.div>
         ))}
@@ -404,7 +404,7 @@ export default function VendorRecruiterDashboard() {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-lg font-bold text-slate-800">My Postings Performance</h3>
-              <p className="text-sm font-medium text-slate-500 mt-0.5">
+              <p className="text-sm font-medium text-slate-900 mt-0.5">
                 Live submissions vs scheduled interviews (Last {windowDays} Days)
               </p>
             </div>
@@ -425,14 +425,14 @@ export default function VendorRecruiterDashboard() {
                   dataKey="name"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 12, fill: "#64748b", fontWeight: 600 }}
+                  tick={{ fontSize: 12, fill: "#0f172a", fontWeight: 600 }}
                   dy={10}
                 />
                 <YAxis
                   allowDecimals={false}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 12, fill: "#64748b", fontWeight: 600 }}
+                  tick={{ fontSize: 12, fill: "#0f172a", fontWeight: 600 }}
                 />
                 <Tooltip
                   contentStyle={{
@@ -470,7 +470,7 @@ export default function VendorRecruiterDashboard() {
             {visibleTasks.length === 0 ? (
               <div className="py-10 text-center border border-dashed border-slate-200 rounded-2xl">
                 <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-xs font-semibold text-slate-500">No follow-ups queued yet.</p>
+                <p className="text-xs font-semibold text-slate-900">No follow-ups queued yet.</p>
               </div>
             ) : (
               visibleTasks.map((task) => (
@@ -498,11 +498,11 @@ export default function VendorRecruiterDashboard() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className={`text-sm font-bold leading-tight ${task.done ? "line-through text-slate-400" : "text-slate-800"}`}>
+                    <h4 className={`text-sm font-bold leading-tight ${task.done ? "line-through text-slate-900" : "text-slate-800"}`}>
                       {task.type}
                     </h4>
-                    <p className="text-xs font-medium text-slate-500 line-clamp-1 mt-0.5">{task.target}</p>
-                    <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-wider">{task.time}</p>
+                    <p className="text-xs font-medium text-slate-900 line-clamp-1 mt-0.5">{task.target}</p>
+                    <p className="text-[10px] font-bold text-slate-900 mt-1 uppercase tracking-wider">{task.time}</p>
                   </div>
                   <button
                     type="button"
@@ -511,7 +511,7 @@ export default function VendorRecruiterDashboard() {
                     className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 transition-colors ${
                       task.done
                         ? "bg-emerald-500 text-white border-emerald-500"
-                        : "bg-white text-slate-400 border-slate-200 hover:text-emerald-600"
+                        : "bg-white text-slate-900 border-slate-200 hover:text-emerald-600"
                     }`}
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -554,13 +554,13 @@ export default function VendorRecruiterDashboard() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Create New Task</h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">
                     Schedule an interview follow-up or candidate reminder.
                   </p>
                 </div>
                 <button
                   onClick={() => setIsTaskModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -700,7 +700,7 @@ export default function VendorRecruiterDashboard() {
                 <CalendarClock className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-bold text-slate-800 mb-2">Confirm Task Creation</h3>
-              <p className="text-sm text-slate-500 mb-6">
+              <p className="text-sm text-slate-900 mb-6">
                 Add <span className="font-bold text-slate-800">{taskTarget}</span> to your persisted agenda?
               </p>
 

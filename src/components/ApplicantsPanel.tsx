@@ -31,16 +31,16 @@ export default function ApplicantsPanel({ job, open, onOpenChange }: ApplicantsP
     <SidePanel open={open} onOpenChange={onOpenChange} title="Applicants" icon={Users}>
       <div className="flex-1 overflow-y-auto p-6">
         <h3 className="text-xl font-bold">{job.jobTitle}</h3>
-        <p className="mb-5 text-slate-500">{job.company}, {job.jobCode}</p>
+        <p className="mb-5 text-slate-900">{job.company}, {job.jobCode}</p>
         <PanelLoading show={loading} text="Loading applicants..." />
         <PanelError error={error} onRetry={reload} />
         {!loading && !error && (people.length === 0 ? (
-          <p className="rounded-2xl bg-slate-50 border border-slate-100 p-5 text-sm text-slate-600">
+          <p className="rounded-2xl bg-slate-50 border border-slate-100 p-5 text-sm text-slate-900">
             Nobody has applied yet. New applications appear here as soon as candidates apply.
           </p>
         ) : (
           <>
-            <p className="mb-3 text-sm text-slate-500">
+            <p className="mb-3 text-sm text-slate-900">
               {people.length} {people.length === 1 ? 'applicant' : 'applicants, best skill match first'}
             </p>
             <ul className="space-y-4">
@@ -93,21 +93,21 @@ function ApplicantCard({ applicant, shared, total }: { applicant: Applicant; sha
           <p className="inline-flex shrink-0 items-center gap-1 text-sm font-bold">
             <Star className="w-4 h-4 fill-amber-400 text-amber-400" aria-hidden="true" />
             {applicant.rating.toFixed(1)}
-            <span className="font-normal text-slate-500"><span className="sr-only">interview rating </span>/ 5</span>
+            <span className="font-normal text-slate-900"><span className="sr-only">interview rating </span>/ 5</span>
           </p>
         )}
       </div>
       <p className="mt-3 text-sm font-bold">Matches {shared.length} of {total} skills</p>
-      {shared.length > 0 && <p className="text-sm text-slate-600">{shared.join(', ')}</p>}
+      {shared.length > 0 && <p className="text-sm text-slate-900">{shared.join(', ')}</p>}
       {details.length > 0 && (
-        <ul className="mt-3 space-y-0.5 text-sm text-slate-600">
+        <ul className="mt-3 space-y-0.5 text-sm text-slate-900">
           {details.map((detail) => <li key={detail}>{detail}</li>)}
         </ul>
       )}
-      <p className="mt-1 text-sm text-slate-500">Applied on {dateText(applicant.appliedAt)}</p>
+      <p className="mt-1 text-sm text-slate-900">Applied on {dateText(applicant.appliedAt)}</p>
       {applicant.note && (
         <div className="mt-3 rounded-xl bg-slate-50 border border-slate-100 p-3">
-          <p className="text-xs font-bold text-slate-500">Note from the candidate</p>
+          <p className="text-xs font-bold text-slate-900">Note from the candidate</p>
           <p className="mt-1 text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">{applicant.note}</p>
         </div>
       )}

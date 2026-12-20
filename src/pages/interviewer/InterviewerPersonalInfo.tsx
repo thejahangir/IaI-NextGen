@@ -207,7 +207,7 @@ export default function InterviewerPersonalInfo() {
             {/* City Dropdown */}
             <div className="space-y-2">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-slate-400" />
+                <MapPin className="w-4 h-4 text-slate-900" />
                 City
               </label>
               <SearchableSelect
@@ -222,7 +222,7 @@ export default function InterviewerPersonalInfo() {
             {/* Experience Dropdown */}
             <div className="space-y-2">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-slate-400" />
+                <Briefcase className="w-4 h-4 text-slate-900" />
                 Total Experience
               </label>
               <SearchableSelect
@@ -237,7 +237,7 @@ export default function InterviewerPersonalInfo() {
             {/* Mobile Number */}
             <div className="space-y-2">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                <Phone className="w-4 h-4 text-slate-400" />
+                <Phone className="w-4 h-4 text-slate-900" />
                 Mobile Number
               </label>
               <input 
@@ -258,7 +258,7 @@ export default function InterviewerPersonalInfo() {
             {/* Address Textarea */}
             <div className="space-y-3 flex flex-col h-full">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2 shrink-0">
-                <Home className="w-4 h-4 text-slate-400" />
+                <Home className="w-4 h-4 text-slate-900" />
                 Full Address
               </label>
               <textarea 
@@ -272,7 +272,7 @@ export default function InterviewerPersonalInfo() {
             {/* Resume Upload Dropzone */}
             <div className="space-y-3 flex flex-col h-full">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2 shrink-0">
-                <FileText className="w-4 h-4 text-slate-400" />
+                <FileText className="w-4 h-4 text-slate-900" />
                 Professional Resume
               </label>
               
@@ -295,7 +295,7 @@ export default function InterviewerPersonalInfo() {
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-slate-800 line-clamp-1">{selectedFile.name}</h4>
-                        <p className="text-xs text-slate-500 font-medium mt-0.5">{formatFileSize(selectedFile.size)} • Uploaded</p>
+                        <p className="text-xs text-slate-900 font-medium mt-0.5">{formatFileSize(selectedFile.size)} • Uploaded</p>
                       </div>
                     </div>
                     
@@ -312,7 +312,7 @@ export default function InterviewerPersonalInfo() {
                       <button 
                         type="button"
                         onClick={removeFile}
-                        className="p-2 bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-500 rounded-xl transition-colors shadow-sm border border-slate-200"
+                        className="p-2 bg-white hover:bg-rose-50 text-slate-900 hover:text-rose-500 rounded-xl transition-colors shadow-sm border border-slate-200"
                         title="Remove file"
                       >
                         <X className="w-4 h-4" />
@@ -361,12 +361,12 @@ export default function InterviewerPersonalInfo() {
                 >
                   <div className={cn(
                     "w-14 h-14 rounded-full flex items-center justify-center mb-4 transition-colors",
-                    isDragging ? "bg-blue-100 text-[#0085F7]" : "bg-white text-slate-400 group-hover:text-slate-500 shadow-sm border border-slate-100"
+                    isDragging ? "bg-blue-100 text-[#0085F7]" : "bg-white text-slate-900 group-hover:text-slate-500 shadow-sm border border-slate-100"
                   )}>
                     <UploadCloud className="w-6 h-6" />
                   </div>
                   <h4 className="text-sm font-bold text-slate-700 mb-1">Click to upload or drag and drop</h4>
-                  <p className="text-xs text-slate-400">PDF, DOC, or DOCX (Max 5MB)</p>
+                  <p className="text-xs text-slate-900">PDF, DOC, or DOCX (Max 5MB)</p>
                 </div>
               )}
             </div>

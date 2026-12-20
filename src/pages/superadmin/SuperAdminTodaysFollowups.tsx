@@ -479,7 +479,7 @@ export default function SuperAdminTodaysFollowups() {
                         </button>
                       </div>
                       <p className="text-slate-700">{coachResult.reason}</p>
-                      <p className="text-slate-600 italic">"{coachResult.outreachScript}"</p>
+                      <p className="text-slate-900 italic">"{coachResult.outreachScript}"</p>
                     </div>
                   )}
                   <textarea 

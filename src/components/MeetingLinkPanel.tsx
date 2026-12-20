@@ -47,11 +47,11 @@ export default function MeetingLinkPanel({ open, onOpenChange, title, action, in
       >
         <div className="flex-1 overflow-y-auto p-6">
           <h3 className="text-xl font-bold">{interview.skills.join(', ')}</h3>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-900">
             {interview.at.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}, {timeText(interview.at)}
           </p>
           <label htmlFor="meeting-link" className="mt-6 block text-sm font-bold">Meeting link</label>
-          <p id="meeting-link-help" className="mt-0.5 text-sm text-slate-500">Create a meeting in Google Meet, Zoom or Teams and paste its link. The candidate sees it at once.</p>
+          <p id="meeting-link-help" className="mt-0.5 text-sm text-slate-900">Create a meeting in Google Meet, Zoom or Teams and paste its link. The candidate sees it at once.</p>
           <input
             id="meeting-link"
             type="url"

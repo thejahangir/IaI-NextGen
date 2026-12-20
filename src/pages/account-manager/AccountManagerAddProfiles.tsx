@@ -417,7 +417,7 @@ export default function AccountManagerAddProfiles() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Add Profiles</h1>
-          <p className="text-slate-500 mt-1">Manage and track candidate profiles for company requirements</p>
+          <p className="text-slate-900 mt-1">Manage and track candidate profiles for company requirements</p>
         </div>
       </div>
 
@@ -468,7 +468,7 @@ export default function AccountManagerAddProfiles() {
         <div className="flex flex-col md:flex-row gap-4 items-end justify-between flex-wrap">
           <div className="flex flex-wrap gap-4 items-end">
             <div className="w-full md:w-56 shrink-0">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Company</label>
+              <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Company</label>
               <SearchableSelect
                 value={filterCompany}
                 onChange={setFilterCompany}
@@ -481,7 +481,7 @@ export default function AccountManagerAddProfiles() {
               />
             </div>
             <div className="w-full md:w-56 shrink-0">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Recruiter</label>
+              <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Recruiter</label>
               <SearchableSelect
                 value={filterRecruiter}
                 onChange={setFilterRecruiter}
@@ -494,7 +494,7 @@ export default function AccountManagerAddProfiles() {
               />
             </div>
             <div className="w-full md:w-48 shrink-0">
-              <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Job Code</label>
+              <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Job Code</label>
               <SearchableSelect
                 value={filterJobCode}
                 onChange={setFilterJobCode}
@@ -514,7 +514,7 @@ export default function AccountManagerAddProfiles() {
                 setFilterRecruiter("");
                 setFilterJobCode("");
               }}
-              className="h-[42px] px-4 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center font-bold text-sm transition-colors border border-slate-200" 
+              className="h-[42px] px-4 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center font-bold text-sm transition-colors border border-slate-200" 
             >
               Reset
             </button>
@@ -548,7 +548,7 @@ export default function AccountManagerAddProfiles() {
               onClick={() => setViewMode("card")}
               className={cn(
                 "p-1.5 rounded-lg transition-colors flex items-center justify-center",
-                viewMode === "card" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                viewMode === "card" ? "bg-white text-slate-800 shadow-sm" : "text-slate-900 hover:text-[#0085F7]"
               )}
               title="Card View"
             >
@@ -558,7 +558,7 @@ export default function AccountManagerAddProfiles() {
               onClick={() => setViewMode("grid")}
               className={cn(
                 "p-1.5 rounded-lg transition-colors flex items-center justify-center",
-                viewMode === "grid" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                viewMode === "grid" ? "bg-white text-slate-800 shadow-sm" : "text-slate-900 hover:text-[#0085F7]"
               )}
               title="List View"
             >
@@ -572,7 +572,7 @@ export default function AccountManagerAddProfiles() {
               setFilterJobCode("");
               loadData();
             }}
-            className="w-[40px] h-[40px] shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center transition-colors border border-slate-200" 
+            className="w-[40px] h-[40px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors border border-slate-200" 
             title="Reload Data"
           >
             <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
@@ -591,7 +591,7 @@ export default function AccountManagerAddProfiles() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+            <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
               <tr>
                 <th className="px-6 py-4">Candidate Name</th>
                 <th className="px-6 py-4">Vendor</th>
@@ -607,18 +607,18 @@ export default function AccountManagerAddProfiles() {
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
                       <span className="font-bold text-slate-800">{cand.name}</span>
-                      <span className="text-[11px] font-medium text-slate-500 mt-0.5">{cand.jobCode} • {cand.company}</span>
+                      <span className="text-[11px] font-medium text-slate-900 mt-0.5">{cand.jobCode} • {cand.company}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 font-medium text-slate-600">
+                  <td className="px-6 py-4 font-medium text-slate-900">
                     <div className="flex items-center gap-2">
-                      <Building className="w-4 h-4 text-slate-400" />
+                      <Building className="w-4 h-4 text-slate-900" />
                       {cand.vendor}
                     </div>
                   </td>
-                  <td className="px-6 py-4 font-medium text-slate-600">
+                  <td className="px-6 py-4 font-medium text-slate-900">
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-slate-400" />
+                      <Calendar className="w-4 h-4 text-slate-900" />
                       {cand.interviewDate}
                     </div>
                   </td>
@@ -654,7 +654,7 @@ export default function AccountManagerAddProfiles() {
                       </button>
                       <button 
                         onClick={() => openModal("history", cand)}
-                        className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                        className="p-1.5 text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
                         title="View History"
                       >
                         <History className="w-4 h-4" />
@@ -671,7 +671,7 @@ export default function AccountManagerAddProfiles() {
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-medium">
+                  <td colSpan={6} className="px-6 py-12 text-center text-slate-900 font-medium">
                     No candidates found matching your criteria.
                   </td>
                 </tr>
@@ -693,7 +693,7 @@ export default function AccountManagerAddProfiles() {
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="font-bold text-slate-800 text-lg">{cand.name}</h3>
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-slate-500 mt-1">
+                    <div className="flex items-center gap-1.5 text-sm font-medium text-slate-900 mt-1">
                       {cand.jobCode} • {cand.company}
                     </div>
                   </div>
@@ -706,15 +706,15 @@ export default function AccountManagerAddProfiles() {
                 </div>
                 
                 <div className="space-y-3 mb-4">
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Building className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-sm text-slate-900">
+                    <Building className="w-4 h-4 text-slate-900 shrink-0" />
                     <span className="font-medium">Vendor: <span className="text-slate-800">{cand.vendor}</span></span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-sm text-slate-900">
+                    <Calendar className="w-4 h-4 text-slate-900 shrink-0" />
                     <span className="font-medium">Interview: <span className="text-slate-800">{cand.interviewDate}</span></span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                  <div className="flex items-center gap-2 text-sm text-slate-900">
                     <Star className="w-4 h-4 text-amber-400 fill-amber-400 shrink-0" />
                     <span className="font-medium">Rating: <span className="text-slate-800">{cand.rating}</span></span>
                   </div>
@@ -722,7 +722,7 @@ export default function AccountManagerAddProfiles() {
               </div>
               
               <div className="bg-slate-50/80 px-5 py-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{cand.id}</span>
+                <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">{cand.id}</span>
                 <div className="flex items-center gap-2">
                   <button 
                     onClick={() => { setTriageCandidate(cand); setTriageOpen(true); }}
@@ -740,7 +740,7 @@ export default function AccountManagerAddProfiles() {
                   </button>
                   <button 
                     onClick={() => openModal("history", cand)}
-                    className="p-1.5 text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
+                    className="p-1.5 text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
                     title="View History"
                   >
                     <History className="w-4 h-4" />
@@ -756,7 +756,7 @@ export default function AccountManagerAddProfiles() {
               </div>
             </motion.div>
           )) : (
-            <div className="col-span-full py-12 text-center text-slate-500 font-medium bg-white rounded-2xl border border-slate-200">
+            <div className="col-span-full py-12 text-center text-slate-900 font-medium bg-white rounded-2xl border border-slate-200">
               No candidates found matching your criteria.
             </div>
           )}
@@ -789,14 +789,14 @@ export default function AccountManagerAddProfiles() {
                 <div>
                   <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
                     {activeModal === "view" && <User className="w-5 h-5 text-blue-500" />}
-                    {activeModal === "history" && <History className="w-5 h-5 text-slate-500" />}
+                    {activeModal === "history" && <History className="w-5 h-5 text-slate-900" />}
                     {activeModal === "view" ? "Candidate Profile" : "Profile History"}
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">{selectedCandidate.name} ({selectedCandidate.id})</p>
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">{selectedCandidate.name} ({selectedCandidate.id})</p>
                 </div>
                 <button 
                   onClick={closeModal}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -810,19 +810,19 @@ export default function AccountManagerAddProfiles() {
                     <h3 className="text-sm font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Personal Information</h3>
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Mail className="w-3.5 h-3.5"/> Email ID</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Mail className="w-3.5 h-3.5"/> Email ID</p>
                         <p className="font-semibold text-slate-800">{selectedCandidate.email}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Phone className="w-3.5 h-3.5"/> Mobile No</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Phone className="w-3.5 h-3.5"/> Mobile No</p>
                         <p className="font-semibold text-slate-800">{selectedCandidate.mobile}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Created Date</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Created Date</p>
                         <p className="font-semibold text-slate-800">{selectedCandidate.createdDate}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Building className="w-3.5 h-3.5"/> Vendor Source</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Building className="w-3.5 h-3.5"/> Vendor Source</p>
                         <p className="font-semibold text-slate-800">{selectedCandidate.vendor}</p>
                       </div>
                     </div>
@@ -833,31 +833,31 @@ export default function AccountManagerAddProfiles() {
                     <h3 className="text-sm font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100">Application & Interview Status</h3>
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">Job Code / Company</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">Job Code / Company</p>
                         <p className="font-semibold text-slate-800">{selectedCandidate.jobCode} • {selectedCandidate.company}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">Recruiter</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">Recruiter</p>
                         <p className="font-semibold text-slate-800">{selectedCandidate.recruiter}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Interview Date</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5"/> Interview Date</p>
                         <p className="font-semibold text-slate-800">{selectedCandidate.interviewDate}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Video className="w-3.5 h-3.5"/> Meeting URL</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Video className="w-3.5 h-3.5"/> Meeting URL</p>
                         {selectedCandidate.meetingUrl ? (
                           <a href={selectedCandidate.meetingUrl} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline line-clamp-1">{selectedCandidate.meetingUrl}</a>
                         ) : (
-                          <p className="font-semibold text-slate-500">Not scheduled yet</p>
+                          <p className="font-semibold text-slate-900">Not scheduled yet</p>
                         )}
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><Star className="w-3.5 h-3.5"/> Final Rating</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Star className="w-3.5 h-3.5"/> Final Rating</p>
                         <p className="font-semibold text-slate-800">{selectedCandidate.rating} / 5.0</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">Current Status</p>
+                        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">Current Status</p>
                         <span className={cn(
                           "inline-block px-2.5 py-1 text-xs font-bold rounded-lg border mt-1",
                           STATUS_COLORS[selectedCandidate.status]
@@ -874,7 +874,7 @@ export default function AccountManagerAddProfiles() {
               {activeModal === "history" && (
                 <div className="p-6 overflow-y-auto">
                   {historyLoading ? (
-                    <div className="py-10 flex items-center justify-center gap-2 text-slate-500 text-sm font-medium">
+                    <div className="py-10 flex items-center justify-center gap-2 text-slate-900 text-sm font-medium">
                       <Loader2 className="w-4 h-4 animate-spin" /> Loading audit history...
                     </div>
                   ) : (
@@ -884,7 +884,7 @@ export default function AccountManagerAddProfiles() {
                         <div className="absolute left-[-9px] top-0 w-4 h-4 rounded-full bg-white border-4 border-blue-100" />
                         <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
                           <div className="flex items-center justify-between mb-3">
-                            <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5" /> {item.date}
                             </span>
                             <span className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg bg-blue-100 text-blue-700">
@@ -892,7 +892,7 @@ export default function AccountManagerAddProfiles() {
                             </span>
                           </div>
                           <div className="flex gap-2">
-                            <MessageSquare className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                            <MessageSquare className="w-4 h-4 text-slate-900 mt-0.5 shrink-0" />
                             <p className="text-sm text-slate-700 font-medium leading-relaxed">
                               {item.comments}
                             </p>
@@ -932,11 +932,11 @@ export default function AccountManagerAddProfiles() {
                   <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
                     <UserPlus className="w-5 h-5 text-primary" /> Add Candidate
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">Enter new candidate details below.</p>
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">Enter new candidate details below.</p>
                 </div>
                 <button 
                   onClick={() => setIsAddModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -944,7 +944,7 @@ export default function AccountManagerAddProfiles() {
 
               <div className="p-6 space-y-4 overflow-y-auto max-h-[65vh]">
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Candidate Name *</label>
+                  <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Candidate Name *</label>
                   <input
                     type="text"
                     value={addName}
@@ -955,7 +955,7 @@ export default function AccountManagerAddProfiles() {
                 </div>
                 
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Email ID *</label>
+                  <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Email ID *</label>
                   <input
                     type="email"
                     value={addEmail}
@@ -967,7 +967,7 @@ export default function AccountManagerAddProfiles() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Mobile No</label>
+                    <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Mobile No</label>
                     <input
                       type="tel"
                       value={addMobile}
@@ -977,7 +977,7 @@ export default function AccountManagerAddProfiles() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Experience (Years)</label>
+                    <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Experience (Years)</label>
                     <input
                       type="number"
                       min="0"
@@ -991,7 +991,7 @@ export default function AccountManagerAddProfiles() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Company</label>
+                    <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Company</label>
                     <SearchableSelect
                       value={addCompanyId}
                       onChange={setAddCompanyId}
@@ -1004,7 +1004,7 @@ export default function AccountManagerAddProfiles() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Primary Skill</label>
+                    <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Primary Skill</label>
                     <SearchableSelect
                       value={addSkillId}
                       onChange={setAddSkillId}
@@ -1020,7 +1020,7 @@ export default function AccountManagerAddProfiles() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">City</label>
+                    <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">City</label>
                     <SearchableSelect
                       value={addCityId}
                       onChange={setAddCityId}
@@ -1033,7 +1033,7 @@ export default function AccountManagerAddProfiles() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Vendor</label>
+                    <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Vendor</label>
                     <SearchableSelect
                       value={addFormVendor}
                       onChange={setAddFormVendor}
@@ -1048,7 +1048,7 @@ export default function AccountManagerAddProfiles() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Job Requirement / Code</label>
+                  <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Job Requirement / Code</label>
                   <SearchableSelect
                     value={addJobCode}
                     onChange={setAddJobCode}
@@ -1062,7 +1062,7 @@ export default function AccountManagerAddProfiles() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Upload Resume</label>
+                  <label className="block text-xs font-bold text-slate-900 mb-1.5 uppercase tracking-wider">Upload Resume</label>
                   <div className="relative w-full">
                     <input 
                       type="file" 
@@ -1083,13 +1083,13 @@ export default function AccountManagerAddProfiles() {
                       )}
                     >
                       <div className="p-2 bg-white rounded-lg border border-slate-100 shadow-sm">
-                        <Upload className="w-4 h-4 text-slate-500" />
+                        <Upload className="w-4 h-4 text-slate-900" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-bold text-slate-700 truncate">
                           {selectedFile ? selectedFile.name : "Click to upload file"}
                         </p>
-                        <p className="text-xs font-medium text-slate-500 mt-0.5">
+                        <p className="text-xs font-medium text-slate-900 mt-0.5">
                           {selectedFile ? `${(selectedFile.size / 1024 / 1024).toFixed(2)} MB` : "PDF, DOC, DOCX up to 10MB"}
                         </p>
                       </div>
@@ -1101,7 +1101,7 @@ export default function AccountManagerAddProfiles() {
               <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex gap-3">
                 <button 
                   onClick={() => setIsAddModalOpen(false)}
-                  className="flex-1 py-2.5 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="flex-1 py-2.5 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
@@ -1140,11 +1140,11 @@ export default function AccountManagerAddProfiles() {
               <div className="px-6 pt-5 pb-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Profiles Summary Report</h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">Overview of candidates by company</p>
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">Overview of candidates by company</p>
                 </div>
                 <button 
                   onClick={() => setIsSummaryModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1164,7 +1164,7 @@ export default function AccountManagerAddProfiles() {
                       value={summaryStartDate}
                       onChange={(e) => { setSummaryStartDate(e.target.value); setSummaryPage(1); }}
                     />
-                    <span className="text-sm font-medium text-slate-500">to</span>
+                    <span className="text-sm font-medium text-slate-900">to</span>
                     <input
                       type="date"
                       className="text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
@@ -1183,7 +1183,7 @@ export default function AccountManagerAddProfiles() {
                 {/* Grid Data */}
                 <div className="overflow-x-auto border border-slate-100 rounded-xl">
                   <table className="w-full text-left text-sm whitespace-nowrap">
-                    <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-100">
+                    <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-100">
                       <tr>
                         <th className="px-4 py-3 leading-tight">Company</th>
                         <th className="px-4 py-3 leading-tight">No of Profiles<br />Received</th>
@@ -1207,7 +1207,7 @@ export default function AccountManagerAddProfiles() {
                         </tr>
                       )) : (
                         <tr>
-                          <td colSpan={7} className="px-4 py-8 text-center text-slate-500 font-medium">
+                          <td colSpan={7} className="px-4 py-8 text-center text-slate-900 font-medium">
                             No company pipeline metrics found for the selected dates.
                           </td>
                         </tr>
@@ -1218,7 +1218,7 @@ export default function AccountManagerAddProfiles() {
                   <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 sm:px-6 bg-slate-50/50 rounded-b-xl">
                     <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-slate-900">
                           Showing <span className="font-medium text-slate-900">{summaryRows.length === 0 ? 0 : (summaryPage - 1) * summaryItemsPerPage + 1}</span> to{' '}
                           <span className="font-medium text-slate-900">{Math.min(summaryPage * summaryItemsPerPage, summaryRows.length)}</span> of{' '}
                           <span className="font-medium text-slate-900">{summaryRows.length}</span> companies
@@ -1229,7 +1229,7 @@ export default function AccountManagerAddProfiles() {
                           <button
                             onClick={() => setSummaryPage((p) => Math.max(1, p - 1))}
                             disabled={summaryPage === 1}
-                            className="relative inline-flex items-center rounded-l-lg px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                            className="relative inline-flex items-center rounded-l-lg px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
                           >
                             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -1239,7 +1239,7 @@ export default function AccountManagerAddProfiles() {
                           <button
                             onClick={() => setSummaryPage((p) => Math.min(summaryTotalPages, p + 1))}
                             disabled={summaryPage >= summaryTotalPages}
-                            className="relative inline-flex items-center rounded-r-lg px-2 py-2 text-slate-400 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                            className="relative inline-flex items-center rounded-r-lg px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
                           >
                             <ChevronRight className="h-4 w-4" aria-hidden="true" />
                           </button>

@@ -131,7 +131,7 @@ export default function VendorRecruiterProfile() {
           <h2 className="text-3xl font-bold font-heading text-slate-800 tracking-tight">
             My Recruiter Profile
           </h2>
-          <p className="text-slate-500 mt-1 text-sm">
+          <p className="text-slate-900 mt-1 text-sm">
             Manage your recruiter contact details, assigned requisition, and agency identity
           </p>
         </div>
@@ -152,7 +152,7 @@ export default function VendorRecruiterProfile() {
                 setTempData(profileData);
                 setIsEditing(false);
               }}
-              className="px-4 py-2.5 bg-white border border-slate-200 text-slate-600 text-sm font-bold rounded-xl hover:bg-slate-50"
+              className="px-4 py-2.5 bg-white border border-slate-200 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-50"
             >
               Cancel
             </button>
@@ -230,7 +230,7 @@ export default function VendorRecruiterProfile() {
           <div className="flex-1 min-w-0">
             <h3 className="text-xl font-bold text-slate-800 truncate">{profileData.fullName}</h3>
             <p className="text-sm font-semibold text-primary mt-0.5">{profileData.agencyName}</p>
-            <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-medium text-slate-500">
+            <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-medium text-slate-900">
               <span className="inline-flex items-center gap-1">
                 <Mail className="w-3.5 h-3.5" />
                 {profileData.email}
@@ -247,7 +247,7 @@ export default function VendorRecruiterProfile() {
 
         <div className="p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
               Full Name
             </label>
             {isEditing ? (
@@ -259,24 +259,24 @@ export default function VendorRecruiterProfile() {
               />
             ) : (
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                <User className="w-4 h-4 text-slate-400" />
+                <User className="w-4 h-4 text-slate-900" />
                 {profileData.fullName || "—"}
               </div>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
               Email Address
             </label>
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <Mail className="w-4 h-4 text-slate-400" />
+              <Mail className="w-4 h-4 text-slate-900" />
               {profileData.email || "—"}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
               Mobile Phone
             </label>
             {isEditing ? (
@@ -288,38 +288,38 @@ export default function VendorRecruiterProfile() {
               />
             ) : (
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                <Phone className="w-4 h-4 text-slate-400" />
+                <Phone className="w-4 h-4 text-slate-900" />
                 {profileData.phone || "—"}
               </div>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
               Parent Vendor Agency
             </label>
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <Building2 className="w-4 h-4 text-slate-400" />
+              <Building2 className="w-4 h-4 text-slate-900" />
               {profileData.agencyName || "—"}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
               Agency City
             </label>
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <MapPin className="w-4 h-4 text-slate-400" />
+              <MapPin className="w-4 h-4 text-slate-900" />
               {profileData.city || "—"}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
               Agency Website
             </label>
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <Globe className="w-4 h-4 text-slate-400" />
+              <Globe className="w-4 h-4 text-slate-900" />
               {profileData.website || "—"}
             </div>
           </div>

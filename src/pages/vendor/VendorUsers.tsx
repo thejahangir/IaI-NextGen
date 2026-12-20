@@ -309,7 +309,7 @@ export default function VendorUsers() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            className="text-slate-900 mt-2 font-medium"
           >
             Manage {vendorCtx?.companyName ? `${vendorCtx.companyName} recruiters` : "your vendor recruiters"} and requisition coverage
           </motion.p>
@@ -359,7 +359,7 @@ export default function VendorUsers() {
       >
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="relative w-full sm:w-64 shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
             <input 
               type="text"
               placeholder="Search by name..."
@@ -371,7 +371,7 @@ export default function VendorUsers() {
           </div>
           <button 
             onClick={handleReload}
-            className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-500 hover:text-slate-800 rounded-xl transition-all hover:bg-slate-200 shrink-0"
+            className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-xl transition-all hover:bg-slate-200 shrink-0"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
@@ -388,14 +388,14 @@ export default function VendorUsers() {
           <div className="flex bg-slate-100 p-1 rounded-xl shrink-0">
             <button
               onClick={() => setViewMode("card")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
               title="Card View"
             >
               <LayoutGrid className="w-5 h-5" />
             </button>
             <button
               onClick={() => setViewMode("grid")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
               title="Grid View"
             >
               <List className="w-5 h-5" />
@@ -424,7 +424,7 @@ export default function VendorUsers() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
                 <tr>
                   <th className="px-6 py-4">Vendor Sub User Name</th>
                   <th className="px-6 py-4">Email ID</th>
@@ -447,10 +447,10 @@ export default function VendorUsers() {
                       <td className="px-6 py-4 font-bold text-slate-800 max-w-[200px] truncate" title={user.name}>
                         {user.name}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600">
+                      <td className="px-6 py-4 font-medium text-slate-900">
                         {user.email}
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-600 whitespace-nowrap">
+                      <td className="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">
                         {user.mobile}
                       </td>
                       <td className="px-6 py-4">
@@ -460,7 +460,7 @@ export default function VendorUsers() {
                             {user.assignedJobCode}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-900 text-xs font-semibold">
                             Unassigned
                           </span>
                         )}
@@ -469,7 +469,7 @@ export default function VendorUsers() {
                         <div className="flex items-center justify-center gap-2">
                           <button
                             onClick={() => openEditModal(user)}
-                            className="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
+                            className="p-1.5 rounded-lg text-slate-900 bg-slate-100 hover:bg-slate-200 transition-all"
                             title="Edit Recruiter"
                           >
                             <Pencil className="w-4 h-4" />
@@ -494,7 +494,7 @@ export default function VendorUsers() {
                   ))}
                   {!isLoading && filteredUsers.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                      <td colSpan={5} className="px-6 py-8 text-center text-slate-900">
                         No vendor users found matching your search.
                       </td>
                     </tr>
@@ -527,7 +527,7 @@ export default function VendorUsers() {
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => openEditModal(user)}
-                      className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-all"
+                      className="p-1.5 rounded-lg text-slate-900 hover:bg-slate-100 transition-all"
                       title="Edit Recruiter"
                     >
                       <Pencil className="w-4 h-4" />
@@ -550,15 +550,15 @@ export default function VendorUsers() {
                 </div>
 
                 <div className="space-y-3 mt-auto pt-4 border-t border-slate-100">
-                  <div className="flex items-center gap-3 text-sm text-slate-600 font-medium">
+                  <div className="flex items-center gap-3 text-sm text-slate-900 font-medium">
                     <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <Mail className="w-4 h-4 text-slate-400" />
+                      <Mail className="w-4 h-4 text-slate-900" />
                     </div>
                     <span className="truncate">{user.email}</span>
                   </div>
-                  <div className="flex items-center gap-3 text-sm text-slate-600 font-medium">
+                  <div className="flex items-center gap-3 text-sm text-slate-900 font-medium">
                     <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <Phone className="w-4 h-4 text-slate-400" />
+                      <Phone className="w-4 h-4 text-slate-900" />
                     </div>
                     <span className="truncate">{user.mobile}</span>
                   </div>
@@ -571,14 +571,14 @@ export default function VendorUsers() {
                         {user.assignedJobCode} · {user.assignedJobTitle}
                       </span>
                     ) : (
-                      <span className="text-slate-400">No requirement assigned</span>
+                      <span className="text-slate-900">No requirement assigned</span>
                     )}
                   </div>
                 </div>
               </motion.div>
             ))}
             {filteredUsers.length === 0 && (
-              <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-100">
+              <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-slate-100">
                 <p>No vendor users found matching your search.</p>
               </div>
             )}
@@ -594,7 +594,7 @@ export default function VendorUsers() {
         >
           <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-900">
                 Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</span> of{' '}
                 <span className="font-medium text-slate-900">{filteredUsers.length}</span> results
               </p>
@@ -604,7 +604,7 @@ export default function VendorUsers() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 transition-colors"
+                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 transition-colors"
                 >
                   <span className="sr-only">Previous</span>
                   <ChevronLeft className="h-4 w-4" />
@@ -637,7 +637,7 @@ export default function VendorUsers() {
                     pageNumber === currentPage + 2
                   ) {
                     return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">
+                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200">
                         ...
                       </span>
                     );
@@ -648,7 +648,7 @@ export default function VendorUsers() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 transition-colors"
+                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 transition-colors"
                 >
                   <span className="sr-only">Next</span>
                   <ChevronRight className="h-4 w-4" />
@@ -665,7 +665,7 @@ export default function VendorUsers() {
             >
               Previous
             </button>
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-sm font-medium text-slate-900">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -702,13 +702,13 @@ export default function VendorUsers() {
                   <h2 className="text-xl font-bold text-slate-800">
                     {editingUserId ? "Edit Vendor Recruiter" : "Add Vendor Recruiter"}
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">
                     {editingUserId ? "Update recruiter contact details" : "Create a new recruiter account"}
                   </p>
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -811,7 +811,7 @@ export default function VendorUsers() {
                     <button 
                       type="button"
                       onClick={() => setIsModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
@@ -853,13 +853,13 @@ export default function VendorUsers() {
                   <h2 className="text-xl font-bold text-slate-800">
                     Map Requirement
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">
                     Assign a requirement to this recruiter
                   </p>
                 </div>
                 <button 
                   onClick={() => setIsMapModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -888,7 +888,7 @@ export default function VendorUsers() {
                       value={selectedRequirement?.jobCode || ""}
                       readOnly
                       placeholder="Auto-populated"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none transition-all text-slate-500"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none transition-all text-slate-900"
                     />
                   </div>
 
@@ -899,7 +899,7 @@ export default function VendorUsers() {
                       value={selectedRequirement?.company || ""}
                       readOnly
                       placeholder="Auto-populated"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none transition-all text-slate-500"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none transition-all text-slate-900"
                     />
                   </div>
 
@@ -913,7 +913,7 @@ export default function VendorUsers() {
                     <button 
                       type="button"
                       onClick={() => setIsMapModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
@@ -955,13 +955,13 @@ export default function VendorUsers() {
                 </div>
                 <h2 className="text-xl font-bold text-slate-800">Confirm Action</h2>
               </div>
-              <p className="text-sm font-medium text-slate-500 mb-6">
+              <p className="text-sm font-medium text-slate-900 mb-6">
                 Are you sure you want to map <span className="font-bold text-slate-700">{selectedRequirement?.title}</span> to this recruiter?
               </p>
               <div className="flex gap-3 w-full">
                 <button
                   onClick={() => setIsConfirmModalOpen(false)}
-                  className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
@@ -997,14 +997,14 @@ export default function VendorUsers() {
                 <Trash2 className="w-6 h-6" />
               </div>
               <h2 className="text-xl font-bold text-slate-800">Remove Recruiter?</h2>
-              <p className="text-sm font-medium text-slate-500 mt-2 mb-6">
+              <p className="text-sm font-medium text-slate-900 mt-2 mb-6">
                 Are you sure you want to remove <span className="font-bold text-slate-700">{deleteTargetUser.name}</span> from your vendor roster?
               </p>
               <div className="flex gap-3 w-full">
                 <button
                   type="button"
                   onClick={() => setDeleteTargetUser(null)}
-                  className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>

@@ -22,7 +22,7 @@ export default function SidePanel({ open, onOpenChange, title, icon: Icon, child
               <Icon className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
               {title}
             </Dialog.Title>
-            <Dialog.Close aria-label="Close" className="p-2 -mr-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
+            <Dialog.Close aria-label="Close" className="p-2 -mr-2 rounded-xl hover:bg-slate-100 text-slate-900 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
               <X className="w-5 h-5" aria-hidden="true" />
             </Dialog.Close>
           </div>

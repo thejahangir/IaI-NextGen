@@ -68,7 +68,7 @@ export function ApplicationNoteField({ job, facts, value, onChange, disabled }: 
   return (
     <div className="mb-6">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <label htmlFor="application-note" className="text-sm font-bold text-slate-700">Note to the recruiter <span className="font-normal text-slate-500">(optional)</span></label>
+        <label htmlFor="application-note" className="text-sm font-bold text-slate-700">Note to the recruiter <span className="font-normal text-slate-900">(optional)</span></label>
         <button type="button" onClick={write} aria-disabled={loading || disabled} disabled={loading || disabled} className={textButton}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
           {loading ? 'Writing...' : value.trim() ? 'Improve with AI' : 'Write with AI'}
@@ -87,7 +87,7 @@ export function ApplicationNoteField({ job, facts, value, onChange, disabled }: 
       {error ? (
         <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>
       ) : (
-        <p className="mt-2 text-xs text-slate-500">AI uses your skills, experience and interview rating, never your name or contact details. Check the note before you apply.</p>
+        <p className="mt-2 text-xs text-slate-900">AI uses your skills, experience and interview rating, never your name or contact details. Check the note before you apply.</p>
       )}
     </div>
   );
@@ -147,7 +147,7 @@ export function PayCheckPanel({ open, onOpenChange, jobs, facts, city }: {
       <div className="flex-1 overflow-y-auto p-6" aria-busy={loading}>
         {!result && !loading && (
           <>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-900 leading-relaxed">
               AI compares your skills, experience and interview rating with the pay of the open jobs here, and suggests a fair yearly range.
             </p>
             {!ready && (
@@ -168,16 +168,16 @@ export function PayCheckPanel({ open, onOpenChange, jobs, facts, city }: {
 
         {result && !loading && (
           <>
-            <p className="text-sm text-slate-500">A fair range for you, per year</p>
+            <p className="text-sm text-slate-900">A fair range for you, per year</p>
             <p className="mt-1 text-3xl font-black font-heading text-slate-800">
               {lakhs(result.low)} – {lakhs(result.high)}
             </p>
-            <p className="mt-3 text-sm text-slate-600 leading-relaxed">{result.summary}</p>
+            <p className="mt-3 text-sm text-slate-900 leading-relaxed">{result.summary}</p>
             <dl className="mt-6 space-y-5 text-sm">
               <PointList title="Why this range" className="text-slate-800" points={result.reasons} />
               <PointList title="How to reach the top of it" className="text-emerald-700" points={result.tips} />
             </dl>
-            <p className="mt-6 text-xs text-slate-500">Based only on the {basis.length} open {basis.length === 1 ? 'job' : 'jobs'} that fit your skills best. It is a guide, not a promise of pay. AI can make mistakes.</p>
+            <p className="mt-6 text-xs text-slate-900">Based only on the {basis.length} open {basis.length === 1 ? 'job' : 'jobs'} that fit your skills best. It is a guide, not a promise of pay. AI can make mistakes.</p>
             <div className="mt-5"><PanelError error={error} /></div>
           </>
         )}

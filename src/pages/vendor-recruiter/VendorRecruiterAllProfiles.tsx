@@ -570,7 +570,7 @@ export default function VendorRecruiterAllProfiles() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">All Profiles</h1>
-          <p className="text-slate-500 mt-1 text-sm font-medium">
+          <p className="text-slate-900 mt-1 text-sm font-medium">
             Submit candidates, coordinate interviews, and triage candidate readiness with Gemini
           </p>
         </div>
@@ -650,7 +650,7 @@ export default function VendorRecruiterAllProfiles() {
               className="w-[135px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 h-[42px]"
               title="From Date"
             />
-            <span className="text-slate-400 font-medium text-sm">to</span>
+            <span className="text-slate-900 font-medium text-sm">to</span>
             <input
               type="date"
               value={toDate}
@@ -707,7 +707,7 @@ export default function VendorRecruiterAllProfiles() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleReload}
-              className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-500 hover:text-slate-800 rounded-xl transition-all hover:bg-slate-200 shrink-0"
+              className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-xl transition-all hover:bg-slate-200 shrink-0"
               title="Reload Data"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -726,7 +726,7 @@ export default function VendorRecruiterAllProfiles() {
           <button
             onClick={() => setViewMode("card")}
             className={`p-2 rounded-lg flex items-center justify-center transition-all ${
-              viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"
+              viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"
             }`}
             title="Card View"
           >
@@ -735,7 +735,7 @@ export default function VendorRecruiterAllProfiles() {
           <button
             onClick={() => setViewMode("grid")}
             className={`p-2 rounded-lg flex items-center justify-center transition-all ${
-              viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-400 hover:text-slate-600"
+              viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"
             }`}
             title="Grid View"
           >
@@ -749,7 +749,7 @@ export default function VendorRecruiterAllProfiles() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
                 <tr>
                   <th className="px-6 py-4">Name</th>
                   <th className="px-6 py-4">Designation / Skill</th>
@@ -762,7 +762,7 @@ export default function VendorRecruiterAllProfiles() {
                 {paginatedProfiles.map((profile) => (
                   <tr key={profile.dbId} className="hover:bg-slate-50/50 transition-colors">
                     <td className="px-6 py-4 font-bold text-slate-800">{profile.name}</td>
-                    <td className="px-6 py-4 font-medium text-slate-600">
+                    <td className="px-6 py-4 font-medium text-slate-900">
                       {profile.designation} · {profile.primarySkill}
                     </td>
                     <td className="px-6 py-4 font-semibold text-primary text-xs">
@@ -798,7 +798,7 @@ export default function VendorRecruiterAllProfiles() {
                         </button>
                         <button
                           onClick={() => void handleAction("View History", profile)}
-                          className="p-1.5 rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200"
+                          className="p-1.5 rounded-lg text-slate-900 bg-slate-100 hover:bg-slate-200"
                           title="View History"
                         >
                           <History className="w-4 h-4" />
@@ -816,7 +816,7 @@ export default function VendorRecruiterAllProfiles() {
                 ))}
                 {!isLoading && filteredProfiles.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
+                    <td colSpan={5} className="px-6 py-8 text-center text-slate-900">
                       No profiles found matching your filters.
                     </td>
                   </tr>
@@ -845,7 +845,7 @@ export default function VendorRecruiterAllProfiles() {
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-medium text-slate-500 truncate mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 truncate mt-0.5">
                     {profile.designation}
                   </p>
                 </div>
@@ -860,17 +860,17 @@ export default function VendorRecruiterAllProfiles() {
                 </div>
               </div>
 
-              <div className="space-y-2 mt-auto pt-3 border-t border-slate-100 text-xs text-slate-600 font-medium">
+              <div className="space-y-2 mt-auto pt-3 border-t border-slate-100 text-xs text-slate-900 font-medium">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <Calendar className="w-3.5 h-3.5 text-slate-900 shrink-0" />
                   <span>Interview Date: {profile.interviewDate || "Not scheduled"}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <User className="w-3.5 h-3.5 text-slate-900 shrink-0" />
                   <span className="truncate">Recruiter: {profile.recruiter || "Agency"}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Code className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <Code className="w-3.5 h-3.5 text-slate-900 shrink-0" />
                   <span className="truncate">Primary Skill: {profile.primarySkill}</span>
                 </div>
               </div>
@@ -878,7 +878,7 @@ export default function VendorRecruiterAllProfiles() {
               <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-slate-100">
                 <button
                   onClick={() => void handleAction("View Details", profile)}
-                  className="p-2 rounded-xl text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
+                  className="p-2 rounded-xl text-slate-900 bg-slate-100 hover:bg-slate-200 transition-all"
                   title="View Details"
                 >
                   <Eye className="w-4 h-4" />
@@ -899,7 +899,7 @@ export default function VendorRecruiterAllProfiles() {
                 </button>
                 <button
                   onClick={() => void handleAction("View History", profile)}
-                  className="p-2 rounded-xl text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
+                  className="p-2 rounded-xl text-slate-900 bg-slate-100 hover:bg-slate-200 transition-all"
                   title="View History"
                 >
                   <History className="w-4 h-4" />
@@ -915,7 +915,7 @@ export default function VendorRecruiterAllProfiles() {
             </motion.div>
           ))}
           {!isLoading && filteredProfiles.length === 0 && (
-            <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-dashed border-slate-200">
+            <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-dashed border-slate-200">
               <p className="font-semibold text-slate-700">No profiles found matching your filters.</p>
               <button
                 type="button"
@@ -933,7 +933,7 @@ export default function VendorRecruiterAllProfiles() {
       {/* Pagination */}
       {totalPages > 1 && filteredProfiles.length > 0 && (
         <div className="flex items-center justify-between bg-white px-5 py-3 rounded-2xl border border-slate-200 shadow-sm">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-900">
             Showing{" "}
             <span className="font-semibold text-slate-800">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
             <span className="font-semibold text-slate-800">
@@ -945,17 +945,17 @@ export default function VendorRecruiterAllProfiles() {
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-2 rounded-xl border border-slate-200 text-slate-600 disabled:opacity-40"
+              className="p-2 rounded-xl border border-slate-200 text-slate-900 disabled:opacity-40"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs font-bold text-slate-600 px-2">
+            <span className="text-xs font-bold text-slate-900 px-2">
               {currentPage} / {totalPages}
             </span>
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-2 rounded-xl border border-slate-200 text-slate-600 disabled:opacity-40"
+              className="p-2 rounded-xl border border-slate-200 text-slate-900 disabled:opacity-40"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -998,7 +998,7 @@ export default function VendorRecruiterAllProfiles() {
                     {activeModal === "status" && "Update Candidate Status"}
                     {activeModal === "history" && "Candidate Audit Timeline"}
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">
                     {selectedProfile.name} • {selectedProfile.designation}
                   </p>
                 </div>
@@ -1007,7 +1007,7 @@ export default function VendorRecruiterAllProfiles() {
                     setSelectedProfile(null);
                     setActiveModal(null);
                   }}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1018,12 +1018,12 @@ export default function VendorRecruiterAllProfiles() {
                 <div className="p-6 space-y-4 overflow-y-auto">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <div className="text-xs font-bold text-slate-400 uppercase mb-1">Email & Phone</div>
+                      <div className="text-xs font-bold text-slate-900 uppercase mb-1">Email & Phone</div>
                       <div className="text-sm font-medium text-slate-700">{selectedProfile.email || "—"}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">{selectedProfile.mobile || "—"}</div>
+                      <div className="text-xs text-slate-900 mt-0.5">{selectedProfile.mobile || "—"}</div>
                     </div>
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <div className="text-xs font-bold text-slate-400 uppercase mb-1">Status & Rating</div>
+                      <div className="text-xs font-bold text-slate-900 uppercase mb-1">Status & Rating</div>
                       <div className="text-sm font-bold text-slate-800 flex items-center gap-3">
                         <span>{selectedProfile.status}</span>
                         <span className="inline-flex items-center gap-1 text-rose-500">
@@ -1033,13 +1033,13 @@ export default function VendorRecruiterAllProfiles() {
                       </div>
                     </div>
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <div className="text-xs font-bold text-slate-400 uppercase mb-1">Skill & Experience</div>
+                      <div className="text-xs font-bold text-slate-900 uppercase mb-1">Skill & Experience</div>
                       <div className="text-sm font-medium text-slate-700">
                         {selectedProfile.primarySkill} ({selectedProfile.experience || "N/A"})
                       </div>
                     </div>
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <div className="text-xs font-bold text-slate-400 uppercase mb-1">City & Job Code</div>
+                      <div className="text-xs font-bold text-slate-900 uppercase mb-1">City & Job Code</div>
                       <div className="text-sm font-medium text-slate-700">
                         {selectedProfile.city || "Remote"} · {selectedProfile.jobCode || "General Pool"}
                       </div>
@@ -1139,7 +1139,7 @@ export default function VendorRecruiterAllProfiles() {
 
                   <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
                     <table className="w-full text-sm text-left">
-                      <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                      <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
                         <tr>
                           <th className="px-5 py-3">Round</th>
                           <th className="px-5 py-3">Scheduled</th>
@@ -1152,8 +1152,8 @@ export default function VendorRecruiterAllProfiles() {
                         {selectedProfileInterviews.map((round) => (
                           <tr key={round.id} className="hover:bg-slate-50/50">
                             <td className="px-5 py-3.5 font-bold text-slate-800">{round.round}</td>
-                            <td className="px-5 py-3.5 text-slate-600 text-xs">{round.date}</td>
-                            <td className="px-5 py-3.5 text-slate-600">{round.interviewer}</td>
+                            <td className="px-5 py-3.5 text-slate-900 text-xs">{round.date}</td>
+                            <td className="px-5 py-3.5 text-slate-900">{round.interviewer}</td>
                             <td className="px-5 py-3.5">
                               <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold uppercase">
                                 {round.status}
@@ -1171,7 +1171,7 @@ export default function VendorRecruiterAllProfiles() {
                                   <Video className="w-4 h-4" />
                                 </a>
                               ) : (
-                                <span className="text-slate-400 text-xs">No link</span>
+                                <span className="text-slate-900 text-xs">No link</span>
                               )}
                               {round.rating !== "-" && (
                                 <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-500">
@@ -1184,7 +1184,7 @@ export default function VendorRecruiterAllProfiles() {
                         ))}
                         {selectedProfileInterviews.length === 0 && (
                           <tr>
-                            <td colSpan={5} className="px-5 py-6 text-center text-slate-500 text-xs">
+                            <td colSpan={5} className="px-5 py-6 text-center text-slate-900 text-xs">
                               No interview rounds recorded yet for this candidate.
                             </td>
                           </tr>
@@ -1243,9 +1243,9 @@ export default function VendorRecruiterAllProfiles() {
               {activeModal === "history" && (
                 <div className="p-6 overflow-y-auto min-h-[260px]">
                   {historyLoading ? (
-                    <p className="text-sm text-slate-500 text-center py-8">Loading audit history...</p>
+                    <p className="text-sm text-slate-900 text-center py-8">Loading audit history...</p>
                   ) : historyRows.length === 0 ? (
-                    <p className="text-sm text-slate-500 text-center py-8">
+                    <p className="text-sm text-slate-900 text-center py-8">
                       No status updates logged yet for {selectedProfile.name}.
                     </p>
                   ) : (
@@ -1258,11 +1258,11 @@ export default function VendorRecruiterAllProfiles() {
                               <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase bg-white text-slate-700 border border-slate-200">
                                 {hist.status_label}
                               </span>
-                              <span className="text-xs font-semibold text-slate-400">
+                              <span className="text-xs font-semibold text-slate-900">
                                 {new Date(hist.created_at).toLocaleString()} · {hist.actor_name || "Portal"}
                               </span>
                             </div>
-                            <p className="text-sm text-slate-600">{hist.notes}</p>
+                            <p className="text-sm text-slate-900">{hist.notes}</p>
                             {hist.follow_up_date && (
                               <p className="text-xs font-semibold text-primary mt-1">
                                 Follow-up scheduled: {hist.follow_up_date}
@@ -1300,14 +1300,14 @@ export default function VendorRecruiterAllProfiles() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Submit Candidate Profile</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-900 mt-0.5">
                     Tag candidate to {recruiterCtx?.recruiterName || "your profile"} ({recruiterCtx?.vendorName || "Agency"})
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsSubmitOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 rounded-xl"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] rounded-xl"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1397,7 +1397,7 @@ export default function VendorRecruiterAllProfiles() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Resume (Optional PDF/DOCX)</label>
-                  <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-semibold text-slate-600">
+                  <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-semibold text-slate-900">
                     <Upload className="w-4 h-4 text-primary" />
                     <span>{resumeFile ? resumeFile.name : "Upload candidate resume to Supabase Storage"}</span>
                     <input
@@ -1433,7 +1433,7 @@ export default function VendorRecruiterAllProfiles() {
                   <button
                     type="button"
                     onClick={() => setIsSubmitOpen(false)}
-                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                    className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 hover:bg-slate-50"
                   >
                     Cancel
                   </button>
@@ -1472,7 +1472,7 @@ export default function VendorRecruiterAllProfiles() {
                 <CalendarPlus className="w-7 h-7" />
               </div>
               <h3 className="text-xl font-bold text-slate-800 mb-2">Confirm Schedule</h3>
-              <p className="text-sm text-slate-500 mb-6">
+              <p className="text-sm text-slate-900 mb-6">
                 Schedule <span className="font-bold text-slate-800">{scheduleConfirmData.round}</span> for{" "}
                 <span className="font-bold text-slate-800">{selectedProfile?.name}</span> on {scheduleDate} at{" "}
                 {scheduleTime}?

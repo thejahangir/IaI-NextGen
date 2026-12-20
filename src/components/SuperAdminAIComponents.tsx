@@ -73,7 +73,7 @@ export function AdminBriefingCard({
             <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
             {title}
           </h3>
-          <p className="text-xs text-slate-500">{subtitle}</p>
+          <p className="text-xs text-slate-900">{subtitle}</p>
         </div>
         <button
           type="button"
@@ -111,7 +111,7 @@ export function AdminBriefingCard({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="space-y-2">
-              <p className="font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <p className="font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                 <Lightbulb className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
                 Key Observations
               </p>
@@ -126,7 +126,7 @@ export function AdminBriefingCard({
             </div>
 
             <div className="space-y-2">
-              <p className="font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <p className="font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
                 Recommended Next Actions
               </p>
@@ -231,7 +231,7 @@ export function AdminTriagePanel({
             </dl>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
                 Recommended Decision
               </p>
@@ -318,7 +318,7 @@ export function AdminTaxonomyPanel({
 
         {data && !ai.loading && (
           <div className="space-y-4">
-            <p className="text-xs font-medium text-slate-600 bg-blue-50/60 border border-blue-100 rounded-xl p-3">
+            <p className="text-xs font-medium text-slate-900 bg-blue-50/60 border border-blue-100 rounded-xl p-3">
               {data.summary}
             </p>
             <div className="space-y-3">
@@ -351,7 +351,7 @@ export function AdminTaxonomyPanel({
                         {isDone ? 'Added' : acceptLabel}
                       </button>
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+                    <p className="text-xs text-slate-900 leading-relaxed">{item.description}</p>
                   </div>
                 );
               })}

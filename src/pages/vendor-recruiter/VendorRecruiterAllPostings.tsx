@@ -40,7 +40,7 @@ import { supabase } from "../../../lib/supabase";
 const STATUS_COLORS: Record<string, string> = {
   Open: "bg-emerald-50 text-emerald-600 border-emerald-200",
   "On-Hold": "bg-amber-50 text-amber-600 border-amber-200",
-  Closed: "bg-slate-100 text-slate-600 border-slate-200",
+  Closed: "bg-slate-100 text-slate-900 border-slate-200",
 };
 
 export default function VendorRecruiterAllPostings() {
@@ -248,7 +248,7 @@ export default function VendorRecruiterAllPostings() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">All Postings</h1>
-          <p className="text-slate-500 mt-1 text-sm">
+          <p className="text-slate-900 mt-1 text-sm">
             Review assigned requisitions, evaluate JD fit with Gemini, and submit candidate profiles
           </p>
         </div>
@@ -298,7 +298,7 @@ export default function VendorRecruiterAllPostings() {
       {/* Filter Panel */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center">
         <div className="relative w-full sm:w-60 shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
           <input
             type="text"
             placeholder="Search Title, Client or ID..."
@@ -373,7 +373,7 @@ export default function VendorRecruiterAllPostings() {
               setScopeFilter("all");
               void loadData();
             }}
-            className="w-[42px] h-[42px] shrink-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl flex justify-center items-center transition-colors"
+            className="w-[42px] h-[42px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors"
             title="Reload Data"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -426,7 +426,7 @@ export default function VendorRecruiterAllPostings() {
                     <ChevronDown className="w-3 h-3 opacity-70" />
                   </button>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] font-medium text-slate-500 flex-wrap">
+                <div className="flex items-center gap-2 text-[11px] font-medium text-slate-900 flex-wrap">
                   <span className="bg-slate-100 px-2 py-0.5 rounded-md text-slate-700 font-bold">
                     {posting.id}
                   </span>
@@ -443,25 +443,25 @@ export default function VendorRecruiterAllPostings() {
               <div className="p-5 flex-1 flex flex-col space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-0.5">
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
                       <User className="w-3 h-3" /> Posted By
                     </span>
                     <p className="text-sm font-medium text-slate-700 truncate">{posting.postedBy}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
                       <Calendar className="w-3 h-3" /> Posted On
                     </span>
                     <p className="text-sm font-medium text-slate-700">{posting.postedOn}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
                       <Briefcase className="w-3 h-3" /> Designation
                     </span>
                     <p className="text-sm font-medium text-slate-700 truncate">{posting.designation}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
                       <Clock className="w-3 h-3" /> Experience
                     </span>
                     <p className="text-sm font-medium text-slate-700">{posting.experience}</p>
@@ -469,14 +469,14 @@ export default function VendorRecruiterAllPostings() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
                     <BookOpen className="w-3 h-3" /> Skills
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {(posting.skills || []).map((skill: string) => (
                       <span
                         key={skill}
-                        className="px-2 py-0.5 bg-slate-50 border border-slate-100 text-slate-600 text-[10px] font-bold rounded-md"
+                        className="px-2 py-0.5 bg-slate-50 border border-slate-100 text-slate-900 text-[10px] font-bold rounded-md"
                       >
                         {skill}
                       </span>
@@ -485,7 +485,7 @@ export default function VendorRecruiterAllPostings() {
                 </div>
 
                 {posting.assignedRecruiter && (
-                  <div className="text-[11px] font-medium text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100">
+                  <div className="text-[11px] font-medium text-slate-900 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100">
                     Assigned Recruiter: <strong className="text-slate-800">{posting.assignedRecruiter}</strong>
                   </div>
                 )}
@@ -538,10 +538,10 @@ export default function VendorRecruiterAllPostings() {
                 <div className="px-4 pb-3 grid grid-cols-3 gap-2 divide-x divide-slate-200">
                   <div className="text-center flex flex-col justify-center">
                     <div className="flex items-center justify-center gap-1 mb-0.5">
-                      <Users className="w-3 h-3 text-slate-400" />
+                      <Users className="w-3 h-3 text-slate-900" />
                       <p className="text-lg font-bold text-slate-700 leading-none">{posting.metrics.related}</p>
                     </div>
-                    <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider line-clamp-1">
+                    <p className="text-[9px] font-bold text-slate-900 uppercase tracking-wider line-clamp-1">
                       Related
                     </p>
                   </div>
@@ -550,7 +550,7 @@ export default function VendorRecruiterAllPostings() {
                       <FileCheck className="w-3 h-3 text-blue-400" />
                       <p className="text-lg font-bold text-blue-600 leading-none">{posting.metrics.applied}</p>
                     </div>
-                    <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider line-clamp-1">
+                    <p className="text-[9px] font-bold text-slate-900 uppercase tracking-wider line-clamp-1">
                       Applied
                     </p>
                   </div>
@@ -559,7 +559,7 @@ export default function VendorRecruiterAllPostings() {
                       <Target className="w-3 h-3 text-emerald-400" />
                       <p className="text-lg font-bold text-emerald-600 leading-none">{posting.metrics.shortlisted}</p>
                     </div>
-                    <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider line-clamp-1">
+                    <p className="text-[9px] font-bold text-slate-900 uppercase tracking-wider line-clamp-1">
                       Shortlisted
                     </p>
                   </div>
@@ -573,7 +573,7 @@ export default function VendorRecruiterAllPostings() {
       {!isLoading && filteredPostings.length === 0 && (
         <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-10 text-center">
           <p className="text-base font-bold text-slate-700">No postings match your current filters</p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-900 mt-1">
             Switch to "All Open" or clear your search criteria to view available roles.
           </p>
         </div>
@@ -582,7 +582,7 @@ export default function VendorRecruiterAllPostings() {
       {/* Pagination */}
       {totalPages > 1 && filteredPostings.length > 0 && (
         <div className="flex items-center justify-between bg-white px-5 py-3 rounded-2xl border border-slate-200 shadow-sm">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-900">
             Showing{" "}
             <span className="font-semibold text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
             <span className="font-semibold text-slate-900">
@@ -594,17 +594,17 @@ export default function VendorRecruiterAllPostings() {
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-2 rounded-xl border border-slate-200 text-slate-600 disabled:opacity-40"
+              className="p-2 rounded-xl border border-slate-200 text-slate-900 disabled:opacity-40"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs font-bold text-slate-600 px-2">
+            <span className="text-xs font-bold text-slate-900 px-2">
               {currentPage} / {totalPages}
             </span>
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-2 rounded-xl border border-slate-200 text-slate-600 disabled:opacity-40"
+              className="p-2 rounded-xl border border-slate-200 text-slate-900 disabled:opacity-40"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -630,7 +630,7 @@ export default function VendorRecruiterAllPostings() {
               <button
                 type="button"
                 onClick={() => setJdModalPosting(null)}
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -638,24 +638,24 @@ export default function VendorRecruiterAllPostings() {
             <div className="p-6 overflow-y-auto space-y-4 text-sm text-slate-700">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <div>
-                  <div className="text-[11px] font-bold uppercase text-slate-400">Status</div>
+                  <div className="text-[11px] font-bold uppercase text-slate-900">Status</div>
                   <div className="font-semibold text-slate-800">{jdModalPosting.status}</div>
                 </div>
                 <div>
-                  <div className="text-[11px] font-bold uppercase text-slate-400">Experience</div>
+                  <div className="text-[11px] font-bold uppercase text-slate-900">Experience</div>
                   <div className="font-semibold text-slate-800">{jdModalPosting.experience || "Flexible"}</div>
                 </div>
                 <div>
-                  <div className="text-[11px] font-bold uppercase text-slate-400">Location</div>
+                  <div className="text-[11px] font-bold uppercase text-slate-900">Location</div>
                   <div className="font-semibold text-slate-800">{jdModalPosting.cityName || "Remote / Hybrid"}</div>
                 </div>
                 <div>
-                  <div className="text-[11px] font-bold uppercase text-slate-400">Work Mode</div>
+                  <div className="text-[11px] font-bold uppercase text-slate-900">Work Mode</div>
                   <div className="font-semibold text-slate-800">{jdModalPosting.workMode || "Hybrid"}</div>
                 </div>
               </div>
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Required Skills</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Required Skills</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {(jdModalPosting.skills || []).map((skill: string) => (
                     <span
@@ -668,8 +668,8 @@ export default function VendorRecruiterAllPostings() {
                 </div>
               </div>
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Job Description</h4>
-                <p className="whitespace-pre-line leading-relaxed text-slate-600 bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Job Description</h4>
+                <p className="whitespace-pre-line leading-relaxed text-slate-900 bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
                   {jdModalPosting.description || "No detailed job description provided yet."}
                 </p>
               </div>
@@ -678,7 +678,7 @@ export default function VendorRecruiterAllPostings() {
               <button
                 type="button"
                 onClick={() => setJdModalPosting(null)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-900 hover:bg-slate-100"
               >
                 Close
               </button>
@@ -744,13 +744,13 @@ export default function VendorRecruiterAllPostings() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Update Recruiter Progress</h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">
                     {selectedStatusPosting.id} - {selectedStatusPosting.title}
                   </p>
                 </div>
                 <button
                   onClick={() => setIsStatusModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -822,7 +822,7 @@ export default function VendorRecruiterAllPostings() {
                     <button
                       type="button"
                       onClick={() => setIsStatusModalOpen(false)}
-                      className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                      className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 hover:bg-slate-50"
                     >
                       Cancel
                     </button>

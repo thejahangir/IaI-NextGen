@@ -163,7 +163,7 @@ export default function AnternClientDepartments() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            className="text-slate-900 mt-2 font-medium"
           >
             Manage organizational departments and business units
           </motion.p>
@@ -213,7 +213,7 @@ export default function AnternClientDepartments() {
       >
         <div className="flex flex-col sm:flex-row gap-4 w-full xl:w-auto flex-1">
           <div className="relative w-full sm:max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
             <input 
               type="text"
               placeholder="Search by department name..."
@@ -227,7 +227,7 @@ export default function AnternClientDepartments() {
         <div className="flex items-center gap-3 w-full xl:w-auto justify-end shrink-0 border-t xl:border-t-0 xl:border-l border-slate-100 pt-4 xl:pt-0 xl:pl-5">
           <button 
             onClick={handleReload}
-            className="flex items-center justify-center w-[48px] h-[48px] bg-slate-100 text-slate-500 hover:text-slate-800 rounded-2xl transition-all hover:bg-slate-200 shrink-0"
+            className="flex items-center justify-center w-[48px] h-[48px] bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-2xl transition-all hover:bg-slate-200 shrink-0"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
@@ -287,14 +287,14 @@ export default function AnternClientDepartments() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2 text-sm text-slate-600 leading-relaxed mt-2">
-                <AlignLeft className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 text-sm text-slate-900 leading-relaxed mt-2">
+                <AlignLeft className="w-4 h-4 text-slate-900 shrink-0 mt-0.5" />
                 <p className="line-clamp-3" title={dept.description}>{dept.description}</p>
               </div>
             </motion.div>
           ))}
           {filteredDepartments.length === 0 && (
-            <div className="col-span-full py-12 text-center text-slate-500 bg-white rounded-3xl border border-slate-100">
+            <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-slate-100">
               <p>No departments found matching your search.</p>
             </div>
           )}
@@ -309,7 +309,7 @@ export default function AnternClientDepartments() {
         >
           <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-900">
                 Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredDepartments.length)}</span> of{' '}
                 <span className="font-medium text-slate-900">{filteredDepartments.length}</span> results
               </p>
@@ -319,7 +319,7 @@ export default function AnternClientDepartments() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Previous</span>
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -352,7 +352,7 @@ export default function AnternClientDepartments() {
                     pageNumber === currentPage + 2
                   ) {
                     return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-500 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
+                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
                         ...
                       </span>
                     );
@@ -363,7 +363,7 @@ export default function AnternClientDepartments() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-500 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
                 >
                   <span className="sr-only">Next</span>
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -380,7 +380,7 @@ export default function AnternClientDepartments() {
             >
               Previous
             </button>
-            <span className="text-sm font-medium text-slate-500">
+            <span className="text-sm font-medium text-slate-900">
               {currentPage} / {totalPages}
             </span>
             <button
@@ -417,13 +417,13 @@ export default function AnternClientDepartments() {
                   <h2 className="text-xl font-bold text-slate-800">
                     {isEditMode ? "Edit Department" : "Add Department"}
                   </h2>
-                  <p className="text-sm font-medium text-slate-500 mt-0.5">
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">
                     {isEditMode ? `Editing ID: ${formData.id}` : "Create a new organizational unit"}
                   </p>
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -491,7 +491,7 @@ export default function AnternClientDepartments() {
                     <button 
                       type="button"
                       onClick={() => setIsModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>

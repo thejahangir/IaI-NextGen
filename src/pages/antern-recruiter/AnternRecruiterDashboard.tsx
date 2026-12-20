@@ -234,7 +234,7 @@ export default function AnternRecruiterDashboard() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-slate-500 mt-2 font-medium"
+            className="text-slate-900 mt-2 font-medium"
           >
             Overview of your recruiting pipeline and interviews.
           </motion.p>
@@ -247,7 +247,7 @@ export default function AnternRecruiterDashboard() {
           className="flex items-center gap-3"
         >
           <div className="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-sm h-[42px] focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all">
-            <div className="flex items-center px-3 text-slate-500">
+            <div className="flex items-center px-3 text-slate-900">
               <Calendar className="w-4 h-4 mr-2" />
               <input 
                 type="date"
@@ -257,7 +257,7 @@ export default function AnternRecruiterDashboard() {
               />
             </div>
             <ArrowRight className="w-4 h-4 text-slate-300 mx-1 shrink-0" />
-            <div className="flex items-center px-3 text-slate-500">
+            <div className="flex items-center px-3 text-slate-900">
               <input 
                 type="date"
                 value={endDate}
@@ -270,7 +270,7 @@ export default function AnternRecruiterDashboard() {
           <div className="flex gap-2 items-center">
             <button 
               onClick={handleReload}
-              className="flex items-center justify-center w-[42px] h-[42px] bg-white border border-slate-200 text-slate-500 rounded-xl hover:bg-slate-50 hover:text-rose-500 transition-colors shadow-sm shrink-0"
+              className="flex items-center justify-center w-[42px] h-[42px] bg-white border border-slate-200 text-slate-900 rounded-xl hover:bg-slate-50 hover:text-rose-500 transition-colors shadow-sm shrink-0"
               title="Clear Dates & Reload"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -330,7 +330,7 @@ export default function AnternRecruiterDashboard() {
               <h3 className="text-3xl font-bold text-slate-800 tracking-tight">
                 {kpi.value}
               </h3>
-              <p className="text-sm font-medium text-slate-500 mt-1">
+              <p className="text-sm font-medium text-slate-900 mt-1">
                 {kpi.title}
               </p>
             </div>
@@ -349,14 +349,14 @@ export default function AnternRecruiterDashboard() {
         >
           <div className="mb-6">
             <h3 className="text-lg font-bold text-slate-800">Recruitment Funnel</h3>
-            <p className="text-sm font-medium text-slate-500">Conversion across hiring stages</p>
+            <p className="text-sm font-medium text-slate-900">Conversion across hiring stages</p>
           </div>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={funnelData} layout="vertical" margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9" />
                 <XAxis type="number" hide />
-                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12, fontWeight: 600 }} width={100} />
+                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#0f172a', fontSize: 12, fontWeight: 600 }} width={100} />
                 <Tooltip 
                   cursor={{ fill: '#f8fafc' }}
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
@@ -380,7 +380,7 @@ export default function AnternRecruiterDashboard() {
         >
           <div className="mb-6">
             <h3 className="text-lg font-bold text-slate-800">Interviews & Profiles Trend</h3>
-            <p className="text-sm font-medium text-slate-500">Weekly activity overview</p>
+            <p className="text-sm font-medium text-slate-900">Weekly activity overview</p>
           </div>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -396,8 +396,8 @@ export default function AnternRecruiterDashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#0f172a', fontSize: 12 }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#0f172a', fontSize: 12 }} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />

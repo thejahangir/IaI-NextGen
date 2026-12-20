@@ -229,7 +229,7 @@ export default function InterviewerSchedule() {
             "relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all z-10",
             activeTab === 'set' 
               ? "text-slate-800" 
-              : "text-slate-500 hover:text-slate-700"
+              : "text-slate-900 hover:text-[#0085F7]"
           )}
         >
           {activeTab === 'set' && (
@@ -250,7 +250,7 @@ export default function InterviewerSchedule() {
             "relative flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all z-10",
             activeTab === 'search' 
               ? "text-slate-800" 
-              : "text-slate-500 hover:text-slate-700"
+              : "text-slate-900 hover:text-[#0085F7]"
           )}
         >
           {activeTab === 'search' && (
@@ -286,7 +286,7 @@ export default function InterviewerSchedule() {
                   <div className="flex flex-col md:flex-row gap-6 items-end w-full lg:w-auto">
                     <div className="w-full md:w-56 space-y-2">
                       <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                        <CalendarDays className="w-4 h-4 text-slate-400" />
+                        <CalendarDays className="w-4 h-4 text-slate-900" />
                         Select Date
                       </label>
                       <input 
@@ -300,7 +300,7 @@ export default function InterviewerSchedule() {
 
                     <div className="w-full md:w-64 space-y-2">
                       <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-slate-400" />
+                        <Clock className="w-4 h-4 text-slate-900" />
                         Time Slot
                       </label>
                       <SearchableSelect
@@ -325,7 +325,7 @@ export default function InterviewerSchedule() {
                   <div className="w-full lg:w-auto flex justify-end shrink-0 border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-100">
                     <button 
                       onClick={handleSetClear}
-                      className="w-full lg:w-auto px-6 h-[46px] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-sm font-bold transition-colors shadow-sm"
+                      className="w-full lg:w-auto px-6 h-[46px] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 rounded-xl text-sm font-bold transition-colors shadow-sm"
                     >
                       Clear
                     </button>
@@ -341,7 +341,7 @@ export default function InterviewerSchedule() {
                       <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
                       AI Peak-Demand Slot Recommender
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-900">
                       Matches your skill profiles against {requests.items.length} waiting candidate requests to spotlight high-pickup windows.
                     </p>
                   </div>
@@ -364,7 +364,7 @@ export default function InterviewerSchedule() {
 
                 {demandResult && !demandAI.error && (
                   <div className="space-y-3 pt-1">
-                    <p className="text-xs font-medium text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5">
+                    <p className="text-xs font-medium text-slate-900 bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5">
                       {demandResult.summary}
                     </p>
                     {demandResult.recommendedSlots.length > 0 && (
@@ -380,8 +380,8 @@ export default function InterviewerSchedule() {
                                     {slot.waitingCount} waiting
                                   </span>
                                 </div>
-                                <p className="text-xs font-semibold text-slate-600">{slot.timeSlot}</p>
-                                <p className="text-xs text-slate-500 leading-relaxed">{slot.reason}</p>
+                                <p className="text-xs font-semibold text-slate-900">{slot.timeSlot}</p>
+                                <p className="text-xs text-slate-900 leading-relaxed">{slot.reason}</p>
                               </div>
                               <button
                                 type="button"
@@ -410,7 +410,7 @@ export default function InterviewerSchedule() {
               <div className="bg-white rounded-3xl shadow-sm border border-border/50 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="text-xs text-slate-500 uppercase bg-slate-50/80 border-b border-border/50">
+                    <thead className="text-xs text-slate-900 uppercase bg-slate-50/80 border-b border-border/50">
                       <tr>
                         <th className="px-6 py-4 font-bold tracking-wider">Date</th>
                         <th className="px-6 py-4 font-bold tracking-wider">Time Slot</th>
@@ -430,7 +430,7 @@ export default function InterviewerSchedule() {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold border border-slate-200">
-                              <Clock className="w-3.5 h-3.5 text-slate-500" />
+                              <Clock className="w-3.5 h-3.5 text-slate-900" />
                               {schedule.timeSlot}
                             </span>
                           </td>
@@ -445,7 +445,7 @@ export default function InterviewerSchedule() {
                               </button>
                               <button 
                                 onClick={() => handleDeleteSet(schedule.id)}
-                                className="inline-flex items-center justify-center p-1.5 bg-white text-slate-400 hover:bg-rose-50 hover:text-rose-500 rounded-lg transition-colors border border-transparent hover:border-rose-100"
+                                className="inline-flex items-center justify-center p-1.5 bg-white text-slate-900 hover:bg-rose-50 hover:text-rose-500 rounded-lg transition-colors border border-transparent hover:border-rose-100"
                                 title="Remove slot"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -457,9 +457,9 @@ export default function InterviewerSchedule() {
                       {setSchedules.length === 0 && (
                         <tr>
                           <td colSpan={3} className="px-6 py-12 text-center">
-                            <div className="flex flex-col items-center justify-center text-slate-500">
+                            <div className="flex flex-col items-center justify-center text-slate-900">
                               <CalendarCheck className="w-8 h-8 text-slate-300 mb-3" />
-                              <p className="font-medium text-slate-600">No schedules set yet.</p>
+                              <p className="font-medium text-slate-900">No schedules set yet.</p>
                               <p className="text-xs mt-1">Use the panel above to add availability.</p>
                             </div>
                           </td>
@@ -482,7 +482,7 @@ export default function InterviewerSchedule() {
                   <div className="flex flex-col md:flex-row gap-6 items-end w-full lg:w-auto">
                     <div className="w-full md:w-56 space-y-2">
                       <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                        <CalendarDays className="w-4 h-4 text-slate-400" />
+                        <CalendarDays className="w-4 h-4 text-slate-900" />
                         Filter by Date
                       </label>
                       <input 
@@ -506,7 +506,7 @@ export default function InterviewerSchedule() {
                   <div className="w-full lg:w-auto flex justify-end shrink-0 border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-100">
                     <button 
                       onClick={handleSearchClear}
-                      className="w-full lg:w-auto px-6 h-[46px] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-sm font-bold transition-colors shadow-sm"
+                      className="w-full lg:w-auto px-6 h-[46px] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 rounded-xl text-sm font-bold transition-colors shadow-sm"
                     >
                       Clear
                     </button>
@@ -518,7 +518,7 @@ export default function InterviewerSchedule() {
               <div className="bg-white rounded-3xl shadow-sm border border-border/50 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="text-xs text-slate-500 uppercase bg-slate-50/80 border-b border-border/50">
+                    <thead className="text-xs text-slate-900 uppercase bg-slate-50/80 border-b border-border/50">
                       <tr>
                         <th className="px-6 py-4 font-bold tracking-wider">Date</th>
                         <th className="px-6 py-4 font-bold tracking-wider">Time Slot</th>
@@ -538,7 +538,7 @@ export default function InterviewerSchedule() {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold border border-slate-200">
-                              <Clock className="w-3.5 h-3.5 text-slate-500" />
+                              <Clock className="w-3.5 h-3.5 text-slate-900" />
                               {schedule.timeSlot}
                             </span>
                           </td>
@@ -553,9 +553,9 @@ export default function InterviewerSchedule() {
                       {filteredSearchSchedules.length === 0 && (
                         <tr>
                           <td colSpan={3} className="px-6 py-12 text-center">
-                            <div className="flex flex-col items-center justify-center text-slate-500">
+                            <div className="flex flex-col items-center justify-center text-slate-900">
                               <Search className="w-8 h-8 text-slate-300 mb-3" />
-                              <p className="font-medium text-slate-600">No schedules found.</p>
+                              <p className="font-medium text-slate-900">No schedules found.</p>
                               <p className="text-xs mt-1">Try adjusting your date filter.</p>
                             </div>
                           </td>
@@ -596,12 +596,12 @@ export default function InterviewerSchedule() {
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-slate-800">Clone Schedules</h2>
-                    <p className="text-sm text-slate-500">Duplicate this slot across multiple days</p>
+                    <p className="text-sm text-slate-900">Duplicate this slot across multiple days</p>
                   </div>
                 </div>
                 <button 
                   onClick={() => setIsCloneModalOpen(false)}
-                  className="p-2 rounded-xl hover:bg-white text-slate-400 hover:text-slate-600 transition-colors shadow-sm border border-transparent hover:border-slate-200"
+                  className="p-2 rounded-xl hover:bg-white text-slate-900 hover:text-[#0085F7] transition-colors shadow-sm border border-transparent hover:border-slate-200"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -614,7 +614,7 @@ export default function InterviewerSchedule() {
                   {/* From Date */}
                   <div className="space-y-2">
                     <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                      <CalendarDays className="w-4 h-4 text-slate-400" />
+                      <CalendarDays className="w-4 h-4 text-slate-900" />
                       From Date
                     </label>
                     <input 
@@ -628,7 +628,7 @@ export default function InterviewerSchedule() {
                   {/* To Date */}
                   <div className="space-y-2">
                     <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                      <CalendarDays className="w-4 h-4 text-slate-400" />
+                      <CalendarDays className="w-4 h-4 text-slate-900" />
                       To Date
                     </label>
                     <input 

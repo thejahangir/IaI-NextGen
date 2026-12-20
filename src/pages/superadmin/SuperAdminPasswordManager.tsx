@@ -223,7 +223,7 @@ export default function SuperAdminPasswordManager() {
                 type="text"
                 value={filters.nameLike}
                 onChange={(e) => setFilters({ ...filters, nameLike: e.target.value })}
-                className="w-full h-10 pl-9 pr-8 bg-secondary/40 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-muted-foreground/60 hover:border-primary/40 text-foreground"
+                className="w-full h-10 pl-9 pr-8 bg-secondary/40 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-slate-400/60 hover:border-primary/40 text-foreground"
                 placeholder="Name"
               />
               <AnimatePresence>
@@ -250,7 +250,7 @@ export default function SuperAdminPasswordManager() {
                 type="text"
                 value={filters.emailId}
                 onChange={(e) => setFilters({ ...filters, emailId: e.target.value })}
-                className="w-full h-10 pl-9 pr-8 bg-secondary/40 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-muted-foreground/60 hover:border-primary/40 text-foreground"
+                className="w-full h-10 pl-9 pr-8 bg-secondary/40 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-slate-400/60 hover:border-primary/40 text-foreground"
                 placeholder="Email Id"
               />
               <AnimatePresence>

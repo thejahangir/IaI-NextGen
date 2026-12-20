@@ -177,7 +177,7 @@ export function ScorecardDebriefPanel({
                   <h4 className="font-bold text-slate-800">{item.skill}</h4>
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Expectation gap</p>
-                    <p className="text-sm text-slate-600 leading-relaxed mt-0.5">{item.expectationGap}</p>
+                    <p className="text-sm text-slate-900 leading-relaxed mt-0.5">{item.expectationGap}</p>
                   </div>
                   <div className="pt-2 border-t border-slate-100">
                     <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">5-minute drill</p>
@@ -277,7 +277,7 @@ export function SkillRoiPanel({
                       {item.matchingJobsCount} open {item.matchingJobsCount === 1 ? 'job' : 'jobs'}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-600">{item.reason}</p>
+                  <p className="text-sm text-slate-900">{item.reason}</p>
                   <p className="text-xs font-medium text-emerald-700 flex items-start gap-1.5 pt-1">
                     <CheckCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>Next step: {item.nextStep}</span>

@@ -146,7 +146,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
         {current && !loading && (
           <>
             <div className="flex items-center justify-between gap-4">
-              <p className="text-sm font-bold text-slate-500">Question {index + 1} of {questions.length}</p>
+              <p className="text-sm font-bold text-slate-900">Question {index + 1} of {questions.length}</p>
               <button type="button" aria-disabled={reviewing !== null} onClick={() => reviewing === null && load()} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 New questions
@@ -162,7 +162,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
             <h3 ref={heading} tabIndex={-1} className="mt-3 text-xl font-bold leading-relaxed outline-none">{current.question}</h3>
 
             <label htmlFor="practice-answer" className="mt-6 block text-sm font-bold">Your answer</label>
-            <p id="practice-answer-help" className="mt-0.5 text-sm text-slate-500">Type it and AI will check it. Or say it aloud and compare it with the key points.</p>
+            <p id="practice-answer-help" className="mt-0.5 text-sm text-slate-900">Type it and AI will check it. Or say it aloud and compare it with the key points.</p>
             <textarea
               id="practice-answer"
               aria-describedby="practice-answer-help practice-answer-privacy"
@@ -173,7 +173,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
               onChange={(e) => setAnswers((all) => ({ ...all, [index]: e.target.value }))}
               className={cn(field, 'mt-3')}
             />
-            <p id="practice-answer-privacy" className="mt-2 text-xs text-slate-500">Your answer is sent to Google Gemini. Leave out personal details.</p>
+            <p id="practice-answer-privacy" className="mt-2 text-xs text-slate-900">Your answer is sent to Google Gemini. Leave out personal details.</p>
 
             <div className="mt-4 flex flex-wrap gap-3">
               <button
@@ -240,7 +240,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
               </button>
             )}
           </div>
-          <p className="mt-3 text-center text-xs text-slate-500">Written by AI, so it can make mistakes. Your interviewer may ask different questions.</p>
+          <p className="mt-3 text-center text-xs text-slate-900">Written by AI, so it can make mistakes. Your interviewer may ask different questions.</p>
         </div>
       )}
     </SidePanel>

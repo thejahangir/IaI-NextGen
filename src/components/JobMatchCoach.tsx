@@ -91,7 +91,7 @@ export default function JobMatchCoach({
               Role Readiness Analysis
             </p>
             <h3 className="text-lg font-bold text-slate-800 mt-1">{job.title}</h3>
-            <p className="text-sm text-slate-500">{job.company} • {job.experience}</p>
+            <p className="text-sm text-slate-900">{job.company} • {job.experience}</p>
           </div>
         )}
 
@@ -101,7 +101,7 @@ export default function JobMatchCoach({
         {result && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold uppercase tracking-wider text-slate-500">Match Overview</h4>
+              <h4 className="text-sm font-bold uppercase tracking-wider text-slate-900">Match Overview</h4>
               <button type="button" onClick={analyze} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Refresh
@@ -139,7 +139,7 @@ export default function JobMatchCoach({
                   {copied ? 'Copied' : 'Copy note'}
                 </button>
               </div>
-              <p className="text-sm text-slate-600 leading-relaxed">{result.introNote}</p>
+              <p className="text-sm text-slate-900 leading-relaxed">{result.introNote}</p>
             </div>
 
             <button

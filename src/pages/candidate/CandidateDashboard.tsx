@@ -125,7 +125,7 @@ export default function CandidateDashboard() {
     <div className="w-full space-y-8 text-slate-800">
       <div>
         <h1 className="text-3xl font-bold font-heading text-slate-800">Hello, {firstName}</h1>
-        <p className="text-slate-500 mt-2">Your next interview, skills and applications in one place.</p>
+        <p className="text-slate-900 mt-2">Your next interview, skills and applications in one place.</p>
       </div>
 
       <ResumeSpotlightCard
@@ -137,7 +137,7 @@ export default function CandidateDashboard() {
 
       {!loaded ? (
         <section className={cn(card, 'p-6 md:p-8')}>
-          <p role={interviews.error ? 'alert' : 'status'} className="text-slate-600">{interviews.error || 'Loading your interviews...'}</p>
+          <p role={interviews.error ? 'alert' : 'status'} className="text-slate-900">{interviews.error || 'Loading your interviews...'}</p>
           {interviews.error && <button type="button" onClick={interviews.reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
         </section>
       ) : upcoming.length > 0 ? (
@@ -225,8 +225,8 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
           <p className="mt-3 text-lg font-semibold">
             {whenText(interview)}
           </p>
-          <p className="mt-1 text-slate-600">{listText(interview.skills)}</p>
-          {!interview.interviewer && <p className="mt-3 text-sm text-slate-600">We are finding an interviewer for you. The meeting link appears here as soon as one is confirmed.</p>}
+          <p className="mt-1 text-slate-900">{listText(interview.skills)}</p>
+          {!interview.interviewer && <p className="mt-3 text-sm text-slate-900">We are finding an interviewer for you. The meeting link appears here as soon as one is confirmed.</p>}
           <div className="mt-6 flex flex-wrap gap-3">
             {interview.meetingLink && (
               <a href={interview.meetingLink} target="_blank" rel="noreferrer" className={primaryButton}>
@@ -260,7 +260,7 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
           <p className="font-bold" aria-hidden="true">Before you join</p>
           <div className="mt-2">
             {CHECKLIST.map((item) => (
-              <label key={item} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-600">
+              <label key={item} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-900">
                 <input
                   type="checkbox"
                   checked={checked.includes(item)}
@@ -283,7 +283,7 @@ function BookInterview({ first }: { first: boolean }) {
   return (
     <section className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-3xl p-6 md:p-8 shadow-sm border border-blue-100">
       <h2 className="text-3xl font-bold font-heading">{first ? 'Book your first interview' : 'Book your next interview'}</h2>
-      <p className="mt-2 max-w-xl text-slate-600">Choose a time and your skills. An expert interviewer scores each skill and tells you what to work on.</p>
+      <p className="mt-2 max-w-xl text-slate-900">Choose a time and your skills. An expert interviewer scores each skill and tells you what to work on.</p>
       <Link to="/dashboard/candidate/schedule" className={cn(primaryButton, 'mt-6')}>
         <Calendar className="w-5 h-5" aria-hidden="true" />
         Book interview
@@ -481,7 +481,7 @@ function ToDo({
         )}
       </div>
       {ai.error && <p role="alert" className="mt-2 text-sm text-red-600">{ai.error}</p>}
-      {current && <p role="status" className="mt-2 text-sm text-slate-600">{current.summary}</p>}
+      {current && <p role="status" className="mt-2 text-sm text-slate-900">{current.summary}</p>}
       <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
         {items.map((item) => {
           const content = (
@@ -492,9 +492,9 @@ function ToDo({
                   {item.isAI && <Sparkles className="w-4 h-4 shrink-0 text-[#0085F7]" aria-hidden="true" />}
                   <span className="min-w-0 sm:truncate">{item.title}</span>
                 </span>
-                <span className="block text-sm text-slate-500">{item.detail}</span>
+                <span className="block text-sm text-slate-900">{item.detail}</span>
               </span>
-              <ChevronRight className="w-5 h-5 shrink-0 text-slate-500" aria-hidden="true" />
+              <ChevronRight className="w-5 h-5 shrink-0 text-slate-900" aria-hidden="true" />
             </>
           );
           const itemClass = cn(card, focusRing, 'flex h-full w-full items-center gap-3.5 rounded-2xl p-5 text-left transition-all hover:shadow-md');
@@ -526,7 +526,7 @@ function OverallRating({ history, onExplain }: { history: number[]; onExplain: (
       <p className="text-sm font-bold">Overall rating</p>
       <p className="mt-3 flex items-baseline gap-1.5">
         <span className="text-6xl font-bold font-heading leading-none">{rating}</span>
-        <span className="text-lg font-bold text-slate-500">/ 5</span>
+        <span className="text-lg font-bold text-slate-900">/ 5</span>
       </p>
       {/* The filled stars are cut to the exact score, so 4.2 does not look like 4. */}
       <div className="relative mt-4 w-max" aria-hidden="true">
@@ -535,7 +535,7 @@ function OverallRating({ history, onExplain }: { history: number[]; onExplain: (
           {stars('fill-amber-400 text-amber-400')}
         </div>
       </div>
-      <p className="mt-3 text-sm text-slate-600">From {history.length} {history.length === 1 ? 'interview' : 'interviews'}</p>
+      <p className="mt-3 text-sm text-slate-900">From {history.length} {history.length === 1 ? 'interview' : 'interviews'}</p>
       {history.length > 1 && <RatingProgress history={history} onExplain={onExplain} />}
     </div>
   );
@@ -560,7 +560,7 @@ function RatingProgress({ history, onExplain }: { history: number[]; onExplain: 
         <polyline points={points.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-amber-600" />
         <circle cx={endX} cy={endY} r="4" className="fill-amber-600" />
       </svg>
-      <p className={cn('mt-2 text-sm font-bold', change > 0 ? 'text-emerald-700' : 'text-slate-600')}>
+      <p className={cn('mt-2 text-sm font-bold', change > 0 ? 'text-emerald-700' : 'text-slate-900')}>
         {change > 0 && <TrendingUp className="mr-1.5 inline w-4 h-4 align-text-bottom" aria-hidden="true" />}
         {text}
       </p>
@@ -579,7 +579,7 @@ function NoRating() {
         <Award className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
         My skills and Rating
       </h2>
-      <p className="mt-3 text-slate-500">Your rating and feedback for each skill appear here after your first interview.</p>
+      <p className="mt-3 text-slate-900">Your rating and feedback for each skill appear here after your first interview.</p>
     </section>
   );
 }
@@ -626,15 +626,15 @@ function MySkills({ skills, history, onExplainRating }: { skills: SkillFeedback[
             className={cn('@lg:col-span-2 rounded-2xl bg-slate-50 border border-slate-100 p-5', focusRing)}
           >
             <h3 className="font-bold">{skill.name} feedback</h3>
-            <p className="mt-0.5 text-sm text-slate-500">Latest, from {skill.from}</p>
+            <p className="mt-0.5 text-sm text-slate-900">Latest, from {skill.from}</p>
             <dl className="mt-4 grid gap-4 @lg:grid-cols-2 @lg:gap-8">
               <div>
                 <dt className="text-sm font-bold text-emerald-600">What went well</dt>
-                <dd className="mt-0.5 text-sm text-slate-600 leading-relaxed whitespace-pre-line">{skill.didWell || 'No written feedback.'}</dd>
+                <dd className="mt-0.5 text-sm text-slate-900 leading-relaxed whitespace-pre-line">{skill.didWell || 'No written feedback.'}</dd>
               </div>
               <div>
                 <dt className="text-sm font-bold text-red-600">What to work on</dt>
-                <dd className="mt-0.5 text-sm text-slate-600 leading-relaxed whitespace-pre-line">{skill.workOn || 'No written feedback.'}</dd>
+                <dd className="mt-0.5 text-sm text-slate-900 leading-relaxed whitespace-pre-line">{skill.workOn || 'No written feedback.'}</dd>
               </div>
             </dl>
           </div>
@@ -646,15 +646,15 @@ function MySkills({ skills, history, onExplainRating }: { skills: SkillFeedback[
 
 /** What to show for an interview that is over. */
 function result(i: MyInterview): { text: string; icon: LucideIcon; className: string } {
-  if (i.status === 'cancelled') return { text: 'Cancelled', icon: XCircle, className: 'text-slate-500' };
+  if (i.status === 'cancelled') return { text: 'Cancelled', icon: XCircle, className: 'text-slate-900' };
   if (i.status === 'no_show') return { text: 'Missed', icon: XCircle, className: 'text-red-600' };
   if (i.rating !== null) return { text: `${i.rating} / 5`, icon: Star, className: 'text-slate-800 [&>svg]:fill-amber-400 [&>svg]:text-amber-400' };
-  if (!i.interviewer) return { text: 'Not held', icon: XCircle, className: 'text-slate-500' };
-  return { text: 'In review', icon: Clock, className: 'text-slate-500' };
+  if (!i.interviewer) return { text: 'Not held', icon: XCircle, className: 'text-slate-900' };
+  return { text: 'In review', icon: Clock, className: 'text-slate-900' };
 }
 
 function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; past: MyInterview[]; onChanged: () => void }) {
-  const tab = cn('px-6 py-2 rounded-lg text-sm font-bold text-slate-500 transition-all hover:text-slate-700 data-[active]:bg-white data-[active]:text-[#0085F7] data-[active]:shadow-sm', focusRing);
+  const tab = cn('px-6 py-2 rounded-lg text-sm font-bold text-slate-900 transition-all hover:text-[#0085F7] data-[active]:bg-white data-[active]:text-[#0085F7] data-[active]:shadow-sm', focusRing);
 
   return (
     <section aria-labelledby="my-interviews" className={cn(card, 'p-6 md:p-8')}>
@@ -681,13 +681,13 @@ function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; 
                       Meeting link
                     </a>
                   ) : (
-                    <span className="text-sm text-slate-500">Finding an interviewer</span>
+                    <span className="text-sm text-slate-900">Finding an interviewer</span>
                   )}
                 </InterviewRow>
               ))}
             </ul>
           ) : (
-            <p className="py-4 text-slate-500">No interviews booked.</p>
+            <p className="py-4 text-slate-900">No interviews booked.</p>
           )}
           <Link to="/dashboard/candidate/schedule" className={cn(textLink, 'mt-3 min-h-10')}>{upcoming.length + past.length > 0 ? 'Book another interview' : 'Book an interview'}</Link>
         </Tabs.Panel>
@@ -708,7 +708,7 @@ function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; 
               })}
             </ul>
           ) : (
-            <p className="py-4 text-slate-500">Your results appear here after your first interview.</p>
+            <p className="py-4 text-slate-900">Your results appear here after your first interview.</p>
           )}
         </Tabs.Panel>
       </Tabs.Root>
@@ -722,7 +722,7 @@ function InterviewRow({ interview, actions, children }: { key?: string; intervie
       <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
         <p className="font-bold">{listText(interview.skills)}</p>
-        <p className="text-sm text-slate-500">{whenText(interview)}</p>
+        <p className="text-sm text-slate-900">{whenText(interview)}</p>
       </div>
       <div className="shrink-0">{children}</div>
       </div>
@@ -764,14 +764,14 @@ function Applications({ items, loading, error, reload, onCompare }: ReturnType<t
             return (
               <li key={id}>
                 <p className="font-bold">{job.jobTitle}</p>
-                <p className="text-sm text-slate-500">{job.company}</p>
+                <p className="text-sm text-slate-900">{job.company}</p>
                 <div className="mt-2 flex items-center gap-3">
                   <span className="flex flex-1 gap-1" aria-hidden="true">
                     {[1, 2, 3, 4].map((s) => (
                       <span key={s} className={cn('h-1.5 flex-1 rounded-full', s > stage ? 'bg-slate-100' : closed ? 'bg-slate-300' : 'bg-[#0085F7]')} />
                     ))}
                   </span>
-                  <span className={cn('text-sm', closed ? 'text-slate-500' : 'font-bold')}>{status[0] + status.slice(1).toLowerCase()}</span>
+                  <span className={cn('text-sm', closed ? 'text-slate-900' : 'font-bold')}>{status[0] + status.slice(1).toLowerCase()}</span>
                 </div>
               </li>
             );
@@ -779,7 +779,7 @@ function Applications({ items, loading, error, reload, onCompare }: ReturnType<t
         </ul>
       ) : (
         <>
-          <p role={error ? 'alert' : 'status'} className="mt-3 text-sm text-slate-500">
+          <p role={error ? 'alert' : 'status'} className="mt-3 text-sm text-slate-900">
             {loading ? 'Loading your applications...' : error || 'You have not applied for a job yet.'}
           </p>
           {error && <button type="button" onClick={reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
@@ -801,7 +801,7 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-bold">{job.jobTitle}</p>
-                  <p className="text-sm text-slate-500">{job.company}, {locationText(job)}</p>
+                  <p className="text-sm text-slate-900">{job.company}, {locationText(job)}</p>
                 </div>
                 <button
                   type="button"
@@ -814,13 +814,13 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
               </div>
               <div className="mt-2 rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-3 text-sm">
                 <p className="font-bold">You match {shared.length} of {job.skills.length} skills</p>
-                <p className="mt-1.5 flex gap-2 text-slate-600">
+                <p className="mt-1.5 flex gap-2 text-slate-900">
                   <CheckCircle className="mt-0.5 w-4 h-4 shrink-0 text-emerald-600" aria-hidden="true" />
                   <span>Matches {listText(shared)}</span>
                 </p>
                 {missing.length > 0 && (
-                  <p className="mt-1 flex gap-2 text-slate-600">
-                    <XCircle className="mt-0.5 w-4 h-4 shrink-0 text-slate-400" aria-hidden="true" />
+                  <p className="mt-1 flex gap-2 text-slate-900">
+                    <XCircle className="mt-0.5 w-4 h-4 shrink-0 text-slate-900" aria-hidden="true" />
                     <span>Missing {listText(missing)}</span>
                   </p>
                 )}
@@ -830,7 +830,7 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
         </ul>
       ) : (
         <>
-          <p role={error ? 'alert' : 'status'} className="mt-3 text-sm text-slate-500">
+          <p role={error ? 'alert' : 'status'} className="mt-3 text-sm text-slate-900">
             {loading ? 'Loading jobs...' : error || (mySkills.length === 0 ? 'Add your skills in My Profile to see matching jobs.' : 'No jobs match your skills right now.')}
           </p>
           {error && <button type="button" onClick={reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
@@ -843,12 +843,12 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
 function ProfileViews({ views }: { views: ProfileViewItem[] }) {
   return (
     <SideSection title="Who viewed you" icon={Eye} to="/dashboard/candidate/viewed" linkText="View all">
-      {views.length === 0 && <p className="mt-3 text-sm text-slate-500">Nobody has viewed your profile yet.</p>}
+      {views.length === 0 && <p className="mt-3 text-sm text-slate-900">Nobody has viewed your profile yet.</p>}
       <ul className="mt-4 space-y-3 empty:hidden">
         {views.slice(0, 3).map((v) => (
           <li key={v.id} className="flex items-baseline justify-between gap-4">
             <span className="font-medium">{v.company}</span>
-            <span className="shrink-0 text-sm text-slate-500">{v.viewedAt}</span>
+            <span className="shrink-0 text-sm text-slate-900">{v.viewedAt}</span>
           </li>
         ))}
       </ul>

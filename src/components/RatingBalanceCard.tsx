@@ -15,7 +15,7 @@ interface Explanation {
 
 /** How a gap to other interviewers reads. Small gaps count as in line. */
 function gapText(row: RatingBalanceRow) {
-  if (row.othersAverage === null) return { text: 'Too few scores to compare', tone: 'text-slate-500' };
+  if (row.othersAverage === null) return { text: 'Too few scores to compare', tone: 'text-slate-900' };
   const gap = Math.round((row.myAverage - row.othersAverage) * 10) / 10;
   if (Math.abs(gap) < 0.5) return { text: 'In line with others', tone: 'text-emerald-700' };
   return gap > 0
@@ -43,7 +43,7 @@ export default function RatingBalanceCard() {
             <Scale className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
             My rating balance
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">Your average score for each skill, next to the average of other interviewers.</p>
+          <p className="text-xs text-slate-900 mt-0.5">Your average score for each skill, next to the average of other interviewers.</p>
         </div>
         {rows.length > 0 && (
           <button
@@ -64,13 +64,13 @@ export default function RatingBalanceCard() {
           <button type="button" onClick={reload} className="font-bold underline">Try again</button>
         </div>
       ) : loading ? (
-        <p role="status" className="text-xs text-slate-500">Loading your scores...</p>
+        <p role="status" className="text-xs text-slate-900">Loading your scores...</p>
       ) : rows.length === 0 ? (
-        <p className="text-xs text-slate-500">Your balance appears here after you score your first interview.</p>
+        <p className="text-xs text-slate-900">Your balance appears here after you score your first interview.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="text-xs text-slate-500">
+            <thead className="text-xs text-slate-900">
               <tr className="border-b border-slate-100">
                 <th scope="col" className="py-2 pr-4 font-bold">Skill</th>
                 <th scope="col" className="py-2 pr-4 font-bold">Your average</th>
@@ -85,11 +85,11 @@ export default function RatingBalanceCard() {
                   <tr key={row.skill}>
                     <th scope="row" className="py-2.5 pr-4 font-bold text-slate-800">{row.skill}</th>
                     <td className="py-2.5 pr-4 text-slate-700">
-                      {row.myAverage.toFixed(1)} <span className="text-xs text-slate-500">from {row.myCount} {row.myCount === 1 ? 'score' : 'scores'}</span>
+                      {row.myAverage.toFixed(1)} <span className="text-xs text-slate-900">from {row.myCount} {row.myCount === 1 ? 'score' : 'scores'}</span>
                     </td>
                     <td className="py-2.5 pr-4 text-slate-700">
                       {row.othersAverage === null ? '–' : row.othersAverage.toFixed(1)}{' '}
-                      <span className="text-xs text-slate-500">from {row.othersCount} {row.othersCount === 1 ? 'score' : 'scores'}</span>
+                      <span className="text-xs text-slate-900">from {row.othersCount} {row.othersCount === 1 ? 'score' : 'scores'}</span>
                     </td>
                     <td className={`py-2.5 text-xs font-bold ${gap.tone}`}>{gap.text}</td>
                   </tr>
@@ -110,7 +110,7 @@ export default function RatingBalanceCard() {
             <PointList title="What stands out" className="text-slate-800" points={explanation.points} />
             <PointList title="Tip" className="text-emerald-700" points={[explanation.tip]} />
           </dl>
-          <p className="text-xs text-slate-500">A different average can be right when your candidates were different. AI can make mistakes.</p>
+          <p className="text-xs text-slate-900">A different average can be right when your candidates were different. AI can make mistakes.</p>
         </div>
       )}
     </section>
