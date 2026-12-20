@@ -246,7 +246,7 @@ GRANT SELECT, DELETE, UPDATE (full_name) ON public.accounts TO authenticated;
 REVOKE UPDATE ON public.applications FROM authenticated;
 GRANT SELECT, INSERT, UPDATE (status) ON public.applications TO authenticated;
 REVOKE UPDATE ON public.activity_logs FROM authenticated;
-GRANT SELECT, INSERT, DELETE, UPDATE (is_read) ON public.activity_logs TO authenticated;
+GRANT SELECT, INSERT, DELETE ON public.activity_logs TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.jobs TO authenticated;
 
 -- ---- SuperAdmin and staff ----
@@ -403,10 +403,9 @@ CREATE POLICY "Finish own follow-ups" ON public.follow_ups FOR UPDATE TO authent
 -- ---- Messages ----
 
 -- Everyone else gets only messages about their own company, agency or interviews.
+-- notifications.sql keeps who has read which message.
 CREATE POLICY "Read own messages" ON public.activity_logs FOR SELECT TO authenticated
   USING (entity_id IN (SELECT public.my_entity_ids()));
-CREATE POLICY "Mark own messages" ON public.activity_logs FOR UPDATE TO authenticated
-  USING (entity_id IN (SELECT public.my_entity_ids())) WITH CHECK (entity_id IN (SELECT public.my_entity_ids()));
 CREATE POLICY "Agency adds messages" ON public.activity_logs FOR INSERT TO authenticated
   WITH CHECK ((SELECT public.is_vendor())
     AND (entity_id IS NULL OR entity_id IN (SELECT public.my_entity_ids()) OR entity_id IN (SELECT public.my_job_ids())));

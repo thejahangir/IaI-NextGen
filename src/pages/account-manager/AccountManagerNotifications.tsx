@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, CheckCircle2, AlertTriangle, Clock, Loader2 } from "lucide-react";
 import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../../lib/supabase";
+import { markAllPortalNotificationsRead, markPortalNotificationRead } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type NotificationItem = {
@@ -33,7 +34,7 @@ export default function AccountManagerNotifications() {
     let active = true;
     supabase
       .from("activity_logs")
-      .select("id, action_type, description, is_read, created_at")
+      .select("id, action_type, description, is_read:read_by_me, created_at")
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
         if (!active) return;
@@ -60,18 +61,13 @@ export default function AccountManagerNotifications() {
   }, []);
 
   const markAllRead = async () => {
-    const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    if (supabase && unreadIds.length > 0) {
-      await supabase.from("activity_logs").update({ is_read: true }).in("id", unreadIds);
-    }
+    await markAllPortalNotificationsRead();
   };
 
   const markSingleRead = async (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    if (supabase) {
-      await supabase.from("activity_logs").update({ is_read: true }).eq("id", id);
-    }
+    await markPortalNotificationRead(id);
   };
 
   const getIcon = (type: string) => {

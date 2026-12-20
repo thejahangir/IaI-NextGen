@@ -32,7 +32,7 @@ export async function fetchPortalNotifications(limit = 6): Promise<PortalNotific
   if (!supabase) return [];
   const { data, error } = await supabase
     .from('activity_logs')
-    .select('id, action_type, description, created_at, is_read')
+    .select('id, action_type, description, created_at, is_read:read_by_me')
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error || !data) return [];
@@ -45,14 +45,23 @@ export async function fetchPortalNotifications(limit = 6): Promise<PortalNotific
   }));
 }
 
+/** Only for the person signed in. Without ids, all of their notifications. */
+async function markRead(ids?: string[]) {
+  const { error } = (await supabase?.rpc('mark_notifications_read', ids ? { ids } : {})) ?? { error: null };
+  if (error) {
+    reportSaveProblem(
+      ids ? 'The notification was not marked as read' : 'The notifications were not marked as read',
+      'Check your connection and try again.'
+    );
+  }
+}
+
 export async function markPortalNotificationRead(id: string) {
-  if (!supabase || !id) return;
-  await supabase.from('activity_logs').update({ is_read: true }).eq('id', id);
+  if (id) await markRead([id]);
 }
 
 export async function markAllPortalNotificationsRead() {
-  if (!supabase) return;
-  await supabase.from('activity_logs').update({ is_read: true }).eq('is_read', false);
+  await markRead();
 }
 
 export interface ClientCompanyContext {

@@ -32,6 +32,7 @@ import {
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { motion, AnimatePresence } from "motion/react";
 import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../lib/supabase";
+import { markPortalNotificationRead } from "../lib/portalData";
 
 type SubNavItem = {
   title: string;
@@ -141,7 +142,7 @@ export default function SuperAdminLayout() {
     let active = true;
     supabase
       .from("activity_logs")
-      .select("id, action_type, description, is_read, created_at")
+      .select("id, action_type, description, is_read:read_by_me, created_at")
       .order("created_at", { ascending: false })
       .limit(6)
       .then(({ data, error }) => {
@@ -163,9 +164,7 @@ export default function SuperAdminLayout() {
 
   const markNotificationRead = async (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    if (supabase) {
-      await supabase.from("activity_logs").update({ is_read: true }).eq("id", id);
-    }
+    await markPortalNotificationRead(id);
   };
 
   useEffect(() => {
