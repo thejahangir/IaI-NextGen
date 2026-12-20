@@ -39,6 +39,7 @@ import {
   fetchCandidateProfilesPool,
   fetchLookupOptions,
   fetchAuditHistory,
+  recordProfileView,
   appendAuditHistory,
   updateCandidateStatusInDb,
 } from "../lib/portalData";
@@ -372,6 +373,7 @@ export default function AccountManagerProfilesWorkspace({
   const openViewModal = (prof: any) => {
     setSelectedViewProfile(prof);
     setIsViewModalOpen(true);
+    recordProfileView({ candidate: prof.dbId });
   };
 
   const handleCopyMobile = (profId: string, mobile: string, e: React.MouseEvent) => {

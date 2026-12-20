@@ -25,7 +25,7 @@ import {
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { motion, AnimatePresence } from "motion/react";
 import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../lib/supabase";
-import { markPortalNotificationRead, type PortalNotification } from "../lib/portalData";
+import { markPortalNotificationRead, useReadMarks, type PortalNotification } from "../lib/portalData";
 
 type SubNavItem = {
   title: string;
@@ -69,6 +69,7 @@ const AM_ACTION_TITLES: Record<ActivityActionType, string> = {
 export default function AccountManagerLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  useReadMarks(setNotifications, { read: true });
   const [companyLogo, setCompanyLogo] = useState<string>(() => {
     try {
       return localStorage.getItem("iai_am_brand_logo") || "";

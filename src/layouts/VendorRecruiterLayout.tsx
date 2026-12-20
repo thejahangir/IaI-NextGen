@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from "motion/react";
 import {
   fetchPortalNotifications,
   markPortalNotificationRead,
+  useReadMarks,
   resolveVendorRecruiterContext,
   type PortalNotification,
 } from "../lib/portalData";
@@ -50,6 +51,7 @@ const navItems: NavItem[] = [
 export default function VendorRecruiterLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  useReadMarks(setNotifications, { read: true });
   const [unlinked, setUnlinked] = useState(false);
   const [vendorId, setVendorId] = useState<string | null>(null);
   const [agencyName, setAgencyName] = useState("Vendor Recruiter Workspace");

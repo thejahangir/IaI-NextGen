@@ -29,6 +29,7 @@ import { supabase } from "../../lib/supabase";
 import {
   fetchPortalNotifications,
   markPortalNotificationRead,
+  useReadMarks,
   resolveClientCompany,
   type PortalNotification,
 } from "../lib/portalData";
@@ -59,6 +60,7 @@ const navItems: NavItem[] = [
 export default function AnternRecruiterLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  useReadMarks(setNotifications, { read: true });
   const [companyLogo, setCompanyLogo] = useState<string>(() => {
     try {
       return localStorage.getItem("iai_recruiter_brand_logo") || "";

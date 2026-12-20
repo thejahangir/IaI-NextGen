@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   supabase,
   formatRelativeTime,
@@ -45,6 +46,19 @@ export async function fetchPortalNotifications(limit = 6): Promise<PortalNotific
   }));
 }
 
+type ReadListener = (ids?: string[]) => void;
+const readListeners = new Set<ReadListener>();
+
+/** Keeps a list of notifications up to date when they are marked as read elsewhere, such as the bell and the page. */
+export function useReadMarks(setList: (update: (list: { id: string }[]) => { id: string }[]) => void, mark: object) {
+  useEffect(() => {
+    const listener: ReadListener = (ids) =>
+      setList((list) => list.map((n) => (!ids || ids.includes(n.id) ? { ...n, ...mark } : n)));
+    readListeners.add(listener);
+    return () => void readListeners.delete(listener);
+  }, []);
+}
+
 /** Only for the person signed in. Without ids, all of their notifications. */
 async function markRead(ids?: string[]) {
   const { error } = (await supabase?.rpc('mark_notifications_read', ids ? { ids } : {})) ?? { error: null };
@@ -53,7 +67,9 @@ async function markRead(ids?: string[]) {
       ids ? 'The notification was not marked as read' : 'The notifications were not marked as read',
       'Check your connection and try again.'
     );
+    return;
   }
+  readListeners.forEach((listener) => listener(ids));
 }
 
 export async function markPortalNotificationRead(id: string) {
@@ -532,6 +548,14 @@ export async function storeResume(path: string, file: File): Promise<string | nu
   if (!error) return path;
   reportSaveProblem('The resume was not uploaded', 'Nothing was saved. Check the file and your connection, then try again, or continue without the file.');
   return null;
+}
+
+/**
+ * Tells a candidate that someone looked at their profile (see supabase/profile_views.sql).
+ * The recruiter did not ask for this, so a failure is not shown to them.
+ */
+export function recordProfileView(of: { candidate: string } | { application: string }) {
+  void supabase?.rpc('record_profile_view', of).then(({ error }) => error && console.warn('Profile view not recorded:', error.message));
 }
 
 /** Opens a resume that an agency or recruiter uploaded. The link works for five minutes. */

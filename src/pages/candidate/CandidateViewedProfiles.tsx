@@ -86,7 +86,7 @@ export default function CandidateViewedProfiles() {
           id: v.id,
           company: v.company_name,
           designation: v.designation,
-          jobCode: v.job_code || 'REQ',
+          jobCode: v.job_code,
           hasAccess: Boolean(v.has_access),
           viewedAt: formatRelativeTime(v.viewed_at),
           companyColor: COLOR_BADGES[idx % COLOR_BADGES.length],
@@ -255,9 +255,13 @@ export default function CandidateViewedProfiles() {
                     
                     {/* Job Code Column */}
                     <td className="px-6 py-4">
-                      <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
-                        {view.jobCode}
-                      </span>
+                      {view.jobCode ? (
+                        <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                          {view.jobCode}
+                        </span>
+                      ) : (
+                        <span className="text-sm text-slate-500">None</span>
+                      )}
                     </td>
                     
                     {/* Has Access Column */}
@@ -312,13 +316,17 @@ export default function CandidateViewedProfiles() {
 
                 {/* Comment Body */}
                 <div className="text-slate-700 text-sm mb-3 leading-relaxed max-w-2xl bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                  <p className="font-medium text-slate-800 mb-1">Viewed your profile for an open role:</p>
+                  <p className="font-medium text-slate-800 mb-1">{view.jobCode ? 'Viewed your profile for an open role:' : 'Viewed your profile:'}</p>
                   <p className="flex flex-wrap items-center gap-2">
                     <span className="font-bold">{view.designation}</span>
-                    <span className="text-slate-300">•</span>
-                    <span className="text-slate-500 font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-slate-200">
-                      {view.jobCode}
-                    </span>
+                    {view.jobCode && (
+                      <>
+                        <span className="text-slate-300">•</span>
+                        <span className="text-slate-500 font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-slate-200">
+                          {view.jobCode}
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
 
