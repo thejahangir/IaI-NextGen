@@ -43,22 +43,9 @@ export interface InterviewRequest {
 
 export const INTERVIEW_MINUTES = 60;
 
-// The database accepts only these start times.
-const START_TIMES = ['10:00', '11:30', '14:00', '16:00'];
-
-export const interviewTimes = START_TIMES.map((value) => {
-  const [hours, minutes] = value.split(':').map(Number);
-  const text = (h: number) => `${String(h % 12 || 12).padStart(2, '0')}:${String(minutes).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-  return { value, label: `${text(hours)} - ${text(hours + 1)}` };
-});
-
-/** A date and a start time in India as one moment. */
-export const interviewAt = (date: string, time: string) => new Date(`${date}T${time}:00+05:30`);
-
-/** The date in India, some days from today, as YYYY-MM-DD. */
-const indiaDate = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-export const firstDay = () => indiaDate(1);
-export const lastDay = () => indiaDate(60);
+/** A date in India as YYYY-MM-DD. */
+const dateInIndia = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+export const firstDay = () => dateInIndia(new Date(Date.now() + 86_400_000));
 
 export const timeText = (d: Date) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
 export const endOf = (at: Date) => new Date(at.getTime() + INTERVIEW_MINUTES * 60_000);
@@ -105,6 +92,36 @@ export const useAssignedInterviews = () => useList(async (): Promise<AssignedInt
 export const useInterviewRequests = () => useList(async (): Promise<InterviewRequest[]> =>
   (await fetchView('interview_requests')).reverse().map((row) => ({ id: row.id, at: new Date(row.scheduled_at), skills: row.skills, experience: row.experience ?? '' })));
 
+/** A time when an interviewer is free. */
+export interface OpenTime {
+  /** The moment as text, to compare and to save. */
+  value: string;
+  /** The date in India, as YYYY-MM-DD. */
+  date: string;
+  label: string;
+}
+
+/** The times this candidate can book, soonest first. With the id of an interview: the times it can move to. */
+export const useOpenTimes = (interview?: string) => useList(async (): Promise<OpenTime[]> => {
+  const failed = 'The free times could not be loaded. Check your connection and try again.';
+  if (!supabase) throw new Error(failed);
+  const { data, error } = await supabase.rpc('open_interview_times', interview ? { interview } : {});
+  if (error) {
+    throw new Error(error.code === 'PGRST202'
+      ? 'Free times are not set up yet. Run supabase/interviews.sql again in the Supabase SQL Editor.'
+      : failed);
+  }
+  const inIndia = (d: Date) => d.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+  return data.map((row: { starts_at: string }) => {
+    const at = new Date(row.starts_at);
+    return { value: at.toISOString(), date: dateInIndia(at), label: `${inIndia(at)} - ${inIndia(endOf(at))}` };
+  });
+});
+
+/** A date such as "2026-12-28" as "Mon, 28 Dec 2026". */
+export const dayLabel = (date: string) =>
+  new Date(`${date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
 /** The skills a candidate can book. */
 export const useInterviewSkills = () => useList(async (): Promise<string[]> => {
   const { data, error } = supabase ? await supabase.from('skills').select('name').order('name') : { data: null, error: true };
@@ -118,7 +135,7 @@ export const useInterviewSkills = () => useList(async (): Promise<string[]> => {
 const REFUSALS: Record<string, string> = {
   not_candidate: 'Only candidates can book interviews.',
   not_interviewer: 'Only interviewers can do this.',
-  bad_time: 'This time cannot be booked. Choose a day from tomorrow up to 60 days ahead.',
+  bad_time: 'This time is no longer free. Choose another time.',
   bad_skills: 'Choose 1 to 6 different skills from the list.',
   too_many: 'You already have 5 interviews booked. Cancel one to book another.',
   time_taken: 'You already have an interview at this time. Choose another time.',
@@ -138,8 +155,8 @@ async function change(action: string, values: Record<string, unknown>) {
   if (error) throw new Error(REFUSALS[error.message] ?? failed);
 }
 
-export const bookInterview = (at: Date, skills: string[]) => change('book_interview', { at: at.toISOString(), wanted_skills: skills });
-export const requestNewTime = (interview: string, at: Date) => change('request_new_time', { interview, at: at.toISOString() });
+export const bookInterview = (at: string, skills: string[]) => change('book_interview', { at, wanted_skills: skills });
+export const requestNewTime = (interview: string, at: string) => change('request_new_time', { interview, at });
 export const cancelInterview = (interview: string) => change('cancel_interview', { interview });
 
 export const pickUpInterview = (interview: string, link: string) => change('pick_up_interview', { interview, link: link.trim() });

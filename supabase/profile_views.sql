@@ -1,5 +1,6 @@
 -- Who viewed your profile: records real visits.
--- Run in the Supabase SQL Editor after access_rules.sql. Safe to run again: it keeps all data.
+-- Run in the Supabase SQL Editor after access_rules.sql. Safe to run again: it keeps all real visits.
+-- It also removes the sample visits.
 --
 -- A visit is recorded when an Account Manager, Antern Recruiter, Antern Client, Vendor or Vendor Recruiter
 -- opens the profile of a candidate who has a login. The candidate sees the company, never the person.
@@ -59,6 +60,28 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- Remove the sample visits that older versions of roles_seed.sql and bulk_seed_data.sql added.
+-- Samples were added together, so their times are exact hours apart. Real visits never are, and stay.
+WITH sample AS (
+  SELECT v.id, v.candidate_account_id, v.viewed_at
+  FROM public.candidate_profile_views v
+  JOIN (VALUES
+    ('Razorpay',   'Senior Frontend Engineer',        'JC-1001'),
+    ('Swiggy',     'Full Stack Developer',            'JC-1002'),
+    ('CRED',       'UI Engineer',                     'JC-1003'),
+    ('Flipkart',   'Backend Engineer',                'JC-1004'),
+    ('Zoho',       'Frontend Developer',              'JC-1005'),
+    ('Razorpay',   'Senior Frontend Engineer',        'JC-2001'),
+    ('Swiggy',     'Full Stack Next.js Developer',    'JC-2002'),
+    ('Flipkart',   'Staff Node.js Microservices Eng', 'JC-2003'),
+    ('Zoho',       'Design Systems Frontend Lead',    'JC-2013'),
+    ('Freshworks', 'Lead QA Automation Engineer',     'JC-2010')
+  ) AS s (company, title, code) ON v.company_name = s.company AND v.designation = s.title AND v.job_code = s.code
+)
+DELETE FROM public.candidate_profile_views WHERE id IN (
+  SELECT a.id FROM sample a JOIN sample b ON b.id <> a.id AND b.candidate_account_id IS NOT DISTINCT FROM a.candidate_account_id
+    AND mod(extract(epoch FROM a.viewed_at - b.viewed_at), 3600) = 0);
 
 REVOKE ALL ON FUNCTION public.record_profile_view(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.record_profile_view(uuid, uuid) TO authenticated;

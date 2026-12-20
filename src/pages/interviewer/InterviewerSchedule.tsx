@@ -21,7 +21,7 @@ import { SearchableSelect } from '../../components/SearchableSelect';
 import { useAuth } from '../../lib/auth';
 import { supabase, toLocalDateString } from '../../../lib/supabase';
 import { callAI, useAI } from '../../lib/ai';
-import { endOf, timeText, useInterviewRequests } from '../../lib/interviews';
+import { endOf, firstDay, timeText, useInterviewRequests } from '../../lib/interviews';
 
 // Types
 interface ScheduleEntry {
@@ -217,7 +217,7 @@ export default function InterviewerSchedule() {
       <div>
         <h1 className="text-2xl font-bold font-heading text-foreground">Schedule</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Manage your interview availability and view upcoming slots.
+          Add the times when you are free. Candidates can only book these times.
         </p>
       </div>
 
@@ -291,6 +291,7 @@ export default function InterviewerSchedule() {
                       </label>
                       <input 
                         type="date" 
+                        min={firstDay()}
                         value={setDate}
                         onChange={(e) => setSetDate(e.target.value)}
                         className="w-full px-4 h-[46px] bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all shadow-sm text-slate-700"

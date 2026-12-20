@@ -170,19 +170,6 @@ CROSS JOIN (VALUES
 WHERE a.role = 'Interviewer'
   AND NOT EXISTS (SELECT 1 FROM public.interviewer_availability v WHERE v.account_id = a.id);
 
-INSERT INTO public.candidate_profile_views (candidate_account_id, company_name, designation, job_code, has_access, viewed_at)
-SELECT a.id, v.company_name, v.designation, v.job_code, v.has_access, now() - v.ago
-FROM public.accounts a
-CROSS JOIN (VALUES
-  ('Razorpay', 'Senior Frontend Engineer', 'JC-1001', true,  INTERVAL '2 hours'),
-  ('Swiggy',   'Full Stack Developer',     'JC-1002', false, INTERVAL '5 hours'),
-  ('CRED',     'UI Engineer',              'JC-1003', true,  INTERVAL '1 day'),
-  ('Flipkart', 'Backend Engineer',         'JC-1004', false, INTERVAL '2 days'),
-  ('Zoho',     'Frontend Developer',       'JC-1005', true,  INTERVAL '3 days')
-) AS v (company_name, designation, job_code, has_access, ago)
-WHERE a.role = 'Candidate'
-  AND NOT EXISTS (SELECT 1 FROM public.candidate_profile_views pv WHERE pv.candidate_account_id = a.id);
-
 COMMIT;
 
 NOTIFY pgrst, 'reload schema';

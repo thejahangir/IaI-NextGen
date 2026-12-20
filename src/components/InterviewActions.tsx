@@ -3,8 +3,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Menu } from '@base-ui/react/menu';
 import { CalendarClock, CalendarPlus, CalendarX } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { cancelInterview, endOf, firstDay, interviewAt, interviewTimes, lastDay, requestNewTime, timeText, type MyInterview } from '../lib/interviews';
-import { PanelError } from './panelParts';
+import { cancelInterview, dayLabel, endOf, requestNewTime, timeText, useOpenTimes, type MyInterview } from '../lib/interviews';
+import { PanelError, PanelLoading } from './panelParts';
 import SidePanel from './SidePanel';
 
 const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
@@ -117,21 +117,28 @@ export default function InterviewActions({ interview, canChange, onChanged }: { 
 }
 
 function RescheduleForm({ interview, onSent }: { interview: MyInterview; onSent: () => void }) {
-  const [date, setDate] = useState('');
-  const [slot, setSlot] = useState('');
+  const openTimes = useOpenTimes(interview.id);
+  const [chosenDate, setChosenDate] = useState('');
+  const [chosenSlot, setSlot] = useState('');
+  // A time that is no longer free does not count.
+  const slot = openTimes.items.some((t) => t.value === chosenSlot) ? chosenSlot : '';
+  const freeDays = [...new Set<string>(openTimes.items.map((t) => t.date))];
+  const date = freeDays.includes(chosenDate) ? chosenDate : freeDays[0] ?? '';
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
 
   const send = async () => {
-    if (sending) return;
+    if (sending || !slot) return;
     setSending(true);
     setError('');
     try {
-      await requestNewTime(interview.id, interviewAt(date, slot));
+      await requestNewTime(interview.id, slot);
       onSent();
     } catch (err) {
       setError((err as Error).message);
       setSending(false);
+      // Someone else may have booked this time.
+      void openTimes.reload();
     }
   };
 
@@ -145,43 +152,57 @@ function RescheduleForm({ interview, onSent }: { interview: MyInterview; onSent:
     >
       <div className="flex-1 space-y-6 overflow-y-auto p-6">
         <p className="text-sm text-slate-600 leading-relaxed">{interview.interviewer ? `Choose a new time. Your interview stays at the current time until ${interview.interviewer} confirms the new one.` : 'Choose a new time. It changes at once, because no interviewer has picked up this interview yet.'}</p>
-        <div>
-          <label htmlFor="new-date" className="text-sm font-bold text-slate-700">New date</label>
-          <input
-            id="new-date"
-            type="date"
-            required
-            min={firstDay()}
-            max={lastDay()}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="mt-2 w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-700 outline-none transition-all focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]"
-          />
-        </div>
-        <fieldset>
-          <legend className="text-sm font-bold text-slate-700">New time (India time)</legend>
-          <div className="mt-2 space-y-2">
-            {interviewTimes.map(({ value, label }) => (
-              <label key={value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 text-sm font-medium transition-colors hover:bg-slate-50 has-checked:border-[#0085F7] has-checked:bg-blue-50">
-                <input
-                  type="radio"
-                  name="new-slot"
-                  required
-                  value={value}
-                  checked={slot === value}
-                  onChange={() => setSlot(value)}
-                  className={cn('h-4 w-4 shrink-0 rounded-full accent-[#0085F7]', focusRing)}
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <PanelLoading show={openTimes.loading && freeDays.length === 0} text="Loading free times..." />
+        <PanelError error={openTimes.error} onRetry={openTimes.reload} />
+        {!openTimes.loading && !openTimes.error && freeDays.length === 0 && (
+          <p className="rounded-2xl bg-slate-50 border border-slate-100 p-5 text-sm text-slate-600">
+            {interview.interviewer
+              ? `${interview.interviewer} has no other free time at the moment. Keep this time, or cancel this interview and book a new one.`
+              : 'No interviewer is free at another time. Please check again later.'}
+          </p>
+        )}
+        {freeDays.length > 0 && (
+          <>
+            <div>
+              <label htmlFor="new-date" className="text-sm font-bold text-slate-700">New date</label>
+              <select
+                id="new-date"
+                value={date}
+                onChange={(e) => {
+                  setChosenDate(e.target.value);
+                  setSlot('');
+                }}
+                className="mt-2 w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-700 outline-none transition-all focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]"
+              >
+                {freeDays.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
+              </select>
+            </div>
+            <fieldset>
+              <legend className="text-sm font-bold text-slate-700">New time (India time)</legend>
+              <div className="mt-2 space-y-2">
+                {openTimes.items.filter((t) => t.date === date).map(({ value, label }) => (
+                  <label key={value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 text-sm font-medium transition-colors hover:bg-slate-50 has-checked:border-[#0085F7] has-checked:bg-blue-50">
+                    <input
+                      type="radio"
+                      name="new-slot"
+                      required
+                      value={value}
+                      checked={slot === value}
+                      onChange={() => setSlot(value)}
+                      className={cn('h-4 w-4 shrink-0 rounded-full accent-[#0085F7]', focusRing)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </>
+        )}
         <PanelError error={error} />
       </div>
       <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
         <Dialog.Close className={cn(button, 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200')}>Cancel</Dialog.Close>
-        <button type="submit" className={cn(button, 'bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20')}>{sending ? 'Sending...' : interview.interviewer ? 'Send request' : 'Change time'}</button>
+        <button type="submit" disabled={freeDays.length === 0} className={cn(button, 'disabled:opacity-50 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20')}>{sending ? 'Sending...' : interview.interviewer ? 'Send request' : 'Change time'}</button>
       </div>
     </form>
   );
