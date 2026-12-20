@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from "motion/react";
 import {
   fetchPortalNotifications,
   markPortalNotificationRead,
+  useReadMarks,
   type PortalNotification,
 } from "../lib/portalData";
 
@@ -50,6 +51,7 @@ const navItems: NavItem[] = [
 export default function InterviewerLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  useReadMarks(setNotifications, { read: true });
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);

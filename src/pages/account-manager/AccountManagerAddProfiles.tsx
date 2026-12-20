@@ -35,6 +35,7 @@ import {
   fetchCandidateProfilesPool,
   fetchLookupOptions,
   fetchAuditHistory,
+  recordProfileView,
   appendAuditHistory,
 } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
@@ -232,6 +233,7 @@ export default function AccountManagerAddProfiles() {
   const openModal = async (type: "view" | "history", candidate: any) => {
     setSelectedCandidate(candidate);
     setActiveModal(type);
+    if (type === "view") recordProfileView({ candidate: candidate.dbId });
     if (type === "history") {
       setHistoryLoading(true);
       try {

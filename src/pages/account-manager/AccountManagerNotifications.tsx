@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, CheckCircle2, AlertTriangle, Clock, Loader2 } from "lucide-react";
 import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../../lib/supabase";
-import { markAllPortalNotificationsRead, markPortalNotificationRead } from "../../lib/portalData";
+import { markAllPortalNotificationsRead, markPortalNotificationRead, useReadMarks } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
 type NotificationItem = {
@@ -24,6 +24,7 @@ const ACTION_META: Record<ActivityActionType, { title: string; type: Notificatio
 
 export default function AccountManagerNotifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  useReadMarks(setNotifications, { read: true });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

@@ -29,6 +29,7 @@ import { supabase } from "../../lib/supabase";
 import {
   fetchPortalNotifications,
   markPortalNotificationRead,
+  useReadMarks,
   resolveClientCompany,
   type PortalNotification,
 } from "../lib/portalData";
@@ -62,6 +63,7 @@ const navItems: NavItem[] = [
 export default function AnternClientLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  useReadMarks(setNotifications, { read: true });
   const [unlinked, setUnlinked] = useState(false);
   const [companyLogo, setCompanyLogo] = useState<string>(() => {
     try {

@@ -4,6 +4,7 @@ import { useAuth } from "../lib/auth";
 import {
   fetchPortalNotifications,
   markPortalNotificationRead,
+  useReadMarks,
   type PortalNotification,
 } from "../lib/portalData";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ const navItems: NavItem[] = [
 export default function CandidateLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  useReadMarks(setNotifications, { read: true });
   const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);

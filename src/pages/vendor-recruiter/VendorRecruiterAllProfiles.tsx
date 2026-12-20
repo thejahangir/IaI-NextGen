@@ -33,6 +33,7 @@ import {
   updateCandidateStatusInDb,
   fetchAuditHistory,
   openStoredResume,
+  recordProfileView,
   appendAuditHistory,
   resolveVendorRecruiterContext,
   type VendorRecruiterContext,
@@ -354,6 +355,7 @@ export default function VendorRecruiterAllProfiles() {
     setSelectedProfile(profile);
     if (action === "View Details") {
       setActiveModal("details");
+      recordProfileView({ candidate: profile.dbId });
     } else if (action === "Schedule Interview") {
       setScheduleRound("L1 Technical");
       setScheduleDate(new Date().toISOString().slice(0, 10));

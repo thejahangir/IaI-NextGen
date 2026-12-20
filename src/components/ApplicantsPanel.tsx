@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, Star, Users } from 'lucide-react';
 import { APPLICATION_STATUSES, dateText, setApplicantStatus, useApplicants, type Applicant } from '../lib/applications';
 import type { PostedJob } from '../lib/jobs';
+import { recordProfileView } from '../lib/portalData';
 import { downloadResume } from '../lib/profile';
 import { skillKey } from '../lib/skills';
 import { field, PanelError, PanelLoading, secondaryButton } from './panelParts';
@@ -69,6 +70,7 @@ function ApplicantCard({ applicant, shared, total }: { applicant: Applicant; sha
     try {
       await setApplicantStatus(applicant.id, next);
       setNote('Saved. The candidate can see this.');
+      recordProfileView({ application: applicant.id });
     } catch (err) {
       setStatus(before);
       setError((err as Error).message);
@@ -108,7 +110,9 @@ function ApplicantCard({ applicant, shared, total }: { applicant: Applicant; sha
           type="button"
           onClick={() => {
             setError('');
-            downloadResume(accountId, resumeName).catch((err: Error) => setError(err.message));
+            downloadResume(accountId, resumeName)
+              .then(() => recordProfileView({ application: applicant.id }))
+              .catch((err: Error) => setError(err.message));
           }}
           className={`${secondaryButton} mt-4 w-full py-2.5`}
         >

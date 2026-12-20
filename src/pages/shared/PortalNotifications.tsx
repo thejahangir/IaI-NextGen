@@ -6,6 +6,7 @@ import { supabase, formatRelativeTime } from "../../../lib/supabase";
 import {
   markAllPortalNotificationsRead,
   markPortalNotificationRead,
+  useReadMarks,
 } from "../../lib/portalData";
 
 interface NotificationRow {
@@ -35,6 +36,7 @@ export default function PortalNotifications({
   subtitle?: string;
 }) {
   const [items, setItems] = useState<NotificationRow[]>([]);
+  useReadMarks(setItems, { isRead: true });
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [loading, setLoading] = useState(true);
 

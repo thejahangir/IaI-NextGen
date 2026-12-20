@@ -39,6 +39,7 @@ import { SearchableSelect } from "../../components/SearchableSelect";
 import {
   appendAuditHistory,
   fetchAuditHistory,
+  recordProfileView,
   fetchCandidateProfilesPool,
   fetchEscalationsList,
   fetchLookupOptions,
@@ -761,7 +762,7 @@ export default function AnternRecruiterPostingProfiles() {
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
-                        <button onClick={() => setViewProfileModal(p)} className="p-1.5 text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors" title="View Profile">
+                        <button onClick={() => { setViewProfileModal(p); recordProfileView({ candidate: p.dbId }); }} className="p-1.5 text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors" title="View Profile">
                           <Eye className="w-4 h-4" />
                         </button>
                         <button

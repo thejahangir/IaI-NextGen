@@ -6,6 +6,7 @@ import { supabase, formatRelativeTime } from "@/lib/supabase";
 import {
   markAllPortalNotificationsRead,
   markPortalNotificationRead,
+  useReadMarks,
 } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
@@ -29,6 +30,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 export default function AnternClientNotifications() {
   const [items, setItems] = useState<ClientNotificationItem[]>([]);
+  useReadMarks(setItems, { isRead: true });
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [loading, setLoading] = useState(true);
 

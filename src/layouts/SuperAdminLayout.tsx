@@ -32,7 +32,7 @@ import {
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { motion, AnimatePresence } from "motion/react";
 import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../lib/supabase";
-import { markPortalNotificationRead } from "../lib/portalData";
+import { markPortalNotificationRead, useReadMarks } from "../lib/portalData";
 
 type SubNavItem = {
   title: string;
@@ -127,6 +127,7 @@ export default function SuperAdminLayout() {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  useReadMarks(setNotifications, { read: true });
   const location = useLocation();
   const { user, logout } = useAuth();
   const userInitials = (user?.name || "Super Admin")
