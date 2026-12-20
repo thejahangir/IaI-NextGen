@@ -17,43 +17,36 @@ import { cn } from '@/lib/utils';
 import { BookedPrepRoadmap, ScheduleAIAssistantBar, ScopeBlueprintPanel } from '../../components/ScheduleAIComponents';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import { mySkills } from '../../lib/candidateSkills';
-import { bookInterview, firstDay, interviewAt, interviewTimes, lastDay, skillFeedback, useInterviewSkills, useMyInterviews } from '../../lib/interviews';
+import { bookInterview, dayLabel, firstDay, skillFeedback, useInterviewSkills, useMyInterviews, useOpenTimes } from '../../lib/interviews';
 import { useOpenJobs } from '../../lib/jobs';
 import { useProfile } from '../../lib/profile';
 import { skillKey } from '../../lib/skills';
 
-const quickDates = (count = 6) => {
-  const days: { value: string; weekday: string; dayNum: string; month: string; tag?: string }[] = [];
-  for (let offset = 1; offset <= count; offset++) {
-    const dt = new Date(Date.now() + offset * 86_400_000);
-    const value = dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-    const weekday = dt.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'Asia/Kolkata' });
-    const dayNum = dt.toLocaleDateString('en-IN', { day: '2-digit', timeZone: 'Asia/Kolkata' });
-    const month = dt.toLocaleDateString('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' });
-    days.push({ value, weekday, dayNum, month, tag: offset === 1 ? 'Tomorrow' : undefined });
-  }
-  return days;
+const datePill = (value: string) => {
+  const part = (options: Intl.DateTimeFormatOptions) => new Date(`${value}T00:00:00+05:30`).toLocaleDateString('en-IN', { ...options, timeZone: 'Asia/Kolkata' });
+  return {
+    value,
+    name: value === firstDay() ? 'Tomorrow' : part({ weekday: 'short' }),
+    dayNum: part({ day: '2-digit' }),
+    month: part({ month: 'short' }),
+  };
 };
 
-const formatReadableDate = (iso: string) => {
-  if (!iso) return 'Not selected';
-  const dt = new Date(`${iso}T00:00:00+05:30`);
-  return dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-};
+const formatReadableDate = (date: string) => (date ? dayLabel(date) : 'Not selected');
 
 export default function CandidateScheduleInterview() {
   const { profile } = useProfile();
   const skills = useInterviewSkills();
   const interviews = useMyInterviews();
+  const openTimes = useOpenTimes();
   const openJobs = useOpenJobs();
   const pastScores = useMemo(
     () => skillFeedback(interviews.items, profile?.primarySkill ?? '').map((s) => ({ name: s.name, score: s.score })),
     [interviews.items, profile?.primarySkill]
   );
-  const upcomingDays = useMemo(() => quickDates(6), []);
 
   const [formData, setFormData] = useState({
-    date: upcomingDays[0]?.value ?? '',
+    date: '',
     timeSlot: '',
     primarySkill: '',
     secondarySkills: ['', '', '', '', ''],
@@ -66,7 +59,13 @@ export default function CandidateScheduleInterview() {
 
   const chosen = [formData.primarySkill, ...formData.secondarySkills].filter(Boolean);
   const mandatoryCount = formData.secondarySkills.slice(0, 3).filter(Boolean).length;
-  const selectedSlotLabel = interviewTimes.find((t) => t.value === formData.timeSlot)?.label ?? '';
+  // Only days and times when an interviewer is free. The first free day is open until the candidate picks one.
+  const freeDays = [...new Set<string>(openTimes.items.map((t) => t.date))];
+  const date = freeDays.includes(formData.date) ? formData.date : freeDays[0] ?? '';
+  const slots = openTimes.items.filter((t) => t.date === date);
+  const selectedSlot = slots.find((t) => t.value === formData.timeSlot);
+  const selectedSlotLabel = selectedSlot?.label ?? '';
+  const chooseDate = (value: string) => setFormData((prev) => ({ ...prev, date: value, timeSlot: '' }));
 
   const skillOptions = (current: string) =>
     skills.items
@@ -100,27 +99,29 @@ export default function CandidateScheduleInterview() {
     }));
   };
 
-  const isSlotReady = formData.date !== '' && formData.timeSlot !== '';
+  const isSlotReady = Boolean(selectedSlot);
   const isPrimaryReady = formData.primarySkill !== '';
   const isSecondaryReady = mandatoryCount === 3;
   const isFormValid = isSlotReady && isPrimaryReady && isSecondaryReady && formData.agreed;
 
   const handleSubmit = async () => {
-    if (!isFormValid || isSubmitting) return;
+    if (!isFormValid || !selectedSlot || isSubmitting) return;
     setIsSubmitting(true);
     setError('');
     try {
-      await bookInterview(interviewAt(formData.date, formData.timeSlot), chosen);
+      await bookInterview(selectedSlot.value, chosen);
       setSubmitted(true);
     } catch (err) {
       setError((err as Error).message);
+      // Someone else may have booked this time.
+      void openTimes.reload();
     } finally {
       setIsSubmitting(false);
     }
   };
 
   if (submitted) {
-    const bookedAt = formData.date && formData.timeSlot ? interviewAt(formData.date, formData.timeSlot) : new Date(Date.now() + 86_400_000);
+    const bookedAt = new Date(selectedSlot?.value ?? Date.now() + 86_400_000);
     const daysUntil = Math.max(1, Math.ceil((bookedAt.getTime() - Date.now()) / 86_400_000));
     return (
       <div className="w-full flex flex-col items-center justify-center py-12 space-y-8">
@@ -138,7 +139,7 @@ export default function CandidateScheduleInterview() {
           <div className="bg-slate-50 border border-slate-200/70 rounded-2xl p-4 text-left text-sm space-y-2">
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Date & Time</span>
-              <span className="font-bold text-slate-800">{formatReadableDate(formData.date)} • {selectedSlotLabel}</span>
+              <span className="font-bold text-slate-800">{formatReadableDate(date)} • {selectedSlotLabel}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Primary Focus</span>
@@ -154,8 +155,9 @@ export default function CandidateScheduleInterview() {
               type="button"
               onClick={() => {
                 setSubmitted(false);
+                void openTimes.reload();
                 setFormData({
-                  date: upcomingDays[0]?.value ?? '',
+                  date: '',
                   timeSlot: '',
                   primarySkill: '',
                   secondarySkills: ['', '', '', '', ''],
@@ -221,34 +223,49 @@ export default function CandidateScheduleInterview() {
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">1. Choose Date & Time (IST)</h2>
-                  <p className="text-sm text-slate-500">Select one of the next available days or pick any date up to 60 days ahead.</p>
+                  <p className="text-sm text-slate-500">Only days and times when an interviewer is free are shown.</p>
                 </div>
               </div>
 
-              <div className="w-full sm:w-auto">
-                <label className="sr-only" htmlFor="schedule-custom-date">Custom Interview Date</label>
-                <input
-                  id="schedule-custom-date"
-                  type="date"
-                  aria-label="Interview Date"
-                  min={firstDay()}
-                  max={lastDay()}
-                  value={formData.date}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, date: e.target.value }))}
+              {freeDays.length > 6 && (
+                <select
+                  aria-label="All free days"
+                  value={date}
+                  onChange={(e) => chooseDate(e.target.value)}
                   className="w-full sm:w-auto px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]"
-                />
-              </div>
+                >
+                  {freeDays.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
+                </select>
+              )}
             </div>
 
-            {/* Quick Date Pills */}
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-              {upcomingDays.map((d) => {
-                const active = formData.date === d.value;
+            {openTimes.error ? (
+              <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl p-3">
+                {openTimes.error}{' '}
+                <button type="button" onClick={openTimes.reload} className="font-bold underline">
+                  Try again
+                </button>
+              </p>
+            ) : freeDays.length === 0 && (
+              <div role="status" className="rounded-2xl bg-slate-50 border border-slate-200/70 p-5 text-sm text-slate-600">
+                {openTimes.loading ? 'Loading free times...' : (
+                  <>
+                    <p className="font-bold text-slate-800">No interviewer is free at the moment</p>
+                    <p className="mt-1">New times appear here as soon as an interviewer adds them. Please check again later.</p>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* The first free days */}
+            <div className="empty:hidden grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+              {freeDays.slice(0, 6).map(datePill).map((d) => {
+                const active = date === d.value;
                 return (
                   <button
                     key={d.value}
                     type="button"
-                    onClick={() => setFormData((prev) => ({ ...prev, date: d.value }))}
+                    onClick={() => chooseDate(d.value)}
                     className={cn(
                       'flex flex-col items-center justify-center rounded-2xl p-3 border text-center transition-all',
                       active
@@ -257,7 +274,7 @@ export default function CandidateScheduleInterview() {
                     )}
                   >
                     <span className={cn('text-[11px] font-bold uppercase tracking-wider', active ? 'text-blue-100' : 'text-slate-400')}>
-                      {d.tag ?? d.weekday}
+                      {d.name}
                     </span>
                     <span className="text-xl font-bold font-heading leading-tight mt-0.5">{d.dayNum}</span>
                     <span className={cn('text-xs font-medium', active ? 'text-blue-100' : 'text-slate-500')}>{d.month}</span>
@@ -267,6 +284,7 @@ export default function CandidateScheduleInterview() {
             </div>
 
             {/* Clickable Time Slot Cards */}
+            {slots.length > 0 && (
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-bold text-slate-700 flex items-center gap-2">
@@ -277,7 +295,7 @@ export default function CandidateScheduleInterview() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {interviewTimes.map((slot) => {
+                {slots.map((slot) => {
                   const active = formData.timeSlot === slot.value;
                   return (
                     <button
@@ -308,6 +326,7 @@ export default function CandidateScheduleInterview() {
                 })}
               </div>
             </div>
+            )}
           </section>
 
           {/* Card 2: Evaluation Skills */}
@@ -442,7 +461,7 @@ export default function CandidateScheduleInterview() {
             <dl className="space-y-3 text-sm">
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-slate-500">Date</dt>
-                <dd className="font-bold text-slate-800 text-right">{formatReadableDate(formData.date)}</dd>
+                <dd className="font-bold text-slate-800 text-right">{formatReadableDate(date)}</dd>
               </div>
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-slate-500">Time (IST)</dt>

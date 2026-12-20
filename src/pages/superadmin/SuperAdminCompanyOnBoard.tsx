@@ -4,6 +4,7 @@ import { Search, RotateCcw, X, CheckCircle2, Building2, ShieldCheck, Calendar, U
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, type CompanyRow } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import ClientLogins from "../../components/ClientLogins";
 
 type CompanyOnboardView = {
   id: string;
@@ -210,6 +211,8 @@ export default function SuperAdminCompanyOnBoard() {
           </div>
         </motion.div>
       </div>
+
+      <ClientLogins companies={data.map((c) => ({ id: c.id, name: c.companyName }))} />
 
       {/* Filter Bar */}
       <motion.div 

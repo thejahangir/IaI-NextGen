@@ -540,27 +540,6 @@ WHERE iv.email LIKE 'bulk.panel.%@panelists.iai.io'
       AND ia.available_date = (current_date + ((gs % 10) + 1))::date
   );
 
--- Seed candidate_profile_views for Candidate Dashboard & Viewed Profiles pages
-INSERT INTO public.candidate_profile_views (candidate_account_id, company_name, designation, job_code, has_access, viewed_at)
-SELECT
-  (SELECT id FROM public.accounts WHERE role = 'Candidate' ORDER BY created_at ASC LIMIT 1),
-  v.company_name,
-  v.designation,
-  v.job_code,
-  v.has_access,
-  NOW() - (v.hours_ago::text || ' hours')::interval
-FROM (VALUES
-  ('Razorpay',   'Senior Frontend Engineer',        'JC-2001', true,  2),
-  ('Swiggy',     'Full Stack Next.js Developer',    'JC-2002', true,  5),
-  ('Flipkart',   'Staff Node.js Microservices Eng', 'JC-2003', false, 11),
-  ('Zoho',       'Design Systems Frontend Lead',    'JC-2013', true,  24),
-  ('Freshworks', 'Lead QA Automation Engineer',     'JC-2010', false, 36)
-) AS v (company_name, designation, job_code, has_access, hours_ago)
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.candidate_profile_views cpv
-  WHERE cpv.company_name = v.company_name AND cpv.job_code = v.job_code
-);
-
 -- Seed additional client_escalations linked to bulk interviews/jobs
 INSERT INTO public.client_escalations (company_id, interview_id, job_id, job_code, title, description, severity, status, assigned_to, follow_up_date, created_at)
 SELECT

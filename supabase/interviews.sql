@@ -1,9 +1,10 @@
 -- Real interviews: booking, picking up, new times, scores and feedback.
 -- Run in the Supabase SQL Editor after auth.sql and demo_accounts.sql. Safe to run again.
 -- Run it again after seed.sql, which clears every interview.
+-- Booking also needs the table of free times, from roles_schema.sql and superadmin_wiring.sql.
 --
 -- How it works:
---   1. A candidate books a time. No interviewer is chosen yet.
+--   1. Interviewers add their free times. A candidate books one of them. No interviewer is chosen yet.
 --   2. An interviewer picks it up and adds a meeting link.
 --   3. After the interview the interviewer scores each skill and writes feedback.
 --   4. The candidate sees the scores and the feedback, and recruiters see the average.
@@ -60,13 +61,19 @@ DO $$ BEGIN
   END IF;
 END $$;
 
--- From tomorrow up to 60 days ahead, at one of the four start times in India.
-CREATE OR REPLACE FUNCTION public.is_interview_time(at timestamptz)
-RETURNS boolean LANGUAGE sql STABLE SET search_path = ''
+-- The start of a free time, such as "02:00 PM - 03:00 PM". Null when the text is not a time.
+CREATE OR REPLACE FUNCTION public.slot_start(slot text)
+RETURNS time LANGUAGE plpgsql IMMUTABLE SET search_path = ''
 AS $$
-  SELECT coalesce(
-    (at AT TIME ZONE 'Asia/Kolkata')::date BETWEEN (now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AND (now() AT TIME ZONE 'Asia/Kolkata')::date + 60
-    AND (at AT TIME ZONE 'Asia/Kolkata')::time IN ('10:00', '11:30', '14:00', '16:00'), false)
+DECLARE
+  part text[] := regexp_match(slot, '^\s*(\d{1,2}):([0-5]\d)\s*([ap]m)?', 'i');
+  hour integer := part[1]::integer;
+BEGIN
+  IF part[3] IS NULL THEN
+    RETURN CASE WHEN hour < 24 THEN make_time(hour, part[2]::integer, 0) END;
+  END IF;
+  RETURN CASE WHEN hour BETWEEN 1 AND 12 THEN make_time(hour % 12 + CASE WHEN lower(part[3]) = 'pm' THEN 12 ELSE 0 END, part[2]::integer, 0) END;
+END;
 $$;
 
 -- ---- What each person sees ----
@@ -109,6 +116,51 @@ WHERE i.status = 'scheduled' AND i.interviewer_id IS NULL AND i.scheduled_at > n
 
 -- ---- Candidates ----
 
+-- The times this candidate can book, from tomorrow up to 60 days ahead. To move an interview, give its id:
+-- when an interviewer has picked it up, only the times of that interviewer count.
+CREATE OR REPLACE FUNCTION public.open_interview_times(interview uuid DEFAULT NULL)
+RETURNS TABLE (starts_at timestamptz) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE
+  -- Never the id of a real interview, so nothing is left out when booking a new one.
+  this uuid := coalesce(interview, '00000000-0000-0000-0000-000000000000');
+  today date := (now() AT TIME ZONE 'Asia/Kolkata')::date;
+  person uuid;
+  moved public.interviews;
+BEGIN
+  IF public.my_role() IS DISTINCT FROM 'Candidate' THEN RETURN; END IF;
+  SELECT c.id INTO person FROM public.candidates c WHERE c.account_id = auth.uid();
+  IF interview IS NOT NULL THEN
+    SELECT * INTO moved FROM public.interviews i WHERE i.id = interview AND i.candidate_id = person AND i.status = 'scheduled';
+    IF moved.id IS NULL THEN RETURN; END IF;
+  END IF;
+
+  RETURN QUERY
+  WITH free AS (
+    -- Interviewers add their own times with their login. A SuperAdmin adds times for people on the list of interviewers.
+    SELECT DISTINCT coalesce(v.id, a.account_id) AS who, v.id AS listed,
+           (a.available_date + public.slot_start(a.time_slot)) AT TIME ZONE 'Asia/Kolkata' AS at
+    FROM public.interviewer_availability a
+    LEFT JOIN public.interviewers v ON v.id = a.interviewer_id OR (a.interviewer_id IS NULL AND v.account_id = a.account_id)
+    WHERE a.available_date BETWEEN today + 1 AND today + 60 AND public.slot_start(a.time_slot) IS NOT NULL
+      AND coalesce(v.is_available, true)
+      AND (a.interviewer_id IS NOT NULL OR EXISTS (SELECT 1 FROM public.accounts x WHERE x.id = a.account_id AND x.role = 'Interviewer'))
+      AND (moved.interviewer_id IS NULL OR v.id = moved.interviewer_id)
+  )
+  SELECT f.at FROM free f
+  WHERE NOT public.is_interviewer_busy(f.listed, f.at, this)
+    AND f.at IS DISTINCT FROM moved.scheduled_at
+    AND NOT EXISTS (SELECT 1 FROM public.interviews i WHERE i.candidate_id = person AND i.status = 'scheduled' AND i.id <> this
+      AND i.scheduled_at > f.at - INTERVAL '1 hour' AND i.scheduled_at < f.at + INTERVAL '1 hour')
+  GROUP BY f.at
+  -- Interviews that still wait for an interviewer need one of these people too.
+  HAVING moved.interviewer_id IS NOT NULL OR count(*) > (SELECT count(*) FROM public.interviews i
+    WHERE i.status = 'scheduled' AND i.interviewer_id IS NULL AND i.id <> this
+      AND i.scheduled_at > f.at - INTERVAL '1 hour' AND i.scheduled_at < f.at + INTERVAL '1 hour')
+  ORDER BY f.at;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.book_interview(at timestamptz, wanted_skills text[])
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
@@ -120,7 +172,6 @@ BEGIN
   -- The lock stops two bookings at the same moment.
   SELECT * INTO me FROM public.accounts WHERE id = auth.uid() FOR UPDATE;
   IF me.role IS DISTINCT FROM 'Candidate' THEN RAISE EXCEPTION 'not_candidate'; END IF;
-  IF NOT public.is_interview_time(at) THEN RAISE EXCEPTION 'bad_time'; END IF;
   IF wanted_skills IS NULL OR cardinality(wanted_skills) NOT BETWEEN 1 AND 6
     OR cardinality(wanted_skills) <> (SELECT count(DISTINCT s) FROM unnest(wanted_skills) s JOIN public.skills k ON k.name = s)
   THEN RAISE EXCEPTION 'bad_skills'; END IF;
@@ -140,6 +191,9 @@ BEGIN
   THEN RAISE EXCEPTION 'too_many'; END IF;
   IF EXISTS (SELECT 1 FROM public.interviews WHERE candidate_id = person AND status = 'scheduled'
     AND scheduled_at > at - INTERVAL '1 hour' AND scheduled_at < at + INTERVAL '1 hour') THEN RAISE EXCEPTION 'time_taken'; END IF;
+  -- One booking at a time, so two candidates cannot take the last free interviewer together.
+  PERFORM pg_advisory_xact_lock(hashtext('interview_times'));
+  IF at NOT IN (SELECT starts_at FROM public.open_interview_times()) OR at IS NULL THEN RAISE EXCEPTION 'bad_time'; END IF;
 
   INSERT INTO public.interviews (candidate_id, skill_id, skills, scheduled_at)
   VALUES (person, (SELECT id FROM public.skills WHERE name = wanted_skills[1]), wanted_skills, at)
@@ -154,10 +208,13 @@ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE person uuid;
 BEGIN
-  IF NOT public.is_interview_time(at) THEN RAISE EXCEPTION 'bad_time'; END IF;
   SELECT c.id INTO person FROM public.candidates c WHERE c.account_id = auth.uid() FOR UPDATE;
   IF EXISTS (SELECT 1 FROM public.interviews WHERE candidate_id = person AND status = 'scheduled' AND id <> interview
     AND scheduled_at > at - INTERVAL '1 hour' AND scheduled_at < at + INTERVAL '1 hour') THEN RAISE EXCEPTION 'time_taken'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.interviews WHERE id = interview AND candidate_id = person AND status = 'scheduled' AND scheduled_at > now())
+  THEN RAISE EXCEPTION 'changed'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('interview_times'));
+  IF at NOT IN (SELECT starts_at FROM public.open_interview_times(interview)) OR at IS NULL THEN RAISE EXCEPTION 'bad_time'; END IF;
   UPDATE public.interviews SET
     scheduled_at = CASE WHEN interviewer_id IS NULL THEN at ELSE scheduled_at END,
     requested_at = CASE WHEN interviewer_id IS NULL THEN NULL ELSE at END
@@ -317,14 +374,18 @@ $$;
 
 -- ---- Who may do what ----
 
+-- Older versions of this file allowed four fixed times.
+DROP FUNCTION IF EXISTS public.is_interview_time(timestamptz);
+
 REVOKE ALL ON public.candidate_interviews, public.interviewer_interviews, public.interview_requests FROM anon, authenticated;
 GRANT SELECT ON public.candidate_interviews, public.interviewer_interviews, public.interview_requests TO authenticated;
 
-REVOKE ALL ON FUNCTION public.link_account(), public.lock_interviewer(), public.is_interviewer_busy(uuid, timestamptz, uuid), public.is_interview_time(timestamptz),
+REVOKE ALL ON FUNCTION public.link_account(), public.lock_interviewer(), public.is_interviewer_busy(uuid, timestamptz, uuid), public.slot_start(text),
+  public.open_interview_times(uuid),
   public.book_interview(timestamptz, text[]), public.request_new_time(uuid, timestamptz), public.cancel_interview(uuid),
   public.pick_up_interview(uuid, text), public.set_meeting_link(uuid, text), public.give_back_interview(uuid), public.answer_new_time(uuid, boolean),
   public.save_interview_feedback(uuid, jsonb, text, text), public.mark_no_show(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.book_interview(timestamptz, text[]), public.request_new_time(uuid, timestamptz), public.cancel_interview(uuid),
+GRANT EXECUTE ON FUNCTION public.open_interview_times(uuid), public.book_interview(timestamptz, text[]), public.request_new_time(uuid, timestamptz), public.cancel_interview(uuid),
   public.pick_up_interview(uuid, text), public.set_meeting_link(uuid, text), public.give_back_interview(uuid), public.answer_new_time(uuid, boolean),
   public.save_interview_feedback(uuid, jsonb, text, text), public.mark_no_show(uuid) TO authenticated;
 
