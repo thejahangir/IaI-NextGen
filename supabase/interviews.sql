@@ -52,7 +52,10 @@ ALTER TABLE public.interviews
   -- [{"skill": "React", "score": 4}, ...]
   ADD COLUMN IF NOT EXISTS scores jsonb NOT NULL DEFAULT '[]',
   ADD COLUMN IF NOT EXISTS did_well text CHECK (char_length(did_well) <= 2000),
-  ADD COLUMN IF NOT EXISTS work_on text CHECK (char_length(work_on) <= 2000);
+  ADD COLUMN IF NOT EXISTS work_on text CHECK (char_length(work_on) <= 2000),
+  -- A short message from the interviewer, such as why the interview moves. The candidate sees it.
+  ADD COLUMN IF NOT EXISTS candidate_note text CHECK (char_length(candidate_note) <= 600),
+  ADD COLUMN IF NOT EXISTS candidate_note_at timestamptz;
 -- The rating is the average of the scores, such as 4.3.
 DO $$ BEGIN
   -- Only the first time: access_rules.sql uses this column, so it cannot change later.
@@ -84,7 +87,8 @@ SELECT i.id, i.scheduled_at, i.status, i.rating, i.scores, i.did_well, i.work_on
        CASE WHEN cardinality(i.skills) > 0 THEN i.skills ELSE array_remove(ARRAY[s.name], NULL) END AS skills,
        v.full_name AS interviewer_name,
        CASE WHEN i.status = 'scheduled' THEN i.meeting_link END AS meeting_link,
-       CASE WHEN i.status = 'scheduled' AND i.requested_at > now() THEN i.requested_at END AS requested_at
+       CASE WHEN i.status = 'scheduled' AND i.requested_at > now() THEN i.requested_at END AS requested_at,
+       i.candidate_note, i.candidate_note_at
 FROM public.interviews i
 JOIN public.candidates c ON c.id = i.candidate_id
 LEFT JOIN public.interviewers v ON v.id = i.interviewer_id
@@ -95,7 +99,9 @@ CREATE VIEW public.interviewer_interviews WITH (security_barrier = true) AS
 SELECT i.id, i.scheduled_at, i.status, i.rating, i.scores, i.did_well, i.work_on,
        CASE WHEN cardinality(i.skills) > 0 THEN i.skills ELSE array_remove(ARRAY[s.name], NULL) END AS skills,
        c.full_name AS candidate_name, p.experience, i.meeting_link,
-       CASE WHEN i.status = 'scheduled' AND i.requested_at > now() THEN i.requested_at END AS requested_at
+       CASE WHEN i.status = 'scheduled' AND i.requested_at > now() THEN i.requested_at END AS requested_at,
+       -- What the interviewer needs to get ready: no contact details and no pay.
+       p.designation, p.primary_skill, p.skills AS profile_skills, p.education, i.rated_at
 FROM public.interviews i
 JOIN public.candidates c ON c.id = i.candidate_id
 JOIN public.interviewers v ON v.id = i.interviewer_id
@@ -292,20 +298,31 @@ END;
 $$;
 
 -- The interviewer cannot come: others can pick the interview up again.
-CREATE OR REPLACE FUNCTION public.give_back_interview(interview uuid)
+-- Older versions took no message.
+DROP FUNCTION IF EXISTS public.give_back_interview(uuid);
+DROP FUNCTION IF EXISTS public.answer_new_time(uuid, boolean);
+
+-- A message for the candidate: empty keeps the last one.
+CREATE OR REPLACE FUNCTION public.clean_note(note text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path = ''
+AS $$ SELECT nullif(left(trim(coalesce(note, '')), 600), '') $$;
+
+CREATE OR REPLACE FUNCTION public.give_back_interview(interview uuid, note text DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE person uuid := public.lock_interviewer();
 BEGIN
   -- A time the candidate asked for takes effect now, because there is nobody left to ask.
   UPDATE public.interviews SET interviewer_id = NULL, meeting_link = NULL, requested_at = NULL,
+    candidate_note = coalesce(public.clean_note(note), candidate_note),
+    candidate_note_at = CASE WHEN public.clean_note(note) IS NULL THEN candidate_note_at ELSE now() END,
     scheduled_at = CASE WHEN requested_at > now() THEN requested_at ELSE scheduled_at END
   WHERE id = interview AND interviewer_id = person AND status = 'scheduled' AND scheduled_at > now();
   IF NOT FOUND THEN RAISE EXCEPTION 'changed'; END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.answer_new_time(interview uuid, accept boolean)
+CREATE OR REPLACE FUNCTION public.answer_new_time(interview uuid, accept boolean, note text DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
@@ -316,7 +333,10 @@ BEGIN
   WHERE id = interview AND interviewer_id = person AND status = 'scheduled' AND requested_at > now() FOR UPDATE;
   IF at IS NULL THEN RAISE EXCEPTION 'changed'; END IF;
   IF accept AND public.is_interviewer_busy(person, at, interview) THEN RAISE EXCEPTION 'busy'; END IF;
-  UPDATE public.interviews SET scheduled_at = CASE WHEN accept THEN at ELSE scheduled_at END, requested_at = NULL WHERE id = interview;
+  UPDATE public.interviews SET scheduled_at = CASE WHEN accept THEN at ELSE scheduled_at END, requested_at = NULL,
+    candidate_note = coalesce(public.clean_note(note), candidate_note),
+    candidate_note_at = CASE WHEN public.clean_note(note) IS NULL THEN candidate_note_at ELSE now() END
+  WHERE id = interview;
 END;
 $$;
 
@@ -380,13 +400,13 @@ DROP FUNCTION IF EXISTS public.is_interview_time(timestamptz);
 REVOKE ALL ON public.candidate_interviews, public.interviewer_interviews, public.interview_requests FROM anon, authenticated;
 GRANT SELECT ON public.candidate_interviews, public.interviewer_interviews, public.interview_requests TO authenticated;
 
-REVOKE ALL ON FUNCTION public.link_account(), public.lock_interviewer(), public.is_interviewer_busy(uuid, timestamptz, uuid), public.slot_start(text),
+REVOKE ALL ON FUNCTION public.clean_note(text), public.link_account(), public.lock_interviewer(), public.is_interviewer_busy(uuid, timestamptz, uuid), public.slot_start(text),
   public.open_interview_times(uuid),
   public.book_interview(timestamptz, text[]), public.request_new_time(uuid, timestamptz), public.cancel_interview(uuid),
-  public.pick_up_interview(uuid, text), public.set_meeting_link(uuid, text), public.give_back_interview(uuid), public.answer_new_time(uuid, boolean),
+  public.pick_up_interview(uuid, text), public.set_meeting_link(uuid, text), public.give_back_interview(uuid, text), public.answer_new_time(uuid, boolean, text),
   public.save_interview_feedback(uuid, jsonb, text, text), public.mark_no_show(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.open_interview_times(uuid), public.book_interview(timestamptz, text[]), public.request_new_time(uuid, timestamptz), public.cancel_interview(uuid),
-  public.pick_up_interview(uuid, text), public.set_meeting_link(uuid, text), public.give_back_interview(uuid), public.answer_new_time(uuid, boolean),
+  public.pick_up_interview(uuid, text), public.set_meeting_link(uuid, text), public.give_back_interview(uuid, text), public.answer_new_time(uuid, boolean, text),
   public.save_interview_feedback(uuid, jsonb, text, text), public.mark_no_show(uuid) TO authenticated;
 
 -- ---- Samples for the demo candidate and the demo interviewer ----

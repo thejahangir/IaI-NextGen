@@ -231,7 +231,7 @@ export default function AccountManagerClientEscalation() {
           >
             <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
           </button>
-          <button className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors">
+          <button className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors">
             Search
           </button>
         </div>
@@ -512,7 +512,7 @@ export default function AccountManagerClientEscalation() {
                           type="button"
                           onClick={runTriageAI}
                           disabled={triageAI.loading}
-                          className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
+                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
                         >
                           {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                           {triageAI.loading ? "Drafting..." : "AI Check and Reply to Client"}
@@ -526,7 +526,7 @@ export default function AccountManagerClientEscalation() {
                             <button
                               type="button"
                               onClick={() => setEditComments(triageResult.clientReplyDraft)}
-                              className="h-7 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
+                              className="min-h-7 py-1 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
                             >
                               Use AI Draft
                             </button>
@@ -549,13 +549,13 @@ export default function AccountManagerClientEscalation() {
                     <button 
                       type="button"
                       onClick={closeModal}
-                      className="h-9 px-4 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="min-h-9 py-1.5 px-4 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
-                      className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       Update Escalation
                     </button>

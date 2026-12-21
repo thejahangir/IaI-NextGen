@@ -151,7 +151,7 @@ export default function AnternRecruiterDesignation() {
         </div>
         <button
           onClick={() => setAiOpen(true)}
-          className="h-9 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
+          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           AI Suggest Designations
@@ -203,7 +203,7 @@ export default function AnternRecruiterDesignation() {
 
           <button 
             onClick={handleSearch}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 w-full md:w-auto"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 w-full md:w-auto"
           >
             <Search className="w-4 h-4" />
             Search
@@ -242,7 +242,7 @@ export default function AnternRecruiterDesignation() {
               setAddDescription("");
               setShowAddModal(true);
             }}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Designation
@@ -525,7 +525,7 @@ export default function AnternRecruiterDesignation() {
                 </button>
                 <button 
                   onClick={handleSaveDesignation}
-                  className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95"
+                  className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95"
                 >
                   {editingId ? "Update Designation" : "Save Designation"}
                 </button>

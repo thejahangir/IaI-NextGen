@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, CheckCircle2, Compass, Layers, RefreshCw, Sparkles } from 'lucide-react';
 import { callAI, useAI } from '../lib/ai';
 import type { AssignedInterview, InterviewRequest } from '../lib/interviews';
+import { CandidateBrief } from './InterviewerAITools';
 import { PanelError, PanelLoading, PointList, secondaryButton, textButton } from './panelParts';
 import SidePanel from './SidePanel';
 
@@ -84,6 +85,8 @@ export function InterviewerGuidePanel({
             </p>
           </div>
         )}
+
+        {interview && <CandidateBrief interview={interview} />}
 
         <PanelLoading show={loading} text="Writing follow-up questions and a scoring guide..." />
         {!loading && <PanelError error={error} onRetry={generate} />}
@@ -234,7 +237,7 @@ export function PickupScopePanel({
                     onOpenChange(false);
                     onConfirmPickup(request);
                   }}
-                  className="h-9 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20"
                 >
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   Pick Up Interview

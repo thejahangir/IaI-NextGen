@@ -21,6 +21,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../../lib/supabase';
+import { SkillDemandCard } from '../../components/InterviewerAITools';
+import { useInterviewRequests } from '../../lib/interviews';
 import { fetchLookupOptions } from '../../lib/portalData';
 import { callAI, useAI } from '../../lib/ai';
 
@@ -40,6 +42,7 @@ export default function InterviewerProfile() {
   const [viewMode, setViewMode] = useState<'cards' | 'grid'>('cards');
   const [searchQuery, setSearchQuery] = useState('');
   const [isReloading, setIsReloading] = useState(false);
+  const requests = useInterviewRequests();
 
   const loadProfiles = async () => {
     setIsReloading(true);
@@ -179,6 +182,12 @@ export default function InterviewerProfile() {
         </p>
       </div>
 
+      <SkillDemandCard
+        requests={requests.items}
+        loading={requests.loading || isReloading}
+        mySkills={[...new Set<string>(profiles.flatMap((p) => [p.primarySkill, ...p.secondarySkills]).filter(Boolean))]}
+      />
+
       {/* Search & Action Panel */}
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 flex flex-col xl:flex-row gap-4 items-end xl:items-center justify-between">
         <div className="flex flex-col md:flex-row gap-4 w-full xl:w-auto flex-1">
@@ -194,7 +203,7 @@ export default function InterviewerProfile() {
             />
           </div>
           
-          <button className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm transition-all md:w-auto w-full">
+          <button className="min-h-9 py-1.5 px-4 text-sm self-center bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm transition-all md:w-auto w-full">
             Search
           </button>
         </div>
@@ -206,7 +215,7 @@ export default function InterviewerProfile() {
             <button
               onClick={() => setViewMode('cards')}
               className={cn(
-                "h-9 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
+                "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
                 viewMode === 'cards' 
                   ? "bg-white text-foreground shadow-sm" 
                   : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -218,7 +227,7 @@ export default function InterviewerProfile() {
             <button
               onClick={() => setViewMode('grid')}
               className={cn(
-                "h-9 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
+                "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
                 viewMode === 'grid' 
                   ? "bg-white text-foreground shadow-sm" 
                   : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -239,7 +248,7 @@ export default function InterviewerProfile() {
 
           <button 
             onClick={() => setIsModalOpen(true)}
-            className="h-9 px-4 text-sm flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition-colors shadow-sm shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition-colors shadow-sm shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Profile
@@ -296,13 +305,13 @@ export default function InterviewerProfile() {
                   <span className="text-xs font-bold">{profile.interviewsCount} Interviews</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button className="h-7 px-3 text-xs flex items-center gap-1.5 hover:bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-lg font-bold transition-colors">
+                  <button className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 hover:bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-lg font-bold transition-colors">
                     <FileEdit className="w-3.5 h-3.5" />
                     Edit
                   </button>
                   <button 
                     onClick={() => handleDelete(profile.id)}
-                    className="h-7 px-3 text-xs flex items-center gap-1.5 hover:bg-rose-50 text-slate-900 hover:text-rose-500 rounded-lg font-bold transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 hover:bg-rose-50 text-slate-900 hover:text-rose-500 rounded-lg font-bold transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Delete
@@ -540,7 +549,7 @@ export default function InterviewerProfile() {
                           type="button"
                           onClick={handleSuggestProfile}
                           disabled={suggestAI.loading}
-                          className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors"
+                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors"
                         >
                           {suggestAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
                           {suggestAI.loading ? 'Suggesting...' : 'Suggest Name & Complementary Skills'}
@@ -589,13 +598,13 @@ export default function InterviewerProfile() {
               <div className="p-6 bg-slate-50 border-t border-border/50 flex justify-end gap-3 rounded-b-3xl">
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors shadow-sm"
+                  className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors shadow-sm"
                 >
                   Cancel
                 </button>
                 <button 
                   onClick={handleSaveProfile}
-                  className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-md shadow-[#0085F7]/20"
+                  className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-md shadow-[#0085F7]/20"
                 >
                   Save Profile
                 </button>

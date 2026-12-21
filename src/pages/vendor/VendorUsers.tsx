@@ -378,7 +378,7 @@ export default function VendorUsers() {
           </button>
           <button 
             onClick={handleSearch}
-            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors shrink-0"
           >
             Search
           </button>
@@ -404,14 +404,14 @@ export default function VendorUsers() {
           <button
             type="button"
             onClick={() => setAiAdvisorOpen(true)}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold rounded-xl hover:bg-indigo-100 transition-all shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold rounded-xl hover:bg-indigo-100 transition-all shrink-0"
           >
             <Sparkles className="w-4 h-4" />
             AI Advisor
           </button>
           <button 
             onClick={openAddModal}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all w-full sm:w-auto shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all w-full sm:w-auto shrink-0"
           >
             <Plus className="w-5 h-5" />
             Add Vendor Recruiter
@@ -811,14 +811,14 @@ export default function VendorUsers() {
                     <button 
                       type="button"
                       onClick={() => setIsModalOpen(false)}
-                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
                       disabled={isSubmitting}
-                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-60 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-60 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       {isSubmitting ? "Saving..." : editingUserId ? "Update Recruiter" : "Save Recruiter"}
                     </button>
@@ -913,14 +913,14 @@ export default function VendorUsers() {
                     <button 
                       type="button"
                       onClick={() => setIsMapModalOpen(false)}
-                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
                       disabled={!selectedRequirementId}
-                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:hover:bg-primary rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:hover:bg-primary rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       Map Requirement
                     </button>
@@ -961,13 +961,13 @@ export default function VendorUsers() {
               <div className="flex gap-3 w-full">
                 <button
                   onClick={() => setIsConfirmModalOpen(false)}
-                  className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={executeMapRequirement}
-                  className="h-9 px-4 text-sm flex-1 font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm shadow-blue-500/20"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm shadow-blue-500/20"
                 >
                   Confirm
                 </button>
@@ -1004,7 +1004,7 @@ export default function VendorUsers() {
                 <button
                   type="button"
                   onClick={() => setDeleteTargetUser(null)}
-                  className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
@@ -1012,7 +1012,7 @@ export default function VendorUsers() {
                   type="button"
                   disabled={isSubmitting}
                   onClick={confirmDeleteUser}
-                  className="h-9 px-4 text-sm flex-1 font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-xl transition-colors shadow-sm"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-xl transition-colors shadow-sm"
                 >
                   {isSubmitting ? "Removing..." : "Remove"}
                 </button>

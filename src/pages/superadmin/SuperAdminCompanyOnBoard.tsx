@@ -328,7 +328,7 @@ export default function SuperAdminCompanyOnBoard() {
             <div className="w-full lg:w-auto flex justify-end shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-border/50">
               <button 
                 onClick={() => handleEditConfig(item)}
-                className="h-7 px-3 text-xs flex items-center gap-1.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white hover:shadow-lg hover:shadow-blue-600/20 font-bold transition-all active:scale-95"
+                className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white hover:shadow-lg hover:shadow-blue-600/20 font-bold transition-all active:scale-95"
               >
                 <Settings2 className="w-3.5 h-3.5" />
                 Settings
@@ -456,7 +456,7 @@ export default function SuperAdminCompanyOnBoard() {
               {/* Modal Footer */}
               <div className="p-6 bg-white border-t border-border/50 flex justify-end gap-3 shrink-0 rounded-b-[2rem]">
                 <button onClick={() => setShowConfigModal(false)} className="px-6 py-3 text-sm font-bold text-muted-foreground hover:bg-secondary hover:text-foreground rounded-2xl transition-all">Cancel</button>
-                <button onClick={handleSaveConfig} className="h-9 px-4 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/20 rounded-2xl transition-all active:scale-95">Save Changes</button>
+                <button onClick={handleSaveConfig} className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/20 rounded-2xl transition-all active:scale-95">Save Changes</button>
               </div>
             </motion.div>
           </>

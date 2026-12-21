@@ -50,7 +50,7 @@ export default function RatingBalanceCard() {
             type="button"
             onClick={explain}
             disabled={ai.loading}
-            className="h-7 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+            className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
           >
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             {ai.loading ? 'Explaining...' : explanation ? 'Explain Again' : 'Explain with AI'}

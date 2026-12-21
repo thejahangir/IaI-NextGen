@@ -579,7 +579,7 @@ export default function VendorRecruiterAllProfiles() {
           <button
             type="button"
             onClick={() => setIsSubmitOpen(true)}
-            className="h-9 px-4 text-sm inline-flex items-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors"
           >
             <UserPlus className="w-4 h-4" />
             Add / Submit Profile
@@ -587,7 +587,7 @@ export default function VendorRecruiterAllProfiles() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="h-9 px-4 text-sm inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-bold rounded-xl transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-bold rounded-xl transition-colors"
           >
             <FileSpreadsheet className="w-4 h-4" />
             Export CSV
@@ -694,7 +694,7 @@ export default function VendorRecruiterAllProfiles() {
           <button
             type="button"
             onClick={() => setScopeFilter((prev) => (prev === "all" ? "mine" : "all"))}
-            className={`h-7 px-3 text-xs rounded-xl font-bold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
+            className={`min-h-7 py-1 px-3 text-xs rounded-xl font-bold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
               scopeFilter === "mine"
                 ? "bg-primary text-white border-primary"
                 : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -714,7 +714,7 @@ export default function VendorRecruiterAllProfiles() {
             </button>
             <button
               onClick={handleSearch}
-              className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center gap-2 shadow-sm hover:bg-primary/90 transition-colors shrink-0"
+              className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center gap-2 shadow-sm hover:bg-primary/90 transition-colors shrink-0"
             >
               <Search className="w-4 h-4" />
               Search
@@ -885,14 +885,14 @@ export default function VendorRecruiterAllProfiles() {
                 </button>
                 <button
                   onClick={() => void handleAction("Schedule Interview", profile)}
-                  className="h-7 px-3 text-xs flex-1 flex items-center justify-center gap-1 rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 font-bold"
+                  className="min-h-7 py-1 px-3 text-xs flex-1 flex items-center justify-center gap-1 rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 font-bold"
                 >
                   <CalendarPlus className="w-3.5 h-3.5" />
                   Schedule
                 </button>
                 <button
                   onClick={() => void handleAction("Update Status", profile)}
-                  className="h-7 px-3 text-xs flex-1 flex items-center justify-center gap-1 rounded-xl text-emerald-600 bg-emerald-50 hover:bg-emerald-100 font-bold"
+                  className="min-h-7 py-1 px-3 text-xs flex-1 flex items-center justify-center gap-1 rounded-xl text-emerald-600 bg-emerald-50 hover:bg-emerald-100 font-bold"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Status
@@ -920,7 +920,7 @@ export default function VendorRecruiterAllProfiles() {
               <button
                 type="button"
                 onClick={() => setIsSubmitOpen(true)}
-                className="h-7 px-3 text-xs mt-3 inline-flex items-center gap-1.5 rounded-xl bg-primary text-white font-bold"
+                className="min-h-7 py-1 px-3 text-xs mt-3 inline-flex items-center gap-1.5 rounded-xl bg-primary text-white font-bold"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 Submit First Candidate
@@ -1050,7 +1050,7 @@ export default function VendorRecruiterAllProfiles() {
                       <button
                         type="button"
                         onClick={() => openStoredResume(selectedProfile.resumeUrl).catch((err: Error) => setErrorMsg(err.message))}
-                        className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         Open Resume
@@ -1061,7 +1061,7 @@ export default function VendorRecruiterAllProfiles() {
                         href={selectedProfile.recordingUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold"
+                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold"
                       >
                         <Video className="w-3.5 h-3.5" />
                         Watch Interview Recording
@@ -1073,7 +1073,7 @@ export default function VendorRecruiterAllProfiles() {
                         setAiTriageProfile(selectedProfile);
                         setActiveModal(null);
                       }}
-                      className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold"
+                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       Run AI Check
@@ -1129,7 +1129,7 @@ export default function VendorRecruiterAllProfiles() {
                       <button
                         type="button"
                         onClick={() => setScheduleConfirmData({ round: scheduleRound })}
-                        className="h-9 px-4 text-sm rounded-xl bg-primary text-white font-bold hover:bg-primary/90 inline-flex items-center justify-center gap-1.5"
+                        className="min-h-9 py-1.5 px-4 text-sm rounded-xl bg-primary text-white font-bold hover:bg-primary/90 inline-flex items-center justify-center gap-1.5"
                       >
                         <CalendarPlus className="w-4 h-4" />
                         Schedule Round
@@ -1231,7 +1231,7 @@ export default function VendorRecruiterAllProfiles() {
                     type="button"
                     disabled={isSaving}
                     onClick={handleStatusSave}
-                    className="h-9 px-4 text-sm w-full bg-primary text-white font-bold rounded-xl hover:bg-primary/90 disabled:opacity-60 flex items-center justify-center gap-2"
+                    className="min-h-9 py-1.5 px-4 text-sm w-full bg-primary text-white font-bold rounded-xl hover:bg-primary/90 disabled:opacity-60 flex items-center justify-center gap-2"
                   >
                     <RefreshCw className={`w-4 h-4 ${isSaving ? "animate-spin" : ""}`} />
                     {isSaving ? "Saving..." : "Update Status"}
@@ -1433,14 +1433,14 @@ export default function VendorRecruiterAllProfiles() {
                   <button
                     type="button"
                     onClick={() => setIsSubmitOpen(false)}
-                    className="h-9 px-4 text-sm flex-1 rounded-xl border border-slate-200 font-bold text-slate-900 hover:bg-slate-50"
+                    className="min-h-9 py-1.5 px-4 text-sm flex-1 rounded-xl border border-slate-200 font-bold text-slate-900 hover:bg-slate-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="h-9 px-4 text-sm flex-1 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 disabled:opacity-60"
+                    className="min-h-9 py-1.5 px-4 text-sm flex-1 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 disabled:opacity-60"
                   >
                     {isSaving ? "Submitting..." : "Submit Profile"}
                   </button>
@@ -1480,14 +1480,14 @@ export default function VendorRecruiterAllProfiles() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setScheduleConfirmData(null)}
-                  className="h-9 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   disabled={isSaving}
                   onClick={executeScheduleRound}
-                  className="h-9 px-4 text-sm flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl disabled:opacity-60"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl disabled:opacity-60"
                 >
                   {isSaving ? "Scheduling..." : "Confirm"}
                 </button>

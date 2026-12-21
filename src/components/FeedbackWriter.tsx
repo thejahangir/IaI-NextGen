@@ -3,6 +3,7 @@ import { CheckCircle2, FileEdit, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { callAI, useAI } from '../lib/ai';
 import type { AssignedInterview } from '../lib/interviews';
+import { HireSuggestion, notesText } from './InterviewerAITools';
 import { aiButton, field, PanelError, primaryButton, secondaryButton } from './panelParts';
 import SidePanel from './SidePanel';
 
@@ -33,7 +34,8 @@ const withoutName = (notes: string, name: string) => {
 
 /** Side panel: a score for each skill, and notes that become feedback the interviewer edits and approves. Use the interview id as `key`. */
 export default function FeedbackWriter({ open, onOpenChange, interview, onSave }: FeedbackWriterProps) {
-  const [notes, setNotes] = useState('');
+  // Notes written during the interview fill this in.
+  const [notes, setNotes] = useState(() => (interview.didWell ? '' : notesText(interview)));
   const [didWell, setDidWell] = useState(interview.didWell);
   const [workOn, setWorkOn] = useState(interview.workOn);
   const [scores, setScores] = useState(() => Object.fromEntries(interview.scores.map(({ skill, score }): [string, number] => [skill, score])) as Record<string, number>);
@@ -185,6 +187,13 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
                   <p className="text-xs leading-relaxed opacity-90">{calibration.suggestion}</p>
                 </div>
               )}
+              <HireSuggestion
+                interview={interview}
+                scores={scores}
+                didWell={didWell}
+                workOn={workOn}
+                onMissing={() => setSaveError('Add scores and both feedback fields first to get a suggestion.')}
+              />
             </div>
           </div>
         </div>

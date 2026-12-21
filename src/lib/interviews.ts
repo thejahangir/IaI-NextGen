@@ -24,11 +24,21 @@ export interface Interview {
 export interface MyInterview extends Interview {
   /** Empty until an interviewer picks the interview up. */
   interviewer: string;
+  /** The last message from an interviewer, or empty. */
+  note: string;
+  noteAt: Date | null;
 }
 
 export interface AssignedInterview extends Interview {
   candidateName: string;
   experience: string;
+  /** From the candidate's profile, to get ready. Empty when not filled in. */
+  designation: string;
+  primarySkill: string;
+  profileSkills: string[];
+  education: string;
+  /** When the feedback was first saved. */
+  ratedAt: Date | null;
 }
 
 /** A booked interview without an interviewer. */
@@ -82,11 +92,18 @@ async function fetchView(view: string): Promise<any[]> {
 
 /** The candidate's interviews, newest first. */
 export const useMyInterviews = () => useList(async (): Promise<MyInterview[]> =>
-  (await fetchView('candidate_interviews')).map((row) => ({ ...toInterview(row), interviewer: row.interviewer_name ?? '' })));
+  (await fetchView('candidate_interviews')).map((row) => ({
+    ...toInterview(row), interviewer: row.interviewer_name ?? '',
+    note: row.candidate_note ?? '', noteAt: row.candidate_note_at ? new Date(row.candidate_note_at) : null,
+  })));
 
 /** The interviews this interviewer picked up, newest first. */
 export const useAssignedInterviews = () => useList(async (): Promise<AssignedInterview[]> =>
-  (await fetchView('interviewer_interviews')).map((row) => ({ ...toInterview(row), candidateName: row.candidate_name, experience: row.experience ?? '' })));
+  (await fetchView('interviewer_interviews')).map((row) => ({
+    ...toInterview(row), candidateName: row.candidate_name, experience: row.experience ?? '',
+    designation: row.designation ?? '', primarySkill: row.primary_skill ?? '', profileSkills: Array.isArray(row.profile_skills) ? row.profile_skills : [],
+    education: row.education ?? '', ratedAt: row.rated_at ? new Date(row.rated_at) : null,
+  })));
 
 /** Interviews that wait for an interviewer, soonest first. */
 export const useInterviewRequests = () => useList(async (): Promise<InterviewRequest[]> =>
@@ -161,8 +178,10 @@ export const cancelInterview = (interview: string) => change('cancel_interview',
 
 export const pickUpInterview = (interview: string, link: string) => change('pick_up_interview', { interview, link: link.trim() });
 export const setMeetingLink = (interview: string, link: string) => change('set_meeting_link', { interview, link: link.trim() });
-export const giveBackInterview = (interview: string) => change('give_back_interview', { interview });
-export const answerNewTime = (interview: string, accept: boolean) => change('answer_new_time', { interview, accept });
+/** A message for the candidate is sent only when there is one, so older databases still work without it. */
+const withNote = (values: Record<string, unknown>, note: string) => (note.trim() ? { ...values, note: note.trim().slice(0, 600) } : values);
+export const giveBackInterview = (interview: string, note = '') => change('give_back_interview', withNote({ interview }, note));
+export const answerNewTime = (interview: string, accept: boolean, note = '') => change('answer_new_time', withNote({ interview, accept }, note));
 export const markNoShow = (interview: string) => change('mark_no_show', { interview });
 export const saveFeedback = (interview: string, scores: Record<string, number>, didWell: string, workOn: string) =>
   change('save_interview_feedback', { interview, new_scores: scores, went_well: didWell, improve: workOn });

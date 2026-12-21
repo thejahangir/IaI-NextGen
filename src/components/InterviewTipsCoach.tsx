@@ -112,7 +112,7 @@ export default function InterviewTipsCoach() {
             type="button"
             onClick={() => setTab('pitch')}
             className={cn(
-              'h-9 px-4 text-sm rounded-lg font-bold transition-all inline-flex items-center gap-2',
+              'min-h-9 py-1.5 px-4 text-sm rounded-lg font-bold transition-all inline-flex items-center gap-2',
               tab === 'pitch' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-900 hover:text-[#0085F7]'
             )}
           >
@@ -123,7 +123,7 @@ export default function InterviewTipsCoach() {
             type="button"
             onClick={() => setTab('star')}
             className={cn(
-              'h-9 px-4 text-sm rounded-lg font-bold transition-all inline-flex items-center gap-2',
+              'min-h-9 py-1.5 px-4 text-sm rounded-lg font-bold transition-all inline-flex items-center gap-2',
               tab === 'star' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-900 hover:text-[#0085F7]'
             )}
           >

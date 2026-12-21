@@ -226,7 +226,7 @@ export default function Login() {
                 </motion.div>
               )}
 
-              <Button type="submit" disabled={sending} className="h-9 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+              <Button type="submit" disabled={sending} className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
                 {sending ? "Signing In..." : "Sign In"}
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
@@ -255,7 +255,7 @@ export default function Login() {
                         key={r}
                         onClick={() => handleDemoFill(r)}
                         type="button"
-                        className="h-7 px-3 text-xs font-semibold bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors border border-border/50"
+                        className="min-h-7 py-1 px-3 text-xs font-semibold bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors border border-border/50"
                       >
                         {r}
                       </button>

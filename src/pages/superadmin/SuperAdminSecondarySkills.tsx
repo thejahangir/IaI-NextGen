@@ -267,7 +267,7 @@ export default function SuperAdminSecondarySkills() {
             <button
               type="button"
               onClick={() => setAiSkillOpen(true)}
-              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
+              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
               AI Sub-Skills
@@ -285,7 +285,7 @@ export default function SuperAdminSecondarySkills() {
                 setFormErrors({ primarySkillId: "", name: "", description: "" });
                 setShowAddModal(true);
               }}
-              className="h-9 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 whitespace-nowrap"
+              className="min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 whitespace-nowrap"
             >
               <Plus className="w-5 h-5 shrink-0" />
               Add Skill
@@ -534,7 +534,7 @@ export default function SuperAdminSecondarySkills() {
                   </button>
                   <button 
                     type="submit"
-                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Save Skill
                   </button>
@@ -683,7 +683,7 @@ export default function SuperAdminSecondarySkills() {
                   </button>
                   <button 
                     type="submit"
-                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Save Changes
                   </button>
@@ -785,7 +785,7 @@ export default function SuperAdminSecondarySkills() {
                     <button
                       type="button"
                       onClick={() => setAiTopicOpen(true)}
-                      className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
+                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       AI Generate Topics
@@ -857,7 +857,7 @@ export default function SuperAdminSecondarySkills() {
                     <div className="md:col-span-2 pt-[22px]">
                       <button 
                         type="submit"
-                        className="h-9 px-4 text-sm w-full flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all active:scale-95"
+                        className="min-h-9 py-1.5 px-4 text-sm w-full flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all active:scale-95"
                       >
                         <Plus className="w-4 h-4 shrink-0" />
                         Add
@@ -918,7 +918,7 @@ export default function SuperAdminSecondarySkills() {
               <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
                 <button 
                   onClick={() => setShowMapTopicModal(false)}
-                  className="h-9 px-4 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors"
                 >
                   Done
                 </button>

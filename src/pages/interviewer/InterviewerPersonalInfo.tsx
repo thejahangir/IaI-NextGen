@@ -304,7 +304,7 @@ export default function InterviewerPersonalInfo() {
                         type="button"
                         onClick={handleExtractFromResume}
                         disabled={extractAI.loading}
-                        className="h-7 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors shadow-sm"
+                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors shadow-sm"
                       >
                         {extractAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
                         {extractAI.loading ? 'Extracting...' : 'Extract with AI'}
@@ -375,7 +375,7 @@ export default function InterviewerPersonalInfo() {
 
         {/* Footer Actions */}
         <div className="bg-slate-50/80 p-6 border-t border-border/50 flex justify-end gap-4">
-          <button className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors shadow-sm">
+          <button className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors shadow-sm">
             Cancel
           </button>
           
@@ -383,7 +383,7 @@ export default function InterviewerPersonalInfo() {
             onClick={handleSave}
             disabled={isSaving}
             className={cn(
-              "h-9 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all shadow-sm",
+              "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all shadow-sm",
               isSaved 
                 ? "bg-emerald-500 text-white hover:bg-emerald-600" 
                 : "bg-[#0085F7] text-white hover:bg-[#0085F7]/90 shadow-[#0085F7]/20 disabled:opacity-70"

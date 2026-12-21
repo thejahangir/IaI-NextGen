@@ -94,7 +94,7 @@ export default function VendorRecruiterNotifications() {
         <div className="flex items-center gap-2">
           <button
             onClick={loadNotifications}
-            className="h-9 px-4 text-sm flex items-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors"
           >
             <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
             Refresh
@@ -102,7 +102,7 @@ export default function VendorRecruiterNotifications() {
           <button
             onClick={handleMarkAllRead}
             disabled={unreadCount === 0}
-            className="h-9 px-4 text-sm flex items-center gap-2 rounded-xl bg-primary text-white hover:bg-primary/90 font-bold transition-colors disabled:opacity-50"
+            className="min-h-9 py-1.5 px-4 text-sm self-center whitespace-nowrap shrink-0 flex items-center gap-2 rounded-xl bg-primary text-white hover:bg-primary/90 font-bold transition-colors disabled:opacity-50"
           >
             <CheckCheck className="w-4 h-4" />
             Mark All Read ({unreadCount})
@@ -130,7 +130,7 @@ export default function VendorRecruiterNotifications() {
         <button
           onClick={() => setFilter("all")}
           className={cn(
-            "h-9 px-4 text-sm rounded-xl font-bold transition-colors",
+            "min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold transition-colors",
             filter === "all"
               ? "bg-slate-900 text-white"
               : "bg-white border border-slate-200 text-slate-900 hover:bg-slate-50"
@@ -141,7 +141,7 @@ export default function VendorRecruiterNotifications() {
         <button
           onClick={() => setFilter("unread")}
           className={cn(
-            "h-9 px-4 text-sm rounded-xl font-bold transition-colors",
+            "min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold transition-colors",
             filter === "unread"
               ? "bg-primary text-white"
               : "bg-white border border-slate-200 text-slate-900 hover:bg-slate-50"
@@ -197,7 +197,7 @@ export default function VendorRecruiterNotifications() {
                       e.stopPropagation();
                       void handleMarkRead(item.id);
                     }}
-                    className="h-7 px-3 text-xs rounded-lg bg-white border border-slate-200 font-bold text-slate-900 hover:text-primary shrink-0"
+                    className="min-h-7 py-1 px-3 text-xs rounded-lg bg-white border border-slate-200 font-bold text-slate-900 hover:text-primary shrink-0"
                   >
                     Mark Read
                   </button>

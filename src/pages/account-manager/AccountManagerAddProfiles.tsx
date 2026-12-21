@@ -514,11 +514,11 @@ export default function AccountManagerAddProfiles() {
                 setFilterRecruiter("");
                 setFilterJobCode("");
               }}
-              className="h-9 px-4 text-sm bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center font-bold transition-colors border border-slate-200" 
+              className="min-h-9 py-1.5 px-4 text-sm bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center font-bold transition-colors border border-slate-200" 
             >
               Reset
             </button>
-            <button className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors">
+            <button className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors">
               Search
             </button>
           </div>
@@ -529,13 +529,13 @@ export default function AccountManagerAddProfiles() {
       <div className="flex flex-col sm:flex-row gap-3 justify-between items-center bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
         <div className="flex items-center gap-2">
           <button 
-            className="h-9 px-4 text-sm flex items-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl font-bold transition-colors border border-emerald-100"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl font-bold transition-colors border border-emerald-100"
             onClick={handleExportCsv}
           >
             <FileSpreadsheet className="w-4 h-4" /> Export CSV
           </button>
           <button 
-            className="h-9 px-4 text-sm flex items-center gap-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl font-bold transition-colors border border-blue-100"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl font-bold transition-colors border border-blue-100"
             onClick={() => setIsSummaryModalOpen(true)}
           >
             <LayoutList className="w-4 h-4" /> Summary
@@ -578,7 +578,7 @@ export default function AccountManagerAddProfiles() {
             <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
           </button>
           <button 
-            className="h-9 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary/90 rounded-xl font-bold transition-colors shadow-sm shadow-primary/20"
+            className="min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-white hover:bg-primary/90 rounded-xl font-bold transition-colors shadow-sm shadow-primary/20"
             onClick={() => setIsAddModalOpen(true)}
           >
             <UserPlus className="w-4 h-4" /> Add Candidate
@@ -1101,14 +1101,14 @@ export default function AccountManagerAddProfiles() {
               <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex gap-3">
                 <button 
                   onClick={() => setIsAddModalOpen(false)}
-                  className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
                   disabled={isSaving}
                   onClick={handleSaveCandidate}
-                  className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                   Save Profile
@@ -1173,7 +1173,7 @@ export default function AccountManagerAddProfiles() {
                     />
                     <button
                       onClick={() => setSummaryPage(1)}
-                      className="h-7 px-3 text-xs ml-2 bg-primary text-white font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all"
+                      className="min-h-7 py-1 px-3 text-xs ml-2 bg-primary text-white font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all"
                     >
                       Apply
                     </button>

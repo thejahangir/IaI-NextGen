@@ -249,14 +249,14 @@ export default function SuperAdminEditRating() {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button 
               onClick={handleReset}
-              className="flex items-center justify-center gap-2 h-9 px-4 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all active:scale-95"
+              className="flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all active:scale-95"
             >
               <RotateCcw className="w-4 h-4" />
               Reset
             </button>
             <button 
               onClick={handleSearch}
-              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95"
+              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95"
             >
               Search
             </button>
@@ -679,7 +679,7 @@ export default function SuperAdminEditRating() {
                       type="button"
                       onClick={handleAuditRating}
                       disabled={auditAI.loading}
-                      className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
+                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
                     >
                       {auditAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                       {auditAI.loading ? "Auditing..." : "AI Audit Consistency"}
@@ -746,14 +746,14 @@ export default function SuperAdminEditRating() {
                   <>
                     <button 
                       onClick={() => setShowModal(false)}
-                      className="h-9 px-4 text-sm font-bold text-secondary-foreground bg-white border border-border/50 hover:bg-secondary rounded-xl shadow-sm transition-all active:scale-95"
+                      className="min-h-9 py-1.5 px-4 text-sm font-bold text-secondary-foreground bg-white border border-border/50 hover:bg-secondary rounded-xl shadow-sm transition-all active:scale-95"
                     >
                       Cancel
                     </button>
                     <button 
                       onClick={handleSaveRating}
                       disabled={saving}
-                      className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm shadow-primary/20 transition-all active:scale-95 disabled:opacity-60"
+                      className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm shadow-primary/20 transition-all active:scale-95 disabled:opacity-60"
                     >
                       {saving ? "Saving..." : "Save Changes"}
                     </button>
@@ -761,7 +761,7 @@ export default function SuperAdminEditRating() {
                 ) : (
                   <button 
                     onClick={() => setShowModal(false)}
-                    className="h-9 px-4 text-sm font-bold text-secondary-foreground bg-white border border-border/50 hover:bg-secondary rounded-xl shadow-sm transition-all active:scale-95"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-secondary-foreground bg-white border border-border/50 hover:bg-secondary rounded-xl shadow-sm transition-all active:scale-95"
                   >
                     Close
                   </button>
@@ -807,7 +807,7 @@ export default function SuperAdminEditRating() {
                     setShowSuccessDialog(false);
                     setShowModal(false);
                   }}
-                  className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm shadow-primary/20 transition-all active:scale-95"
+                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm shadow-primary/20 transition-all active:scale-95"
                 >
                   Close & Proceed
                 </button>

@@ -247,7 +247,7 @@ export default function Register() {
                 </motion.div>
               )}
 
-              <Button type="submit" disabled={sending} className="h-9 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+              <Button type="submit" disabled={sending} className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
                 {sending ? "Creating Your Account..." : "Register"}
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>

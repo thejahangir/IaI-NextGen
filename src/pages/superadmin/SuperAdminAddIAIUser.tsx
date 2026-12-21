@@ -237,7 +237,7 @@ export default function SuperAdminAddIAIUser() {
         <div className="flex items-center p-1 bg-secondary rounded-xl border border-border/50">
           <button
             onClick={() => setViewMode("card")}
-            className={`h-7 px-3 text-xs flex items-center gap-2 rounded-lg font-bold transition-all ${
+            className={`min-h-7 py-1 px-3 text-xs flex items-center gap-2 rounded-lg font-bold transition-all ${
               viewMode === "card" 
                 ? "bg-white text-primary shadow-sm" 
                 : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -248,7 +248,7 @@ export default function SuperAdminAddIAIUser() {
           </button>
           <button
             onClick={() => setViewMode("grid")}
-            className={`h-7 px-3 text-xs flex items-center gap-2 rounded-lg font-bold transition-all ${
+            className={`min-h-7 py-1 px-3 text-xs flex items-center gap-2 rounded-lg font-bold transition-all ${
               viewMode === "grid" 
                 ? "bg-white text-primary shadow-sm" 
                 : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -306,7 +306,7 @@ export default function SuperAdminAddIAIUser() {
           </div>
           <button 
             onClick={handleSearch}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
           >
             <Search className="w-4 h-4" />
             Search
@@ -780,7 +780,7 @@ export default function SuperAdminAddIAIUser() {
                   </button>
                   <button 
                     type="submit"
-                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Save User
                   </button>
@@ -961,7 +961,7 @@ export default function SuperAdminAddIAIUser() {
                   </button>
                   <button 
                     type="submit"
-                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Update User
                   </button>
@@ -1031,7 +1031,7 @@ export default function SuperAdminAddIAIUser() {
                   </button>
                   <button 
                     type="submit"
-                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Confirm Mapping
                   </button>
@@ -1079,7 +1079,7 @@ export default function SuperAdminAddIAIUser() {
                 </button>
                 <button 
                   onClick={confirmMapping}
-                  className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                 >
                   Yes, Confirm
                 </button>

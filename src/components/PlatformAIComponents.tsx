@@ -57,13 +57,13 @@ function CleanupRow({ item, onFixed }: { item: CleanupItem; onFixed: () => void;
       {fix && (
         confirming ? (
           <div className="flex gap-2 shrink-0">
-            <button type="button" onClick={() => setConfirming(false)} disabled={saving} className="h-7 px-3 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-900">Cancel</button>
-            <button type="button" onClick={save} disabled={saving} className="h-7 px-3 text-xs rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-100 font-bold text-rose-600 disabled:opacity-60">
+            <button type="button" onClick={() => setConfirming(false)} disabled={saving} className="min-h-7 py-1 px-3 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-900">Cancel</button>
+            <button type="button" onClick={save} disabled={saving} className="min-h-7 py-1 px-3 text-xs rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-100 font-bold text-rose-600 disabled:opacity-60">
               {saving ? 'Saving...' : `Yes, ${fix.toLowerCase()}`}
             </button>
           </div>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="h-7 px-3 text-xs shrink-0 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 font-bold text-slate-700">{fix}</button>
+          <button type="button" onClick={() => setConfirming(true)} className="min-h-7 py-1 px-3 text-xs shrink-0 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 font-bold text-slate-700">{fix}</button>
         )
       )}
     </li>
@@ -219,7 +219,7 @@ export function AskPlatformCard() {
           placeholder="Ask a question, such as: how many open jobs need React?"
           className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 h-10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
         />
-        <button type="submit" disabled={ai.loading || !question.trim()} className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-60">
+        <button type="submit" disabled={ai.loading || !question.trim()} className="min-h-9 py-1.5 px-4 text-sm self-center inline-flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-60">
           {ai.loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
           {ai.loading ? 'Asking...' : 'Ask'}
         </button>

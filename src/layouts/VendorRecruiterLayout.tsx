@@ -522,7 +522,7 @@ export default function VendorRecruiterLayout() {
                 <Link
                   to="/dashboard/vendor-recruiter/notifications"
                   onClick={() => setNotificationsOpen(false)}
-                  className="w-full h-9 rounded-xl bg-primary/10 hover:bg-primary/15 text-primary text-sm font-bold flex items-center justify-center transition-colors"
+                  className="w-full min-h-9 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/15 text-primary text-sm font-bold flex items-center justify-center transition-colors"
                 >
                   Show All Notifications
                 </Link>

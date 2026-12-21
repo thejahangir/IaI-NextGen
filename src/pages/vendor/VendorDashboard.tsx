@@ -367,7 +367,7 @@ export default function VendorDashboard() {
             </div>
             <button
               onClick={() => navigate("/dashboard/vendor/profiles")}
-              className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-primary/5 hover:bg-primary/10 text-primary font-bold transition-colors"
+              className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-primary/5 hover:bg-primary/10 text-primary font-bold transition-colors"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Submit Profile
@@ -469,7 +469,7 @@ export default function VendorDashboard() {
 
           <button
             onClick={() => navigate("/dashboard/vendor/notifications")}
-            className="h-9 px-4 text-sm w-full mt-6 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-xl transition-colors flex items-center justify-center gap-1.5"
+            className="min-h-9 py-1.5 px-4 text-sm w-full mt-6 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-xl transition-colors flex items-center justify-center gap-1.5"
           >
             View All Activity
             <ArrowRight className="w-4 h-4" />

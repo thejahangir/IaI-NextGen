@@ -83,7 +83,7 @@ const Navbar = () => {
               <div className="h-6 w-px bg-border/40 mx-2" />
 
               <div className="flex items-center gap-2">
-                <Button onClick={() => navigate('/login')} className="h-9 px-4 text-sm bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl font-black tracking-tight group">
+                <Button onClick={() => navigate('/login')} className="min-h-9 py-1.5 px-4 text-sm bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl font-black tracking-tight group">
                   Login
                   <ChevronRight className="ml-1.5 w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
@@ -112,13 +112,13 @@ const Navbar = () => {
             className="md:hidden border-t border-border/20 px-6 pb-8 pt-4 bg-white/80 backdrop-blur-xl"
           >
             <div className="space-y-1">
-              <a href="#employers" className="h-9 px-4 text-sm block font-bold hover:bg-primary/5 rounded-xl transition-colors">For Employers</a>
-              <a href="#interviewers" className="h-9 px-4 text-sm block font-bold hover:bg-primary/5 rounded-xl transition-colors">For Interviewers</a>
-              <a href="#candidates" className="h-9 px-4 text-sm block font-bold hover:bg-primary/5 rounded-xl transition-colors">For Candidates</a>
-              <a href="#how-it-works" className="h-9 px-4 text-sm block font-bold hover:bg-primary/5 rounded-xl transition-colors">How It Works</a>
+              <a href="#employers" className="min-h-9 py-1.5 px-4 text-sm flex items-center font-bold hover:bg-primary/5 rounded-xl transition-colors">For Employers</a>
+              <a href="#interviewers" className="min-h-9 py-1.5 px-4 text-sm flex items-center font-bold hover:bg-primary/5 rounded-xl transition-colors">For Interviewers</a>
+              <a href="#candidates" className="min-h-9 py-1.5 px-4 text-sm flex items-center font-bold hover:bg-primary/5 rounded-xl transition-colors">For Candidates</a>
+              <a href="#how-it-works" className="min-h-9 py-1.5 px-4 text-sm flex items-center font-bold hover:bg-primary/5 rounded-xl transition-colors">How It Works</a>
             </div>
             <div className="flex flex-col gap-3 mt-6">
-              <Button onClick={() => { setIsOpen(false); navigate('/login'); }} className="h-9 px-4 text-sm w-full justify-center bg-primary text-white font-black rounded-xl shadow-lg shadow-primary/20">
+              <Button onClick={() => { setIsOpen(false); navigate('/login'); }} className="min-h-9 py-1.5 px-4 text-sm w-full justify-center bg-primary text-white font-black rounded-xl shadow-lg shadow-primary/20">
                 Login
               </Button>
             </div>
