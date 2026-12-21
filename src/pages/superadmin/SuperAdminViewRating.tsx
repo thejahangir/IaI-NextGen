@@ -168,7 +168,7 @@ export default function SuperAdminViewRating() {
                           setSelectedProfile(item);
                           setTriageOpen(true);
                         }}
-                        className="h-7 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold"
+                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         AI Summary

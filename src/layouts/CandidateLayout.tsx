@@ -448,7 +448,7 @@ export default function CandidateLayout() {
                 <Link 
                   to="/dashboard/candidate/notifications"
                   onClick={() => setNotificationsOpen(false)}
-                  className="w-full h-9 items-center flex justify-center text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors"
+                  className="w-full min-h-9 py-1.5 items-center flex justify-center text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors"
                 >
                   Show All
                 </Link>

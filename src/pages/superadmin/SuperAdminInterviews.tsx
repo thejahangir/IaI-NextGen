@@ -384,20 +384,20 @@ export default function SuperAdminInterviews() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button 
                 onClick={handleReset}
-                className="flex items-center justify-center gap-2 h-9 px-4 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all active:scale-95"
+                className="flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all active:scale-95"
               >
                 <RotateCcw className="w-4 h-4" />
                 Reset
               </button>
               <button 
                 onClick={handleSearch}
-                className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95"
+                className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95"
               >
                 Search
               </button>
               <button 
                 onClick={handleExport}
-                className="flex items-center justify-center gap-2 h-9 px-4 bg-secondary text-secondary-foreground text-sm font-bold rounded-xl hover:bg-black/5 transition-all"
+                className="flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 bg-secondary text-secondary-foreground text-sm font-bold rounded-xl hover:bg-black/5 transition-all"
               >
                 <Download className="w-4 h-4" />
                 Export
@@ -722,7 +722,7 @@ export default function SuperAdminInterviews() {
               <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
                 <button 
                   onClick={() => setShowViewModal(false)}
-                  className="h-9 px-4 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors"
                 >
                   Close
                 </button>
@@ -787,7 +787,7 @@ export default function SuperAdminInterviews() {
                           key={slot}
                           type="button"
                           onClick={() => setRescheduleForm({...rescheduleForm, timeSlot: slot})}
-                          className={`h-7 px-3 text-xs font-medium rounded-xl border transition-all ${
+                          className={`min-h-7 py-1 px-3 text-xs font-medium rounded-xl border transition-all ${
                             rescheduleForm.timeSlot === slot
                               ? 'bg-secondary border-border/80 text-foreground shadow-sm font-bold'
                               : 'bg-transparent text-muted-foreground border-border/40 hover:bg-secondary/50 hover:text-foreground'
@@ -810,7 +810,7 @@ export default function SuperAdminInterviews() {
                   </button>
                   <button 
                     type="submit"
-                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Reschedule
                   </button>
@@ -909,7 +909,7 @@ export default function SuperAdminInterviews() {
                   </button>
                   <button 
                     type="submit"
-                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Save Update
                   </button>

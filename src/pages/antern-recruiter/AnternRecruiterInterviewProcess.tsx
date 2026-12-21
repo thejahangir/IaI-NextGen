@@ -135,7 +135,7 @@ export default function AnternRecruiterInterviewProcess() {
           <h2 className="text-2xl font-bold font-heading text-foreground">Interview Process</h2>
         </div>
         <div className="flex items-center gap-3">
-          <button onClick={() => setAiOpen(true)} className="h-9 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors">
+          <button onClick={() => setAiOpen(true)} className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors">
             <Sparkles className="w-4 h-4" />
             AI Suggest Rounds
           </button>
@@ -149,7 +149,7 @@ export default function AnternRecruiterInterviewProcess() {
               setSkills([]);
               setModalMode('add');
             }}
-            className="h-9 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
           >
             <Plus className="w-4 h-4" />
             Add Interview Process
@@ -281,7 +281,7 @@ export default function AnternRecruiterInterviewProcess() {
                     <h4 className="text-sm font-bold text-foreground">Secondary Skills Evaluated</h4>
                     <button 
                       onClick={handleAddSkill}
-                      className="h-7 px-3 text-xs flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors"
+                      className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" /> ADD NEW SKILL
                     </button>
@@ -343,13 +343,13 @@ export default function AnternRecruiterInterviewProcess() {
               <div className="p-6 border-t border-border/50 flex justify-end gap-3 bg-white shrink-0 rounded-b-2xl shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
                 <button 
                   onClick={() => setModalMode(null)}
-                  className="h-9 px-4 text-sm rounded-xl font-bold bg-white text-muted-foreground border border-border/50 hover:bg-secondary hover:text-foreground transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-white text-muted-foreground border border-border/50 hover:bg-secondary hover:text-foreground transition-colors"
                 >
                   CLOSE
                 </button>
                 <button 
                   onClick={() => void handleSave()}
-                  className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
+                  className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
                 >
                   SAVE
                 </button>

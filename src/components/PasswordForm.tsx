@@ -64,7 +64,7 @@ export default function PasswordForm({ askCurrent = false, action, onSaved }: { 
       ))}
       {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
       <p role="status" className={saved ? "text-sm font-medium text-emerald-700" : "sr-only"}>{saved && "Your password was changed."}</p>
-      <button type="submit" disabled={saving} className="h-9 px-4 text-sm w-full bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-60">
+      <button type="submit" disabled={saving} className="min-h-9 py-1.5 px-4 text-sm w-full bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-60">
         {saving ? "Saving..." : action}
       </button>
     </form>

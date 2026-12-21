@@ -46,8 +46,8 @@ const APPLICATION_STAGE: Record<string, number> = { 'Applied': 1, 'In Review': 2
 const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
 const card = 'bg-white rounded-3xl shadow-sm border border-slate-200/60';
 const heading = 'text-xl font-bold text-slate-800 flex items-center gap-2';
-const primaryButton = `inline-flex w-full sm:w-auto items-center justify-center gap-2 h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 ${focusRing}`;
-const secondaryButton = `inline-flex items-center justify-center gap-2 h-9 px-4 text-sm bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors ${focusRing}`;
+const primaryButton = `inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 ${focusRing}`;
+const secondaryButton = `inline-flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 text-sm bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors ${focusRing}`;
 const textLink = `inline-flex items-center gap-1 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 ${focusRing}`;
 
 const dayText = (d: Date) => {
@@ -227,6 +227,12 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
           </p>
           <p className="mt-1 text-slate-900">{listText(interview.skills)}</p>
           {!interview.interviewer && <p className="mt-3 text-sm text-slate-900">We are finding an interviewer for you. The meeting link appears here as soon as one is confirmed.</p>}
+          {interview.note && (
+            <div className="mt-4 rounded-2xl bg-white border border-blue-100 p-4">
+              <p className="text-sm font-bold text-slate-900">Message from your interviewer{interview.noteAt ? `, ${interview.noteAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}</p>
+              <p className="mt-1 text-sm text-slate-900 whitespace-pre-line">{interview.note}</p>
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap gap-3">
             {interview.meetingLink && (
               <a href={interview.meetingLink} target="_blank" rel="noreferrer" className={primaryButton}>

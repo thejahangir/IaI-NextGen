@@ -1036,6 +1036,215 @@ const FEATURES: Record<string, { result: string; prepare(input: unknown): Task |
     },
   },
 
+  candidateBrief: {
+    result: "candidateBrief",
+    prepare(input) {
+      const { interviewSkills, experience, designation, primarySkill, profileSkills, education } = asFields(input);
+      if (!isList(interviewSkills, 8, 60) || interviewSkills.length === 0 || !isOptionalText(experience, 30) || !isOptionalText(designation, 150) ||
+        !isOptionalText(primarySkill, 60) || !isList(profileSkills ?? [], 40, 60) || !isOptionalText(education, 500)) return null;
+      return {
+        instruction:
+          "You help an expert interviewer get ready in 30 seconds for an interview with a job candidate. You get the skills that will be tested and the candidate's profile: " +
+          "job title, years of experience, main skill, other skills and education. Say what looks strong, what looks missing or thin compared with the skills to test, " +
+          "and what to test more closely. Use only the data given and never guess about the person. If the profile is nearly empty, say so. Speak to the interviewer as 'you'. " +
+          STYLE + DATA_ONLY,
+        data: { interviewSkills, experience: experience ?? "", designation: designation ?? "", primarySkill: primarySkill ?? "", profileSkills: profileSkills ?? [], education: education ?? "" },
+        schema: object({
+          summary: text("Who this candidate seems to be for this interview, in one or two sentences, at most 35 words"),
+          strengths: list("One strong point from the profile, at most 18 words", 3),
+          gaps: list("One skill to test that the profile does not show or shows only a little, at most 18 words", 3),
+          testClosely: list("One thing to check closely in the interview, at most 20 words", 3, 1),
+        }),
+        read: ({ summary, strengths, gaps, testClosely }) =>
+          isText(summary, 800) && isTextList(strengths) && isTextList(gaps) && isTextList(testClosely) && testClosely.length > 0
+            ? { summary, strengths, gaps, testClosely }
+            : null,
+      };
+    },
+  },
+
+  coverageCheck: {
+    result: "coverageCheck",
+    prepare(input) {
+      const { topics } = asFields(input);
+      if (!Array.isArray(topics) || topics.length < 1 || topics.length > 8) return null;
+      const skills: string[] = [];
+      for (const t of topics) {
+        const { skill, notes } = asFields(t);
+        if (!isText(skill, 60) || (notes !== "" && !isOptionalText(notes, 1500))) return null;
+        skills.push(skill);
+      }
+      return {
+        instruction:
+          "You help an expert interviewer during or right after an interview. You get their rough notes for each skill being tested. " +
+          "For each skill say whether the notes show enough to give a fair score (covered), only a little (thin), or nothing (missing). " +
+          "For thin or missing skills, give one short question to ask next. Judge only from the notes given; never invent what the candidate said. Speak to the interviewer as 'you'. " +
+          STYLE + DATA_ONLY,
+        data: { topics },
+        schema: object({
+          summary: text("One sentence on how complete the notes are, at most 25 words"),
+          topics: {
+            type: "array", minItems: 1, maxItems: 8,
+            items: object({
+              skill: text("The skill, exactly as given"),
+              status: { type: "string", enum: ["covered", "thin", "missing"] },
+              note: text("What the notes show or lack, at most 20 words"),
+              question: text("A question to ask next, at most 25 words; empty when covered"),
+            }, ["question"]),
+          },
+        }),
+        read: ({ summary, topics: out }) =>
+          isText(summary, 600) && Array.isArray(out) && out.length > 0 &&
+            out.every((t) => skills.includes(t?.skill) && ["covered", "thin", "missing"].includes(t.status) && isText(t.note, 500) && (t.question === undefined || typeof t.question === "string"))
+            ? { summary, topics: out.filter((t, i) => out.findIndex((x) => x.skill === t.skill) === i).map((t) => ({ ...t, question: t.question ?? "" })) }
+            : null,
+      };
+    },
+  },
+
+  hireSuggestion: {
+    result: "hireSuggestion",
+    prepare(input) {
+      const { scores, didWell, workOn, experience } = asFields(input);
+      if (!scores || typeof scores !== "object" || !isText(didWell, 2500) || !isText(workOn, 2500) || !isOptionalText(experience, 30)) return null;
+      const values = Object.values(scores as Fields);
+      if (values.length < 1 || values.length > 8 || !values.every((v) => isNumber(v, 1, 5))) return null;
+      return {
+        instruction:
+          "You help an expert interviewer decide the final result of a technical interview. Scores are from 1 to 5, where 3 is good enough for the job. " +
+          "Read the scores and the written feedback, and suggest one result: strong_yes, yes, maybe or no. Give a short reason that points to the scores and the feedback. " +
+          "The interviewer makes the final decision; say nothing about the person beyond the interview. Never mention age, gender, accent, looks or other personal traits. " +
+          STYLE + DATA_ONLY,
+        data: { scores, didWell, workOn, experience: experience ?? "" },
+        schema: object({
+          verdict: { type: "string", enum: ["strong_yes", "yes", "maybe", "no"] },
+          reason: text("Why, in one or two sentences, at most 40 words"),
+          checkFirst: text("One thing to think about before deciding, at most 25 words"),
+        }),
+        read: ({ verdict, reason, checkFirst }) =>
+          ["strong_yes", "yes", "maybe", "no"].includes(verdict as string) && isText(reason, 800) && isText(checkFirst, 600) ? { verdict, reason, checkFirst } : null,
+      };
+    },
+  },
+
+  weekPlan: {
+    result: "weekPlan",
+    prepare(input) {
+      const { mySkills, booked, requests } = asFields(input);
+      if (!isList(mySkills ?? [], 25, 60) || !Array.isArray(booked) || booked.length > 40 || !Array.isArray(requests) || requests.length < 1 || requests.length > 30) return null;
+      for (const b of booked) {
+        const { day, time } = asFields(b);
+        if (!isText(day, 40) || !isText(time, 40)) return null;
+      }
+      const ids: string[] = [];
+      for (const r of requests) {
+        const { id, day, time, skills, experience } = asFields(r);
+        if (!isText(id, 60) || !isText(day, 40) || !isText(time, 40) || !isList(skills, 8, 60) || !isOptionalText(experience, 30)) return null;
+        ids.push(id);
+      }
+      return {
+        instruction:
+          "You help an expert interviewer plan the next 7 days. You get their skills, the interviews they already have, and interviews that still need an interviewer. " +
+          "Suggest up to 4 interviews to pick up, best first: good skill match, no clash with booked times (each interview takes 60 minutes), and an even spread so no day is overloaded. " +
+          "If none fit well, suggest none and say why. Speak to the interviewer as 'you'. " + STYLE + DATA_ONLY,
+        data: { mySkills: mySkills ?? [], booked, requests },
+        schema: object({
+          summary: text("One or two sentences about the week, at most 35 words"),
+          picks: {
+            type: "array", minItems: 0, maxItems: 4,
+            items: object({ id: text("The id of the interview, exactly as given"), reason: text("Why this one, at most 20 words") }),
+          },
+          tip: text("One tip for a balanced week, at most 25 words"),
+        }),
+        read: ({ summary, picks, tip }) =>
+          isText(summary, 800) && Array.isArray(picks) && picks.every((p) => ids.includes(p?.id) && isText(p.reason, 400)) && isText(tip, 600)
+            ? { summary, picks: picks.filter((p, i) => picks.findIndex((x) => x.id === p.id) === i), tip }
+            : null,
+      };
+    },
+  },
+
+  candidateNote: {
+    result: "candidateNote",
+    prepare(input) {
+      const { situation, time, newTime, skills, reason } = asFields(input);
+      if (!["giveBack", "acceptNewTime", "keepOldTime"].includes(situation as string) || !isText(time, 60) || !isOptionalText(newTime, 60) ||
+        !isList(skills, 8, 60) || !isOptionalText(reason, 300)) return null;
+      return {
+        instruction:
+          "Write a short, warm and polite message from an expert interviewer to a job candidate about their booked interview. Do not use the candidate's name; start with 'Hello,'. " +
+          "giveBack: the interviewer can no longer take the interview; the booking stays at the same time and another interviewer will take it, and the candidate does not need to do anything. " +
+          "acceptNewTime: the interviewer accepts the new time the candidate asked for. " +
+          "keepOldTime: the interviewer cannot do the new time the candidate asked for, so the interview stays at the original time; if that time does not suit them, they can ask for another time on their dashboard. " +
+          "Use the interviewer's reason only if given, and keep it general. At most 70 words. Sign off as 'Your interviewer'. " + STYLE + DATA_ONLY,
+        data: { situation, time, newTime: newTime ?? "", skills, reason: reason ?? "" },
+        schema: object({ message: text("The message, at most 70 words") }),
+        read: ({ message }) => (isText(message, 700) ? { message } : null),
+      };
+    },
+  },
+
+  monthReview: {
+    result: "monthReview",
+    prepare(input) {
+      const { month, done, lastMonthDone, missed, waitingFeedback, averageScore, feedbackHours, skills } = asFields(input);
+      if (!isText(month, 30) || !isNumber(done, 0, 10_000) || !isNumber(lastMonthDone, 0, 10_000) || !isNumber(missed, 0, 10_000) || !isNumber(waitingFeedback, 0, 10_000)) return null;
+      if (averageScore !== null && !isNumber(averageScore, 1, 5)) return null;
+      if (feedbackHours !== null && !isNumber(feedbackHours, 0, 100_000)) return null;
+      if (!Array.isArray(skills) || skills.length > 12) return null;
+      for (const s of skills) {
+        const { skill, count } = asFields(s);
+        if (!isText(skill, 60) || !isNumber(count, 1, 10_000)) return null;
+      }
+      return {
+        instruction:
+          "You write a friendly monthly review for an expert interviewer. You get this month's numbers: interviews with feedback done, last month's number, candidates who did not join, " +
+          "interviews still waiting for feedback, the average score they gave (1 to 5), the average hours from the end of an interview to saved feedback, and the skills they interviewed most. " +
+          "Give 2 to 4 short observations with the numbers, then one practical tip. Feedback within 24 hours is good. Be encouraging and honest. Speak to them as 'you'. " +
+          STYLE + DATA_ONLY,
+        data: { month, done, lastMonthDone, missed, waitingFeedback, averageScore, feedbackHours, skills },
+        schema: object({
+          summary: text("One sentence about the month, at most 25 words"),
+          points: list("One observation with a number, at most 25 words", 4, 1),
+          tip: text("One practical tip for next month, at most 25 words"),
+        }),
+        read: ({ summary, points, tip }) => (isText(summary, 600) && isTextList(points) && points.length > 0 && isText(tip, 600) ? { summary, points, tip } : null),
+      };
+    },
+  },
+
+  skillDemand: {
+    result: "skillDemand",
+    prepare(input) {
+      const { mySkills, demand } = asFields(input);
+      if (!isList(mySkills ?? [], 25, 60) || !Array.isArray(demand) || demand.length < 1 || demand.length > 20) return null;
+      const names: string[] = [];
+      for (const d of demand) {
+        const { skill, waiting } = asFields(d);
+        if (!isText(skill, 60) || !isNumber(waiting, 1, 100_000)) return null;
+        names.push(skill);
+      }
+      return {
+        instruction:
+          "You help an expert interviewer get more interview requests. You get the skills they already interview for, and skills that candidates are waiting for that they do not cover yet, with how many are waiting. " +
+          "Suggest up to 3 skills to add, best first. Prefer skills with many waiting candidates that sit close to the skills they already have. Use only skills from the demand list. Speak to them as 'you'. " +
+          STYLE + DATA_ONLY,
+        data: { mySkills: mySkills ?? [], demand },
+        schema: object({
+          summary: text("One sentence about the demand, at most 25 words"),
+          picks: {
+            type: "array", minItems: 1, maxItems: 3,
+            items: object({ skill: text("A skill exactly as given in demand"), reason: text("Why this skill suits you, at most 20 words") }),
+          },
+        }),
+        read: ({ summary, picks }) =>
+          isText(summary, 600) && Array.isArray(picks) && picks.length > 0 && picks.every((p) => names.includes(p?.skill) && isText(p.reason, 400))
+            ? { summary, picks: picks.filter((p, i) => picks.findIndex((x) => x.skill === p.skill) === i) }
+            : null,
+      };
+    },
+  },
+
   profileSearch: {
     result: "profileSearch",
     prepare(input) {

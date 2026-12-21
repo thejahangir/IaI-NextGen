@@ -470,7 +470,7 @@ export default function SuperAdminDashboard() {
               <button
                 onClick={handleSearch}
                 disabled={loading}
-                className="h-9 px-4 text-sm bg-primary text-primary-foreground font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95 disabled:opacity-60"
+                className="min-h-9 py-1.5 px-4 text-sm bg-primary text-primary-foreground font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95 disabled:opacity-60"
               >
                 Search
               </button>
@@ -666,7 +666,7 @@ export default function SuperAdminDashboard() {
 
           <button
             onClick={() => navigate("/dashboard/superadmin/notifications")}
-            className="h-9 px-4 text-sm w-full mt-6 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-xl transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm w-full mt-6 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-xl transition-colors"
           >
             View All Activity
           </button>

@@ -320,7 +320,7 @@ export default function VendorRecruiterDashboard() {
           type="button"
           onClick={() => void loadDashboard()}
           disabled={isLoading}
-          className="h-7 px-3 text-xs inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 hover:bg-slate-50 shadow-sm disabled:opacity-60"
+          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 hover:bg-slate-50 shadow-sm disabled:opacity-60"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
           Refresh
@@ -526,7 +526,7 @@ export default function VendorRecruiterDashboard() {
               setTaskError("");
               setIsTaskModalOpen(true);
             }}
-            className="h-9 px-4 text-sm w-full mt-5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition-colors border border-slate-200"
+            className="min-h-9 py-1.5 px-4 text-sm w-full mt-5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition-colors border border-slate-200"
           >
             Create New Task
           </button>
@@ -655,7 +655,7 @@ export default function VendorRecruiterDashboard() {
                 <div className="pt-4 flex gap-3">
                   <button
                     onClick={() => setIsTaskModalOpen(false)}
-                    className="h-9 px-4 text-sm flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition-colors border border-slate-200"
+                    className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition-colors border border-slate-200"
                   >
                     Cancel
                   </button>
@@ -668,7 +668,7 @@ export default function VendorRecruiterDashboard() {
                       setIsTaskModalOpen(false);
                       setShowTaskConfirm(true);
                     }}
-                    className="h-9 px-4 text-sm flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors"
                   >
                     Create Task
                   </button>
@@ -707,14 +707,14 @@ export default function VendorRecruiterDashboard() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowTaskConfirm(false)}
-                  className="h-9 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   disabled={isSavingTask}
                   onClick={handleConfirmTask}
-                  className="h-9 px-4 text-sm flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl disabled:opacity-60"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl disabled:opacity-60"
                 >
                   {isSavingTask ? "Saving..." : "Confirm"}
                 </button>

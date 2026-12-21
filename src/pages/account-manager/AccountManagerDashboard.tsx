@@ -238,7 +238,7 @@ export default function AccountManagerDashboard() {
           </div>
           <button
             onClick={() => setAppliedRange({ ...draftRange })}
-            className="h-9 px-4 text-sm bg-primary text-primary-foreground font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95"
+            className="min-h-9 py-1.5 px-4 text-sm self-center whitespace-nowrap shrink-0 bg-primary text-primary-foreground font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95"
           >
             Apply Filter
           </button>

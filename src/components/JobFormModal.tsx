@@ -295,7 +295,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
                   type="button"
                   disabled={secondary.length >= 14}
                   onClick={() => setSecondary((all) => [...all, { id: Date.now(), skill: '', needComments: false }])}
-                  className="h-7 px-3 text-xs flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors disabled:opacity-50"
+                  className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" /> ADD NEW SKILL
                 </button>
@@ -360,7 +360,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
             type="button"
             aria-disabled={saving}
             onClick={save}
-            className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 aria-disabled:opacity-60"
+            className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 aria-disabled:opacity-60"
           >
             {saving ? 'Saving...' : job ? 'Save Changes' : 'Save Job'}
           </button>

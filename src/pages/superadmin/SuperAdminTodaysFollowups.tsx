@@ -291,7 +291,7 @@ export default function SuperAdminTodaysFollowups() {
             </button>
             <button 
               onClick={handleSearch}
-              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
+              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
             >
               <Search className="w-4 h-4" />
               Search
@@ -459,7 +459,7 @@ export default function SuperAdminTodaysFollowups() {
                       type="button"
                       onClick={runFollowUpCoach}
                       disabled={coachAI.loading}
-                      className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
+                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
                     >
                       {coachAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                       {coachAI.loading ? "Drafting..." : "AI Outreach Script"}
@@ -473,7 +473,7 @@ export default function SuperAdminTodaysFollowups() {
                         <button
                           type="button"
                           onClick={() => setEditForm((prev) => ({ ...prev, comments: coachResult.outreachScript }))}
-                          className="h-7 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold"
+                          className="min-h-7 py-1 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold"
                         >
                           Use Script
                         </button>
@@ -501,7 +501,7 @@ export default function SuperAdminTodaysFollowups() {
                 </button>
                 <button 
                   onClick={handleEditSave}
-                  className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm hover:shadow-md hover:shadow-primary/20 transition-all active:scale-95"
+                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm hover:shadow-md hover:shadow-primary/20 transition-all active:scale-95"
                 >
                   Update
                 </button>

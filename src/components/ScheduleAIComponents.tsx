@@ -137,7 +137,7 @@ export function ScheduleAIAssistantBar({
             type="button"
             disabled={activeLoading || availableSkills.length < 4}
             onClick={runRecommend}
-            className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-[#0085F7] hover:bg-[#0085F7]/90 text-white font-bold shadow-sm shadow-[#0085F7]/20 transition-colors disabled:opacity-50"
+            className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-[#0085F7] hover:bg-[#0085F7]/90 text-white font-bold shadow-sm shadow-[#0085F7]/20 transition-colors disabled:opacity-50"
           >
             <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
             Suggest the Best Skills
@@ -149,7 +149,7 @@ export function ScheduleAIAssistantBar({
               setApplied(false);
             }}
             className={cn(
-              'h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl font-bold border transition-colors',
+              'min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl font-bold border transition-colors',
               mode === 'role'
                 ? 'bg-indigo-600 text-white border-indigo-600'
                 : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
@@ -231,7 +231,7 @@ export function ScheduleAIAssistantBar({
                 onApplyStack(recommendation.primarySkill, recommendation.secondarySkills);
                 setApplied(true);
               }}
-              className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors self-start sm:self-auto"
+              className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors self-start sm:self-auto"
             >
               <Check className="w-3.5 h-3.5" aria-hidden="true" />
               {applied ? 'Added to the Form' : 'Use These Skills'}

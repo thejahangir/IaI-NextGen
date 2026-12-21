@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import MeetingLinkPanel from '../../components/MeetingLinkPanel';
 import { PickupScopePanel } from '../../components/InterviewerAIComponents';
+import { WeekPlanCard } from '../../components/InterviewerAITools';
 import { endOf, pickUpInterview, timeText, useAssignedInterviews, useInterviewRequests, type InterviewRequest } from '../../lib/interviews';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../../lib/supabase';
@@ -80,7 +81,7 @@ export default function InterviewerPickupSchedule() {
           <button
             onClick={() => setViewMode('cards')}
             className={cn(
-              "h-9 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all",
+              "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all",
               viewMode === 'cards' 
                 ? "bg-white text-slate-800 shadow-sm border border-slate-200/60" 
                 : "text-slate-900 hover:text-[#0085F7]"
@@ -92,7 +93,7 @@ export default function InterviewerPickupSchedule() {
           <button
             onClick={() => setViewMode('grid')}
             className={cn(
-              "h-9 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all",
+              "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all",
               viewMode === 'grid' 
                 ? "bg-white text-slate-800 shadow-sm border border-slate-200/60" 
                 : "text-slate-900 hover:text-[#0085F7]"
@@ -105,6 +106,8 @@ export default function InterviewerPickupSchedule() {
       </div>
 
       <p role="status" className={done ? 'rounded-2xl bg-emerald-50 border border-emerald-100 p-4 text-sm font-medium text-emerald-700' : 'sr-only'}>{done}</p>
+
+      {!requests.error && interviews.length > 0 && <WeekPlanCard requests={interviews} mine={mine.items} mySkills={panelistSkills} onPickUp={pickUp} />}
 
       {(requests.error || interviews.length === 0) && (
         <div className="bg-white rounded-3xl border border-border/50 p-12 text-center shadow-sm">
@@ -185,7 +188,7 @@ export default function InterviewerPickupSchedule() {
                   <button
                     type="button"
                     onClick={() => openScope(interview)}
-                    className="h-9 px-4 text-sm inline-flex justify-center items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0"
+                    className="min-h-9 py-1.5 px-4 text-sm inline-flex justify-center items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0"
                     title="Check what this interview covers and if it fits you"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
@@ -193,10 +196,10 @@ export default function InterviewerPickupSchedule() {
                   </button>
                   <button 
                     onClick={() => pickUp(interview)}
-                    className="h-9 px-4 text-sm flex-1 inline-flex justify-center items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                    className="min-h-9 py-1.5 px-4 text-sm flex-1 inline-flex justify-center items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
                   >
                     <Hand className="w-4 h-4" />
-                    PickUp Interview
+                    Pick Up Interview
                   </button>
               </div>
             </div>
@@ -280,17 +283,17 @@ export default function InterviewerPickupSchedule() {
                         <button
                           type="button"
                           onClick={() => openScope(interview)}
-                          className="h-9 px-4 text-sm inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors"
+                          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors"
                         >
                           <Sparkles className="w-4 h-4" aria-hidden="true" />
                           AI Check
                         </button>
                         <button 
                           onClick={() => pickUp(interview)}
-                          className="h-9 px-4 text-sm inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
                         >
                           <Hand className="w-4 h-4" />
-                          PickUp
+                          Pick Up
                         </button>
                       </div>
                   </td>

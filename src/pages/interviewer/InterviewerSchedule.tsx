@@ -314,7 +314,7 @@ export default function InterviewerSchedule() {
 
                     <button 
                       onClick={handleSetSave}
-                      className="h-9 px-4 text-sm w-full md:w-auto flex items-center justify-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 shrink-0"
+                      className="min-h-9 py-1.5 px-4 text-sm w-full md:w-auto flex items-center justify-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 shrink-0"
                     >
                       <Save className="w-4 h-4" />
                       Save
@@ -325,7 +325,7 @@ export default function InterviewerSchedule() {
                   <div className="w-full lg:w-auto flex justify-end shrink-0 border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-100">
                     <button 
                       onClick={handleSetClear}
-                      className="h-9 px-4 text-sm w-full lg:w-auto bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 rounded-xl font-bold transition-colors shadow-sm"
+                      className="min-h-9 py-1.5 px-4 text-sm w-full lg:w-auto bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 rounded-xl font-bold transition-colors shadow-sm"
                     >
                       Clear
                     </button>
@@ -349,7 +349,7 @@ export default function InterviewerSchedule() {
                     type="button"
                     onClick={handleRecommendSlots}
                     disabled={demandAI.loading || requests.loading}
-                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
                   >
                     {demandAI.loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
                     {demandAI.loading ? 'Scanning Queue...' : 'Suggest High-Demand Slots'}
@@ -388,7 +388,7 @@ export default function InterviewerSchedule() {
                                 disabled={exists}
                                 onClick={() => void handleAddRecommendedSlot(slot)}
                                 className={cn(
-                                  "h-7 px-3 text-xs w-full inline-flex items-center justify-center gap-1.5 rounded-xl font-bold transition-colors",
+                                  "min-h-7 py-1 px-3 text-xs w-full inline-flex items-center justify-center gap-1.5 rounded-xl font-bold transition-colors",
                                   exists
                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
                                     : "bg-[#0085F7] hover:bg-[#0085F7]/90 text-white"
@@ -438,7 +438,7 @@ export default function InterviewerSchedule() {
                             <div className="flex items-center justify-end gap-2">
                               <button 
                                 onClick={() => handleClone(schedule.id)}
-                                className="h-7 px-3 text-xs inline-flex items-center gap-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg font-bold transition-colors"
+                                className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg font-bold transition-colors"
                               >
                                 <Copy className="w-3.5 h-3.5" />
                                 Clone
@@ -495,7 +495,7 @@ export default function InterviewerSchedule() {
 
                     <button 
                       onClick={handleSearch}
-                      className="h-9 px-4 text-sm w-full md:w-auto flex items-center justify-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 shrink-0"
+                      className="min-h-9 py-1.5 px-4 text-sm w-full md:w-auto flex items-center justify-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 shrink-0"
                     >
                       {isSearching ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                       Search
@@ -506,7 +506,7 @@ export default function InterviewerSchedule() {
                   <div className="w-full lg:w-auto flex justify-end shrink-0 border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-100">
                     <button 
                       onClick={handleSearchClear}
-                      className="h-9 px-4 text-sm w-full lg:w-auto bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 rounded-xl font-bold transition-colors shadow-sm"
+                      className="min-h-9 py-1.5 px-4 text-sm w-full lg:w-auto bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 rounded-xl font-bold transition-colors shadow-sm"
                     >
                       Clear
                     </button>
@@ -648,13 +648,13 @@ export default function InterviewerSchedule() {
                     setCloneFromDate('');
                     setCloneToDate('');
                   }}
-                  className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors shadow-sm w-full sm:w-auto"
+                  className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors shadow-sm w-full sm:w-auto"
                 >
                   Clear
                 </button>
                 <button 
                   onClick={() => void handleCloneSubmit()}
-                  className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 w-full sm:w-auto"
+                  className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 w-full sm:w-auto"
                 >
                   <Copy className="w-4 h-4" />
                   Copy to All Weekdays

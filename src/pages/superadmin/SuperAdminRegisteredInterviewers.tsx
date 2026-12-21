@@ -231,7 +231,7 @@ export default function SuperAdminRegisteredInterviewers() {
           <div className="flex bg-secondary/50 p-1 rounded-xl w-full sm:w-auto">
             <button
               onClick={() => setViewMode("card")}
-              className={`h-9 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-all ${
+              className={`min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-all ${
                 viewMode === "card" 
                   ? "bg-white text-primary shadow-sm" 
                   : "text-muted-foreground hover:text-foreground"
@@ -242,7 +242,7 @@ export default function SuperAdminRegisteredInterviewers() {
             </button>
             <button
               onClick={() => setViewMode("table")}
-              className={`h-9 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-all ${
+              className={`min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-all ${
                 viewMode === "table" 
                   ? "bg-white text-primary shadow-sm" 
                   : "text-muted-foreground hover:text-foreground"
@@ -254,7 +254,7 @@ export default function SuperAdminRegisteredInterviewers() {
           </div>
           <button 
             onClick={() => setIsModalOpen(true)}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95 shrink-0 w-full sm:w-auto"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95 shrink-0 w-full sm:w-auto"
           >
             <Plus className="w-4 h-4" />
             Add New Interviewer
@@ -307,7 +307,7 @@ export default function SuperAdminRegisteredInterviewers() {
           </button>
           <button 
             onClick={() => { setSearchSkill(""); setData(allData); setHasSearched(true); }}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
           >
             Clear
           </button>
@@ -503,13 +503,13 @@ export default function SuperAdminRegisteredInterviewers() {
                 <div className="flex items-center justify-end gap-3 mt-8 pt-6 border-t border-border/50">
                   <button 
                     onClick={handleResetForm}
-                    className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-white border border-border text-foreground font-bold rounded-2xl hover:bg-secondary transition-all active:scale-95 shadow-sm hover:shadow"
+                    className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-white border border-border text-foreground font-bold rounded-2xl hover:bg-secondary transition-all active:scale-95 shadow-sm hover:shadow"
                   >
                     Reset
                   </button>
                   <button 
                     onClick={handleSave}
-                    className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-md shadow-primary/30 hover:bg-primary/90 transition-all active:scale-95 hover:shadow-lg hover:shadow-primary/40"
+                    className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-md shadow-primary/30 hover:bg-primary/90 transition-all active:scale-95 hover:shadow-lg hover:shadow-primary/40"
                   >
                     <Save className="w-5 h-5" />
                     {editingId ? "Update" : "Save"}
@@ -786,7 +786,7 @@ export default function SuperAdminRegisteredInterviewers() {
               <div className="bg-secondary/50 px-6 py-4 flex justify-center border-t border-border/50">
                 <button 
                   onClick={() => setValidationError("")}
-                  className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors active:scale-95 w-full"
+                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors active:scale-95 w-full"
                 >
                   Got It
                 </button>

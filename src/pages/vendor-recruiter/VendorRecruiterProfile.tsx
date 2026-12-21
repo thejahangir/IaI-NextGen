@@ -140,7 +140,7 @@ export default function VendorRecruiterProfile() {
           <button
             type="button"
             onClick={() => setIsEditing(true)}
-            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors"
           >
             Edit Profile
           </button>
@@ -152,7 +152,7 @@ export default function VendorRecruiterProfile() {
                 setTempData(profileData);
                 setIsEditing(false);
               }}
-              className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50"
+              className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50"
             >
               Cancel
             </button>
@@ -160,7 +160,7 @@ export default function VendorRecruiterProfile() {
               type="button"
               disabled={isSaving}
               onClick={handleSave}
-              className="h-9 px-4 text-sm bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 flex items-center gap-1.5 disabled:opacity-60"
+              className="min-h-9 py-1.5 px-4 text-sm bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 flex items-center gap-1.5 disabled:opacity-60"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               Save Changes

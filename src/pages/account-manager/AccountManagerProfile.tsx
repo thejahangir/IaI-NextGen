@@ -157,7 +157,7 @@ export default function AccountManagerProfile() {
               type="button"
               onClick={handleSave}
               disabled={saving || loading}
-              className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm disabled:opacity-60 transition-all"
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm disabled:opacity-60 transition-all"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : savedNotice ? <CheckCircle2 className="w-4 h-4" /> : <Save className="w-4 h-4" />}
               {saving ? "Saving..." : savedNotice ? "Saved" : "Save Changes"}

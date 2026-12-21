@@ -352,7 +352,7 @@ export default function VendorRecruiterAllPostings() {
         <button
           type="button"
           onClick={() => setScopeFilter((prev) => (prev === "all" ? "assigned" : "all"))}
-          className={`h-7 px-3 text-xs rounded-xl font-bold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
+          className={`min-h-7 py-1 px-3 text-xs rounded-xl font-bold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
             scopeFilter === "assigned"
               ? "bg-primary text-white border-primary"
               : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -381,7 +381,7 @@ export default function VendorRecruiterAllPostings() {
           <button
             type="button"
             onClick={() => setCurrentPage(1)}
-            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
           >
             Search
           </button>
@@ -497,7 +497,7 @@ export default function VendorRecruiterAllPostings() {
                   <button
                     type="button"
                     onClick={() => setJdModalPosting(posting)}
-                    className="h-7 px-3 text-xs rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1"
+                    className="min-h-7 py-1 px-3 text-xs rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1"
                     title="View Job Description"
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -508,7 +508,7 @@ export default function VendorRecruiterAllPostings() {
                     onClick={() =>
                       navigate(`/dashboard/vendor-recruiter/profiles?jobCode=${encodeURIComponent(posting.id)}`)
                     }
-                    className="h-7 px-3 text-xs flex-1 flex items-center justify-center gap-1.5 bg-primary text-white hover:bg-primary/90 rounded-lg font-bold transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs flex-1 flex items-center justify-center gap-1.5 bg-primary text-white hover:bg-primary/90 rounded-lg font-bold transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     Add Profile
@@ -519,7 +519,7 @@ export default function VendorRecruiterAllPostings() {
                       setOutreachPosting(posting);
                       setOutreachOpen(true);
                     }}
-                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold border border-blue-100 transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold border border-blue-100 transition-colors"
                     title="Write a message to candidates about this job"
                   >
                     <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
@@ -528,7 +528,7 @@ export default function VendorRecruiterAllPostings() {
                   <button
                     type="button"
                     onClick={() => setAiTriagePosting(posting)}
-                    className="h-7 px-3 text-xs rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-bold inline-flex items-center gap-1"
+                    className="min-h-7 py-1 px-3 text-xs rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-bold inline-flex items-center gap-1"
                     title="AI Sourcing Plan"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -678,7 +678,7 @@ export default function VendorRecruiterAllPostings() {
               <button
                 type="button"
                 onClick={() => setJdModalPosting(null)}
-                className="h-9 px-4 text-sm rounded-xl font-semibold text-slate-900 hover:bg-slate-100"
+                className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-semibold text-slate-900 hover:bg-slate-100"
               >
                 Close
               </button>
@@ -689,7 +689,7 @@ export default function VendorRecruiterAllPostings() {
                   setJdModalPosting(null);
                   navigate(`/dashboard/vendor-recruiter/profiles?jobCode=${encodeURIComponent(code)}`);
                 }}
-                className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
+                className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 Add Profile
@@ -822,14 +822,14 @@ export default function VendorRecruiterAllPostings() {
                     <button
                       type="button"
                       onClick={() => setIsStatusModalOpen(false)}
-                      className="h-9 px-4 text-sm flex-1 rounded-xl border border-slate-200 font-bold text-slate-900 hover:bg-slate-50"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 rounded-xl border border-slate-200 font-bold text-slate-900 hover:bg-slate-50"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="h-9 px-4 text-sm flex-1 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 disabled:opacity-60"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 disabled:opacity-60"
                     >
                       {isSaving ? "Saving..." : "Save Update"}
                     </button>

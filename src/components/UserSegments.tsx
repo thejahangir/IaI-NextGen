@@ -98,7 +98,7 @@ const UserSegments = () => {
                   </ul>
                 </CardContent>
                 <CardFooter className="p-8 bg-black/5 flex flex-col items-center">
-                  <Button className="h-9 px-4 text-sm w-full font-black group shadow-xl hover:shadow-none transition-all rounded-2xl">
+                  <Button className="min-h-9 py-1.5 px-4 text-sm w-full font-black group shadow-xl hover:shadow-none transition-all rounded-2xl">
                     {segment.cta}
                     <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-2 transition-transform" />
                   </Button>

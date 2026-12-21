@@ -147,7 +147,7 @@ export default function ForgotPassword() {
 
                 {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
 
-                <Button type="submit" disabled={sending} className="h-9 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+                <Button type="submit" disabled={sending} className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
                   {sending ? "Sending..." : "Send Reset Link"}
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
@@ -172,7 +172,7 @@ export default function ForgotPassword() {
                 <p className="text-muted-foreground mb-6">
                   If there is an account for <strong>{email}</strong>, we have sent it a link to reset the password.
                 </p>
-                <Button onClick={() => navigate("/login")} variant="outline" className="h-9 px-4 text-sm w-full rounded-xl">
+                <Button onClick={() => navigate("/login")} variant="outline" className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl">
                   Return to Login
                 </Button>
               </motion.div>

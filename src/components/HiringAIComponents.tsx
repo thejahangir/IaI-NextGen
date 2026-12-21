@@ -78,7 +78,7 @@ export function PlainSearchBox({ skills, statuses, onApply }: {
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] border border-blue-100 rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
+          className="min-h-9 py-1.5 px-4 text-sm self-center inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] border border-blue-100 rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
           {loading ? 'Searching...' : 'Search with AI'}
@@ -111,7 +111,7 @@ export function ExtraFilterChips({ filters, onChange }: {
           <button
             type="button"
             onClick={() => onChange(chip.clear)}
-            className={cn('h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-100 font-bold text-blue-700 hover:bg-blue-100', focusRing)}
+            className={cn('min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-100 font-bold text-blue-700 hover:bg-blue-100', focusRing)}
           >
             {chip.label}
             <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -433,7 +433,7 @@ export function HiringSummary({ subject }: { subject: CompareSubject; key?: stri
             type="button"
             onClick={write}
             disabled={loading}
-            className="h-7 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
+            className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             {loading ? 'Writing...' : result ? 'Write Again' : 'Write Summary'}

@@ -206,14 +206,14 @@ export default function AnternClientProfile() {
                 <>
                   <button 
                     onClick={handleCancel}
-                    className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors"
                   >
                     Cancel
                   </button>
                   <button 
                     disabled={isSaving}
                     onClick={handleSave}
-                    className="h-9 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-colors disabled:opacity-60"
+                    className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-colors disabled:opacity-60"
                   >
                     {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     Save Changes
@@ -222,7 +222,7 @@ export default function AnternClientProfile() {
               ) : (
                 <button 
                   onClick={() => setIsEditing(true)}
-                  className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-colors"
                 >
                   Edit Profile
                 </button>

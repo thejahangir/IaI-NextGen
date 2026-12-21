@@ -356,7 +356,7 @@ export default function SuperAdminPostJob() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button 
                 onClick={handleSearch}
-                className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
+                className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
               >
                 <Search className="w-4 h-4" />
                 Search
@@ -381,7 +381,7 @@ export default function SuperAdminPostJob() {
             </button>
             <button 
               onClick={handleAddJob}
-              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95"
+              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95"
             >
               <Plus className="w-4 h-4" />
               Add Job
@@ -431,7 +431,7 @@ export default function SuperAdminPostJob() {
                         setOpenings((n) => n + 1);
                         setApplicantsOpen(true);
                       }}
-                      className="h-7 px-3 text-xs inline-flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <Users className="w-4 h-4" aria-hidden="true" />
                       {counts.error ? "View" : counts.items.find((c) => c.jobId === item.id)?.count ?? (counts.loading ? "..." : 0)}
@@ -651,7 +651,7 @@ export default function SuperAdminPostJob() {
                   <button
                     type="button"
                     onClick={() => setAiVendorOpen(true)}
-                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold shrink-0"
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold shrink-0"
                   >
                     <Sparkles className="w-4 h-4" />
                     AI Match Vendors
@@ -725,7 +725,7 @@ export default function SuperAdminPostJob() {
                   type="button"
                   disabled={savingVendors}
                   onClick={() => void handleSaveVendors()}
-                  className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 disabled:opacity-60"
+                  className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 disabled:opacity-60"
                 >
                   {savingVendors ? "Saving..." : "Save Vendors"}
                 </button>
@@ -779,7 +779,7 @@ export default function SuperAdminPostJob() {
                       setNewEscalationComments("");
                       setShowAddEscalationForm(true);
                     }}
-                    className="h-9 px-4 text-sm flex items-center gap-2 font-bold text-primary bg-white border border-primary/20 hover:bg-primary/5 rounded-xl transition-colors shadow-sm"
+                    className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 font-bold text-primary bg-white border border-primary/20 hover:bg-primary/5 rounded-xl transition-colors shadow-sm"
                   >
                     <Plus className="w-4 h-4" /> Add Escalation
                   </button>
@@ -824,7 +824,7 @@ export default function SuperAdminPostJob() {
                     <div className="flex justify-end gap-3 mt-6">
                       <button 
                         onClick={() => { setShowAddEscalationForm(false); setEditingEscId(null); }}
-                        className="h-9 px-4 text-sm rounded-xl font-bold bg-white text-muted-foreground border border-border/50 hover:bg-secondary hover:text-foreground transition-colors"
+                        className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-white text-muted-foreground border border-border/50 hover:bg-secondary hover:text-foreground transition-colors"
                       >
                         CLOSE
                       </button>
@@ -861,7 +861,7 @@ export default function SuperAdminPostJob() {
                           setNewEscalationStatus("Open");
                           await loadJobEscalations(escalationJob);
                         }}
-                        className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 disabled:opacity-50"
+                        className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 disabled:opacity-50"
                         disabled={!newEscalationComments.trim()}
                       >
                         SAVE

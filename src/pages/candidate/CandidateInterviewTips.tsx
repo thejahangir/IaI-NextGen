@@ -223,7 +223,7 @@ export default function CandidateInterviewTips() {
                 <p className="text-slate-300 text-sm mb-6">
                   Book a 1-on-1 session with an industry professional for mock interviews and resume reviews.
                 </p>
-                <button className="h-9 px-4 text-sm w-full bg-[#0085F7] hover:bg-blue-600 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-900/20">
+                <button className="min-h-9 py-1.5 px-4 text-sm w-full bg-[#0085F7] hover:bg-blue-600 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-900/20">
                   Schedule a Session
                 </button>
               </div>

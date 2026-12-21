@@ -589,28 +589,28 @@ export default function AnternRecruiterPostingProfiles() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleExport}
-            className="h-9 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
             <Download className="w-4 h-4 text-emerald-500" />
             <span className="hidden sm:inline">Export CSV</span>
           </button>
           <button
             onClick={() => void loadData()}
-            className="h-9 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
             <RefreshCw className={cn("w-4 h-4 text-blue-500", isLoading && "animate-spin")} />
             <span className="hidden sm:inline">Reload</span>
           </button>
           <button
             onClick={() => setSummaryModalOpen(true)}
-            className="h-9 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
             <PieChart className="w-4 h-4 text-purple-500" />
             <span className="hidden sm:inline">Summary</span>
           </button>
           <button
             onClick={() => setAddCandidateModalOpen(true)}
-            className="h-9 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
           >
             <UserPlus className="w-4 h-4" />
             <span className="hidden sm:inline">Add Candidate</span>
@@ -686,7 +686,7 @@ export default function AnternRecruiterPostingProfiles() {
 
         <button
           onClick={() => setShowEscalationModal(true)}
-          className="flex items-center justify-center gap-2 w-full md:w-auto h-9 px-4 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md transition-all group shrink-0"
+          className="flex items-center justify-center gap-2 w-full md:w-auto min-h-9 py-1.5 px-4 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md transition-all group shrink-0"
         >
           <AlertCircle className="w-5 h-5 text-rose-500" />
           <span className="font-bold text-sm tracking-wide text-rose-700">Escalations ({escalationHistory.length})</span>
@@ -960,8 +960,8 @@ export default function AnternRecruiterPostingProfiles() {
                       </div>
                     </div>
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
-                      <button onClick={() => setScheduleModalOpen(false)} className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Close</button>
-                      <button onClick={() => setIsRescheduling(true)} className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl">Schedule / Reschedule</button>
+                      <button onClick={() => setScheduleModalOpen(false)} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Close</button>
+                      <button onClick={() => setIsRescheduling(true)} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl">Schedule / Reschedule</button>
                     </div>
                   </div>
                 ) : isConfirmingReschedule ? (
@@ -975,11 +975,11 @@ export default function AnternRecruiterPostingProfiles() {
                       <span className="font-bold text-slate-800">{rescheduleData.date}</span> at <span className="font-bold text-slate-800">{rescheduleData.time}</span>?
                     </p>
                     <div className="pt-6 flex gap-3 mt-4">
-                      <button onClick={() => setIsConfirmingReschedule(false)} className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Cancel</button>
+                      <button onClick={() => setIsConfirmingReschedule(false)} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl">Cancel</button>
                       <button
                         disabled={isSaving}
                         onClick={handleConfirmReschedule}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl disabled:opacity-60 flex items-center justify-center gap-2"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl disabled:opacity-60 flex items-center justify-center gap-2"
                       >
                         {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                         Yes, Save Schedule
@@ -1023,7 +1023,7 @@ export default function AnternRecruiterPostingProfiles() {
                             key={slot.label}
                             type="button"
                             onClick={() => setRescheduleData({ ...rescheduleData, time: slot.label })}
-                            className={`h-7 px-3 text-xs font-semibold rounded-xl border ${rescheduleData.time === slot.label ? "bg-primary/10 border-primary text-primary font-bold" : "bg-transparent text-slate-900 border-slate-200"}`}
+                            className={`min-h-7 py-1 px-3 text-xs font-semibold rounded-xl border ${rescheduleData.time === slot.label ? "bg-primary/10 border-primary text-primary font-bold" : "bg-transparent text-slate-900 border-slate-200"}`}
                           >
                             {slot.label}
                           </button>
@@ -1035,8 +1035,8 @@ export default function AnternRecruiterPostingProfiles() {
                       <input type="url" value={rescheduleData.meetingLink} onChange={(e) => setRescheduleData({ ...rescheduleData, meetingLink: e.target.value })} placeholder="https://meet.google.com/..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium" />
                     </div>
                     <div className="pt-4 flex gap-3 border-t border-slate-100">
-                      <button onClick={() => setIsRescheduling(false)} className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Back</button>
-                      <button onClick={() => setIsConfirmingReschedule(true)} disabled={!rescheduleData.date} className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary rounded-xl disabled:opacity-50">Confirm Schedule</button>
+                      <button onClick={() => setIsRescheduling(false)} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Back</button>
+                      <button onClick={() => setIsConfirmingReschedule(true)} disabled={!rescheduleData.date} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary rounded-xl disabled:opacity-50">Confirm Schedule</button>
                     </div>
                   </div>
                 )}
@@ -1069,8 +1069,8 @@ export default function AnternRecruiterPostingProfiles() {
                       <span className="font-bold text-slate-800">{statusUpdateData.status}</span>?
                     </p>
                     <div className="pt-6 flex gap-3 mt-4">
-                      <button onClick={() => setIsConfirmingStatusUpdate(false)} className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
-                      <button disabled={isSaving} onClick={handleConfirmStatusUpdate} className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary rounded-xl flex items-center justify-center gap-2 disabled:opacity-60">
+                      <button onClick={() => setIsConfirmingStatusUpdate(false)} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button disabled={isSaving} onClick={handleConfirmStatusUpdate} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary rounded-xl flex items-center justify-center gap-2 disabled:opacity-60">
                         {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                         Yes, Update Status
                       </button>
@@ -1091,8 +1091,8 @@ export default function AnternRecruiterPostingProfiles() {
                       <textarea value={statusUpdateData.comments} onChange={(e) => setStatusUpdateData({ ...statusUpdateData, comments: e.target.value })} placeholder="Enter follow-up notes..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium min-h-[100px]" />
                     </div>
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
-                      <button onClick={() => setStatusModalOpen(false)} className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
-                      <button onClick={() => statusUpdateData.status && setIsConfirmingStatusUpdate(true)} disabled={!statusUpdateData.status} className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary rounded-xl disabled:opacity-50">Save Changes</button>
+                      <button onClick={() => setStatusModalOpen(false)} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button onClick={() => statusUpdateData.status && setIsConfirmingStatusUpdate(true)} disabled={!statusUpdateData.status} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary rounded-xl disabled:opacity-50">Save Changes</button>
                     </div>
                   </>
                 )}
@@ -1236,8 +1236,8 @@ export default function AnternRecruiterPostingProfiles() {
                 </div>
               </div>
               <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3 shrink-0">
-                <button onClick={() => setAddCandidateModalOpen(false)} className="h-9 px-4 text-sm font-bold text-slate-900 hover:bg-slate-200 rounded-xl">Cancel</button>
-                <button disabled={isSaving} onClick={() => void handleSaveNewCandidate()} className="h-9 px-4 text-sm font-bold bg-primary text-white hover:bg-primary/90 rounded-xl flex items-center gap-2 disabled:opacity-60">
+                <button onClick={() => setAddCandidateModalOpen(false)} className="min-h-9 py-1.5 px-4 text-sm font-bold text-slate-900 hover:bg-slate-200 rounded-xl">Cancel</button>
+                <button disabled={isSaving} onClick={() => void handleSaveNewCandidate()} className="min-h-9 py-1.5 px-4 text-sm font-bold bg-primary text-white hover:bg-primary/90 rounded-xl flex items-center gap-2 disabled:opacity-60">
                   {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                   Add Candidate
                 </button>
@@ -1295,15 +1295,15 @@ export default function AnternRecruiterPostingProfiles() {
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="block text-sm font-bold text-slate-700">Comments</label>
-                        <button type="button" onClick={handleAiDraftEscalation} disabled={aiDraft.loading} className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold border border-purple-200">
+                        <button type="button" onClick={handleAiDraftEscalation} disabled={aiDraft.loading} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold border border-purple-200">
                           {aiDraft.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} AI Draft Note
                         </button>
                       </div>
                       <textarea value={escalationComments} onChange={(e) => setEscalationComments(e.target.value)} rows={4} placeholder="Describe the escalation..." className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium" required />
                     </div>
                     <div className="flex gap-3 pt-2">
-                      <button type="button" onClick={() => setEscalationTab("history")} className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
-                      <button disabled={isSaving} type="submit" className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary rounded-xl disabled:opacity-60">Submit Escalation</button>
+                      <button type="button" onClick={() => setEscalationTab("history")} className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 rounded-xl">Cancel</button>
+                      <button disabled={isSaving} type="submit" className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary rounded-xl disabled:opacity-60">Submit Escalation</button>
                     </div>
                   </form>
                 )}

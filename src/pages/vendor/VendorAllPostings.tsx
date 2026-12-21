@@ -252,7 +252,7 @@ export default function VendorAllPostings() {
           <button
             type="button"
             onClick={() => setScopeFilter((prev) => (prev === "all" ? "assigned" : "all"))}
-            className={`h-9 px-4 text-sm rounded-xl font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
+            className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
               scopeFilter === "assigned"
                 ? "bg-primary text-white border-primary"
                 : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -267,7 +267,7 @@ export default function VendorAllPostings() {
           <button
             type="button"
             onClick={() => setShowBriefingDrawer((v) => !v)}
-            className={`h-9 px-4 text-sm rounded-xl font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
+            className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
               showBriefingDrawer
                 ? "bg-indigo-600 text-white border-indigo-600"
                 : "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
@@ -293,7 +293,7 @@ export default function VendorAllPostings() {
           <button
             type="button"
             onClick={() => setCurrentPage(1)}
-            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
           >
             Search
           </button>
@@ -406,7 +406,7 @@ export default function VendorAllPostings() {
                   <button
                     type="button"
                     onClick={() => setJdModalPosting(posting)}
-                    className="h-7 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold border border-slate-200 transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold border border-slate-200 transition-colors"
                   >
                     <PreviewEyeIcon className="w-3.5 h-3.5" />
                     View Job Description
@@ -414,7 +414,7 @@ export default function VendorAllPostings() {
                   <button
                     type="button"
                     onClick={() => navigate(`/dashboard/vendor/profiles?jobCode=${encodeURIComponent(posting.id)}`)}
-                    className="h-7 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white hover:bg-primary/90 font-bold shadow-sm transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white hover:bg-primary/90 font-bold shadow-sm transition-colors"
                   >
                     <SubmitUserIcon className="w-3.5 h-3.5" />
                     Submit Profile
@@ -425,7 +425,7 @@ export default function VendorAllPostings() {
                       setOutreachPosting(posting);
                       setOutreachOpen(true);
                     }}
-                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold border border-blue-100 transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold border border-blue-100 transition-colors"
                     title="Write a message to candidates about this job"
                   >
                     <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
@@ -434,7 +434,7 @@ export default function VendorAllPostings() {
                   <button
                     type="button"
                     onClick={() => setAiTriagePosting(posting)}
-                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200 transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200 transition-colors"
                     title="AI: which jobs need candidates first"
                   >
                     <AiSparklesIcon className="w-3.5 h-3.5" />
@@ -669,7 +669,7 @@ export default function VendorAllPostings() {
               <button
                 type="button"
                 onClick={() => setJdModalPosting(null)}
-                className="h-9 px-4 text-sm rounded-xl font-semibold text-slate-900 hover:bg-slate-100"
+                className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-semibold text-slate-900 hover:bg-slate-100"
               >
                 Close
               </button>
@@ -680,7 +680,7 @@ export default function VendorAllPostings() {
                   setJdModalPosting(null);
                   navigate(`/dashboard/vendor/profiles?jobCode=${encodeURIComponent(code)}`);
                 }}
-                className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
+                className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
               >
                 <SubmitUserIcon className="w-4 h-4" />
                 Submit Candidate
@@ -898,13 +898,13 @@ export default function VendorAllPostings() {
                     <button 
                       type="button"
                       onClick={() => setIsStatusModalOpen(false)}
-                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
-                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       Update Status
                     </button>

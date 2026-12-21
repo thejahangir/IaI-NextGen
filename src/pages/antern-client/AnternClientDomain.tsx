@@ -127,7 +127,7 @@ export default function AnternClientDomain() {
         </div>
         <button
           onClick={() => setAiOpen(true)}
-          className="h-9 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
+          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           AI Suggest Domains
@@ -190,7 +190,7 @@ export default function AnternClientDomain() {
             </button>
             <button 
               onClick={() => setCurrentPage(1)}
-              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all"
+              className="min-h-9 py-1.5 px-4 text-sm self-center flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all"
             >
               <Search className="w-4 h-4" />
               <span className="hidden sm:inline">Search</span>
@@ -200,7 +200,7 @@ export default function AnternClientDomain() {
 
         <button 
           onClick={openAddModal}
-          className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-slate-800 text-white font-bold rounded-xl shadow-sm hover:bg-slate-700 transition-all w-full sm:w-auto whitespace-nowrap"
+          className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-slate-800 text-white font-bold rounded-xl shadow-sm hover:bg-slate-700 transition-all w-full sm:w-auto whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           Add Domain
@@ -400,7 +400,7 @@ export default function AnternClientDomain() {
                     <div className="pt-6 flex gap-3 mt-4">
                       <button 
                         onClick={() => setIsConfirmingSave(false)}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -418,7 +418,7 @@ export default function AnternClientDomain() {
                           }
                           setIsAddModalOpen(false);
                         }}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                       >
                         Yes, Add Domain
                       </button>
@@ -452,7 +452,7 @@ export default function AnternClientDomain() {
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
                       <button 
                         onClick={() => setIsAddModalOpen(false)}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -462,7 +462,7 @@ export default function AnternClientDomain() {
                           setIsConfirmingSave(true);
                         }}
                         disabled={!domainData.name}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50 disabled:hover:bg-primary"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50 disabled:hover:bg-primary"
                       >
                         Save
                       </button>
@@ -518,7 +518,7 @@ export default function AnternClientDomain() {
                     <div className="pt-6 flex gap-3 mt-4">
                       <button 
                         onClick={() => setIsConfirmingEdit(false)}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -536,7 +536,7 @@ export default function AnternClientDomain() {
                           }
                           setIsEditModalOpen(false);
                         }}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                       >
                         Yes, Update Domain
                       </button>
@@ -570,7 +570,7 @@ export default function AnternClientDomain() {
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
                       <button 
                         onClick={() => setIsEditModalOpen(false)}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
@@ -580,7 +580,7 @@ export default function AnternClientDomain() {
                           setIsConfirmingEdit(true);
                         }}
                         disabled={!editDomainData.name}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50 disabled:hover:bg-primary"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50 disabled:hover:bg-primary"
                       >
                         Save Changes
                       </button>

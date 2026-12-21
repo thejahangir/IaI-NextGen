@@ -391,7 +391,7 @@ export default function AnternRecruiterAllPostings() {
           </button>
           <button
             onClick={() => setCurrentPage(1)}
-            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
           >
             Search
           </button>
@@ -490,21 +490,21 @@ export default function AnternRecruiterAllPostings() {
                 <div className="pt-2 mt-auto grid grid-cols-3 gap-2">
                   <button 
                     onClick={() => navigate(`/dashboard/antern-recruiter/postings/${posting.id}/profiles`)}
-                    className="h-7 px-3 text-xs w-full flex items-center justify-center gap-1.5 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-lg font-bold transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs w-full flex items-center justify-center gap-1.5 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-lg font-bold transition-colors"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     Profiles
                   </button>
                   <button 
                     onClick={() => openModal(posting)}
-                    className="h-7 px-3 text-xs w-full flex items-center justify-center gap-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-100 rounded-lg font-bold transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs w-full flex items-center justify-center gap-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-100 rounded-lg font-bold transition-colors"
                   >
                     <AlertCircle className="w-3.5 h-3.5" />
                     Escalate
                   </button>
                   <button 
                     onClick={() => { setTriagePosting(posting); setTriageOpen(true); }}
-                    className="h-7 px-3 text-xs w-full flex items-center justify-center gap-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-lg font-bold transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs w-full flex items-center justify-center gap-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-lg font-bold transition-colors"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     AI Check
@@ -795,7 +795,7 @@ export default function AnternRecruiterAllPostings() {
                           type="button"
                           onClick={handleAiDraftEscalation}
                           disabled={aiDraft.loading}
-                          className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold border border-purple-200 transition-colors disabled:opacity-60"
+                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold border border-purple-200 transition-colors disabled:opacity-60"
                         >
                           {aiDraft.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                           AI Draft Note
@@ -815,13 +815,13 @@ export default function AnternRecruiterAllPostings() {
                       <button 
                         type="button"
                         onClick={() => setActiveTab("history")}
-                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
                       <button 
                         type="submit"
-                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                        className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                       >
                         Submit Escalation
                       </button>
@@ -965,13 +965,13 @@ export default function AnternRecruiterAllPostings() {
                     <button 
                       type="button"
                       onClick={() => setIsStatusModalOpen(false)}
-                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
-                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       Update Status
                     </button>

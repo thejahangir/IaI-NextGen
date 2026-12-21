@@ -224,7 +224,7 @@ export default function AnternClientCompanyPanels() {
         </div>
         <button
           onClick={() => setAiPanelOpen(true)}
-          className="h-9 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
+          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           AI Ideas for Interviewers
@@ -303,7 +303,7 @@ export default function AnternClientCompanyPanels() {
           </div>
           <button 
             onClick={handleReset}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-slate-100 text-slate-900 hover:text-[#0085F7] font-bold rounded-2xl hover:bg-slate-200 transition-all shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-slate-100 text-slate-900 hover:text-[#0085F7] font-bold rounded-2xl hover:bg-slate-200 transition-all shrink-0"
             title="Reset Filters"
           >
             <RotateCcw className="w-4 h-4" />
@@ -319,7 +319,7 @@ export default function AnternClientCompanyPanels() {
           <div className="w-px h-8 bg-slate-200 mx-1 hidden sm:block" />
           <button 
             onClick={openAddModal}
-            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all flex-1 sm:flex-none"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all flex-1 sm:flex-none"
           >
             <Plus className="w-5 h-5" />
             Add Panel
@@ -799,13 +799,13 @@ export default function AnternClientCompanyPanels() {
                         setIsAddModalOpen(false);
                         setIsViewModalOpen(false);
                       }}
-                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
-                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       {isAddModalOpen ? "Save Panel" : "Update Panel"}
                     </button>

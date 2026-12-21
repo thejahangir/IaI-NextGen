@@ -19,10 +19,12 @@ import {
   ChevronLeft,
   ChevronRight,
   FileEdit,
+  NotebookPen,
   Sparkles
 } from 'lucide-react';
 import FeedbackWriter from '../../components/FeedbackWriter';
 import { InterviewerGuidePanel } from '../../components/InterviewerAIComponents';
+import { CandidateNoteField, InterviewNotesPanel, MonthReviewCard, type NoteSituation } from '../../components/InterviewerAITools';
 import MeetingLinkPanel from '../../components/MeetingLinkPanel';
 import RatingBalanceCard from '../../components/RatingBalanceCard';
 import { answerNewTime, endOf, giveBackInterview, isUpcoming, markNoShow, saveFeedback, setMeetingLink, timeText, useAssignedInterviews, type AssignedInterview } from '../../lib/interviews';
@@ -95,6 +97,19 @@ export default function InterviewerDashboard() {
   const [guideFor, setGuideFor] = useState<AssignedInterview | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
 
+  // Notes during the interview
+  const [notesFor, setNotesFor] = useState<AssignedInterview | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
+
+  // A message for the candidate, sent with Give Back or with the answer to a new time
+  const [giveBackNote, setGiveBackNote] = useState('');
+  const [replyFor, setReplyFor] = useState<NoteSituation>('keepOldTime');
+  const [replyNote, setReplyNote] = useState('');
+  useEffect(() => {
+    setReplyNote('');
+    setReplyFor('keepOldTime');
+  }, [viewId]);
+
   const openDetails = (interview: AssignedInterview) => {
     setActionError('');
     setViewId(interview.id);
@@ -118,6 +133,7 @@ export default function InterviewerDashboard() {
 
   const openFeedback = (interview: AssignedInterview) => {
     setViewId(null);
+    setNotesOpen(false);
     setFeedbackFor(interview);
     setFeedbackOpen(true);
   };
@@ -143,6 +159,20 @@ export default function InterviewerDashboard() {
       title="AI Interview Guide"
     >
       <Sparkles className={iconClass} />
+    </button>
+  );
+
+  const notesButton = (interview: AssignedInterview, iconClass: string) => ['Scheduled', 'Needs feedback'].includes(statusOf(interview)) && (
+    <button
+      type="button"
+      onClick={() => {
+        setNotesFor(interview);
+        setNotesOpen(true);
+      }}
+      className="inline-flex items-center justify-center p-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 rounded-lg transition-colors"
+      title="Interview Notes"
+    >
+      <NotebookPen className={iconClass} />
     </button>
   );
 
@@ -181,6 +211,8 @@ export default function InterviewerDashboard() {
         </p>
       </div>
 
+      <MonthReviewCard interviews={items} loading={loading} />
+
       <RatingBalanceCard />
 
       {/* Search & Filter Panel */}
@@ -218,7 +250,7 @@ export default function InterviewerDashboard() {
               />
             </div>
             
-            <button className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm transition-all ml-1">
+            <button className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm transition-all ml-1">
               Search
             </button>
           </div>
@@ -231,7 +263,7 @@ export default function InterviewerDashboard() {
             <button
               onClick={() => setViewMode('cards')}
               className={cn(
-                "h-9 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
+                "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
                 viewMode === 'cards' 
                   ? "bg-white text-foreground shadow-sm" 
                   : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -243,7 +275,7 @@ export default function InterviewerDashboard() {
             <button
               onClick={() => setViewMode('grid')}
               className={cn(
-                "h-9 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
+                "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
                 viewMode === 'grid' 
                   ? "bg-white text-foreground shadow-sm" 
                   : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -337,6 +369,7 @@ export default function InterviewerDashboard() {
                 {/* Card Actions */}
                 <div className="flex items-center gap-2">
                   {guideButton(interview, 'w-5 h-5')}
+                  {notesButton(interview, 'w-5 h-5')}
                   {feedbackButton(interview, 'w-5 h-5')}
                   <button 
                     onClick={() => openDetails(interview)}
@@ -347,7 +380,7 @@ export default function InterviewerDashboard() {
                   </button>
                   {interview.status === 'scheduled' && interview.at.getTime() > Date.now() && (
                     <button 
-                      onClick={() => { setActionError(''); setGiveBack(interview); }}
+                      onClick={() => { setActionError(''); setGiveBackNote(''); setGiveBack(interview); }}
                       className="inline-flex items-center justify-center p-2 bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded-lg transition-colors"
                       title="Give Back Interview"
                     >
@@ -427,7 +460,7 @@ export default function InterviewerDashboard() {
                           href={interview.meetingLink}
                           target="_blank"
                           rel="noopener noreferrer" 
-                          className="h-7 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7]/10 text-[#0085F7] hover:bg-[#0085F7] hover:text-white rounded-lg transition-colors font-bold shadow-sm"
+                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7]/10 text-[#0085F7] hover:bg-[#0085F7] hover:text-white rounded-lg transition-colors font-bold shadow-sm"
                           title="Join Meeting"
                         >
                           <Video className="w-3.5 h-3.5" />
@@ -440,6 +473,7 @@ export default function InterviewerDashboard() {
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
                         {guideButton(interview, 'w-4 h-4')}
+                        {notesButton(interview, 'w-4 h-4')}
                         {feedbackButton(interview, 'w-4 h-4')}
                         <button 
                           onClick={() => openDetails(interview)}
@@ -450,7 +484,7 @@ export default function InterviewerDashboard() {
                         </button>
                         {interview.status === 'scheduled' && interview.at.getTime() > Date.now() && (
                           <button 
-                            onClick={() => { setActionError(''); setGiveBack(interview); }}
+                            onClick={() => { setActionError(''); setGiveBackNote(''); setGiveBack(interview); }}
                             className="inline-flex items-center justify-center p-2 bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded-lg transition-colors"
                             title="Give Back Interview"
                           >
@@ -649,7 +683,7 @@ export default function InterviewerDashboard() {
                         href={viewInterview.meetingLink}
                         target="_blank"
                         rel="noopener noreferrer" 
-                        className="h-9 px-4 text-sm flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm"
+                        className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm"
                       >
                         <Video className="w-4 h-4" />
                         Join Call
@@ -665,9 +699,24 @@ export default function InterviewerDashboard() {
               {viewInterview.newTime && (
                 <div className="mx-6 mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
                   <p className="text-sm font-bold text-slate-800">The candidate asks for a new time: {dateText(viewInterview.newTime)}, {slotText(viewInterview.newTime)}</p>
+                  <fieldset className="mt-3">
+                    <legend className="text-xs font-bold text-slate-900">Write a message for:</legend>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {([['keepOldTime', 'Keep the Old Time'], ['acceptNewTime', 'Accept New Time']] as const).map(([kind, label]) => (
+                        <label key={kind} className={cn('min-h-7 py-1 px-3 text-xs inline-flex items-center rounded-xl border font-bold cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-[#0085F7]/40', replyFor === kind ? 'bg-[#0085F7] border-[#0085F7] text-white' : 'bg-white border-slate-200 text-slate-900')}>
+                          <input type="radio" name="reply-for" value={kind} checked={replyFor === kind} onChange={() => setReplyFor(kind)} className="sr-only" />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="mt-3">
+                    <CandidateNoteField key={`${viewInterview.id}-${replyFor}`} id="reply-note" interview={viewInterview} situation={replyFor} value={replyNote} onChange={setReplyNote} />
+                    {replyNote.trim() && <p className="mt-1 text-xs text-slate-900">Sent when you click "{replyFor === 'keepOldTime' ? 'Keep the Old Time' : 'Accept New Time'}".</p>}
+                  </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, true))} className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors disabled:opacity-60">Accept New Time</button>
-                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, false))} className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors disabled:opacity-60">Keep the Old Time</button>
+                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, true, replyFor === 'acceptNewTime' ? replyNote : ''))} className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors disabled:opacity-60">Accept New Time</button>
+                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, false, replyFor === 'keepOldTime' ? replyNote : ''))} className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors disabled:opacity-60">Keep the Old Time</button>
                   </div>
                 </div>
               )}
@@ -684,11 +733,31 @@ export default function InterviewerDashboard() {
               )}
               {actionError && <p role="alert" className="px-6 pb-4 text-sm font-medium text-red-600">{actionError}</p>}
               <div className="p-4 bg-slate-50 border-t border-border/50 flex flex-wrap justify-end gap-3">
+                {statusOf(viewInterview) === 'Scheduled' && (
+                  <button
+                    type="button"
+                    onClick={() => { setGuideFor(viewInterview); setViewId(null); setGuideOpen(true); }}
+                    className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-blue-50 border border-blue-100 text-[#0085F7] hover:bg-blue-100 rounded-xl font-bold transition-colors mr-auto"
+                  >
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                    Get Ready with AI
+                  </button>
+                )}
+                {['Scheduled', 'Needs feedback'].includes(statusOf(viewInterview)) && (
+                  <button
+                    type="button"
+                    onClick={() => { setNotesFor(viewInterview); setViewId(null); setNotesOpen(true); }}
+                    className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors"
+                  >
+                    <NotebookPen className="w-4 h-4" aria-hidden="true" />
+                    Notes
+                  </button>
+                )}
                 {statusOf(viewInterview) === 'Needs feedback' && (
                   <button 
                     disabled={working}
                     onClick={() => act(() => markNoShow(viewInterview.id))}
-                    className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors disabled:opacity-60"
+                    className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors disabled:opacity-60"
                   >
                     Candidate Did Not Join
                   </button>
@@ -696,14 +765,14 @@ export default function InterviewerDashboard() {
                 {['Needs feedback', 'Completed'].includes(statusOf(viewInterview)) && (
                   <button 
                     onClick={() => openFeedback(viewInterview)}
-                    className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shadow-sm"
+                    className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shadow-sm"
                   >
                     {viewInterview.didWell ? 'Edit Feedback' : 'Write Feedback'}
                   </button>
                 )}
                 <button 
                   onClick={() => setViewId(null)}
-                  className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors"
                 >
                   Close
                 </button>
@@ -727,6 +796,8 @@ export default function InterviewerDashboard() {
       )}
 
       <InterviewerGuidePanel open={guideOpen} onOpenChange={setGuideOpen} interview={guideFor} />
+
+      <InterviewNotesPanel open={notesOpen} onOpenChange={setNotesOpen} interview={notesFor} onWriteFeedback={openFeedback} />
 
       {linkFor && (
         <MeetingLinkPanel
@@ -758,7 +829,7 @@ export default function InterviewerDashboard() {
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden border border-border/50 text-center p-6"
+              className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-border/50 text-center p-6"
             >
               <div className="w-16 h-16 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4">
                 <AlertTriangle className="w-8 h-8" />
@@ -767,18 +838,21 @@ export default function InterviewerDashboard() {
               <p className="text-muted-foreground text-sm mb-6">
                 Use this when you cannot come. Other interviewers can then pick it up.
               </p>
+              <div className="mb-6">
+                <CandidateNoteField id="give-back-note" interview={giveBack} situation="giveBack" value={giveBackNote} onChange={setGiveBackNote} />
+              </div>
               {actionError && <p role="alert" className="mb-4 text-sm font-medium text-red-600">{actionError}</p>}
               <div className="flex gap-3">
                 <button 
                   onClick={() => setGiveBack(null)}
-                  className="h-9 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
                   disabled={working}
-                  onClick={() => act(() => giveBackInterview(giveBack.id), () => setGiveBack(null))}
-                  className="h-9 px-4 text-sm flex-1 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-bold transition-colors shadow-sm"
+                  onClick={() => act(() => giveBackInterview(giveBack.id, giveBackNote), () => setGiveBack(null))}
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-bold transition-colors shadow-sm"
                 >
                   Give Back
                 </button>

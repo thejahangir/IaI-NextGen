@@ -91,7 +91,7 @@ export default function AccountManagerNotifications() {
         </div>
         <button
           onClick={markAllRead}
-          className="h-9 px-4 text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors shrink-0"
+          className="min-h-9 py-1.5 px-4 text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors shrink-0"
         >
           Mark All as Read
         </button>
