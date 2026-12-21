@@ -426,7 +426,7 @@ export default function SuperAdminClientEscalation() {
         <div className="flex items-center gap-3 w-full md:w-auto justify-end shrink-0 border-t md:border-t-0 md:border-l border-border/50 pt-4 md:pt-0 md:pl-5">
           <button 
             onClick={handleSearch}
-            className="flex items-center justify-center gap-2 h-[48px] px-6 bg-primary text-white text-sm font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
+            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
           >
             <Search className="w-4 h-4" />
             Search
@@ -545,7 +545,7 @@ export default function SuperAdminClientEscalation() {
                               setUpdateForm({ status: item.status, nextFollowUpDate: item.followUpDate, comments: "" });
                               setShowUpdateModal(true);
                             }}
-                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all font-bold text-sm"
+                            className="h-9 px-4 text-sm flex items-center gap-2 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all font-bold"
                           >
                             <MessageSquare className="w-4 h-4" />
                             Reply / Update
@@ -722,10 +722,10 @@ export default function SuperAdminClientEscalation() {
                         type="button"
                         onClick={runEscalationAI}
                         disabled={triageAI.loading}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors disabled:opacity-60"
+                        className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
                       >
                         {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                        {triageAI.loading ? "Drafting..." : "AI check and draft reply"}
+                        {triageAI.loading ? "Drafting..." : "AI Check and Draft Reply"}
                       </button>
                     </div>
                     {triageAI.error && (
@@ -738,7 +738,7 @@ export default function SuperAdminClientEscalation() {
                           <button
                             type="button"
                             onClick={() => setUpdateForm((prev) => ({ ...prev, comments: triageResult.clientReplyDraft }))}
-                            className="px-2.5 py-1 rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
+                            className="h-7 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
                           >
                             Use AI Draft
                           </button>
@@ -762,13 +762,13 @@ export default function SuperAdminClientEscalation() {
                   <button 
                     type="button"
                     onClick={() => setShowUpdateModal(false)}
-                    className="px-5 py-2.5 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-white rounded-xl transition-colors"
+                    className="h-9 px-4 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-white rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
                   <button 
                     type="submit"
-                    className="px-6 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-md shadow-primary/20 transition-all active:scale-95"
+                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-md shadow-primary/20 transition-all active:scale-95"
                   >
                     Post Update
                   </button>

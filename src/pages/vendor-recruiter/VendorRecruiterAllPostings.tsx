@@ -81,7 +81,7 @@ export default function VendorRecruiterAllPostings() {
 
   const loadData = useCallback(async () => {
     if (!supabase) {
-      setErrorMsg("Supabase client is not configured.");
+      setErrorMsg("Cannot connect to the database right now. Please try again later.");
       setIsLoading(false);
       return;
     }
@@ -352,7 +352,7 @@ export default function VendorRecruiterAllPostings() {
         <button
           type="button"
           onClick={() => setScopeFilter((prev) => (prev === "all" ? "assigned" : "all"))}
-          className={`px-3.5 h-[42px] rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
+          className={`h-7 px-3 text-xs rounded-xl font-bold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
             scopeFilter === "assigned"
               ? "bg-primary text-white border-primary"
               : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -373,7 +373,7 @@ export default function VendorRecruiterAllPostings() {
               setScopeFilter("all");
               void loadData();
             }}
-            className="w-[42px] h-[42px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors"
+            className="w-9 h-9 shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors"
             title="Reload Data"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -381,7 +381,7 @@ export default function VendorRecruiterAllPostings() {
           <button
             type="button"
             onClick={() => setCurrentPage(1)}
-            className="px-5 h-[42px] bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors"
+            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
           >
             Search
           </button>
@@ -497,18 +497,18 @@ export default function VendorRecruiterAllPostings() {
                   <button
                     type="button"
                     onClick={() => setJdModalPosting(posting)}
-                    className="px-3 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1"
+                    className="h-7 px-3 text-xs rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1"
                     title="View Job Description"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    Job description
+                    Job Description
                   </button>
                   <button
                     type="button"
                     onClick={() =>
                       navigate(`/dashboard/vendor-recruiter/profiles?jobCode=${encodeURIComponent(posting.id)}`)
                     }
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-primary text-white hover:bg-primary/90 rounded-lg text-xs font-bold transition-colors"
+                    className="h-7 px-3 text-xs flex-1 flex items-center justify-center gap-1.5 bg-primary text-white hover:bg-primary/90 rounded-lg font-bold transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     Add Profile
@@ -519,7 +519,7 @@ export default function VendorRecruiterAllPostings() {
                       setOutreachPosting(posting);
                       setOutreachOpen(true);
                     }}
-                    className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold border border-blue-100 transition-colors"
+                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold border border-blue-100 transition-colors"
                     title="Write a message to candidates about this job"
                   >
                     <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
@@ -528,7 +528,7 @@ export default function VendorRecruiterAllPostings() {
                   <button
                     type="button"
                     onClick={() => setAiTriagePosting(posting)}
-                    className="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 text-xs font-bold inline-flex items-center gap-1"
+                    className="h-7 px-3 text-xs rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-bold inline-flex items-center gap-1"
                     title="AI Sourcing Plan"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -623,7 +623,7 @@ export default function VendorRecruiterAllPostings() {
             <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-primary">
-                  {jdModalPosting.id} · {jdModalPosting.companyName || "Client Requisition"}
+                  {jdModalPosting.id} · {jdModalPosting.companyName || "Client Job"}
                 </span>
                 <h3 className="text-xl font-bold text-slate-800 mt-0.5">{jdModalPosting.title}</h3>
               </div>
@@ -678,7 +678,7 @@ export default function VendorRecruiterAllPostings() {
               <button
                 type="button"
                 onClick={() => setJdModalPosting(null)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-900 hover:bg-slate-100"
+                className="h-9 px-4 text-sm rounded-xl font-semibold text-slate-900 hover:bg-slate-100"
               >
                 Close
               </button>
@@ -689,7 +689,7 @@ export default function VendorRecruiterAllPostings() {
                   setJdModalPosting(null);
                   navigate(`/dashboard/vendor-recruiter/profiles?jobCode=${encodeURIComponent(code)}`);
                 }}
-                className="px-5 py-2 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
+                className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 Add Profile
@@ -822,14 +822,14 @@ export default function VendorRecruiterAllPostings() {
                     <button
                       type="button"
                       onClick={() => setIsStatusModalOpen(false)}
-                      className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 hover:bg-slate-50"
+                      className="h-9 px-4 text-sm flex-1 rounded-xl border border-slate-200 font-bold text-slate-900 hover:bg-slate-50"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={isSaving}
-                      className="flex-1 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary/90 disabled:opacity-60"
+                      className="h-9 px-4 text-sm flex-1 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 disabled:opacity-60"
                     >
                       {isSaving ? "Saving..." : "Save Update"}
                     </button>

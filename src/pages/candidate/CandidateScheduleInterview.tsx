@@ -148,8 +148,8 @@ export default function CandidateScheduleInterview() {
           </div>
 
           <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link to="/dashboard/candidate" className="px-6 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors">
-              Go to dashboard
+            <Link to="/dashboard/candidate" className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors">
+              Go to Dashboard
             </Link>
             <button
               type="button"
@@ -164,9 +164,9 @@ export default function CandidateScheduleInterview() {
                   agreed: false,
                 });
               }}
-              className="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
+              className="h-9 px-4 text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
             >
-              Schedule another
+              Schedule Another
             </button>
           </div>
         </div>
@@ -243,7 +243,7 @@ export default function CandidateScheduleInterview() {
               <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl p-3">
                 {openTimes.error}{' '}
                 <button type="button" onClick={openTimes.reload} className="font-bold underline">
-                  Try again
+                  Try Again
                 </button>
               </p>
             ) : freeDays.length === 0 && (
@@ -347,10 +347,10 @@ export default function CandidateScheduleInterview() {
                   <button
                     type="button"
                     onClick={handleFillFromProfile}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 text-xs font-bold transition-colors"
+                    className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 font-bold transition-colors"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
-                    Auto-fill from profile
+                    Auto-Fill from Profile
                   </button>
                 )}
                 {chosen.length > 0 && (
@@ -359,7 +359,7 @@ export default function CandidateScheduleInterview() {
                     onClick={() =>
                       setFormData((prev) => ({ ...prev, primarySkill: '', secondarySkills: ['', '', '', '', ''] }))
                     }
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold transition-colors"
+                    className="h-7 px-3 text-xs inline-flex items-center gap-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     Reset
@@ -372,7 +372,7 @@ export default function CandidateScheduleInterview() {
               <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl p-3">
                 {skills.error}{' '}
                 <button type="button" onClick={skills.reload} className="font-bold underline">
-                  Try again
+                  Try Again
                 </button>
               </p>
             )}
@@ -495,10 +495,10 @@ export default function CandidateScheduleInterview() {
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setScopeOpen(true)}
-                className="w-full py-2.5 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 text-xs font-bold transition-colors flex items-center justify-center gap-2"
+                className="h-9 px-4 text-sm w-full rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 font-bold transition-colors flex items-center justify-center gap-2"
               >
                 <Layers className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                See what the 60-minute interview covers
+                See What the 60-Minute Interview Covers
               </button>
             )}
 
@@ -530,7 +530,7 @@ export default function CandidateScheduleInterview() {
               onClick={handleSubmit}
               disabled={!isFormValid || isSubmitting}
               className={cn(
-                'w-full py-3.5 px-6 rounded-xl font-bold transition-all shadow-sm flex items-center justify-center gap-2',
+                'h-9 px-4 text-sm w-full rounded-xl font-bold transition-all shadow-sm flex items-center justify-center gap-2',
                 isFormValid
                   ? 'bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20'
                   : 'bg-slate-100 text-slate-900 cursor-not-allowed'

@@ -25,9 +25,9 @@ const ACTION_LABELS: Record<string, string> = {
   self_registered: "Candidate Registered",
   interview_rated: "Interview Rated",
   vendor_submission: "Candidate Submitted",
-  vendor_assignment: "Requisition Assigned",
+  vendor_assignment: "Job Assigned",
   interview_scheduled: "Interview Scheduled",
-  vendor_status_update: "Pipeline Status Updated",
+  vendor_status_update: "Candidate Status Updated",
 };
 
 export default function PortalNotifications({
@@ -95,7 +95,7 @@ export default function PortalNotifications({
         <div className="flex items-center gap-2">
           <button
             onClick={loadNotifications}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition-colors"
+            className="h-9 px-4 text-sm flex items-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors"
           >
             <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
             Refresh
@@ -103,7 +103,7 @@ export default function PortalNotifications({
           <button
             onClick={handleMarkAllRead}
             disabled={unreadCount === 0}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-white hover:bg-primary/90 text-sm font-bold transition-colors disabled:opacity-50"
+            className="h-9 px-4 text-sm flex items-center gap-2 rounded-xl bg-primary text-white hover:bg-primary/90 font-bold transition-colors disabled:opacity-50"
           >
             <CheckCheck className="w-4 h-4" />
             Mark All Read ({unreadCount})
@@ -115,7 +115,7 @@ export default function PortalNotifications({
         <button
           onClick={() => setFilter("all")}
           className={cn(
-            "px-4 py-2 rounded-xl text-sm font-bold transition-colors",
+            "h-9 px-4 text-sm rounded-xl font-bold transition-colors",
             filter === "all"
               ? "bg-slate-900 text-white"
               : "bg-white border border-slate-200 text-slate-900 hover:bg-slate-50"
@@ -126,7 +126,7 @@ export default function PortalNotifications({
         <button
           onClick={() => setFilter("unread")}
           className={cn(
-            "px-4 py-2 rounded-xl text-sm font-bold transition-colors",
+            "h-9 px-4 text-sm rounded-xl font-bold transition-colors",
             filter === "unread"
               ? "bg-primary text-white"
               : "bg-white border border-slate-200 text-slate-900 hover:bg-slate-50"
@@ -184,7 +184,7 @@ export default function PortalNotifications({
                       e.stopPropagation();
                       void handleMarkRead(item.id);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-900 hover:text-primary shrink-0"
+                    className="h-7 px-3 text-xs rounded-lg bg-white border border-slate-200 font-bold text-slate-900 hover:text-primary shrink-0"
                   >
                     Mark Read
                   </button>

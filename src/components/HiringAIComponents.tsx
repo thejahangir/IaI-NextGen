@@ -78,7 +78,7 @@ export function PlainSearchBox({ skills, statuses, onApply }: {
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="inline-flex items-center justify-center gap-2 h-[42px] px-4 bg-blue-50 hover:bg-blue-100 text-[#0085F7] border border-blue-100 rounded-xl text-sm font-bold transition-colors shrink-0 disabled:opacity-60"
+          className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] border border-blue-100 rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
           {loading ? 'Searching...' : 'Search with AI'}
@@ -111,11 +111,11 @@ export function ExtraFilterChips({ filters, onChange }: {
           <button
             type="button"
             onClick={() => onChange(chip.clear)}
-            className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-100 text-xs font-bold text-blue-700 hover:bg-blue-100', focusRing)}
+            className={cn('h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-100 font-bold text-blue-700 hover:bg-blue-100', focusRing)}
           >
             {chip.label}
             <X className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="sr-only">Remove this filter</span>
+            <span className="sr-only">Remove This Filter</span>
           </button>
         </li>
       ))}
@@ -182,7 +182,7 @@ export function CandidateMessageDraft({ status, job, company, comments, followUp
         <p className="text-sm font-bold text-slate-700">Message to the candidate</p>
         <button type="button" onClick={write} disabled={loading || !status} aria-disabled={loading || !status} className={textButton}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
-          {loading ? 'Writing...' : draft ? 'Write again' : 'Draft with AI'}
+          {loading ? 'Writing...' : draft ? 'Write Again' : 'Draft with AI'}
         </button>
       </div>
       {!draft && !error && (
@@ -207,7 +207,7 @@ export function CandidateMessageDraft({ status, job, company, comments, followUp
                 className={textButton}
               >
                 <Mail className="w-4 h-4" aria-hidden="true" />
-                Open in email
+                Open in Email
               </a>
             )}
           </div>
@@ -337,7 +337,7 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
             </p>
             <button type="button" onClick={compare} disabled={labelled.length < 2} className={cn(primaryButton, 'mt-5 w-full disabled:opacity-50')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              Compare {labelled.length} candidates
+              Compare {labelled.length} Candidates
             </button>
           </>
         )}
@@ -370,7 +370,7 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
       </div>
       {result && !loading && (
         <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
-          <button type="button" onClick={compare} className={cn(secondaryButton, 'flex-1')}>Compare again</button>
+          <button type="button" onClick={compare} className={cn(secondaryButton, 'flex-1')}>Compare Again</button>
         </div>
       )}
     </SidePanel>
@@ -433,10 +433,10 @@ export function HiringSummary({ subject }: { subject: CompareSubject; key?: stri
             type="button"
             onClick={write}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60"
+            className="h-7 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-            {loading ? 'Writing...' : result ? 'Write again' : 'Write summary'}
+            {loading ? 'Writing...' : result ? 'Write Again' : 'Write Summary'}
           </button>
         )}
       </div>

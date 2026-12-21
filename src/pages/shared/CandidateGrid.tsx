@@ -181,7 +181,7 @@ export default function CandidateGrid() {
         <button 
           type="button"
           onClick={() => navigate(location.pathname.includes("/antern-recruiter/") ? "/dashboard/antern-recruiter/postings" : "/dashboard/superadmin/escalation")}
-          className="flex items-center justify-center gap-2.5 w-full md:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md hover:shadow-rose-100 transition-all group shrink-0 relative overflow-hidden"
+          className="flex items-center justify-center gap-2 w-full md:w-auto h-9 px-4 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md hover:shadow-rose-100 transition-all group shrink-0 relative overflow-hidden"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-rose-400/0 via-rose-400/10 to-rose-400/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
           <AlertCircle className="w-5 h-5 text-rose-500 group-hover:animate-bounce" />
@@ -199,7 +199,7 @@ export default function CandidateGrid() {
           rated: filteredData.filter((c) => c.rating !== "—").length,
           skills: [...new Set(filteredData.flatMap((c) => c.skills))].slice(0, 8),
         }}
-        buttonLabel="Get AI summary"
+        buttonLabel="Get AI Summary"
       />
 
       {/* Toolbar */}
@@ -241,7 +241,7 @@ export default function CandidateGrid() {
             setFilterSkill("");
             setSearchTerm("");
           }}
-          className="flex items-center gap-2 px-4 h-[42px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors shrink-0 ml-auto text-sm"
+          className="h-9 px-4 text-sm flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors shrink-0 ml-auto"
         >
           <Filter className="w-4 h-4" /> Reset Filters
         </button>

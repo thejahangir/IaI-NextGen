@@ -1,7 +1,7 @@
 // Shared styles and small parts for the content of a SidePanel.
 
 export const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
-const button = `inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold transition-colors disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:cursor-not-allowed ${focusRing}`;
+const button = `inline-flex items-center justify-center gap-2 h-9 px-4 rounded-xl text-sm font-bold transition-colors disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:cursor-not-allowed ${focusRing}`;
 export const primaryButton = `${button} bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20`;
 export const secondaryButton = `${button} bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 disabled:text-slate-300 disabled:hover:bg-white`;
 export const aiButton = `${button} bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-100`;
@@ -30,7 +30,7 @@ export function PanelError({ error, onRetry }: { error: string; onRetry?: () => 
   return (
     <div role="alert" className="rounded-2xl bg-red-50 border border-red-100 p-4">
       <p className="text-sm text-red-600">{error}</p>
-      {onRetry && <button type="button" onClick={onRetry} className={`${secondaryButton} mt-3 py-2`}>Try again</button>}
+      {onRetry && <button type="button" onClick={onRetry} className={`${secondaryButton} mt-3`}>Try Again</button>}
     </div>
   );
 }

@@ -70,7 +70,7 @@ export default function CandidateProfile() {
       ) : (
         <div className="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/60">
           <p role={error ? 'alert' : 'status'} className="text-slate-900">{error || 'Loading your profile...'}</p>
-          {error && <button type="button" onClick={reload} className="mt-4 px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold text-sm transition-colors">Try again</button>}
+          {error && <button type="button" onClick={reload} className="h-9 px-4 text-sm mt-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors">Try Again</button>}
         </div>
       )}
     </div>
@@ -390,10 +390,10 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
               type="button"
               aria-haspopup="dialog"
               onClick={() => setFillOpen(true)}
-              className="w-full mt-3 py-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+              className="h-9 px-4 text-sm w-full mt-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              Fill profile from resume
+              Fill Profile from Resume
             </button>
             <p role="status" className={addedCount ? "mt-3 text-sm text-emerald-700 font-medium" : "sr-only"}>
               {addedCount > 0 && `${addedCount} ${addedCount === 1 ? 'detail' : 'details'} added. Check the form, then save your changes.`}
@@ -404,10 +404,10 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
               type="button"
               aria-haspopup="dialog"
               onClick={() => setBulletCoachOpen(true)}
-              className="w-full mt-3 py-3 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+              className="h-9 px-4 text-sm w-full mt-3 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              Improve resume points with AI
+              Improve Resume Points with AI
             </button>
             <ResumeBulletCoach open={bulletCoachOpen} onOpenChange={setBulletCoachOpen} profile={formData} />
 
@@ -426,7 +426,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
         <button 
           onClick={handleSave}
           disabled={isSaving}
-          className="px-8 py-3 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 flex items-center gap-2"
+          className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 flex items-center gap-2"
         >
           {isSaving ? (
             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

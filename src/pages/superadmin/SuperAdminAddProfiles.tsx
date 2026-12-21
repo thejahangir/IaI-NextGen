@@ -434,7 +434,7 @@ export default function SuperAdminAddProfiles() {
           summaryStats,
           openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
         }}
-        buttonLabel="Check candidates"
+        buttonLabel="Check Candidates"
       />
 
       {/* Candidate Pipeline Flow */}
@@ -470,7 +470,7 @@ export default function SuperAdminAddProfiles() {
 
         <button 
           onClick={() => setShowEscalationModal(true)}
-          className="flex items-center justify-center gap-2.5 w-full md:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md hover:shadow-rose-100 transition-all group shrink-0 relative overflow-hidden"
+          className="flex items-center justify-center gap-2 w-full md:w-auto h-9 px-4 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md hover:shadow-rose-100 transition-all group shrink-0 relative overflow-hidden"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-rose-400/0 via-rose-400/10 to-rose-400/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
           <AlertCircle className="w-5 h-5 text-rose-500 group-hover:animate-bounce" />
@@ -531,21 +531,21 @@ export default function SuperAdminAddProfiles() {
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto justify-end border-t xl:border-t-0 xl:border-l border-border/50 pt-3 xl:pt-0 xl:pl-3">
           <button 
             onClick={handleReload}
-            className="flex items-center justify-center w-[42px] h-[42px] bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
+            className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
             title="Reload Data"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
           <button 
             onClick={handleDownloadGrid}
-            className="flex items-center justify-center w-[42px] h-[42px] bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
+            className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
             title="Download CSV"
           >
             <Download className="w-4 h-4" />
           </button>
           <button 
             onClick={() => setShowSummaryModal(true)}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[42px] px-4 bg-[#0085F7]/10 text-[#0085F7] text-sm font-bold rounded-xl hover:bg-[#0085F7]/20 transition-all shrink-0"
+            className="h-9 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#0085F7]/10 text-[#0085F7] font-bold rounded-xl hover:bg-[#0085F7]/20 transition-all shrink-0"
           >
             <FileText className="w-4 h-4" />
             Summary
@@ -739,7 +739,7 @@ export default function SuperAdminAddProfiles() {
                 </div>
                 <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
                   <button type="button" onClick={() => setShowAddCandidateModal(false)} className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors">Cancel</button>
-                  <button type="submit" disabled={savingCandidate} className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors disabled:opacity-60">
+                  <button type="submit" disabled={savingCandidate} className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors disabled:opacity-60">
                     {savingCandidate ? "Saving..." : "Save Candidate"}
                   </button>
                 </div>
@@ -794,7 +794,7 @@ export default function SuperAdminAddProfiles() {
               </div>
               <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
                 <button onClick={() => setShowUpdateStatusModal(false)} className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors">Cancel</button>
-                <button type="button" onClick={() => void handleSaveStatusUpdate()} className="px-6 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">Update</button>
+                <button type="button" onClick={() => void handleSaveStatusUpdate()} className="h-9 px-4 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">Update</button>
               </div>
             </motion.div>
           </>
@@ -823,7 +823,7 @@ export default function SuperAdminAddProfiles() {
                     <label className="text-xs font-bold text-muted-foreground uppercase">Interview Date</label>
                     <input type="date" value={newScheduleDate} onChange={(e) => setNewScheduleDate(e.target.value)} className="w-full px-3 h-10 bg-white border border-border/50 rounded-xl text-sm" />
                   </div>
-                  <button type="button" onClick={() => void handleScheduleNewRound()} className="h-10 px-5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shrink-0">
+                  <button type="button" onClick={() => void handleScheduleNewRound()} className="h-7 px-3 text-xs rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold shrink-0">
                     + Schedule Round
                   </button>
                 </div>
@@ -939,10 +939,10 @@ export default function SuperAdminAddProfiles() {
               <div className="p-6 overflow-y-auto space-y-6">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <button onClick={() => setSelectedDateRange("last_7_days")} className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'last_7_days' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>Last 7 Days</button>
-                    <button onClick={() => setSelectedDateRange("this_month")} className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'this_month' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>This Month</button>
-                    <button onClick={() => setSelectedDateRange("all")} className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'all' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>All Time</button>
-                    <button onClick={() => setSelectedDateRange("custom")} className={`px-4 h-[42px] rounded-xl text-sm transition-all ${selectedDateRange === 'custom' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>Custom Range</button>
+                    <button onClick={() => setSelectedDateRange("last_7_days")} className={`h-9 px-4 text-sm rounded-xl transition-all ${selectedDateRange === 'last_7_days' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>Last 7 Days</button>
+                    <button onClick={() => setSelectedDateRange("this_month")} className={`h-9 px-4 text-sm rounded-xl transition-all ${selectedDateRange === 'this_month' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>This Month</button>
+                    <button onClick={() => setSelectedDateRange("all")} className={`h-9 px-4 text-sm rounded-xl transition-all ${selectedDateRange === 'all' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>All Time</button>
+                    <button onClick={() => setSelectedDateRange("custom")} className={`h-9 px-4 text-sm rounded-xl transition-all ${selectedDateRange === 'custom' ? 'font-bold bg-secondary border border-border/50 text-foreground shadow-sm' : 'font-medium bg-white border border-border/50 hover:bg-secondary text-muted-foreground'}`}>Custom Range</button>
                   </div>
 
                   <div className={`flex items-center h-[42px] bg-white border border-border/50 rounded-xl overflow-hidden shadow-sm ${selectedDateRange !== 'custom' ? 'opacity-60' : ''}`}>
@@ -1092,8 +1092,8 @@ export default function SuperAdminAddProfiles() {
                     </div>
 
                     <div className="pt-2 flex gap-3">
-                      <button type="button" onClick={() => setEscalationTab("history")} className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">Cancel</button>
-                      <button type="submit" className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20">Submit Escalation</button>
+                      <button type="button" onClick={() => setEscalationTab("history")} className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">Cancel</button>
+                      <button type="submit" className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20">Submit Escalation</button>
                     </div>
                   </form>
                 )}

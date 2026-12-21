@@ -145,7 +145,7 @@ export default function AnternRecruiterCompanyPanels() {
       (!filterName || item.name.toLowerCase().includes(filterName.toLowerCase())) &&
       (!filterSkill || item.primarySkill.toLowerCase().includes(filterSkill.toLowerCase()))
     ));
-    setBanner({ type: "success", text: "Panelist removed from Supabase." });
+    setBanner({ type: "success", text: "Interviewer removed." });
   };
 
   const handleCopyPhone = (id: string, phone: string) => {
@@ -222,10 +222,10 @@ export default function AnternRecruiterCompanyPanels() {
         </div>
         <button
           onClick={() => setAiOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+          className="h-9 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI ideas for interviewers
+          AI Ideas for Interviewers
         </button>
       </div>
 
@@ -288,7 +288,7 @@ export default function AnternRecruiterCompanyPanels() {
 
           <button 
             onClick={handleSearch}
-            className="flex items-center justify-center gap-2 h-[42px] px-6 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 w-full md:w-auto"
+            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 w-full md:w-auto"
           >
             <Search className="w-4 h-4" />
             Search
@@ -316,7 +316,7 @@ export default function AnternRecruiterCompanyPanels() {
           <button 
             onClick={handleReload}
             title="Reload Data"
-            className="flex items-center justify-center h-[42px] w-[42px] bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
+            className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
           >
             <RotateCw className="w-5 h-5" />
           </button>
@@ -331,7 +331,7 @@ export default function AnternRecruiterCompanyPanels() {
               setAddExp("");
               setShowAddModal(true);
             }}
-            className="flex items-center justify-center gap-2 h-[42px] px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 shrink-0"
+            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Panel
@@ -700,7 +700,7 @@ export default function AnternRecruiterCompanyPanels() {
                 <button 
                   onClick={handleSavePanel}
                   disabled={saving}
-                  className="px-8 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 disabled:opacity-50"
+                  className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 disabled:opacity-50"
                 >
                   {saving ? "Saving..." : editingId ? "Update Panel" : "Save Panel"}
                 </button>
@@ -717,7 +717,7 @@ export default function AnternRecruiterCompanyPanels() {
         mode="interview_rounds"
         contextLabel={data[0]?.primarySkill || "Technical Recruiting Panels"}
         existingItems={data.map((p) => p.primarySkill)}
-        acceptLabel="Fill in interviewer"
+        acceptLabel="Fill in Interviewer"
         onAcceptItem={(item) => {
           setAiOpen(false);
           setEditingId(null);

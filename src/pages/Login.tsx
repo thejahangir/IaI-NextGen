@@ -222,18 +222,18 @@ export default function Login() {
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-destructive" />
                   {error || accountError}
-                  {!error && <button type="button" onClick={retry} className="ml-auto shrink-0 underline">Try again</button>}
+                  {!error && <button type="button" onClick={retry} className="ml-auto shrink-0 underline">Try Again</button>}
                 </motion.div>
               )}
 
-              <Button type="submit" disabled={sending} className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
-                {sending ? "Signing in..." : "Sign In"}
+              <Button type="submit" disabled={sending} className="h-9 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+                {sending ? "Signing In..." : "Sign In"}
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
 
               <div className="text-center mt-6">
                 <span className="text-muted-foreground text-sm">Don't have an account? </span>
-                <Link to="/register" className="text-primary font-bold text-sm hover:underline">Sign up</Link>
+                <Link to="/register" className="text-primary font-bold text-sm hover:underline">Sign Up</Link>
               </div>
             </form>
 
@@ -255,7 +255,7 @@ export default function Login() {
                         key={r}
                         onClick={() => handleDemoFill(r)}
                         type="button"
-                        className="px-3 py-1.5 text-xs font-semibold bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors border border-border/50"
+                        className="h-7 px-3 text-xs font-semibold bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition-colors border border-border/50"
                       >
                         {r}
                       </button>
@@ -267,7 +267,7 @@ export default function Login() {
 
             <div className="mt-8 text-center">
               <Link to="/" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors">
-                ← Back to homepage
+                ← Back to Homepage
               </Link>
             </div>
             

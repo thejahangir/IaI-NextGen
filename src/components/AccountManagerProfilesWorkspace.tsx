@@ -253,7 +253,7 @@ export default function AccountManagerProfilesWorkspace({
             dbId: p.id,
             interviewId: iv?.id || null,
             interviewerId: iv?.interviewer_id || "",
-            interviewerName: panel?.full_name || p.interviewerName || "Unassigned Panelist",
+            interviewerName: panel?.full_name || p.interviewerName || "No interviewer yet",
             companyId: p.companyId,
             companyName: p.companyName,
             skillId: iv?.skill_id || p.skillId,
@@ -285,7 +285,7 @@ export default function AccountManagerProfilesWorkspace({
         })
       );
     } catch (err: any) {
-      setBannerMessage({ type: "error", text: err?.message || "Failed to load profiles from Supabase." });
+      setBannerMessage({ type: "error", text: err?.message || "Could not load profiles. Please try again." });
     } finally {
       setIsLoading(false);
     }
@@ -417,7 +417,7 @@ export default function AccountManagerProfilesWorkspace({
             statusName: prof.status,
             followUpDate: prof.interviewDate || "—",
             createdDate: prof.createdDate,
-            comments: prof.feedback || "Candidate registered in pipeline.",
+            comments: prof.feedback || "Candidate added.",
           },
         ]);
       }
@@ -775,7 +775,7 @@ export default function AccountManagerProfilesWorkspace({
             </div>
             <button
               onClick={handleReload}
-              className="flex items-center justify-center gap-2 h-[42px] px-4 bg-slate-100 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all"
+              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-slate-100 text-slate-900 font-bold rounded-xl hover:bg-slate-200 transition-all"
               title="Reset Filters & Reload"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -954,14 +954,14 @@ export default function AccountManagerProfilesWorkspace({
                       href={prof.meetingUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-semibold flex justify-center items-center gap-1.5 text-blue-600 hover:bg-blue-100 bg-blue-50 px-2 py-1.5 rounded-lg border border-blue-100 flex-1 transition-colors"
+                      className="h-7 px-3 text-xs font-semibold flex justify-center items-center gap-1.5 text-blue-600 hover:bg-blue-100 bg-blue-50 rounded-lg border border-blue-100 flex-1 transition-colors"
                     >
                       <Video className="w-3 h-3" /> Join Meeting
                     </a>
                   ) : (
                     <button
                       onClick={() => openScheduleModal(prof)}
-                      className="text-[11px] font-semibold flex justify-center items-center gap-1.5 text-slate-900 hover:bg-slate-100 bg-slate-50 px-2 py-1.5 rounded-lg border border-slate-200 flex-1 transition-colors"
+                      className="h-7 px-3 text-xs font-semibold flex justify-center items-center gap-1.5 text-slate-900 hover:bg-slate-100 bg-slate-50 rounded-lg border border-slate-200 flex-1 transition-colors"
                     >
                       <CalendarClock className="w-3 h-3" /> Schedule Slot
                     </button>
@@ -1034,14 +1034,14 @@ export default function AccountManagerProfilesWorkspace({
             {compareProfiles.length < 2 && <span className="text-slate-900"> · Choose at least 2 to compare.</span>}
           </p>
           <div className="flex gap-2 shrink-0">
-            <button type="button" onClick={() => setCompareIds([])} className="h-10 px-4 bg-slate-100 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-200 transition-all">
+            <button type="button" onClick={() => setCompareIds([])} className="h-9 px-4 text-sm bg-slate-100 text-slate-900 font-bold rounded-xl hover:bg-slate-200 transition-all">
               Clear
             </button>
             <button
               type="button"
               disabled={compareProfiles.length < 2}
               onClick={() => setCompareOpen(true)}
-              className="h-10 px-4 inline-flex items-center gap-2 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50"
+              className="h-9 px-4 text-sm inline-flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50"
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               Compare with AI
@@ -1200,13 +1200,13 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-4 border-t border-slate-100 flex gap-3">
                       <button
                         onClick={() => setIsScheduleModalOpen(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Close
                       </button>
                       <button
                         onClick={() => setIsRescheduling(true)}
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                       >
                         Reschedule
                       </button>
@@ -1226,14 +1226,14 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-6 flex gap-3 mt-4">
                       <button
                         onClick={() => setIsConfirmingReschedule(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
                       <button
                         disabled={isSaving}
                         onClick={handleConfirmReschedule}
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2"
                       >
                         {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                         Yes, Save Schedule
@@ -1274,7 +1274,7 @@ export default function AccountManagerProfilesWorkspace({
                             key={slot.label}
                             type="button"
                             onClick={() => setRescheduleData({ ...rescheduleData, time: slot.label })}
-                            className={`py-2 px-2 text-xs font-semibold rounded-xl border transition-all ${
+                            className={`h-7 px-3 text-xs font-semibold rounded-xl border transition-all ${
                               rescheduleData.time === slot.label
                                 ? "bg-primary/10 border-primary text-primary font-bold"
                                 : "bg-transparent text-slate-900 border-slate-200 hover:bg-slate-50"
@@ -1300,14 +1300,14 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-4 flex gap-3 border-t border-slate-100">
                       <button
                         onClick={() => setIsRescheduling(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Back
                       </button>
                       <button
                         onClick={() => setIsConfirmingReschedule(true)}
                         disabled={!rescheduleData.date || !rescheduleData.time}
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50"
                       >
                         Confirm Reschedule
                       </button>
@@ -1364,14 +1364,14 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-6 flex gap-3 mt-4">
                       <button
                         onClick={() => setIsConfirmingStatusUpdate(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
                       <button
                         disabled={isSaving}
                         onClick={handleConfirmStatusUpdate}
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2"
                       >
                         {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                         Yes, Update Status
@@ -1427,14 +1427,14 @@ export default function AccountManagerProfilesWorkspace({
                     <div className="pt-4 border-t border-slate-100 flex gap-3 relative z-[30]">
                       <button
                         onClick={() => setIsStatusModalOpen(false)}
-                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
                       <button
                         onClick={() => setIsConfirmingStatusUpdate(true)}
                         disabled={!statusUpdateData.status}
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20 disabled:opacity-50"
                       >
                         Save Changes
                       </button>
@@ -1678,10 +1678,10 @@ export default function AccountManagerProfilesWorkspace({
                         setTriageProfile(selectedFeedbackProfile);
                         setTriageOpen(true);
                       }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-bold transition-colors border border-purple-200"
+                      className="h-7 px-3 text-xs flex items-center gap-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold transition-colors border border-purple-200"
                       title="Get AI hiring summary"
                     >
-                      <Sparkles className="w-3.5 h-3.5" /> AI Brief
+                      <Sparkles className="w-3.5 h-3.5" /> AI Summary
                     </button>
                     <button
                       onClick={() => setIsFeedbackModalOpen(false)}
@@ -1870,7 +1870,7 @@ export default function AccountManagerProfilesWorkspace({
               }
             : null
         }
-        actionLabel={triageProfile ? "Mark as selected" : undefined}
+        actionLabel={triageProfile ? "Mark as Selected" : undefined}
         onApplyAction={
           triageProfile
             ? async () => {
@@ -1879,7 +1879,7 @@ export default function AccountManagerProfilesWorkspace({
                   entityType: "candidate",
                   entityId: triageProfile.dbId,
                   statusLabel: "Selected",
-                  notes: "Shortlisted following AI scorecard triage.",
+                  notes: "Shortlisted after an AI check of the interview scores.",
                   actorName,
                 });
                 await loadData();

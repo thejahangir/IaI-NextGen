@@ -323,7 +323,7 @@ export default function SuperAdminPostJob() {
           companiesHiring: [...new Set(data.map((j) => j.company))],
           topSkills: [...new Set(data.map((j) => j.primarySkill))].slice(0, 8),
         }}
-        buttonLabel="Get AI summary"
+        buttonLabel="Get AI Summary"
       />
 
       {/* Filter Panel */}
@@ -356,7 +356,7 @@ export default function SuperAdminPostJob() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button 
                 onClick={handleSearch}
-                className="flex items-center justify-center gap-2 h-[42px] px-6 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
+                className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
               >
                 <Search className="w-4 h-4" />
                 Search
@@ -375,13 +375,13 @@ export default function SuperAdminPostJob() {
             <button 
               onClick={handleReload}
               title="Reload Data"
-              className="flex items-center justify-center h-[42px] w-[42px] bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all"
+              className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all"
             >
               <RotateCw className={loading ? "w-5 h-5 animate-spin" : "w-5 h-5"} />
             </button>
             <button 
               onClick={handleAddJob}
-              className="flex items-center justify-center gap-2 h-[42px] px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95"
+              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95"
             >
               <Plus className="w-4 h-4" />
               Add Job
@@ -431,7 +431,7 @@ export default function SuperAdminPostJob() {
                         setOpenings((n) => n + 1);
                         setApplicantsOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      className="h-7 px-3 text-xs inline-flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <Users className="w-4 h-4" aria-hidden="true" />
                       {counts.error ? "View" : counts.items.find((c) => c.jobId === item.id)?.count ?? (counts.loading ? "..." : 0)}
@@ -651,7 +651,7 @@ export default function SuperAdminPostJob() {
                   <button
                     type="button"
                     onClick={() => setAiVendorOpen(true)}
-                    className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold shrink-0"
+                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold shrink-0"
                   >
                     <Sparkles className="w-4 h-4" />
                     AI Match Vendors
@@ -725,7 +725,7 @@ export default function SuperAdminPostJob() {
                   type="button"
                   disabled={savingVendors}
                   onClick={() => void handleSaveVendors()}
-                  className="px-8 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 disabled:opacity-60"
+                  className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 disabled:opacity-60"
                 >
                   {savingVendors ? "Saving..." : "Save Vendors"}
                 </button>
@@ -779,7 +779,7 @@ export default function SuperAdminPostJob() {
                       setNewEscalationComments("");
                       setShowAddEscalationForm(true);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-primary bg-white border border-primary/20 hover:bg-primary/5 rounded-xl transition-colors shadow-sm"
+                    className="h-9 px-4 text-sm flex items-center gap-2 font-bold text-primary bg-white border border-primary/20 hover:bg-primary/5 rounded-xl transition-colors shadow-sm"
                   >
                     <Plus className="w-4 h-4" /> Add Escalation
                   </button>
@@ -824,7 +824,7 @@ export default function SuperAdminPostJob() {
                     <div className="flex justify-end gap-3 mt-6">
                       <button 
                         onClick={() => { setShowAddEscalationForm(false); setEditingEscId(null); }}
-                        className="px-6 py-2 rounded-xl text-sm font-bold bg-white text-muted-foreground border border-border/50 hover:bg-secondary hover:text-foreground transition-colors"
+                        className="h-9 px-4 text-sm rounded-xl font-bold bg-white text-muted-foreground border border-border/50 hover:bg-secondary hover:text-foreground transition-colors"
                       >
                         CLOSE
                       </button>
@@ -861,7 +861,7 @@ export default function SuperAdminPostJob() {
                           setNewEscalationStatus("Open");
                           await loadJobEscalations(escalationJob);
                         }}
-                        className="px-6 py-2 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 disabled:opacity-50"
+                        className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 disabled:opacity-50"
                         disabled={!newEscalationComments.trim()}
                       >
                         SAVE

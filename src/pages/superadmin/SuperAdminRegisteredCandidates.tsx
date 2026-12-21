@@ -168,7 +168,7 @@ export default function SuperAdminRegisteredCandidates() {
         <div className="flex bg-secondary/50 p-1 rounded-xl border border-border/50 self-end sm:self-auto shrink-0">
           <button
             onClick={() => setView('card')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${
+            className={`h-9 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all ${
               view === 'card' 
                 ? 'bg-white text-primary shadow-sm ring-1 ring-border/50' 
                 : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
@@ -179,7 +179,7 @@ export default function SuperAdminRegisteredCandidates() {
           </button>
           <button
             onClick={() => setView('grid')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${
+            className={`h-9 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all ${
               view === 'grid' 
                 ? 'bg-white text-primary shadow-sm ring-1 ring-border/50' 
                 : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
@@ -203,7 +203,7 @@ export default function SuperAdminRegisteredCandidates() {
           selfRegistered: filteredData.filter((c) => c.registrationSource === "self_registered").length,
           topSkills: [...new Set(filteredData.map((c) => c.primarySkill))].slice(0, 8),
         }}
-        buttonLabel="Check candidates"
+        buttonLabel="Check Candidates"
       />
 
       {/* Filter Panel */}
@@ -254,7 +254,7 @@ export default function SuperAdminRegisteredCandidates() {
             </button>
             <button 
               onClick={handleSearch}
-              className="flex items-center justify-center gap-2 h-9 px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95"
+              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95"
             >
               <Search className="w-4 h-4" />
               Search
@@ -616,7 +616,7 @@ export default function SuperAdminRegisteredCandidates() {
               <div className="px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 bg-secondary/10 rounded-b-3xl">
                 <button 
                   onClick={() => setShowModal(false)}
-                  className="px-6 py-2 text-sm font-bold text-secondary-foreground bg-white border border-border/50 hover:bg-secondary rounded-xl shadow-sm transition-all active:scale-95"
+                  className="h-9 px-4 text-sm font-bold text-secondary-foreground bg-white border border-border/50 hover:bg-secondary rounded-xl shadow-sm transition-all active:scale-95"
                 >
                   Close
                 </button>

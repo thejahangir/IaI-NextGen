@@ -147,14 +147,14 @@ export default function ForgotPassword() {
 
                 {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
 
-                <Button type="submit" disabled={sending} className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+                <Button type="submit" disabled={sending} className="h-9 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
                   {sending ? "Sending..." : "Send Reset Link"}
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
                 
                 <div className="text-center mt-6">
                   <span className="text-muted-foreground text-sm">Remember your password? </span>
-                  <Link to="/login" className="text-primary font-bold text-sm hover:underline">Sign in</Link>
+                  <Link to="/login" className="text-primary font-bold text-sm hover:underline">Sign In</Link>
                 </div>
               </form>
             ) : (
@@ -172,7 +172,7 @@ export default function ForgotPassword() {
                 <p className="text-muted-foreground mb-6">
                   If there is an account for <strong>{email}</strong>, we have sent it a link to reset the password.
                 </p>
-                <Button onClick={() => navigate("/login")} variant="outline" className="w-full h-12 rounded-xl">
+                <Button onClick={() => navigate("/login")} variant="outline" className="h-9 px-4 text-sm w-full rounded-xl">
                   Return to Login
                 </Button>
               </motion.div>
@@ -180,7 +180,7 @@ export default function ForgotPassword() {
 
             <div className="mt-8 text-center">
               <Link to="/" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors">
-                ← Back to homepage
+                ← Back to Homepage
               </Link>
             </div>
             

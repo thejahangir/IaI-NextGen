@@ -120,7 +120,7 @@ export default function SuperAdminProfile() {
           city: city || "Unassigned",
           department: department || "Unassigned",
         }}
-        buttonLabel="Get AI checklist"
+        buttonLabel="Get AI Checklist"
       />
 
       <motion.div
@@ -149,7 +149,7 @@ export default function SuperAdminProfile() {
               type="button"
               onClick={handleSave}
               disabled={saving || loading}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm disabled:opacity-60 transition-all"
+              className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm disabled:opacity-60 transition-all"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : savedNotice ? <CheckCircle2 className="w-4 h-4" /> : <Save className="w-4 h-4" />}
               {saving ? "Saving..." : savedNotice ? "Saved to DB" : "Save Profile"}

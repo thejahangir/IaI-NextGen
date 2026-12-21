@@ -106,14 +106,14 @@ async function callViaDeployedEndpoints(body: Record<string, any>): Promise<any 
   if (body.starCoach) {
     const { notes, targetSkill } = body.starCoach;
     const { data } = await invokeEdge({
-      feedback: { skill: (targetSkill || 'Problem Solving').slice(0, 60), interviewType: 'Behavioral STAR', notes: String(notes).slice(0, 3000) },
+      feedback: { skill: (targetSkill || 'Problem Solving').slice(0, 60), interviewType: 'Work story', notes: String(notes).slice(0, 3000) },
     });
     const fb = data?.feedback;
     if (!fb) return null;
     return {
       starCoach: {
         situation: `In a project focused on ${targetSkill || 'key delivery'}, the team faced the challenge described in your notes.`,
-        task: `You took ownership of resolving the bottleneck and delivering a reliable outcome.`,
+        task: `You took charge, fixed what was slowing things down and delivered a good result.`,
         action: fb.didWell || notes.slice(0, 250),
         result: fb.workOn || 'Shows your main results. Add one real number (for example time or money saved) to make it stand out.',
         metricPrompts: [
@@ -160,13 +160,13 @@ async function callViaDeployedEndpoints(body: Record<string, any>): Promise<any 
       .join('\n')
       .slice(0, 3000);
     const { data } = await invokeEdge({
-      feedback: { skill: rawSkills[0].name.slice(0, 60), interviewType: 'Scorecard Debrief', notes: summaryNotes },
+      feedback: { skill: rawSkills[0].name.slice(0, 60), interviewType: 'Your scores explained', notes: summaryNotes },
     });
     const fb = data?.feedback;
     if (!fb) return null;
     return {
       debrief: {
-        overallTakeaway: `${fb.didWell || ''} ${fb.workOn || ''}`.trim() || 'Review the highest-leverage gaps below to move from good to 5/5.',
+        overallTakeaway: `${fb.didWell || ''} ${fb.workOn || ''}`.trim() || 'Work on the points below to move from good to 5 out of 5.',
         skillBreakdowns: rawSkills.map((s: any) => ({
           skill: s.name,
           expectationGap: s.workOn || `At ${s.score ?? 3}/5, interviewers want more real examples in ${s.name}, including what can go wrong and how you would handle it.`,
@@ -287,7 +287,7 @@ async function callViaDeployedEndpoints(body: Record<string, any>): Promise<any 
           { segment: 'Final questions', minutes: '10 mins', focus: `How you find and fix problems, and your questions for the interviewer` },
         ],
         sampleTopics: qs.slice(0, 4).map((q) => `${q.skill}: ${q.question}`),
-        tip: qs[0]?.goodAnswer?.[0] ? `Anchor answers with concrete examples: ${qs[0].goodAnswer[0]}` : 'Walk through trade-offs clearly before jumping into implementation.',
+        tip: qs[0]?.goodAnswer?.[0] ? `Anchor answers with concrete examples: ${qs[0].goodAnswer[0]}` : 'Explain your choices clearly before you start building.',
       },
     };
   }
@@ -339,7 +339,7 @@ async function callViaDeployedEndpoints(body: Record<string, any>): Promise<any 
         focus: `Other skills (${rawSkills.slice(1, 4).map((s: any) => s.name).join(', ')})`,
         checklist: [
           qs[1]?.goodAnswer?.[0] || `Drill ${rawSkills[1]?.name ?? primarySkill} real project examples`,
-          qs[2]?.question ? `Prepare concise example for: ${qs[2].question}` : 'Time-box two 60-second STAR project walkthroughs',
+          qs[2]?.question ? `Prepare concise example for: ${qs[2].question}` : 'Practise two 60-second stories about your projects',
         ],
       },
     ];
@@ -348,7 +348,7 @@ async function callViaDeployedEndpoints(body: Record<string, any>): Promise<any 
         dayLabel: 'Interview Day',
         focus: 'Read your quick revision notes and check your camera and microphone',
         checklist: [
-          'Run the 5-min Cram Sheet on your Dashboard right before joining',
+          'Read your Quick Revision Notes on the Dashboard just before you join',
           'Prepare 2 thoughtful questions for the interviewer',
         ],
       });
@@ -388,7 +388,7 @@ async function callViaDeployedEndpoints(body: Record<string, any>): Promise<any 
     const { data } = await invokeEdge({
       feedback: {
         skill: Object.keys(scores ?? {})[0] || 'Technical Evaluation',
-        interviewType: 'Calibration Check',
+        interviewType: 'Score check',
         notes: `Scores avg ${avg.toFixed(1)}/5. Strengths: ${didWell}. Gaps: ${workOn}`.slice(0, 3000),
       },
     });
@@ -492,8 +492,8 @@ async function callViaDeployedEndpoints(body: Record<string, any>): Promise<any 
     const flatText = typeof summaryData === 'string' ? summaryData : JSON.stringify(summaryData).slice(0, 4000);
     const { data } = await invokeEdge({
       resumeCheck: {
-        text: `Operational Scope: ${scope}. Snapshot: ${flatText}`,
-        job: { title: `${scope} summary`, skills: ['SLA Compliance', 'Pipeline Velocity', 'Escalation Resolution', 'Panel Coverage'] },
+        text: `Area: ${scope}. Numbers: ${flatText}`,
+        job: { title: `${scope} summary`, skills: ['On-time replies', 'How fast candidates move', 'Escalation Resolution', 'Panel Coverage'] },
       },
     });
     const rc = data?.resumeCheck;
@@ -530,7 +530,7 @@ async function callViaDeployedEndpoints(body: Record<string, any>): Promise<any 
         rootCause: fb.workOn || `An escalation was raised on ${title}. Someone needs to own it and reply on time.`,
         clientReplyDraft: `Thank you for flagging "${title}". Our operations team is actively reviewing the panel timeline and candidate coordination details. We have scheduled a priority follow-up and will share confirmed resolution updates shortly.`,
         nextSteps: [
-          'Verify interview panelist availability and candidate responsiveness log.',
+          'Check that the interviewer is free and that the candidate has replied.',
           fb.didWell || 'Log status update and set a confirmed follow-up date with the Account Manager.',
           'Notify client point of contact once corrective slot/action is locked.',
         ],

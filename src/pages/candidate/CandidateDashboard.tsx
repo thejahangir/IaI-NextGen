@@ -46,8 +46,8 @@ const APPLICATION_STAGE: Record<string, number> = { 'Applied': 1, 'In Review': 2
 const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
 const card = 'bg-white rounded-3xl shadow-sm border border-slate-200/60';
 const heading = 'text-xl font-bold text-slate-800 flex items-center gap-2';
-const primaryButton = `inline-flex w-full sm:w-auto items-center justify-center gap-2 px-8 py-3 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 ${focusRing}`;
-const secondaryButton = `inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors ${focusRing}`;
+const primaryButton = `inline-flex w-full sm:w-auto items-center justify-center gap-2 h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 ${focusRing}`;
+const secondaryButton = `inline-flex items-center justify-center gap-2 h-9 px-4 text-sm bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors ${focusRing}`;
 const textLink = `inline-flex items-center gap-1 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 ${focusRing}`;
 
 const dayText = (d: Date) => {
@@ -138,7 +138,7 @@ export default function CandidateDashboard() {
       {!loaded ? (
         <section className={cn(card, 'p-6 md:p-8')}>
           <p role={interviews.error ? 'alert' : 'status'} className="text-slate-900">{interviews.error || 'Loading your interviews...'}</p>
-          {interviews.error && <button type="button" onClick={interviews.reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
+          {interviews.error && <button type="button" onClick={interviews.reload} className={cn(textLink, 'mt-2 min-h-10')}>Try Again</button>}
         </section>
       ) : upcoming.length > 0 ? (
         <NextInterview key={upcoming[0].id} interview={upcoming[0]} skills={skills} designation={profile?.designation ?? ''} onChanged={interviews.reload} />
@@ -231,14 +231,14 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
             {interview.meetingLink && (
               <a href={interview.meetingLink} target="_blank" rel="noreferrer" className={primaryButton}>
                 <Video className="w-5 h-5" aria-hidden="true" />
-                Join meeting
+                Join Meeting
               </a>
             )}
             <button
               type="button"
               aria-haspopup="dialog"
               onClick={() => setPrepOpen(true)}
-              className={cn(secondaryButton, 'w-full sm:w-auto px-6 py-3')}
+              className={cn(secondaryButton, 'w-full sm:w-auto')}
             >
               <Lightbulb className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
               Practise with AI
@@ -247,10 +247,10 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
               type="button"
               aria-haspopup="dialog"
               onClick={() => setCramOpen(true)}
-              className={cn(secondaryButton, 'w-full sm:w-auto px-6 py-3')}
+              className={cn(secondaryButton, 'w-full sm:w-auto')}
             >
               <Zap className="w-5 h-5 text-amber-500" aria-hidden="true" />
-              Quick revision notes
+              Quick Revision Notes
             </button>
           </div>
           <InterviewActions interview={interview} canChange={interview.at.getTime() > now} onChanged={onChanged} />
@@ -286,7 +286,7 @@ function BookInterview({ first }: { first: boolean }) {
       <p className="mt-2 max-w-xl text-slate-900">Choose a time and your skills. An expert interviewer scores each skill and tells you what to work on.</p>
       <Link to="/dashboard/candidate/schedule" className={cn(primaryButton, 'mt-6')}>
         <Calendar className="w-5 h-5" aria-hidden="true" />
-        Book interview
+        Book Interview
       </Link>
     </section>
   );
@@ -471,12 +471,12 @@ function ToDo({
             }}
             className={textLink}
           >
-            Show the usual list
+            Show the Usual List
           </button>
         ) : options.length > 1 && (
           <button type="button" onClick={planSteps} disabled={ai.loading} aria-disabled={ai.loading} className={textLink}>
             <Sparkles className={cn('w-4 h-4', ai.loading && 'animate-pulse')} aria-hidden="true" />
-            {ai.loading ? 'Planning...' : 'Plan my week with AI'}
+            {ai.loading ? 'Planning...' : 'Plan My Week with AI'}
           </button>
         )}
       </div>
@@ -566,7 +566,7 @@ function RatingProgress({ history, onExplain }: { history: number[]; onExplain: 
       </p>
       <button type="button" aria-haspopup="dialog" onClick={onExplain} className={cn(textLink, 'mt-2 min-h-10')}>
         <Sparkles className="w-4 h-4" aria-hidden="true" />
-        Why it changed
+        Why It Changed
       </button>
     </div>
   );
@@ -607,7 +607,7 @@ function MySkills({ skills, history, onExplainRating }: { skills: SkillFeedback[
           {plan.length > 0 && (
             <button type="button" aria-haspopup="dialog" onClick={() => setPlanOpen(true)} className={textLink}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              Improvement plan
+              Improvement Plan
             </button>
           )}
         </div>
@@ -678,7 +678,7 @@ function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; 
                 <InterviewRow key={i.id} interview={i} actions={n > 0 && <InterviewActions interview={i} canChange={i.at.getTime() > Date.now()} onChanged={onChanged} />}>
                   {i.meetingLink ? (
                     <a href={i.meetingLink} target="_blank" rel="noreferrer" className={cn(textLink, 'min-h-10')} aria-label={`Meeting link for ${dayText(i.at)}, ${timeText(i.at)}`}>
-                      Meeting link
+                      Meeting Link
                     </a>
                   ) : (
                     <span className="text-sm text-slate-900">Finding an interviewer</span>
@@ -689,7 +689,7 @@ function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; 
           ) : (
             <p className="py-4 text-slate-900">No interviews booked.</p>
           )}
-          <Link to="/dashboard/candidate/schedule" className={cn(textLink, 'mt-3 min-h-10')}>{upcoming.length + past.length > 0 ? 'Book another interview' : 'Book an interview'}</Link>
+          <Link to="/dashboard/candidate/schedule" className={cn(textLink, 'mt-3 min-h-10')}>{upcoming.length + past.length > 0 ? 'Book Another Interview' : 'Book an Interview'}</Link>
         </Tabs.Panel>
 
         <Tabs.Panel value="completed" className="mt-3 outline-none">
@@ -749,11 +749,11 @@ function SideSection({ title, icon: Icon, to, linkText, children }: { title: str
 function Applications({ items, loading, error, reload, onCompare }: ReturnType<typeof useMyApplications> & { onCompare: () => void }) {
   const comparable = items.filter((a) => a.status !== 'Not Selected').length >= 2;
   return (
-    <SideSection title="My applications" icon={Briefcase} to="/dashboard/candidate/apply?tab=applied" linkText="View all">
+    <SideSection title="My applications" icon={Briefcase} to="/dashboard/candidate/apply?tab=applied" linkText="View All">
       {comparable && (
         <button type="button" aria-haspopup="dialog" onClick={onCompare} className={cn(textLink, 'mt-2 min-h-10')}>
           <Sparkles className="w-4 h-4" aria-hidden="true" />
-          Compare two jobs
+          Compare Two Jobs
         </button>
       )}
       {items.length > 0 ? (
@@ -782,7 +782,7 @@ function Applications({ items, loading, error, reload, onCompare }: ReturnType<t
           <p role={error ? 'alert' : 'status'} className="mt-3 text-sm text-slate-900">
             {loading ? 'Loading your applications...' : error || 'You have not applied for a job yet.'}
           </p>
-          {error && <button type="button" onClick={reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
+          {error && <button type="button" onClick={reload} className={cn(textLink, 'mt-2 min-h-10')}>Try Again</button>}
         </>
       )}
     </SideSection>
@@ -793,7 +793,7 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
   const matches = rankJobs(jobs, mySkills).filter(({ shared }) => shared.length > 0).slice(0, 2);
 
   return (
-    <SideSection title="Jobs for you" icon={Target} to="/dashboard/candidate/apply" linkText="View all">
+    <SideSection title="Jobs for you" icon={Target} to="/dashboard/candidate/apply" linkText="View All">
       {matches.length > 0 ? (
         <ul className="mt-4 space-y-4">
           {matches.map(({ job, shared, missing }) => (
@@ -809,7 +809,7 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
                   className={cn(textLink, 'shrink-0 text-xs')}
                 >
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  How well I fit
+                  How Well I Fit
                 </button>
               </div>
               <div className="mt-2 rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-3 text-sm">
@@ -833,7 +833,7 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
           <p role={error ? 'alert' : 'status'} className="mt-3 text-sm text-slate-900">
             {loading ? 'Loading jobs...' : error || (mySkills.length === 0 ? 'Add your skills in My Profile to see matching jobs.' : 'No jobs match your skills right now.')}
           </p>
-          {error && <button type="button" onClick={reload} className={cn(textLink, 'mt-2 min-h-10')}>Try again</button>}
+          {error && <button type="button" onClick={reload} className={cn(textLink, 'mt-2 min-h-10')}>Try Again</button>}
         </>
       )}
     </SideSection>
@@ -842,7 +842,7 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
 
 function ProfileViews({ views }: { views: ProfileViewItem[] }) {
   return (
-    <SideSection title="Who viewed you" icon={Eye} to="/dashboard/candidate/viewed" linkText="View all">
+    <SideSection title="Who viewed you" icon={Eye} to="/dashboard/candidate/viewed" linkText="View All">
       {views.length === 0 && <p className="mt-3 text-sm text-slate-900">Nobody has viewed your profile yet.</p>}
       <ul className="mt-4 space-y-3 empty:hidden">
         {views.slice(0, 3).map((v) => (

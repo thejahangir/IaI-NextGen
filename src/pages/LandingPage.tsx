@@ -32,11 +32,11 @@ const CTASection = () => {
               Join hundreds of companies that trust IamInterviewed to find and hire top technical talent with confidence.
             </p>
             <div className="flex flex-col sm:flex-row gap-6 justify-center">
-              <Button size="lg" className="h-16 px-10 text-xl bg-white text-primary hover:bg-white/90 font-bold shadow-2xl">
+              <Button size="lg" className="h-9 px-4 text-sm bg-white text-primary hover:bg-white/90 font-bold shadow-2xl">
                 Get Started Now
                 <ChevronRight className="ml-2 w-6 h-6" />
               </Button>
-              <Button size="lg" variant="outline" className="h-16 px-10 text-xl border-2 border-white/30 text-white font-bold hover:bg-white/10">
+              <Button size="lg" variant="outline" className="h-9 px-4 text-sm border-2 border-white/30 text-white font-bold hover:bg-white/10">
                 Contact Sales
               </Button>
             </div>

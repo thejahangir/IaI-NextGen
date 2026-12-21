@@ -71,7 +71,7 @@ export default function InterviewActions({ interview, canChange, onChanged }: { 
         <Menu.Root>
           <Menu.Trigger className={textButton}>
             <CalendarPlus className="w-4 h-4" aria-hidden="true" />
-            Add to calendar
+            Add to Calendar
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Positioner align="start" sideOffset={4} className="z-50">
@@ -89,13 +89,13 @@ export default function InterviewActions({ interview, canChange, onChanged }: { 
         {canChange && (
           <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={textButton}>
             <CalendarClock className="w-4 h-4" aria-hidden="true" />
-            {interview.newTime ? 'Change request' : 'Reschedule'}
+            {interview.newTime ? 'Change Request' : 'Reschedule'}
           </button>
         )}
         {canChange && (
           <button type="button" onClick={cancel} className={textButton}>
             <CalendarX className="w-4 h-4" aria-hidden="true" />
-            Cancel interview
+            Cancel Interview
           </button>
         )}
       </div>
@@ -202,7 +202,7 @@ function RescheduleForm({ interview, onSent }: { interview: MyInterview; onSent:
       </div>
       <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
         <Dialog.Close className={cn(button, 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200')}>Cancel</Dialog.Close>
-        <button type="submit" disabled={freeDays.length === 0} className={cn(button, 'disabled:opacity-50 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20')}>{sending ? 'Sending...' : interview.interviewer ? 'Send request' : 'Change time'}</button>
+        <button type="submit" disabled={freeDays.length === 0} className={cn(button, 'disabled:opacity-50 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20')}>{sending ? 'Sending...' : interview.interviewer ? 'Send Request' : 'Change Time'}</button>
       </div>
     </form>
   );

@@ -90,10 +90,10 @@ export function ResumeFill({ file, jobId, form, skills, cities, onFill }: {
         type="button"
         onClick={fill}
         disabled={!readable || loading}
-        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] border border-blue-100 rounded-xl text-sm font-bold transition-colors disabled:opacity-50"
+        className="h-9 px-4 text-sm w-full inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] border border-blue-100 rounded-xl font-bold transition-colors disabled:opacity-50"
       >
         {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
-        {loading ? 'Reading the resume...' : jobId ? 'Fill from resume and check the fit' : 'Fill from resume'}
+        {loading ? 'Reading the Resume...' : jobId ? 'Fill from Resume and Check the Fit' : 'Fill from Resume'}
       </button>
       {!readable && !error && (
         <p className="text-xs text-slate-900">{file ? 'AI can read PDF and Word files only.' : 'Choose a resume (PDF or Word file) above to fill the form with AI.'}</p>
@@ -201,7 +201,7 @@ export function OutreachPanel({ open, onOpenChange, job, agency }: {
             </p>
             <button type="button" onClick={write} disabled={!job} className={cn(primaryButton, 'mt-5 w-full')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              Write messages
+              Write Messages
             </button>
           </>
         )}
@@ -235,7 +235,7 @@ export function OutreachPanel({ open, onOpenChange, job, agency }: {
         <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
           <button type="button" onClick={write} className={cn(secondaryButton, 'flex-1')}>
             <FileText className="w-4 h-4" aria-hidden="true" />
-            Write again
+            Write Again
           </button>
         </div>
       )}

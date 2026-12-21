@@ -57,13 +57,13 @@ function CleanupRow({ item, onFixed }: { item: CleanupItem; onFixed: () => void;
       {fix && (
         confirming ? (
           <div className="flex gap-2 shrink-0">
-            <button type="button" onClick={() => setConfirming(false)} disabled={saving} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-900">Cancel</button>
-            <button type="button" onClick={save} disabled={saving} className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-100 text-xs font-bold text-rose-600 disabled:opacity-60">
+            <button type="button" onClick={() => setConfirming(false)} disabled={saving} className="h-7 px-3 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-900">Cancel</button>
+            <button type="button" onClick={save} disabled={saving} className="h-7 px-3 text-xs rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-100 font-bold text-rose-600 disabled:opacity-60">
               {saving ? 'Saving...' : `Yes, ${fix.toLowerCase()}`}
             </button>
           </div>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">{fix}</button>
+          <button type="button" onClick={() => setConfirming(true)} className="h-7 px-3 text-xs shrink-0 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 font-bold text-slate-700">{fix}</button>
         )
       )}
     </li>
@@ -99,7 +99,7 @@ export function DataCleanupCard() {
         {total > 0 && (
           <button type="button" onClick={askOrder} disabled={ai.loading} className={aiChip}>
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-            {ai.loading ? 'Thinking...' : 'What to fix first'}
+            {ai.loading ? 'Thinking...' : 'What to Fix First'}
           </button>
         )}
       </div>
@@ -107,7 +107,7 @@ export function DataCleanupCard() {
       {error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-50 border border-rose-100 px-4 py-2.5 text-xs text-rose-600">
           {error}
-          <button type="button" onClick={reload} className="font-bold underline">Try again</button>
+          <button type="button" onClick={reload} className="font-bold underline">Try Again</button>
         </div>
       ) : loading && total === 0 ? (
         <p role="status" className="text-xs text-slate-900">Checking the data...</p>
@@ -219,7 +219,7 @@ export function AskPlatformCard() {
           placeholder="Ask a question, such as: how many open jobs need React?"
           className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 h-10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
         />
-        <button type="submit" disabled={ai.loading || !question.trim()} className="h-10 px-4 inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-60">
+        <button type="submit" disabled={ai.loading || !question.trim()} className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-60">
           {ai.loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
           {ai.loading ? 'Asking...' : 'Ask'}
         </button>

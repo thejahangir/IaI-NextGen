@@ -166,7 +166,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
                 className={cn(secondaryButton, 'w-full')}
               >
                 <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                {calAI.loading ? 'Checking score alignment...' : 'Check scores match feedback with AI'}
+                {calAI.loading ? 'Checking Scores...' : 'Check Scores Match Feedback with AI'}
               </button>
               <PanelError error={calAI.error} />
               {calibration && !calAI.loading && (
@@ -190,7 +190,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
         </div>
         <div className="border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
           {saveError && <p role="alert" className="mb-3 text-center text-sm font-medium text-red-600">{saveError}</p>}
-          <button type="submit" aria-disabled={loading || saving} className={cn(primaryButton, 'w-full')}>{saving ? 'Saving...' : 'Approve and save'}</button>
+          <button type="submit" aria-disabled={loading || saving} className={cn(primaryButton, 'w-full')}>{saving ? 'Saving...' : 'Approve and Save'}</button>
           <p className="mt-3 text-center text-xs text-slate-900">Check every sentence. The candidate sees it as soon as you save.</p>
         </div>
       </form>

@@ -136,7 +136,7 @@ export default function JobMatchCoach({
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700"
                 >
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? 'Copied' : 'Copy note'}
+                  {copied ? 'Copied' : 'Copy Note'}
                 </button>
               </div>
               <p className="text-sm text-slate-900 leading-relaxed">{result.introNote}</p>

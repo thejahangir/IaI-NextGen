@@ -8,7 +8,7 @@ const HowItWorks = () => {
     employers: [
       { icon: UserPlus, title: "Post a Job", desc: "Define your requirements and technical stack for the role." },
       { icon: Calendar, title: "Schedule Interviews", desc: "Our system automatically matches candidates with the right experts." },
-      { icon: FileText, title: "Get Reports", desc: "Receive detailed technical assessment reports and insights." },
+      { icon: FileText, title: "Get Reports", desc: "Get a detailed interview report with clear feedback." },
       { icon: CheckCircle2, title: "Hire with Confidence", desc: "Make data-driven hiring decisions based on expert evaluations." },
     ],
     interviewers: [
@@ -63,7 +63,7 @@ const HowItWorks = () => {
           >
             THE PROCESS
           </motion.div>
-          <h2 className="text-4xl lg:text-5xl font-extrabold font-heading mb-6 tracking-tight">How it Works</h2>
+          <h2 className="text-4xl lg:text-5xl font-extrabold font-heading mb-6 tracking-tight">How It Works</h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
             A streamlined process designed for efficiency and fairness at every stage of the recruitment journey.
           </p>

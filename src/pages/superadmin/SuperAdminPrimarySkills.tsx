@@ -174,14 +174,14 @@ export default function SuperAdminPrimarySkills() {
             <button
               type="button"
               onClick={() => setAiOpen(true)}
-              className="flex items-center justify-center gap-2 h-12 px-4 bg-blue-50 text-[#0085F7] hover:bg-blue-100 text-xs font-bold rounded-2xl transition-all shrink-0"
+              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
               AI Suggest Skills
             </button>
             <button 
               onClick={handleReload}
-              className="flex items-center justify-center gap-2 h-12 px-5 bg-secondary text-secondary-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all active:scale-95 shrink-0"
+              className="w-9 h-9 flex items-center justify-center gap-2 bg-secondary text-secondary-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all active:scale-95 shrink-0"
               title="Reload Data"
             >
               <RotateCcw className="w-4 h-4" />
@@ -192,7 +192,7 @@ export default function SuperAdminPrimarySkills() {
                 setFormErrors({ name: "", description: "" });
                 setShowAddModal(true);
               }}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-12 px-6 bg-primary text-white text-sm font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 whitespace-nowrap"
+              className="h-9 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 whitespace-nowrap"
             >
               <Plus className="w-5 h-5 shrink-0" />
               Add Skill
@@ -407,7 +407,7 @@ export default function SuperAdminPrimarySkills() {
                   </button>
                   <button 
                     type="submit"
-                    className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Save Skill
                   </button>
@@ -541,7 +541,7 @@ export default function SuperAdminPrimarySkills() {
                   </button>
                   <button 
                     type="submit"
-                    className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Save Changes
                   </button>

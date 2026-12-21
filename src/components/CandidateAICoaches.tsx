@@ -111,7 +111,7 @@ export function CramSheetPanel({
   );
 }
 
-// ---- Feature #5: Post-Interview Scorecard Debrief ----
+// ---- Feature #5: Post-Interview Your scores explained ----
 
 interface DebriefData {
   overallTakeaway: string;
@@ -317,7 +317,7 @@ export function SkillRoiTriggerCard({
         className={cn(aiButton, 'w-full mt-4 bg-white hover:bg-blue-50 text-slate-900 border-0')}
       >
         <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-        Find my next skill
+        Find My Next Skill
       </button>
     </section>
   );

@@ -104,7 +104,7 @@ export default function AnternRecruiterDomain() {
     const newData = data.filter(item => item.id !== id);
     setData(newData);
     setFilteredData(filterDomain ? newData.filter(item => item.name === filterDomain) : newData);
-    setBanner({ type: "success", text: "Domain deleted from Supabase." });
+    setBanner({ type: "success", text: "Domain deleted." });
   };
 
   const handleEditClick = (item: DomainRow) => {
@@ -149,7 +149,7 @@ export default function AnternRecruiterDomain() {
         </div>
         <button
           onClick={() => setAiOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+          className="h-9 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           AI Suggest Domains
@@ -201,7 +201,7 @@ export default function AnternRecruiterDomain() {
 
           <button 
             onClick={handleSearch}
-            className="flex items-center justify-center gap-2 h-[42px] px-6 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 w-full md:w-auto"
+            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 w-full md:w-auto"
           >
             <Search className="w-4 h-4" />
             Search
@@ -229,7 +229,7 @@ export default function AnternRecruiterDomain() {
           <button 
             onClick={handleReload}
             title="Reload Data"
-            className="flex items-center justify-center h-[42px] w-[42px] bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
+            className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all shrink-0"
           >
             <RotateCw className="w-5 h-5" />
           </button>
@@ -240,7 +240,7 @@ export default function AnternRecruiterDomain() {
               setAddDescription("");
               setShowAddModal(true);
             }}
-            className="flex items-center justify-center gap-2 h-[42px] px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 shrink-0"
+            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Domain
@@ -523,7 +523,7 @@ export default function AnternRecruiterDomain() {
                 </button>
                 <button 
                   onClick={handleSaveDomain}
-                  className="px-8 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95"
+                  className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95"
                 >
                   {editingId ? "Update Domain" : "Save Domain"}
                 </button>

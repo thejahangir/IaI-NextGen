@@ -384,7 +384,7 @@ export default function SuperAdminDashboard() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "Unable to load live metrics from Supabase."
+          : "Could not load the latest numbers. Please try again."
       );
     } finally {
       setLoading(false);
@@ -470,7 +470,7 @@ export default function SuperAdminDashboard() {
               <button
                 onClick={handleSearch}
                 disabled={loading}
-                className="h-10 px-4 bg-primary text-primary-foreground text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95 disabled:opacity-60"
+                className="h-9 px-4 text-sm bg-primary text-primary-foreground font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95 disabled:opacity-60"
               >
                 Search
               </button>
@@ -497,7 +497,7 @@ export default function SuperAdminDashboard() {
           weekdayVolume: chartData,
           recentEvents: recentActivity.slice(0, 6).map((a) => `${a.action}: ${a.target}`),
         }}
-        buttonLabel="Get AI summary"
+        buttonLabel="Get AI Summary"
         onActionClick={(act) => {
           const low = act.toLowerCase();
           if (low.includes("escalat")) navigate("/dashboard/superadmin/escalation");
@@ -666,7 +666,7 @@ export default function SuperAdminDashboard() {
 
           <button
             onClick={() => navigate("/dashboard/superadmin/notifications")}
-            className="w-full mt-6 py-2.5 text-sm font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-xl transition-colors"
+            className="h-9 px-4 text-sm w-full mt-6 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-xl transition-colors"
           >
             View All Activity
           </button>

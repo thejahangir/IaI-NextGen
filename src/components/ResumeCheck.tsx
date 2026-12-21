@@ -72,7 +72,7 @@ export default function ResumeCheck({ open, onOpenChange, job }: ResumeCheckProp
       </div>
       {result && !loading && (
         <div className="border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
-          <button type="button" onClick={() => setResult(null)} className={cn(secondaryButton, 'w-full')}>Check another resume</button>
+          <button type="button" onClick={() => setResult(null)} className={cn(secondaryButton, 'w-full')}>Check Another Resume</button>
           <p className="mt-3 text-center text-xs text-slate-900">Written by AI, so it can make mistakes. Add only what is true.</p>
         </div>
       )}

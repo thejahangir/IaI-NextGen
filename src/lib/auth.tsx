@@ -205,8 +205,8 @@ function AccountStatus() {
       <p role={error ? "alert" : "status"} className="max-w-md text-muted-foreground">{error || "Loading your account..."}</p>
       {error && (
         <div className="flex gap-3">
-          <button type="button" onClick={retry} className={`${button} bg-primary text-white hover:bg-primary/90`}>Try again</button>
-          <button type="button" onClick={logout} className={`${button} bg-secondary text-foreground hover:bg-secondary/80`}>Sign out</button>
+          <button type="button" onClick={retry} className={`${button} bg-primary text-white hover:bg-primary/90`}>Try Again</button>
+          <button type="button" onClick={logout} className={`${button} bg-secondary text-foreground hover:bg-secondary/80`}>Sign Out</button>
         </div>
       )}
     </div>

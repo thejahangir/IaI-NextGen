@@ -72,7 +72,7 @@ export default function CandidateInterviewTips() {
                 </p>
                 <ul className="space-y-4 mt-4 list-disc pl-6">
                   <li><strong>Present:</strong> Start with what you are currently doing. <em>"Currently, I'm a Senior Frontend Engineer at TechCorp, where I lead a team of 4 rebuilding our core dashboard in React."</em></li>
-                  <li><strong>Past:</strong> Briefly mention past experiences that are relevant to the role you're applying for. <em>"Before that, I spent 3 years at StartupX optimizing performance and scaling their architecture."</em></li>
+                  <li><strong>Past:</strong> Briefly mention past experiences that are relevant to the role you're applying for. <em>"Before that, I spent 3 years at StartupX making their app faster and helping it handle more users."</em></li>
                   <li><strong>Future:</strong> Conclude with why you are looking for a new opportunity and why this specific company excites you. <em>"I'm now looking to bring my expertise in scalable UI to a company like yours that is pushing the boundaries of AI-driven interfaces."</em></li>
                 </ul>
                 <div className="bg-blue-50/50 p-6 rounded-2xl border border-blue-100 mt-6">
@@ -223,7 +223,7 @@ export default function CandidateInterviewTips() {
                 <p className="text-slate-300 text-sm mb-6">
                   Book a 1-on-1 session with an industry professional for mock interviews and resume reviews.
                 </p>
-                <button className="w-full py-3 bg-[#0085F7] hover:bg-blue-600 text-white rounded-xl text-sm font-bold transition-colors shadow-lg shadow-blue-900/20">
+                <button className="h-9 px-4 text-sm w-full bg-[#0085F7] hover:bg-blue-600 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-900/20">
                   Schedule a Session
                 </button>
               </div>

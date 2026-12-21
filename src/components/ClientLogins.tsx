@@ -113,7 +113,7 @@ function ClientRow({ login, companies, onSaved }: { login: ClientLogin; companie
           onClick={save}
           disabled={saving || companyId === login.companyId}
           aria-label={`Save the company of ${login.name}`}
-          className="h-[42px] px-5 shrink-0 rounded-xl bg-[#0085F7] hover:bg-[#0085F7]/90 text-white text-sm font-bold transition-colors disabled:bg-slate-100 disabled:text-slate-400"
+          className="h-9 px-4 text-sm shrink-0 rounded-xl bg-[#0085F7] hover:bg-[#0085F7]/90 text-white font-bold transition-colors disabled:bg-slate-100 disabled:text-slate-400"
         >
           {saving ? 'Saving...' : 'Save'}
         </button>

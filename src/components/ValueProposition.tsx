@@ -21,20 +21,20 @@ const ValueProposition = () => {
     {
       icon: BrainCircuit,
       title: "Expert Evaluation",
-      desc: "Get insights from top-tier professionals who know exactly what to look for in candidates.",
+      desc: "Get advice from top professionals who know exactly what to look for in candidates.",
       gradient: "from-purple-500/20 to-purple-600/10 text-purple-600",
       accent: "bg-purple-500"
     },
     {
       icon: Target,
       title: "Unbiased Results",
-      desc: "Ensure fairness with structured interview formats and objective scoring rubrics.",
+      desc: "Ensure fairness with structured interview formats and clear scoring guides.",
       gradient: "from-orange-500/20 to-orange-600/10 text-orange-600",
       accent: "bg-orange-500"
     },
     {
       icon: BarChart3,
-      title: "Deep Insights",
+      title: "Clear, Detailed Feedback",
       desc: "Receive comprehensive reports with skill-by-skill breakdowns and comparative analysis.",
       gradient: "from-pink-500/20 to-pink-600/10 text-pink-600",
       accent: "bg-pink-500"

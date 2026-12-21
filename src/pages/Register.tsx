@@ -247,21 +247,21 @@ export default function Register() {
                 </motion.div>
               )}
 
-              <Button type="submit" disabled={sending} className="w-full h-14 rounded-xl text-lg font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
-                {sending ? "Creating your account..." : "Register"}
+              <Button type="submit" disabled={sending} className="h-9 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
+                {sending ? "Creating Your Account..." : "Register"}
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
               
               <div className="text-center mt-6">
                 <span className="text-muted-foreground text-sm">Already have an account? </span>
-                <Link to="/login" className="text-primary font-bold text-sm hover:underline">Sign in</Link>
+                <Link to="/login" className="text-primary font-bold text-sm hover:underline">Sign In</Link>
               </div>
             </form>
             )}
 
             <div className="mt-8 text-center">
               <Link to="/" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors">
-                ← Back to homepage
+                ← Back to Homepage
               </Link>
             </div>
             

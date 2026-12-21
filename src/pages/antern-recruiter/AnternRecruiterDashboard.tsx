@@ -270,14 +270,14 @@ export default function AnternRecruiterDashboard() {
           <div className="flex gap-2 items-center">
             <button 
               onClick={handleReload}
-              className="flex items-center justify-center w-[42px] h-[42px] bg-white border border-slate-200 text-slate-900 rounded-xl hover:bg-slate-50 hover:text-rose-500 transition-colors shadow-sm shrink-0"
+              className="w-9 h-9 flex items-center justify-center bg-white border border-slate-200 text-slate-900 rounded-xl hover:bg-slate-50 hover:text-rose-500 transition-colors shadow-sm shrink-0"
               title="Clear Dates & Reload"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </button>
             <button 
               onClick={() => void loadDashboard()}
-              className="flex items-center justify-center w-[42px] h-[42px] bg-primary text-white rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 shrink-0"
+              className="w-9 h-9 flex items-center justify-center bg-primary text-white rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 shrink-0"
               title="Refresh numbers"
             >
               <Search className="w-4 h-4" />

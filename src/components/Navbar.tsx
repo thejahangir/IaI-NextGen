@@ -66,7 +66,7 @@ const Navbar = () => {
                       className={cn(navigationMenuTriggerStyle(), "bg-transparent hover:bg-primary/5 font-bold px-5 h-10 rounded-xl transition-colors")} 
                       href="#how-it-works"
                     >
-                      How it Works
+                      How It Works
                     </NavigationMenuLink>
                   </NavigationMenuItem>
                   <NavigationMenuItem>
@@ -83,7 +83,7 @@ const Navbar = () => {
               <div className="h-6 w-px bg-border/40 mx-2" />
 
               <div className="flex items-center gap-2">
-                <Button onClick={() => navigate('/login')} className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 px-6 h-10 rounded-xl font-black tracking-tight group">
+                <Button onClick={() => navigate('/login')} className="h-9 px-4 text-sm bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl font-black tracking-tight group">
                   Login
                   <ChevronRight className="ml-1.5 w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
@@ -94,7 +94,7 @@ const Navbar = () => {
             <div className="md:hidden flex items-center">
               <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-foreground hover:bg-primary/5 transition-colors"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-xl text-foreground hover:bg-primary/5 transition-colors"
                 aria-expanded={isOpen}
               >
                 {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -112,13 +112,13 @@ const Navbar = () => {
             className="md:hidden border-t border-border/20 px-6 pb-8 pt-4 bg-white/80 backdrop-blur-xl"
           >
             <div className="space-y-1">
-              <a href="#employers" className="block px-4 py-3 text-lg font-bold hover:bg-primary/5 rounded-xl transition-colors">For Employers</a>
-              <a href="#interviewers" className="block px-4 py-3 text-lg font-bold hover:bg-primary/5 rounded-xl transition-colors">For Interviewers</a>
-              <a href="#candidates" className="block px-4 py-3 text-lg font-bold hover:bg-primary/5 rounded-xl transition-colors">For Candidates</a>
-              <a href="#how-it-works" className="block px-4 py-3 text-lg font-bold hover:bg-primary/5 rounded-xl transition-colors">How it Works</a>
+              <a href="#employers" className="h-9 px-4 text-sm block font-bold hover:bg-primary/5 rounded-xl transition-colors">For Employers</a>
+              <a href="#interviewers" className="h-9 px-4 text-sm block font-bold hover:bg-primary/5 rounded-xl transition-colors">For Interviewers</a>
+              <a href="#candidates" className="h-9 px-4 text-sm block font-bold hover:bg-primary/5 rounded-xl transition-colors">For Candidates</a>
+              <a href="#how-it-works" className="h-9 px-4 text-sm block font-bold hover:bg-primary/5 rounded-xl transition-colors">How It Works</a>
             </div>
             <div className="flex flex-col gap-3 mt-6">
-              <Button onClick={() => { setIsOpen(false); navigate('/login'); }} className="w-full h-12 justify-center bg-primary text-white font-black rounded-xl shadow-lg shadow-primary/20">
+              <Button onClick={() => { setIsOpen(false); navigate('/login'); }} className="h-9 px-4 text-sm w-full justify-center bg-primary text-white font-black rounded-xl shadow-lg shadow-primary/20">
                 Login
               </Button>
             </div>
