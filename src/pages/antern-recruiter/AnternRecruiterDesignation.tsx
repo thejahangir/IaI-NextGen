@@ -128,7 +128,7 @@ export default function AnternRecruiterDesignation() {
     } else {
       const { error } = await supabase.from("company_designations").insert({ company_id: clientCompanyId, name: addName.trim(), description: addDescription.trim() });
       if (error) return;
-      setBanner({ type: "success", text: `Added designation ${addName.trim()} to Supabase.` });
+      setBanner({ type: "success", text: `Added designation ${addName.trim()}.` });
     }
     await loadDesignations();
     setFilterDesignation("");
@@ -175,8 +175,8 @@ export default function AnternRecruiterDesignation() {
       )}
 
       <AdminBriefingCard
-        title="AI Role & Title Taxonomy Brief"
-        subtitle="Gemini summary of standardized titles and role leveling across recruiting pipelines"
+        title="AI summary of job titles"
+        subtitle="A short AI summary of how consistent your job titles and levels are"
         scope="antern_recruiter_designations"
         summaryData={{
           designationCount: data.length,
@@ -538,7 +538,7 @@ export default function AnternRecruiterDesignation() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Designation Suggestions"
+        title="AI designation suggestions"
         mode="designations"
         contextLabel="Engineering, Product, QA & Architecture Roles"
         existingItems={data.map((d) => d.name)}
@@ -551,7 +551,7 @@ export default function AnternRecruiterDesignation() {
           });
           if (error) return false;
           await loadDesignations();
-          setBanner({ type: "success", text: `Added designation "${item.title}" to Supabase.` });
+          setBanner({ type: "success", text: `Added designation "${item.title}".` });
         }}
       />
     </div>

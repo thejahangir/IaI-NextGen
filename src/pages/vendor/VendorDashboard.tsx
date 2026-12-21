@@ -259,8 +259,8 @@ export default function VendorDashboard() {
           </div>
           <p className="text-slate-900 mt-1 text-sm">
             {isScopedToVendor
-              ? `Live agency performance across assigned requisitions (${recruitersCount} active recruiters).`
-              : `Showing shared open requisitions and submission metrics (${recruitersCount} recruiters configured).`}
+              ? `How your agency is doing on the jobs given to you (${recruitersCount} active recruiters).`
+              : `Showing shared open jobs and submissions (${recruitersCount} recruiters set up).`}
           </p>
         </div>
 
@@ -302,10 +302,10 @@ export default function VendorDashboard() {
         </div>
       )}
 
-      {/* Gemini AI Briefing */}
+      {/* Gemini AI summary */}
       <AdminBriefingCard
-        title="AI Vendor Delivery & Submission Briefing"
-        subtitle="Gemini-powered analysis of assigned requisitions, recruiter capacity, and candidate conversion"
+        title="AI summary of your submissions"
+        subtitle="A short AI summary of the jobs given to you, your recruiters' workload and candidate results"
         scope="vendor_dashboard"
         summaryData={{
           agency: vendorCtx?.companyName || "Vendor Agency",
@@ -360,7 +360,7 @@ export default function VendorDashboard() {
         <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-100 shadow-sm p-6 flex flex-col">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-lg font-bold text-slate-800">Submission & Interview Velocity</h3>
+              <h3 className="text-lg font-bold text-slate-800">Submissions and interviews over time</h3>
               <p className="text-xs text-slate-900 mt-0.5">
                 Day-of-week distribution across {fromDate} – {toDate}
               </p>

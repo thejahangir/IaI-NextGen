@@ -47,7 +47,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
   const checkCalibration = () => {
     if (calAI.loading || loading) return;
     if (interview.skills.some((skill) => !scores[skill]) || !didWell.trim() || !workOn.trim()) {
-      setSaveError('Add scores and both feedback fields first to run calibration.');
+      setSaveError('Add scores and both feedback fields first to run the check.');
       return;
     }
     setSaveError('');
@@ -140,7 +140,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
             placeholder="good with hooks, slow to find render bug, did not test edge cases"
             className={cn(field, 'mt-3')}
           />
-          <p id="feedback-notes-privacy" className="mt-2 text-xs text-slate-900">Your notes are sent to Google Gemini without the candidate's name. Leave out other personal details.</p>
+          <p id="feedback-notes-privacy" className="mt-2 text-xs text-slate-900">Your notes are sent to the AI without the candidate's name. Leave out other personal details.</p>
           <button type="button" aria-disabled={loading} onClick={write} className={cn(aiButton, 'mt-4 w-full')}>
             <Sparkles className="w-4 h-4" aria-hidden="true" />
             {loading ? 'Writing...' : 'Write with AI'}
@@ -166,7 +166,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
                 className={cn(secondaryButton, 'w-full')}
               >
                 <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                {calAI.loading ? 'Checking score alignment...' : 'Calibrate scores & feedback with AI'}
+                {calAI.loading ? 'Checking score alignment...' : 'Check scores match feedback with AI'}
               </button>
               <PanelError error={calAI.error} />
               {calibration && !calAI.loading && (

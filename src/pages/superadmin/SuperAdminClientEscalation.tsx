@@ -456,7 +456,7 @@ export default function SuperAdminClientEscalation() {
           {loading ? (
             <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
               <Loader2 className="w-7 h-7 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground font-medium">Loading client escalations from Supabase...</p>
+              <p className="text-sm text-muted-foreground font-medium">Loading client escalations...</p>
             </div>
           ) : filteredData.length === 0 ? (
             <motion.div 
@@ -725,7 +725,7 @@ export default function SuperAdminClientEscalation() {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors disabled:opacity-60"
                       >
                         {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                        {triageAI.loading ? "Drafting..." : "AI Triage & Draft Reply"}
+                        {triageAI.loading ? "Drafting..." : "AI check and draft reply"}
                       </button>
                     </div>
                     {triageAI.error && (

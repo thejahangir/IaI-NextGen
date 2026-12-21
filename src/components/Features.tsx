@@ -25,7 +25,7 @@ const Features = () => {
     {
       icon: FilePieChart,
       title: "Detailed Reports",
-      desc: "Receive comprehensive technical assessment reports with scorecards, feedback, and video highlights.",
+      desc: "Get a full interview report with scores, feedback and video highlights.",
       color: "from-purple-500/20 to-purple-500/5 text-purple-600 dark:text-purple-400"
     },
     {

@@ -81,7 +81,7 @@ export default function AnternClientNotifications() {
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Notifications</h1>
           <p className="text-slate-900 mt-1">
-            Live activity alerts across interviews, ratings, candidate movement, and escalations
+            Updates on interviews, ratings, candidate progress and escalations
           </p>
         </div>
 
@@ -105,8 +105,8 @@ export default function AnternClientNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI Client Activity Digest"
-        subtitle="Gemini summary of urgent hiring signals, rated interviews, and unread notifications"
+        title="AI summary of updates"
+        subtitle="A short AI summary of urgent hiring updates, rated interviews and unread notifications"
         scope="antern_client_notifications"
         summaryData={{
           totalAlerts: items.length,

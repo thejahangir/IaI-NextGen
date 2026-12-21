@@ -249,8 +249,8 @@ export default function AnternClientSubUsers() {
       )}
 
       <AdminBriefingCard
-        title="AI Team Access & Governance Brief"
-        subtitle="Gemini overview of sub-user permission spread across departments and locations"
+        title="AI summary of team access"
+        subtitle="A short AI summary of who has access, by department and location"
         scope="antern_client_sub_users"
         summaryData={{
           companyName,

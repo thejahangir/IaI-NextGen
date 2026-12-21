@@ -221,7 +221,7 @@ export default function SuperAdminAddProfiles() {
         .from("client_escalations")
         .insert({
           company_id: targetCompanyId,
-          title: `Profile Pipeline Escalation (${newEscalationStatus})`,
+          title: `Candidate profile escalation (${newEscalationStatus})`,
           description: escalationComments.trim(),
           severity,
           status,
@@ -426,15 +426,15 @@ export default function SuperAdminAddProfiles() {
       </div>
 
       <AdminBriefingCard
-        title="AI Company Profile Pipeline Coach"
-        subtitle="Spotlight pending scheduling bottlenecks, rating distribution, and escalation risks."
+        title="AI summary of company candidates"
+        subtitle="See interviews waiting to be booked, how ratings are spread and escalations at risk."
         scope="Company Profiles Pipeline"
         summaryData={{
           profilesCount: filteredData.length,
           summaryStats,
           openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
         }}
-        buttonLabel="Analyze Pipeline"
+        buttonLabel="Check candidates"
       />
 
       {/* Candidate Pipeline Flow */}
@@ -587,7 +587,7 @@ export default function SuperAdminAddProfiles() {
                   <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
                     <div className="flex items-center justify-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                      <span>Loading candidate profiles from Supabase...</span>
+                      <span>Loading candidate profiles...</span>
                     </div>
                   </td>
                 </tr>
@@ -932,7 +932,7 @@ export default function SuperAdminAddProfiles() {
               <div className="flex items-center justify-between p-6 border-b border-border/50 shrink-0">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-[#0085F7]/10 rounded-lg"><FileText className="w-5 h-5 text-[#0085F7]" /></div>
-                  <h3 className="text-xl font-bold font-heading text-foreground">Live Pipeline Summary</h3>
+                  <h3 className="text-xl font-bold font-heading text-foreground">Candidate summary</h3>
                 </div>
                 <button onClick={() => setShowSummaryModal(false)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
               </div>
@@ -999,7 +999,7 @@ export default function SuperAdminAddProfiles() {
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
                   <h2 className="text-xl font-bold text-slate-800">Escalation Manager</h2>
-                  <p className="text-sm font-medium text-slate-900 mt-0.5">Manage escalations stored in Supabase</p>
+                  <p className="text-sm font-medium text-slate-900 mt-0.5">Manage escalations</p>
                 </div>
                 <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
@@ -1106,7 +1106,7 @@ export default function SuperAdminAddProfiles() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI Pipeline Candidate Brief"
+        title="AI candidate summary"
         mode="candidate_pipeline_brief"
         subject={
           triageProfile

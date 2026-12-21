@@ -52,7 +52,7 @@ async function extractText(file: File): Promise<string> {
 
 /** Throws an Error whose message can be shown to the user. */
 export async function readResume(file: File) {
-  if (!/\.(pdf|docx)$/i.test(file.name)) throw new Error('Choose a PDF or DOCX file. Older .doc files cannot be read.');
+  if (!/\.(pdf|docx)$/i.test(file.name)) throw new Error('Choose a PDF or Word file. Very old Word files (.doc) cannot be read.');
   if (file.size > MAX_BYTES) throw new Error('This file is larger than 5 MB. Choose a smaller one.');
   let text: string;
   try {
@@ -60,7 +60,7 @@ export async function readResume(file: File) {
   } catch {
     throw new Error('This file could not be opened. Check that it is not damaged or password protected.');
   }
-  if (text.trim().length < 100) throw new Error('No text was found in this file. It may be a scanned image. Choose a PDF or DOCX with real text.');
+  if (text.trim().length < 100) throw new Error('No text was found in this file. It may be a scanned image. Choose a PDF or Word file with real text.');
   return separateContact(text);
 }
 

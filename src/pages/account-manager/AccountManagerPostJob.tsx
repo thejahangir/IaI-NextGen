@@ -314,8 +314,8 @@ export default function AccountManagerPostJob() {
       </div>
 
       <AdminBriefingCard
-        title="AI Requisition & Sourcing Health"
-        subtitle="Audit client job openings, zero-applicant roles, and active hiring demand."
+        title="AI summary of client job openings"
+        subtitle="Check client job openings, jobs with no applicants and current hiring needs."
         scope="Account Manager Post Job"
         summaryData={{
           totalJobs: data.length,
@@ -323,7 +323,7 @@ export default function AccountManagerPostJob() {
           companiesHiring: [...new Set(data.map((j) => j.company))],
           topSkills: [...new Set(data.map((j) => j.primarySkill))].slice(0, 8),
         }}
-        buttonLabel="Brief Requisitions"
+        buttonLabel="Get AI summary"
       />
 
       {/* Filter Panel */}
@@ -960,7 +960,7 @@ export default function AccountManagerPostJob() {
       <AdminTaxonomyPanel
         open={aiVendorOpen}
         onOpenChange={setAiVendorOpen}
-        title="AI Vendor Sourcing Advisor"
+        title="AI vendor suggestions"
         mode="vendor_match"
         contextLabel={vendorJob ? `${vendorJob.jobTitle} (${vendorJob.primarySkill}) — ${vendorJob.company}` : ""}
         existingItems={addedVendors.map((v) => v.name)}

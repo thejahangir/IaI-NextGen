@@ -173,7 +173,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
               onChange={(e) => setAnswers((all) => ({ ...all, [index]: e.target.value }))}
               className={cn(field, 'mt-3')}
             />
-            <p id="practice-answer-privacy" className="mt-2 text-xs text-slate-900">Your answer is sent to Google Gemini. Leave out personal details.</p>
+            <p id="practice-answer-privacy" className="mt-2 text-xs text-slate-900">Your answer is sent to the AI. Leave out personal details.</p>
 
             <div className="mt-4 flex flex-wrap gap-3">
               <button

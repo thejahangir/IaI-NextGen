@@ -21,7 +21,7 @@ interface StarStory {
 }
 
 const PITCH_FALLBACK = 'Could not generate intro scripts right now. Check your connection and try again.';
-const STAR_FALLBACK = 'Could not structure your STAR story right now. Check your connection and try again.';
+const STAR_FALLBACK = 'Could not write your story right now. Check your connection and try again.';
 
 /** Interactive Gemini Pitch Builder & Behavioral STAR Coach embedded in Interview Tips. */
 export default function InterviewTipsCoach() {
@@ -97,13 +97,13 @@ export default function InterviewTipsCoach() {
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-[#0085F7] text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            Interactive Gemini Coach
+            AI coach
           </span>
           <h2 className="text-2xl font-bold font-heading text-slate-900 mt-2">
-            Practice Your Pitch & STAR Stories
+            Practise your introduction and your work stories
           </h2>
           <p className="text-sm text-slate-900 mt-1">
-            Generate tailored 60-second intros from your profile or turn rough project notes into structured STAR answers.
+            Get a 60-second introduction made from your profile, or turn rough notes about your work into a clear story: the situation, your task, what you did and the result.
           </p>
         </div>
 
@@ -117,7 +117,7 @@ export default function InterviewTipsCoach() {
             )}
           >
             <Mic className="w-4 h-4" />
-            60s Intro Builder
+            60-second introduction
           </button>
           <button
             type="button"
@@ -128,7 +128,7 @@ export default function InterviewTipsCoach() {
             )}
           >
             <Target className="w-4 h-4" />
-            STAR Story Refiner
+            Turn notes into a clear story
           </button>
         </div>
       </div>
@@ -160,7 +160,7 @@ export default function InterviewTipsCoach() {
             </button>
           </div>
 
-          <PanelLoading show={pitchAI.loading} text="Writing 3 personalized Present-Past-Future pitch scripts..." />
+          <PanelLoading show={pitchAI.loading} text="Writing 3 short introductions for you..." />
           {!pitchAI.loading && <PanelError error={pitchAI.error} onRetry={handleGeneratePitch} />}
 
           {scripts.length > 0 && !pitchAI.loading && (
@@ -191,14 +191,14 @@ export default function InterviewTipsCoach() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-1">
               <label htmlFor="star-skill" className="block text-sm font-bold text-slate-700 mb-1.5">
-                Skill / Theme
+                Skill or topic
               </label>
               <input
                 id="star-skill"
                 type="text"
                 value={targetSkill}
                 onChange={(e) => setTargetSkill(e.target.value)}
-                placeholder="e.g. Conflict resolution or API scaling"
+                placeholder="e.g. Solving a disagreement in the team"
                 className={field}
               />
             </div>
@@ -211,7 +211,7 @@ export default function InterviewTipsCoach() {
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. Checkout API slowed down during sale traffic, I profiled DB queries, added Redis caching and batching, cut timeout errors..."
+                placeholder="e.g. Our checkout page became slow during a big sale. I found the cause, fixed it, and errors dropped..."
                 className={`${field} resize-y`}
               />
             </div>
@@ -225,11 +225,11 @@ export default function InterviewTipsCoach() {
               className={primaryButton}
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              {starAI.loading ? 'Structuring story...' : 'Turn Notes Into STAR Story'}
+              {starAI.loading ? 'Structuring story...' : 'Turn my notes into a story'}
             </button>
           </div>
 
-          <PanelLoading show={starAI.loading} text="Structuring your notes into Situation, Task, Action, Result..." />
+          <PanelLoading show={starAI.loading} text="Turning your notes into a clear story..." />
           {!starAI.loading && <PanelError error={starAI.error} onRetry={handleRefineStar} />}
 
           {star && !starAI.loading && (
@@ -252,13 +252,13 @@ export default function InterviewTipsCoach() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-amber-50/70 border border-amber-200/70 rounded-2xl p-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">Metrics to add for stronger impact</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">Numbers to add to make it stronger</h4>
                   <ul className="space-y-1 text-sm text-slate-700 list-disc pl-4">
                     {star.metricPrompts.map((m, i) => <li key={i}>{m}</li>)}
                   </ul>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl p-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Behavioral questions this answers</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Interview questions this story answers</h4>
                   <ul className="space-y-1 text-sm text-slate-700 list-disc pl-4">
                     {star.answersQuestions.map((q, i) => <li key={i}>{q}</li>)}
                   </ul>

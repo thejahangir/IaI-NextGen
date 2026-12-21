@@ -186,10 +186,10 @@ export default function InterviewerPickupSchedule() {
                     type="button"
                     onClick={() => openScope(interview)}
                     className="inline-flex justify-center items-center gap-1.5 px-3 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-sm font-bold transition-colors shrink-0"
-                    title="Preview AI interview scope & fit"
+                    title="Check what this interview covers and if it fits you"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    AI Scope
+                    AI check
                   </button>
                   <button 
                     onClick={() => pickUp(interview)}

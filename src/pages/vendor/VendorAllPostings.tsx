@@ -257,7 +257,7 @@ export default function VendorAllPostings() {
                 ? "bg-primary text-white border-primary"
                 : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
             }`}
-            title="Toggle between all open postings and agency-assigned postings"
+            title="Switch between all open jobs and jobs given to your agency"
           >
             <AgencyBuildingIcon className="w-3.5 h-3.5" />
             {scopeFilter === "assigned"
@@ -409,7 +409,7 @@ export default function VendorAllPostings() {
                     className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 transition-colors"
                   >
                     <PreviewEyeIcon className="w-3.5 h-3.5" />
-                    View JD
+                    View job description
                   </button>
                   <button
                     type="button"
@@ -435,7 +435,7 @@ export default function VendorAllPostings() {
                     type="button"
                     onClick={() => setAiTriagePosting(posting)}
                     className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition-colors"
-                    title="AI Requisition Match & Sourcing Triage"
+                    title="AI: which jobs need candidates first"
                   >
                     <AiSparklesIcon className="w-3.5 h-3.5" />
                     AI
@@ -473,8 +473,8 @@ export default function VendorAllPostings() {
 
       {showBriefingDrawer && (
         <AdminBriefingCard
-          title="AI Vendor Requisition Match & Priority Coach"
-          subtitle="Gemini ranking of open requisitions by submission gap, urgency, and recruiter coverage"
+          title="AI: which jobs need candidates first"
+          subtitle="AI ranks open jobs by how many more candidates they need and how urgent they are"
           scope="vendor_postings"
           summaryData={{
             agency: vendorCtx?.companyName || "Vendor Agency",
@@ -690,7 +690,7 @@ export default function VendorAllPostings() {
         </div>
       )}
 
-      {/* Per-Job AI Triage Drawer */}
+      {/* Per-Job AI check Drawer */}
       <OutreachPanel open={outreachOpen} onOpenChange={setOutreachOpen} job={outreachPosting} agency={vendorCtx?.companyName || ""} />
 
       <AdminTriagePanel
@@ -698,7 +698,7 @@ export default function VendorAllPostings() {
         onOpenChange={(open) => {
           if (!open) setAiTriagePosting(null);
         }}
-        title={aiTriagePosting ? `AI Sourcing Plan · ${aiTriagePosting.id}` : "AI Sourcing Plan"}
+        title={aiTriagePosting ? `AI plan to find candidates · ${aiTriagePosting.id}` : "AI plan to find candidates"}
         mode="job"
         subject={aiTriagePosting || {}}
         subjectLabel={

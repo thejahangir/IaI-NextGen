@@ -314,8 +314,8 @@ export default function SuperAdminPostJob() {
       </div>
 
       <AdminBriefingCard
-        title="AI Job Postings & Demand Briefing"
-        subtitle="Audit active openings, high-demand skills, and postings with zero applicants."
+        title="AI summary of job postings"
+        subtitle="Check open jobs, skills in demand and jobs with no applicants."
         scope="SuperAdmin Job Postings"
         summaryData={{
           totalJobs: data.length,
@@ -323,7 +323,7 @@ export default function SuperAdminPostJob() {
           companiesHiring: [...new Set(data.map((j) => j.company))],
           topSkills: [...new Set(data.map((j) => j.primarySkill))].slice(0, 8),
         }}
-        buttonLabel="Brief Openings"
+        buttonLabel="Get AI summary"
       />
 
       {/* Filter Panel */}
@@ -960,7 +960,7 @@ export default function SuperAdminPostJob() {
       <AdminTaxonomyPanel
         open={aiVendorOpen}
         onOpenChange={setAiVendorOpen}
-        title="AI Vendor Sourcing Advisor"
+        title="AI vendor suggestions"
         mode="vendor_match"
         contextLabel={vendorJob ? `${vendorJob.jobTitle} (${vendorJob.primarySkill}) — ${vendorJob.company}` : ""}
         existingItems={addedVendors.map((v) => v.name)}

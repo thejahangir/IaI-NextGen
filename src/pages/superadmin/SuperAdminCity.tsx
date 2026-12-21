@@ -258,7 +258,7 @@ export default function SuperAdminCity() {
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading cities from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading cities...</p>
           </div>
         ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">
@@ -676,9 +676,9 @@ export default function SuperAdminCity() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Tech Hub City Recommendations"
+        title="AI city suggestions"
         mode="city_hubs"
-        contextLabel={filterCountry ? getCountryName(filterCountry) : "Global Tech Recruitment Hubs"}
+        contextLabel={filterCountry ? getCountryName(filterCountry) : "Cities for technology hiring"}
         existingItems={data.map((d) => d.name)}
         acceptLabel="Add City"
         onAcceptItem={async (item) => {

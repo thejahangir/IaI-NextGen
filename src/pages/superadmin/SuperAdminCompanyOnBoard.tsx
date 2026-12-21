@@ -134,12 +134,12 @@ export default function SuperAdminCompanyOnBoard() {
       {/* Header Section */}
       <div>
         <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Company On Board</h2>
-        <p className="text-muted-foreground mt-1">Manage onboarded companies and configure their access permissions.</p>
+        <p className="text-muted-foreground mt-1">Manage the companies on the platform and what they can access.</p>
       </div>
 
       <AdminBriefingCard
-        title="AI Quota & Contract Health Advisor"
-        subtitle="Audit client quotas, upcoming contract renewals, and inactive accounts."
+        title="AI check of company limits and contracts"
+        subtitle="Check interview limits, contracts ending soon and inactive accounts."
         scope="Company Onboarding & Quota Governance"
         summaryData={{
           totalCompanies: stats.total,
@@ -152,7 +152,7 @@ export default function SuperAdminCompanyOnBoard() {
             contractEnd: c.endDate,
           })),
         }}
-        buttonLabel="Audit Quotas"
+        buttonLabel="Check limits"
       />
 
       {/* KPI Cards */}
@@ -261,7 +261,7 @@ export default function SuperAdminCompanyOnBoard() {
         {loading ? (
           <div className="bg-white p-12 rounded-3xl border border-border/50 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading companies from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading companies...</p>
           </div>
         ) : filteredData.map((item, index) => (
           <motion.div 
@@ -343,7 +343,7 @@ export default function SuperAdminCompanyOnBoard() {
               <Building2 className="w-8 h-8 text-muted-foreground" />
             </div>
             <h3 className="text-lg font-bold text-foreground">No companies found</h3>
-            <p className="text-muted-foreground mt-1 max-w-sm">There are no onboarded companies matching your search criteria.</p>
+            <p className="text-muted-foreground mt-1 max-w-sm">No companies match your search.</p>
           </div>
         )}
       </motion.div>
@@ -370,7 +370,7 @@ export default function SuperAdminCompanyOnBoard() {
                       <span className="text-2xl font-black text-white">{selectedCompany.companyName.charAt(0)}</span>
                     </div>
                     <div>
-                      <h3 className="text-2xl font-bold font-heading text-white">Configuration</h3>
+                      <h3 className="text-2xl font-bold font-heading text-white">Settings</h3>
                       <p className="text-sm font-medium text-blue-100 mt-0.5 opacity-90">{selectedCompany.companyName}</p>
                     </div>
                   </div>

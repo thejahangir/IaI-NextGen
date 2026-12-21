@@ -98,7 +98,7 @@ function Writer({ job, onUse }: { job: JobDescriptionFieldProps['job']; onUse: (
           <div>
             <label htmlFor="job-notes" className="block text-sm font-bold">Anything else? (optional)</label>
             <textarea id="job-notes" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Works with the payments team. Some on-call support." className={cn(field, 'mt-2')} />
-            <p className="mt-2 text-xs text-slate-900">This is sent to Google Gemini. Leave out confidential client details.</p>
+            <p className="mt-2 text-xs text-slate-900">This is sent to the AI. Leave out private client details.</p>
           </div>
           <button type="submit" aria-disabled={loading} className={cn(draft ? secondaryButton : aiButton, 'w-full')}>
             <Sparkles className="w-4 h-4" aria-hidden="true" />

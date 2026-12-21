@@ -236,7 +236,7 @@ export default function AnternRecruiterDashboard() {
             transition={{ delay: 0.1 }}
             className="text-slate-900 mt-2 font-medium"
           >
-            Overview of your recruiting pipeline and interviews.
+            Overview of your candidates and interviews.
           </motion.p>
         </div>
 
@@ -278,7 +278,7 @@ export default function AnternRecruiterDashboard() {
             <button 
               onClick={() => void loadDashboard()}
               className="flex items-center justify-center w-[42px] h-[42px] bg-primary text-white rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 shrink-0"
-              title="Refresh Filtered Metrics"
+              title="Refresh numbers"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -293,8 +293,8 @@ export default function AnternRecruiterDashboard() {
       )}
 
       <AdminBriefingCard
-        title="AI Recruiter Funnel & SLA Briefing"
-        subtitle="Gemini-powered analysis of interview conversion, open escalations, and daily interview load"
+        title="AI summary of your recruiting"
+        subtitle="A short AI summary of interview results, open escalations and today's interviews"
         scope="antern_recruiter_dashboard"
         summaryData={{
           dateRange: { startDate: startDate || "All", endDate: endDate || "All" },
@@ -348,7 +348,7 @@ export default function AnternRecruiterDashboard() {
           className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm"
         >
           <div className="mb-6">
-            <h3 className="text-lg font-bold text-slate-800">Recruitment Funnel</h3>
+            <h3 className="text-lg font-bold text-slate-800">Candidates at each stage</h3>
             <p className="text-sm font-medium text-slate-900">Conversion across hiring stages</p>
           </div>
           <div className="h-[300px] w-full">

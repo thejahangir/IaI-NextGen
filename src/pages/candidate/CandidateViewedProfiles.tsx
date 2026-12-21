@@ -123,7 +123,7 @@ export default function CandidateViewedProfiles() {
               className="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl text-sm font-bold transition-colors inline-flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              AI View Insights
+              AI view summary
             </button>
           )}
 
@@ -155,9 +155,9 @@ export default function CandidateViewedProfiles() {
         </div>
       </div>
 
-      <SidePanel open={insightOpen} onOpenChange={setInsightOpen} title="Recruiter View Insights" icon={Sparkles}>
+      <SidePanel open={insightOpen} onOpenChange={setInsightOpen} title="Who viewed your profile" icon={Sparkles}>
         <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={aiLoading}>
-          <PanelLoading show={aiLoading} text="Analyzing company view and unlock patterns..." />
+          <PanelLoading show={aiLoading} text="Looking at which companies viewed and unlocked your profile..." />
           {!aiLoading && <PanelError error={aiError} onRetry={analyzeViews} />}
 
           {insight && !aiLoading && (

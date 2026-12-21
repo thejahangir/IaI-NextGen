@@ -148,12 +148,12 @@ export default function SuperAdminProfilesDashboard() {
       {/* Header Section */}
       <div>
         <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Profiles Dashboard</h2>
-        <p className="text-muted-foreground mt-1">Overview of candidate profile pipeline across companies.</p>
+        <p className="text-muted-foreground mt-1">Overview of candidate profiles across companies.</p>
       </div>
 
       <AdminBriefingCard
-        title="AI Funnel Conversion & Bottleneck Insights"
-        subtitle="Analyze Received → Scheduled → Rated conversion across client accounts and recruiters."
+        title="AI summary of candidate progress"
+        subtitle="See how many candidates move from received to booked to rated, by client and recruiter."
         scope="Company Profiles Funnel"
         summaryData={{
           received: stats.received,
@@ -166,7 +166,7 @@ export default function SuperAdminProfilesDashboard() {
             rated: c.profilesRated,
           })),
         }}
-        buttonLabel="Analyze Funnel"
+        buttonLabel="Check progress"
       />
 
       {/* KPI Cards */}
@@ -285,7 +285,7 @@ export default function SuperAdminProfilesDashboard() {
         {loading ? (
           <div className="bg-white p-12 rounded-3xl border border-border/50 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading pipeline metrics from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading numbers...</p>
           </div>
         ) : filteredData.map((item, index) => {
           const scheduledPercent = calculatePercentage(item.profilesScheduled, item.profilesReceived);

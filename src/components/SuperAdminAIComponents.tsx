@@ -42,7 +42,7 @@ export function AdminBriefingCard({
   subtitle,
   scope,
   summaryData,
-  buttonLabel = 'AI Briefing',
+  buttonLabel = 'AI summary',
   onActionClick,
 }: {
   title: string;
@@ -53,13 +53,13 @@ export function AdminBriefingCard({
   onActionClick?: (action: string) => void;
 }) {
   const [result, setResult] = useState<AdminBriefingResult | null>(null);
-  const ai = useAI('Could not generate the AI briefing right now. Please try again.');
+  const ai = useAI('Could not get the AI summary right now. Please try again.');
 
   const runBriefing = () => {
     void ai.run(async () => {
       const res = await callAI(
         { adminBriefing: { scope, summaryData } },
-        'Could not generate the AI briefing right now. Please try again.'
+        'Could not get the AI summary right now. Please try again.'
       );
       if (res.adminBriefing) setResult(res.adminBriefing as AdminBriefingResult);
     });
@@ -82,7 +82,7 @@ export function AdminBriefingCard({
           className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60"
         >
           {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-          {ai.loading ? 'Analyzing...' : result ? 'Refresh AI Insights' : buttonLabel}
+          {ai.loading ? 'Analyzing...' : result ? 'Refresh AI summary' : buttonLabel}
         </button>
       </div>
 
@@ -201,12 +201,12 @@ export function AdminTriagePanel({
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={ai.loading}>
         {subjectLabel && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7]">Record Under Review</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7]">Details being checked</p>
             <p className="text-sm font-bold text-slate-900 mt-1">{subjectLabel}</p>
           </div>
         )}
 
-        <PanelLoading show={ai.loading} text="Evaluating signals and operational fit..." />
+        <PanelLoading show={ai.loading} text="Checking the details..." />
         {!ai.loading && <PanelError error={ai.error} onRetry={runTriage} />}
 
         {data && !ai.loading && (
@@ -217,23 +217,23 @@ export function AdminTriagePanel({
 
             <dl className="space-y-4 text-sm">
               <PointList
-                title="Strengths & Verified Signals"
+                title="Strengths"
                 className="text-emerald-700"
                 points={data.strengths}
                 empty="No standout strengths captured yet."
               />
               <PointList
-                title="Watchouts & Missing Checks"
+                title="Things to check"
                 className="text-amber-700"
                 points={data.watchouts}
-                empty="No major risk flags detected."
+                empty="No big problems found."
               />
             </dl>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
-                Recommended Decision
+                Suggested decision
               </p>
               <p className="text-sm font-semibold text-slate-800">{data.recommendation}</p>
             </div>
@@ -309,11 +309,11 @@ export function AdminTaxonomyPanel({
     <SidePanel open={open} onOpenChange={onOpenChange} title={title} icon={Sparkles}>
       <div className="flex-1 overflow-y-auto p-6 space-y-5" aria-busy={ai.loading}>
         <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7]">Target Scope</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7]">Area</p>
           <p className="text-sm font-bold text-slate-900 mt-1">{contextLabel}</p>
         </div>
 
-        <PanelLoading show={ai.loading} text="Designing recommendations..." />
+        <PanelLoading show={ai.loading} text="Getting suggestions..." />
         {!ai.loading && <PanelError error={ai.error} onRetry={generate} />}
 
         {data && !ai.loading && (

@@ -143,8 +143,8 @@ export default function VendorProfile() {
       )}
 
       <AdminBriefingCard
-        title="AI Vendor Agency Readiness Brief"
-        subtitle="Gemini assessment of partner profile completeness, SLA contract dates, and recruiter onboarding"
+        title="AI check of your agency profile"
+        subtitle="AI check of how complete your agency profile is, contract dates and recruiters set up"
         scope="vendor_profile"
         summaryData={{
           agencyName: profileData.agencyName,

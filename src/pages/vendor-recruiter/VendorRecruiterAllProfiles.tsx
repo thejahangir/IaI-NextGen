@@ -541,7 +541,7 @@ export default function VendorRecruiterAllProfiles() {
         });
       }
 
-      setFeedbackMsg(`Submitted ${submitForm.fullName.trim()} to candidate pipeline.`);
+      setFeedbackMsg(`Submitted ${submitForm.fullName.trim()}.`);
       setIsSubmitOpen(false);
       setSubmitForm({
         fullName: "",
@@ -571,7 +571,7 @@ export default function VendorRecruiterAllProfiles() {
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">All Profiles</h1>
           <p className="text-slate-900 mt-1 text-sm font-medium">
-            Submit candidates, coordinate interviews, and triage candidate readiness with Gemini
+            Submit candidates, arrange interviews and check with AI if candidates are ready
           </p>
         </div>
 
@@ -616,8 +616,8 @@ export default function VendorRecruiterAllProfiles() {
 
       {/* Gemini AI Recruiter Pipeline Briefing */}
       <AdminBriefingCard
-        title="AI Recruiter Candidate Pipeline & Follow-Up Brief"
-        subtitle="Gemini summary of submission quality, interview conversion, and urgent recruiter follow-ups"
+        title="AI summary of your candidates and follow-ups"
+        subtitle="A short AI summary of your submitted candidates, interview results and urgent follow-ups"
         scope="vendor_recruiter_profiles"
         summaryData={{
           recruiter: recruiterCtx?.recruiterName || "Vendor Recruiter",
@@ -701,7 +701,7 @@ export default function VendorRecruiterAllProfiles() {
             }`}
           >
             <Building2 className="w-3.5 h-3.5" />
-            {scopeFilter === "mine" ? `My Scope (${myScopeCount})` : `All Pool (${profiles.length})`}
+            {scopeFilter === "mine" ? `Mine (${myScopeCount})` : `All Pool (${profiles.length})`}
           </button>
 
           <div className="flex items-center gap-2">
@@ -806,7 +806,7 @@ export default function VendorRecruiterAllProfiles() {
                         <button
                           onClick={() => setAiTriageProfile(profile)}
                           className="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
-                          title="AI Triage"
+                          title="AI check"
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
@@ -907,7 +907,7 @@ export default function VendorRecruiterAllProfiles() {
                 <button
                   onClick={() => setAiTriageProfile(profile)}
                   className="p-2 rounded-xl text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all"
-                  title="AI Candidate Triage"
+                  title="AI candidate check"
                 >
                   <Sparkles className="w-4 h-4" />
                 </button>
@@ -1076,7 +1076,7 @@ export default function VendorRecruiterAllProfiles() {
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      Run AI Triage
+                      Run AI check
                     </button>
                   </div>
                 </div>
@@ -1243,7 +1243,7 @@ export default function VendorRecruiterAllProfiles() {
               {activeModal === "history" && (
                 <div className="p-6 overflow-y-auto min-h-[260px]">
                   {historyLoading ? (
-                    <p className="text-sm text-slate-900 text-center py-8">Loading audit history...</p>
+                    <p className="text-sm text-slate-900 text-center py-8">Loading change history...</p>
                   ) : historyRows.length === 0 ? (
                     <p className="text-sm text-slate-900 text-center py-8">
                       No status updates logged yet for {selectedProfile.name}.
@@ -1383,7 +1383,7 @@ export default function VendorRecruiterAllProfiles() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Target Job Requisition</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Job</label>
                   <SearchableSelect
                     value={submitForm.jobId}
                     onChange={(val) => setSubmitForm({ ...submitForm, jobId: val })}
@@ -1396,7 +1396,7 @@ export default function VendorRecruiterAllProfiles() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Resume (Optional PDF/DOCX)</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Resume (optional, PDF or Word file)</label>
                   <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer text-xs font-semibold text-slate-900">
                     <Upload className="w-4 h-4 text-primary" />
                     <span>{resumeFile ? resumeFile.name : "Upload candidate resume to Supabase Storage"}</span>
@@ -1497,13 +1497,13 @@ export default function VendorRecruiterAllProfiles() {
         )}
       </AnimatePresence>
 
-      {/* Per-Candidate AI Triage Panel */}
+      {/* Per-Candidate AI check Panel */}
       <AdminTriagePanel
         open={Boolean(aiTriageProfile)}
         onOpenChange={(open) => {
           if (!open) setAiTriageProfile(null);
         }}
-        title={aiTriageProfile ? `AI Candidate Triage · ${aiTriageProfile.name}` : "AI Candidate Triage"}
+        title={aiTriageProfile ? `AI candidate check · ${aiTriageProfile.name}` : "AI candidate check"}
         mode="candidate"
         subject={aiTriageProfile || {}}
         subjectLabel={

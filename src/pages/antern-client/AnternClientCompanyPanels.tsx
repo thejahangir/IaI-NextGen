@@ -227,7 +227,7 @@ export default function AnternClientCompanyPanels() {
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Panel Calibration Ideas
+          AI ideas for interviewers
         </button>
       </div>
 
@@ -248,8 +248,8 @@ export default function AnternClientCompanyPanels() {
       )}
 
       <AdminBriefingCard
-        title="AI Panel Coverage & Capacity Briefing"
-        subtitle="Gemini overview of panelist skill distribution, seniority balance, and hub availability"
+        title="AI summary of your interviewers"
+        subtitle="A short AI summary of your interviewers' skills, experience levels and cities"
         scope="antern_client_panels"
         summaryData={{
           totalPanelists: panels.length,
@@ -820,11 +820,11 @@ export default function AnternClientCompanyPanels() {
       <AdminTaxonomyPanel
         open={aiPanelOpen}
         onOpenChange={setAiPanelOpen}
-        title="AI Panel Calibration & Rubric Ideas"
+        title="AI ideas for interviewers and scoring"
         mode="interview_rounds"
         contextLabel={panels[0]?.primarySkills || companyName || "Technical Interview Panels"}
         existingItems={panels.map((p) => p.primarySkills)}
-        acceptLabel="Prefill Add Panel"
+        acceptLabel="Fill in the form"
         onAcceptItem={(item) => {
           setAiPanelOpen(false);
           setFormData({
@@ -838,7 +838,7 @@ export default function AnternClientCompanyPanels() {
           });
           setFormErrors({});
           setIsAddModalOpen(true);
-          setBanner({ type: "success", text: `AI calibration prompt ready: ${item.title}` });
+          setBanner({ type: "success", text: `AI idea ready: ${item.title}` });
         }}
       />
     </div>

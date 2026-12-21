@@ -366,7 +366,7 @@ export default function InterviewerPersonalInfo() {
                     <UploadCloud className="w-6 h-6" />
                   </div>
                   <h4 className="text-sm font-bold text-slate-700 mb-1">Click to upload or drag and drop</h4>
-                  <p className="text-xs text-slate-900">PDF, DOC, or DOCX (Max 5MB)</p>
+                  <p className="text-xs text-slate-900">PDF or Word file, up to 5 MB</p>
                 </div>
               )}
             </div>

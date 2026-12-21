@@ -197,7 +197,7 @@ export default function App() {
           <Route path="/dashboard/interviewer" element={<RequireRole role="Interviewer"><InterviewerLayout /></RequireRole>}>
             <Route index element={<InterviewerDashboard />} />
             <Route path="profile" element={<InterviewerProfile />} />
-            <Route path="notifications" element={<PortalNotifications subtitle="Notifications across interview pickups, candidate reschedules, and completed scorecards" />} />
+            <Route path="notifications" element={<PortalNotifications subtitle="Updates on picked-up interviews, changed interview times and finished interview scores" />} />
             <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Interviewer login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
             <Route path="personal-info" element={<InterviewerPersonalInfo />} />
             <Route path="schedule" element={<InterviewerSchedule />} />

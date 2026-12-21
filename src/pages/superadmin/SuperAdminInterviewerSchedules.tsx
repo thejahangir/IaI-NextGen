@@ -288,8 +288,8 @@ export default function SuperAdminInterviewerSchedules() {
 
       {/* AI Panel Coverage Gap Analyzer */}
       <AdminBriefingCard
-        title="AI Panel Availability & Coverage Briefing"
-        subtitle="Compare live panelist availability slots against unassigned candidate interview requests."
+        title="AI summary of interviewer free times"
+        subtitle="Compare interviewers' free times with interview requests that have no interviewer yet."
         scope="Interviewer Availability & Coverage"
         summaryData={{
           activeAvailabilitySlots: data.length,
@@ -297,7 +297,7 @@ export default function SuperAdminInterviewerSchedules() {
           coveredSkills: [...new Set(data.map((d) => d.primarySkill))],
           allSkillsCatalog: skills,
         }}
-        buttonLabel="Check Coverage Gaps"
+        buttonLabel="Find gaps"
       />
 
       {/* Add/Edit Modal */}
@@ -509,7 +509,7 @@ export default function SuperAdminInterviewerSchedules() {
         {loading ? (
           <div className="p-20 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading interviewer schedules from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading interviewer schedules...</p>
           </div>
         ) : data.length === 0 ? (
           <div className="p-20 flex flex-col items-center justify-center text-center bg-white/50 backdrop-blur-sm rounded-3xl border border-dashed border-border">

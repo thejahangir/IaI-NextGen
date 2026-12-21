@@ -106,12 +106,12 @@ export default function SuperAdminProfile() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
         <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">My Profile</h2>
-        <p className="text-muted-foreground mt-1">Manage your live SuperAdmin profile synced with Supabase Auth &amp; `iai_users`.</p>
+        <p className="text-muted-foreground mt-1">Manage your SuperAdmin profile.</p>
       </div>
 
       <AdminBriefingCard
-        title="AI Admin Role Summary"
-        subtitle="Generate an instant governance checklist tailored to your SuperAdmin profile."
+        title="AI check of your account"
+        subtitle="Get a quick AI checklist for your SuperAdmin account."
         scope="SuperAdmin Profile & Governance"
         summaryData={{
           name: fullName,
@@ -120,7 +120,7 @@ export default function SuperAdminProfile() {
           city: city || "Unassigned",
           department: department || "Unassigned",
         }}
-        buttonLabel="Governance Check"
+        buttonLabel="Get AI checklist"
       />
 
       <motion.div

@@ -44,7 +44,7 @@ export default function CandidateInterviewTips() {
           Master Your Interviews.
         </h1>
         <p className="text-base md:text-lg text-slate-900 leading-relaxed max-w-3xl">
-          A definitive, in-depth guide to conquering every stage of the hiring pipeline. We've compiled expert advice, proven frameworks, and actionable strategies to help you secure offers from top-tier companies.
+          A full guide to every step of getting hired. It brings together expert advice and proven ways to answer, to help you get offers from top-tier companies.
         </p>
       </div>
 
@@ -77,7 +77,7 @@ export default function CandidateInterviewTips() {
                 </ul>
                 <div className="bg-blue-50/50 p-6 rounded-2xl border border-blue-100 mt-6">
                   <h4 className="font-bold text-slate-900 mb-2">Pro Tip:</h4>
-                  <p className="text-sm">Keep your answer between 60 to 90 seconds. Anything longer risks losing the interviewer's attention. Practice this pitch until it sounds completely natural and conversational.</p>
+                  <p className="text-sm">Keep your answer between 60 to 90 seconds. Anything longer risks losing the interviewer's attention. Practise this introduction until it sounds natural, like a normal conversation.</p>
                 </div>
               </div>
             </section>
@@ -125,7 +125,7 @@ export default function CandidateInterviewTips() {
               </div>
               <div className="prose prose-lg prose-slate max-w-none text-slate-900">
                 <p>
-                  Companies use behavioral interviews to assess your soft skills, leadership, and conflict resolution abilities. You must use the <strong>STAR Method</strong> (Situation, Task, Action, Result) to structure your stories.
+                  Companies use behavioral interviews to assess your soft skills, leadership, and conflict resolution abilities. You must use the <strong>Situation, Task, Action, Result</strong> (Situation, Task, Action, Result) to structure your stories.
                 </p>
                 <div className="bg-slate-50 border border-slate-200 rounded-3xl p-8 mt-6">
                   <h4 className="font-bold text-slate-900 text-xl mb-6">Common Questions to Prepare For:</h4>

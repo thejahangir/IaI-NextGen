@@ -311,7 +311,7 @@ export default function VendorUsers() {
             transition={{ delay: 0.1 }}
             className="text-slate-900 mt-2 font-medium"
           >
-            Manage {vendorCtx?.companyName ? `${vendorCtx.companyName} recruiters` : "your vendor recruiters"} and requisition coverage
+            Manage {vendorCtx?.companyName ? `${vendorCtx.companyName} recruiters` : "your vendor recruiters"} and the jobs they cover
           </motion.p>
         </div>
       </div>
@@ -336,8 +336,8 @@ export default function VendorUsers() {
       )}
 
       <AdminBriefingCard
-        title="AI Recruiter Capacity & Workload Brief"
-        subtitle="Gemini assessment of recruiter coverage, unassigned requisitions, and load balancing"
+        title="AI summary of your recruiters' workload"
+        subtitle="AI check of your recruiters, jobs not given to anyone and who has too much work"
         scope="vendor_users"
         summaryData={{
           agency: vendorCtx?.companyName || "Vendor Agency",
@@ -1026,11 +1026,11 @@ export default function VendorUsers() {
       <AdminTaxonomyPanel
         open={aiAdvisorOpen}
         onOpenChange={setAiAdvisorOpen}
-        title="AI Recruiter Assignment & Sourcing Advisor"
+        title="AI suggestions for your recruiters"
         mode="vendor_match"
         contextLabel={`${vendorCtx?.companyName || "Vendor Agency"} · ${requirements.slice(0, 5).map((r) => `${r.jobCode} ${r.title}`).join(", ")}`}
         existingItems={users.map((u) => `${u.name}${u.assignedJobCode ? ` (${u.assignedJobCode})` : ""}`)}
-        acceptLabel="Pre-fill Recruiter Invite"
+        acceptLabel="Fill in the invite"
         onAcceptItem={(item) => {
           setEditingUserId(null);
           setFormData({

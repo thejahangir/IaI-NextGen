@@ -308,8 +308,8 @@ export default function AnternClientAllPostings() {
       )}
 
       <AdminBriefingCard
-        title="AI Postings & Pipeline Coach"
-        subtitle="Gemini overview of active requisitions, low-applicant postings, and SLA bottlenecks"
+        title="AI summary of your job postings"
+        subtitle="A short AI summary of open jobs, jobs with few applicants and what is running late"
         scope="antern_client_postings"
         summaryData={{
           totalPostings: postings.length,
@@ -499,7 +499,7 @@ export default function AnternClientAllPostings() {
                   <button 
                     onClick={() => { setTriagePosting(posting); setTriageOpen(true); }}
                     className="px-3 flex items-center justify-center gap-1.5 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-lg text-sm font-bold transition-colors"
-                    title="AI Requisition Triage"
+                    title="AI job check"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     AI
@@ -980,7 +980,7 @@ export default function AnternClientAllPostings() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title={triagePosting ? `AI Requisition Triage — ${triagePosting.id}` : "AI Requisition Triage"}
+        title={triagePosting ? `AI job check — ${triagePosting.id}` : "AI job check"}
         mode="job"
         subjectLabel={triagePosting ? triagePosting.title : "Posting"}
         subject={

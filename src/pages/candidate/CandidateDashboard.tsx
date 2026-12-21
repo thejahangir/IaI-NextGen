@@ -250,7 +250,7 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
               className={cn(secondaryButton, 'w-full sm:w-auto px-6 py-3')}
             >
               <Zap className="w-5 h-5 text-amber-500" aria-hidden="true" />
-              5-min cram sheet
+              Quick revision notes
             </button>
           </div>
           <InterviewActions interview={interview} canChange={interview.at.getTime() > now} onChanged={onChanged} />
@@ -366,7 +366,7 @@ function ToDo({
     upcoming && daysToInterview !== null && daysToInterview <= 7 && {
       id: 'prepare',
       title: `Prepare for ${listText(upcoming.skills.slice(0, 2))}`,
-      detail: `Your interview is ${dayText(upcoming.at).replace('Today', 'today').replace('Tomorrow', 'tomorrow')}. Practise or read the cram sheet.`,
+      detail: `Your interview is ${dayText(upcoming.at).replace('Today', 'today').replace('Tomorrow', 'tomorrow')}. Practise or read your quick revision notes.`,
       onClick: () => document.getElementById('next-interview')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
     },
     strength < 100 && {
@@ -407,8 +407,8 @@ function ToDo({
     },
     topJob && onCheckTopJob && {
       id: 'tailor',
-      title: `Tailor for ${topJob.jobTitle}`,
-      detail: `Run AI job match check against ${topJob.company} before applying.`,
+      title: `Get ready for ${topJob.jobTitle}`,
+      detail: `Ask AI how well you match the job at ${topJob.company} before you apply.`,
       onClick: () => onCheckTopJob(topJob),
       isAI: true,
     },
@@ -809,7 +809,7 @@ function MatchingJobs({ jobs, loading, error, reload, mySkills, onExplain }: Ret
                   className={cn(textLink, 'shrink-0 text-xs')}
                 >
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  Explain fit
+                  How well I fit
                 </button>
               </div>
               <div className="mt-2 rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-3 text-sm">

@@ -115,12 +115,12 @@ export default function AccountManagerProfile() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
         <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">My Profile</h2>
-        <p className="text-muted-foreground mt-1">Your Account Manager details and assigned portfolio synced with Supabase.</p>
+        <p className="text-muted-foreground mt-1">Your Account Manager details and the clients assigned to you.</p>
       </div>
 
       <AdminBriefingCard
-        title="AI Account Ownership Brief"
-        subtitle="Review your client portfolio coverage and account delivery focus areas."
+        title="AI summary of your clients"
+        subtitle="See which clients you look after and what needs your attention."
         scope="Account Manager Portfolio Ownership"
         summaryData={{
           name: fullName,
@@ -128,7 +128,7 @@ export default function AccountManagerProfile() {
           city: city || "Unassigned",
           managedCompanies,
         }}
-        buttonLabel="Brief Portfolio"
+        buttonLabel="Get AI summary"
       />
 
       <motion.div

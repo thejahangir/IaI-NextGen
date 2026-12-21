@@ -304,7 +304,7 @@ export default function SuperAdminSecondarySkills() {
           {loading ? (
             <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
               <Loader2 className="w-7 h-7 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground font-medium">Loading skill mappings from Supabase...</p>
+              <p className="text-sm text-muted-foreground font-medium">Loading skills...</p>
             </div>
           ) : filteredData.length === 0 ? (
             <motion.div 
@@ -930,7 +930,7 @@ export default function SuperAdminSecondarySkills() {
       <AdminTaxonomyPanel
         open={aiSkillOpen}
         onOpenChange={setAiSkillOpen}
-        title="AI Secondary Skill Builder"
+        title="AI sub-skill suggestions"
         mode="secondary_skills"
         contextLabel={primarySkills.find((p) => p.name.toLowerCase().includes(searchTerm.toLowerCase()))?.name || primarySkills[0]?.name || "Full Stack"}
         existingItems={data.map((d) => d.name)}
@@ -953,7 +953,7 @@ export default function SuperAdminSecondarySkills() {
       <AdminTaxonomyPanel
         open={aiTopicOpen}
         onOpenChange={setAiTopicOpen}
-        title="AI Evaluation Topics Builder"
+        title="AI topic suggestions"
         mode="topics"
         contextLabel={selectedSkill ? `${selectedSkill.primarySkillName} - ${selectedSkill.name}` : ""}
         existingItems={(selectedSkill?.topics ?? []).map((t: any) => t.name)}

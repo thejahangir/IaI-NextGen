@@ -239,8 +239,8 @@ export default function SuperAdminTodaysFollowups() {
       </div>
 
       <AdminBriefingCard
-        title="AI Follow-up Prioritization"
-        subtitle="Rank pending follow-ups by due-date urgency and highlight overdue coordinator outreach."
+        title="AI: which follow-ups first"
+        subtitle="Puts follow-ups in order of how urgent they are and shows the overdue ones."
         scope="Today's Follow-ups Queue"
         summaryData={{
           total: filteredData.length,
@@ -248,7 +248,7 @@ export default function SuperAdminTodaysFollowups() {
           completed: filteredData.filter((d) => d.status === "Completed").length,
           items: filteredData.slice(0, 12).map((d) => ({ title: d.candidateName, due: d.followUpDate, status: d.status, type: d.jobCode })),
         }}
-        buttonLabel="Prioritize Queue"
+        buttonLabel="Sort by urgency"
       />
 
       {/* Date Range Selection Panel */}
@@ -310,7 +310,7 @@ export default function SuperAdminTodaysFollowups() {
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading follow-ups from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading follow-ups...</p>
           </div>
         ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">

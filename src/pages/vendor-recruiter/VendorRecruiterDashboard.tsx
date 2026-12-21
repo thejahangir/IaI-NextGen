@@ -348,8 +348,8 @@ export default function VendorRecruiterDashboard() {
 
       {/* Gemini AI Recruiter Briefing */}
       <AdminBriefingCard
-        title="AI Recruiter Daily Priority & Agenda Briefing"
-        subtitle="Gemini-powered coaching on interview readiness, pending ratings, and requisition throughput"
+        title="AI plan for your day"
+        subtitle="AI tips on interviews coming up, ratings still due and open jobs"
         scope="vendor_recruiter_dashboard"
         summaryData={{
           recruiter: recruiterCtx?.recruiterName || "Vendor Recruiter",

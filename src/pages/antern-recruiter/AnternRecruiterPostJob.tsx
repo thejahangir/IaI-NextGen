@@ -329,8 +329,8 @@ export default function AnternRecruiterPostJob() {
       </div>
 
       <AdminBriefingCard
-        title="AI Requisition Demand & SLA Briefing"
-        subtitle="Gemini summary of active job orders, applicant coverage, and client demand trends"
+        title="AI summary of job demand"
+        subtitle="A short AI summary of open jobs, applicants and what clients need"
         scope="antern_recruiter_post_job"
         summaryData={{
           totalJobs: jobs.length,
@@ -936,7 +936,7 @@ export default function AnternRecruiterPostJob() {
       <AdminTaxonomyPanel
         open={aiVendorOpen}
         onOpenChange={setAiVendorOpen}
-        title="AI Vendor & Sourcing Recommendations"
+        title="AI vendor suggestions"
         mode="vendor_match"
         contextLabel={`${jobs[0]?.primarySkill || "Engineering"} Hiring (${allVendors.length} registered vendors)`}
         existingItems={allVendors.map((v) => v.name)}

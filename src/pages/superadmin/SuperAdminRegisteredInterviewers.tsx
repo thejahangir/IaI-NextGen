@@ -264,8 +264,8 @@ export default function SuperAdminRegisteredInterviewers() {
 
       {/* AI Panel Capacity Summary */}
       <AdminBriefingCard
-        title="AI Interviewer Panel Strength Audit"
-        subtitle="Inspect skill coverage, unverified panelists, and city distribution across registered interviewers."
+        title="AI summary of interviewers"
+        subtitle="See the skills covered, interviewers not yet checked, and which cities they are in."
         scope="Registered Interviewers Directory"
         summaryData={{
           totalPanelists: data.length,
@@ -275,7 +275,7 @@ export default function SuperAdminRegisteredInterviewers() {
             return acc;
           }, {}),
         }}
-        buttonLabel="Audit Panelists"
+        buttonLabel="Check interviewers"
       />
 
       {/* Filter Panel */}
@@ -530,7 +530,7 @@ export default function SuperAdminRegisteredInterviewers() {
         {loading ? (
           <div className="p-20 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading interviewers from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading interviewers...</p>
           </div>
         ) : !hasSearched || data.length === 0 ? (
           <div className="p-20 flex flex-col items-center justify-center text-center bg-white/50 backdrop-blur-sm rounded-3xl border border-dashed border-border">

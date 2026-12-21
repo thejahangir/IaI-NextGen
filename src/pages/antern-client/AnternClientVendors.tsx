@@ -220,8 +220,8 @@ export default function AnternClientVendors() {
       )}
 
       <AdminBriefingCard
-        title="AI Vendor SLA & Contract Renewal Briefing"
-        subtitle="Gemini summary of active staffing partners, contract expiry windows, and sourcing coverage"
+        title="AI summary of your vendors"
+        subtitle="A short AI summary of your vendors, contracts ending soon and the skills they cover"
         scope="antern_client_vendors"
         summaryData={{
           companyName,

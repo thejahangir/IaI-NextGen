@@ -138,13 +138,13 @@ export default function AccountManagerProfilesDashboard() {
       {/* Header Section */}
       <div>
         <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Profiles Dashboard</h2>
-        <p className="text-muted-foreground mt-1">Overview of candidate profile pipeline across companies.</p>
+        <p className="text-muted-foreground mt-1">Overview of candidate profiles across companies.</p>
       </div>
 
-      {/* AI Client Pipeline & Conversion Insights */}
+      {/* AI summary of client candidates */}
       <AdminBriefingCard
-        title="AI Client Pipeline & Conversion Insights"
-        subtitle="Gemini-powered analysis of candidate profile velocity, ratings & selection rates"
+        title="AI summary of client candidates"
+        subtitle="A short AI summary of new profiles, ratings and how many get selected"
         scope="account_manager_profiles_dashboard"
         summaryData={{
           stats,
@@ -274,7 +274,7 @@ export default function AccountManagerProfilesDashboard() {
         {loading ? (
           <div className="bg-white p-12 rounded-3xl border border-border/50 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading pipeline metrics...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading numbers...</p>
           </div>
         ) : filteredData.map((item, index) => {
           const scheduledPercent = calculatePercentage(item.profilesScheduled, item.profilesReceived);

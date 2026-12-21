@@ -56,7 +56,7 @@ const UserSegments = () => {
           >
             WHO WE SERVE
           </motion.div>
-          <h2 className="text-4xl lg:text-5xl font-extrabold font-heading mb-6 tracking-tight">Tailored Solutions for Every Role</h2>
+          <h2 className="text-4xl lg:text-5xl font-extrabold font-heading mb-6 tracking-tight">Made for every role</h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed font-medium">
             Whether you're looking to hire, conduct interviews, or land your next big role, we have the tools to help you succeed.
           </p>

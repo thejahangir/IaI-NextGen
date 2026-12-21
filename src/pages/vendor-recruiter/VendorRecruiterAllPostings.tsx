@@ -249,7 +249,7 @@ export default function VendorRecruiterAllPostings() {
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">All Postings</h1>
           <p className="text-slate-900 mt-1 text-sm">
-            Review assigned requisitions, evaluate JD fit with Gemini, and submit candidate profiles
+            See the jobs given to you, check the fit with AI, and submit candidates
           </p>
         </div>
       </div>
@@ -275,8 +275,8 @@ export default function VendorRecruiterAllPostings() {
 
       {/* Gemini AI Recruiter Sourcing Brief */}
       <AdminBriefingCard
-        title="AI Recruiter Sourcing Priority & Match Brief"
-        subtitle="Gemini guidance on which open requisitions need immediate sourcing and skill focus"
+        title="AI: which jobs need candidates first"
+        subtitle="AI advice on which open jobs need candidates first and which skills to look for"
         scope="vendor_recruiter_postings"
         summaryData={{
           recruiter: recruiterCtx?.recruiterName || "Vendor Recruiter",
@@ -501,7 +501,7 @@ export default function VendorRecruiterAllPostings() {
                     title="View Job Description"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    JD
+                    Job description
                   </button>
                   <button
                     type="button"
@@ -699,7 +699,7 @@ export default function VendorRecruiterAllPostings() {
         </div>
       )}
 
-      {/* AI Triage Drawer */}
+      {/* AI check Drawer */}
       <OutreachPanel open={outreachOpen} onOpenChange={setOutreachOpen} job={outreachPosting} agency={recruiterCtx?.vendorName || ""} />
 
       <AdminTriagePanel
@@ -707,7 +707,7 @@ export default function VendorRecruiterAllPostings() {
         onOpenChange={(open) => {
           if (!open) setAiTriagePosting(null);
         }}
-        title={aiTriagePosting ? `AI Sourcing Plan · ${aiTriagePosting.id}` : "AI Sourcing Plan"}
+        title={aiTriagePosting ? `AI plan to find candidates · ${aiTriagePosting.id}` : "AI plan to find candidates"}
         mode="job"
         subject={aiTriagePosting || {}}
         subjectLabel={
@@ -760,7 +760,7 @@ export default function VendorRecruiterAllPostings() {
                 <form onSubmit={handlePipelineUpdate} className="space-y-5">
                   <div>
                     <div className="flex justify-between items-center mb-2">
-                      <label className="block text-sm font-bold text-slate-700">Pipeline Stage</label>
+                      <label className="block text-sm font-bold text-slate-700">Stage</label>
                       {statusErrors.status && (
                         <span className="text-[11px] text-rose-500 font-medium">{statusErrors.status}</span>
                       )}
@@ -811,7 +811,7 @@ export default function VendorRecruiterAllPostings() {
                     <textarea
                       value={statusComments}
                       onChange={(e) => setStatusComments(e.target.value)}
-                      placeholder="Add sourcing notes or pipeline context..."
+                      placeholder="Add notes about this candidate..."
                       rows={3}
                       className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
                       required

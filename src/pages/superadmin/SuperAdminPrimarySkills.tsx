@@ -211,7 +211,7 @@ export default function SuperAdminPrimarySkills() {
           {loading ? (
             <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
               <Loader2 className="w-7 h-7 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground font-medium">Loading skills from Supabase...</p>
+              <p className="text-sm text-muted-foreground font-medium">Loading skills...</p>
             </div>
           ) : filteredData.length === 0 ? (
             <motion.div 
@@ -601,9 +601,9 @@ export default function SuperAdminPrimarySkills() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Primary Skills Catalog Suggestions"
+        title="AI skill suggestions"
         mode="primary_skill_info"
-        contextLabel="Modern Software & Cloud Engineering Roles"
+        contextLabel="Software and cloud jobs"
         existingItems={data.map((s) => s.name)}
         acceptLabel="Add Skill"
         onAcceptItem={async (item) => {
