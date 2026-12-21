@@ -101,8 +101,8 @@ export default function VendorNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of updates"
-        subtitle="A short AI summary of submission results, new feedback and actions still due"
+        title="Summary of updates"
+        subtitle="A short summary of submission results, new feedback and actions still due"
         scope="vendor_notifications"
         summaryData={{
           totalAlerts: items.length,

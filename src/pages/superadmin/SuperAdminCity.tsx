@@ -196,7 +196,7 @@ export default function SuperAdminCity() {
           className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Suggest Tech Hubs
+          Suggest Tech Hubs
         </button>
       </div>
 
@@ -676,7 +676,7 @@ export default function SuperAdminCity() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI city suggestions"
+        title="City suggestions"
         mode="city_hubs"
         contextLabel={filterCountry ? getCountryName(filterCountry) : "Cities for technology hiring"}
         existingItems={data.map((d) => d.name)}

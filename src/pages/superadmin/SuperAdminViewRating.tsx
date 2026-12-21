@@ -114,7 +114,7 @@ export default function SuperAdminViewRating() {
                   <th className="py-3.5 px-5">Interviewer &amp; Date</th>
                   <th className="py-3.5 px-5">Rating</th>
                   <th className="py-3.5 px-5">Status</th>
-                  <th className="py-3.5 px-5 text-right">AI &amp; Links</th>
+                  <th className="py-3.5 px-5 text-right">Summary &amp; Links</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50 text-sm">
@@ -171,7 +171,7 @@ export default function SuperAdminViewRating() {
                         className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
-                        AI Summary
+                        Quick Summary
                       </button>
                     </td>
                   </motion.tr>
@@ -185,7 +185,7 @@ export default function SuperAdminViewRating() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI summary of company ratings"
+        title="Summary of company ratings"
         mode="company_rating_review"
         subject={
           selectedProfile

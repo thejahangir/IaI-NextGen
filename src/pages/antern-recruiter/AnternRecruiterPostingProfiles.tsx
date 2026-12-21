@@ -111,7 +111,7 @@ export default function AnternRecruiterPostingProfiles() {
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [addCandidateModalOpen, setAddCandidateModalOpen] = useState(false);
 
-  // AI check state
+  // Quick check state
   const [triageOpen, setTriageOpen] = useState(false);
   const [triageProfile, setTriageProfile] = useState<any>(null);
 
@@ -636,8 +636,8 @@ export default function AnternRecruiterPostingProfiles() {
       )}
 
       <AdminBriefingCard
-        title={`AI candidate summary — ${id || "Job"}`}
-        subtitle="A short AI summary of candidate quality, interviews done and how many get shortlisted"
+        title={`Candidate summary — ${id || "Job"}`}
+        subtitle="A short summary of candidate quality, interviews done and how many get shortlisted"
         scope="antern_recruiter_posting_profiles"
         summaryData={{
           jobCode: id || "All",
@@ -758,7 +758,7 @@ export default function AnternRecruiterPostingProfiles() {
                         <button
                           onClick={() => { setTriageProfile(p); setTriageOpen(true); }}
                           className="p-1.5 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
-                          title="AI candidate check"
+                          title="Candidate check"
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
@@ -1296,7 +1296,7 @@ export default function AnternRecruiterPostingProfiles() {
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="block text-sm font-bold text-slate-700">Comments</label>
                         <button type="button" onClick={handleAiDraftEscalation} disabled={aiDraft.loading} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold border border-purple-200">
-                          {aiDraft.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} AI Draft Note
+                          {aiDraft.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />} Draft a Note
                         </button>
                       </div>
                       <textarea value={escalationComments} onChange={(e) => setEscalationComments(e.target.value)} rows={4} placeholder="Describe the escalation..." className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium" required />
@@ -1316,7 +1316,7 @@ export default function AnternRecruiterPostingProfiles() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title={triageProfile ? `AI check — ${triageProfile.name}` : "AI candidate check"}
+        title={triageProfile ? `Quick check — ${triageProfile.name}` : "Candidate check"}
         mode="candidate"
         subjectLabel={triageProfile ? `${triageProfile.primarySkill} • ${triageProfile.vendor}` : "Candidate"}
         subject={
@@ -1341,7 +1341,7 @@ export default function AnternRecruiterPostingProfiles() {
                   entityType: "candidate",
                   entityId: triageProfile.dbId,
                   statusLabel: "Selected",
-                  notes: "Shortlisted after an AI check.",
+                  notes: "Shortlisted after a quick check.",
                   actorName: user?.name || "Antern Recruiter",
                 });
                 await loadData();

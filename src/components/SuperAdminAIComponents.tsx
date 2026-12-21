@@ -42,7 +42,7 @@ export function AdminBriefingCard({
   subtitle,
   scope,
   summaryData,
-  buttonLabel = 'AI Summary',
+  buttonLabel = 'Quick Summary',
   onActionClick,
 }: {
   title: string;
@@ -53,13 +53,13 @@ export function AdminBriefingCard({
   onActionClick?: (action: string) => void;
 }) {
   const [result, setResult] = useState<AdminBriefingResult | null>(null);
-  const ai = useAI('Could not get the AI summary right now. Please try again.');
+  const ai = useAI('Could not get the summary right now. Please try again.');
 
   const runBriefing = () => {
     void ai.run(async () => {
       const res = await callAI(
         { adminBriefing: { scope, summaryData } },
-        'Could not get the AI summary right now. Please try again.'
+        'Could not get the summary right now. Please try again.'
       );
       if (res.adminBriefing) setResult(res.adminBriefing as AdminBriefingResult);
     });
@@ -82,7 +82,7 @@ export function AdminBriefingCard({
           className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
         >
           {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-          {ai.loading ? 'Analyzing...' : result ? 'Refresh AI Summary' : buttonLabel}
+          {ai.loading ? 'Analyzing...' : result ? 'Refresh Summary' : buttonLabel}
         </button>
       </div>
 

@@ -201,7 +201,7 @@ export function AskPlatformCard() {
           <MessageCircleQuestion className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
           Ask about the platform
         </h3>
-        <p className="text-xs text-slate-900 mt-0.5">AI answers from today's counts and averages only, never from names or contact details.</p>
+        <p className="text-xs text-slate-900 mt-0.5">Answers come from today's counts and averages only, never from names or contact details.</p>
       </div>
       <form
         onSubmit={(e) => {
@@ -241,7 +241,7 @@ export function AskPlatformCard() {
           <p className="text-xs text-slate-900">{answer.question}</p>
           <p className={cn('leading-relaxed', answer.cannotAnswer ? 'text-amber-800' : 'text-slate-800 font-medium')}>{answer.answer}</p>
           {answer.basedOn.length > 0 && <p className="text-xs text-slate-900">Based on: {answer.basedOn.join('; ')}</p>}
-          <p className="text-xs text-slate-900">AI can make mistakes. Check important numbers on their pages.</p>
+          <p className="text-xs text-slate-900">Answers can be wrong. Check important numbers on their pages.</p>
         </div>
       )}
     </section>

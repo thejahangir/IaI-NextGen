@@ -162,7 +162,7 @@ export default function SuperAdminPasswordManager() {
       )}
 
       <AdminBriefingCard
-        title="AI check of user access"
+        title="User access check"
         subtitle="Check how many accounts each of the 8 roles has, and that no one has more access than needed."
         scope="User Accounts & Access Control"
         summaryData={{

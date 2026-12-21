@@ -110,7 +110,7 @@ export default function ImprovementPlan({ open, onOpenChange, skills }: { open: 
         )}
       </div>
       {plan && !loading && (
-        <p className="border-t border-slate-200/60 bg-slate-50 p-4 text-center text-xs text-slate-900 shrink-0">Written by AI from your interviewers' feedback. Saved in this browser.</p>
+        <p className="border-t border-slate-200/60 bg-slate-50 p-4 text-center text-xs text-slate-900 shrink-0">Made from your interviewers' feedback. Saved in this browser.</p>
       )}
     </SidePanel>
   );

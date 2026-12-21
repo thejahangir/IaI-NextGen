@@ -140,8 +140,8 @@ export default function AnternClientProfile() {
       )}
 
       <AdminBriefingCard
-        title="AI check of your company profile"
-        subtitle="AI check of how complete your company profile is and if you are ready to hire"
+        title="Company profile check"
+        subtitle="Check of how complete your company profile is and if you are ready to hire"
         scope="antern_client_profile"
         summaryData={{
           companyName: profileData.companyName,

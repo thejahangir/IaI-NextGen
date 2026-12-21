@@ -286,7 +286,7 @@ export default function SuperAdminReleaseCandidates() {
                           type="button"
                           onClick={() => { setTriageCandidate(item); setTriageOpen(true); }}
                           className="p-2 text-[#0085F7] bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors"
-                          title="AI Release / Redeployment Check"
+                          title="Release Check"
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
@@ -461,7 +461,7 @@ export default function SuperAdminReleaseCandidates() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI check before release"
+        title="Check before release"
         mode="candidate_release_redeployment"
         subject={
           triageCandidate

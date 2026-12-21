@@ -610,8 +610,8 @@ export default function VendorAllProfiles() {
 
       {/* AI Vendor Pipeline Briefing */}
       <AdminBriefingCard
-        title="AI summary of your candidates"
-        subtitle="A short AI summary of your submitted candidates, feedback still due and what to follow up"
+        title="Summary of your candidates"
+        subtitle="A short summary of your submitted candidates, feedback still due and what to follow up"
         scope="vendor_profiles"
         summaryData={{
           agency: vendorCtx?.companyName || "Vendor Agency",
@@ -799,7 +799,7 @@ export default function VendorAllProfiles() {
                         <button
                           onClick={() => setAiTriageProfile(profile)}
                           className="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
-                          title="AI check"
+                          title="Quick check"
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
@@ -900,7 +900,7 @@ export default function VendorAllProfiles() {
                 <button
                   onClick={() => setAiTriageProfile(profile)}
                   className="p-2 rounded-xl text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all"
-                  title="AI candidate check"
+                  title="Candidate check"
                 >
                   <Sparkles className="w-4 h-4" />
                 </button>
@@ -1069,7 +1069,7 @@ export default function VendorAllProfiles() {
                       className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      Run AI Check
+                      Run a Quick Check
                     </button>
                   </div>
                 </div>
@@ -1490,13 +1490,13 @@ export default function VendorAllProfiles() {
         )}
       </AnimatePresence>
 
-      {/* Per-Candidate AI check Panel */}
+      {/* Per-Candidate Quick check Panel */}
       <AdminTriagePanel
         open={Boolean(aiTriageProfile)}
         onOpenChange={(open) => {
           if (!open) setAiTriageProfile(null);
         }}
-        title={aiTriageProfile ? `AI candidate check · ${aiTriageProfile.name}` : "AI candidate check"}
+        title={aiTriageProfile ? `Candidate check · ${aiTriageProfile.name}` : "Candidate check"}
         mode="candidate"
         subject={aiTriageProfile || {}}
         subjectLabel={

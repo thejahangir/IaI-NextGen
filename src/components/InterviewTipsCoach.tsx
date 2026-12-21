@@ -97,7 +97,7 @@ export default function InterviewTipsCoach() {
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-[#0085F7] text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            AI coach
+            Coach
           </span>
           <h2 className="text-2xl font-bold font-heading text-slate-900 mt-2">
             Practise your introduction and your work stories

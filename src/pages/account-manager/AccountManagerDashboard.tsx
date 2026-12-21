@@ -247,7 +247,7 @@ export default function AccountManagerDashboard() {
 
       {/* AI Account Portfolio Briefing */}
       <AdminBriefingCard
-        title="AI summary of your accounts"
+        title="Summary of your accounts"
         subtitle="A short summary of how your clients are doing, how fast escalations are solved, and what to do first."
         scope="Account Manager Executive Dashboard"
         summaryData={{
@@ -256,7 +256,7 @@ export default function AccountManagerDashboard() {
           topCompanies: companyData,
           escalationTrend: escalationData,
         }}
-        buttonLabel="Get AI Summary"
+        buttonLabel="Get Summary"
         onActionClick={(act) => {
           const low = act.toLowerCase();
           if (low.includes("escalat")) navigate("/dashboard/account-manager/client-escalation");

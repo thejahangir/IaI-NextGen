@@ -227,7 +227,7 @@ export default function AnternClientCompanyPanels() {
           className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Ideas for Interviewers
+          Ideas for Interviewers
         </button>
       </div>
 
@@ -248,8 +248,8 @@ export default function AnternClientCompanyPanels() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of your interviewers"
-        subtitle="A short AI summary of your interviewers' skills, experience levels and cities"
+        title="Summary of your interviewers"
+        subtitle="A short summary of your interviewers' skills, experience levels and cities"
         scope="antern_client_panels"
         summaryData={{
           totalPanelists: panels.length,
@@ -820,7 +820,7 @@ export default function AnternClientCompanyPanels() {
       <AdminTaxonomyPanel
         open={aiPanelOpen}
         onOpenChange={setAiPanelOpen}
-        title="AI ideas for interviewers and scoring"
+        title="Ideas for interviewers and scoring"
         mode="interview_rounds"
         contextLabel={panels[0]?.primarySkills || companyName || "Technical Interview Panels"}
         existingItems={panels.map((p) => p.primarySkills)}
@@ -838,7 +838,7 @@ export default function AnternClientCompanyPanels() {
           });
           setFormErrors({});
           setIsAddModalOpen(true);
-          setBanner({ type: "success", text: `AI idea ready: ${item.title}` });
+          setBanner({ type: "success", text: `Idea ready: ${item.title}` });
         }}
       />
     </div>

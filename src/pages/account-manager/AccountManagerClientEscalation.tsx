@@ -177,7 +177,7 @@ export default function AccountManagerClientEscalation() {
 
       {/* AI SLA & Escalation Triage Briefing */}
       <AdminBriefingCard
-        title="AI summary of client escalations"
+        title="Summary of client escalations"
         subtitle="See open client problems, companies with repeat issues, and what to fix first."
         scope="Account Manager Client Escalations"
         summaryData={{
@@ -515,7 +515,7 @@ export default function AccountManagerClientEscalation() {
                           className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
                         >
                           {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                          {triageAI.loading ? "Drafting..." : "AI Check and Reply to Client"}
+                          {triageAI.loading ? "Drafting..." : "Check and Reply to Client"}
                         </button>
                       </div>
                       {triageAI.error && <p role="alert" className="text-xs font-medium text-rose-600">{triageAI.error}</p>}
@@ -528,7 +528,7 @@ export default function AccountManagerClientEscalation() {
                               onClick={() => setEditComments(triageResult.clientReplyDraft)}
                               className="min-h-7 py-1 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
                             >
-                              Use AI Draft
+                              Use Draft
                             </button>
                           </div>
                           <p className="text-slate-700"><span className="font-bold">Root cause:</span> {triageResult.rootCause}</p>

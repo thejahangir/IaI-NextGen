@@ -220,7 +220,7 @@ export default function AccountManagerAllPostings() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of job postings"
+        title="Summary of job postings"
         subtitle="Find stuck job openings, skills that are hard to fill, and jobs that need action."
         scope="Account Manager All Postings"
         summaryData={{

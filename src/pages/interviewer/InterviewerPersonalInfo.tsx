@@ -307,7 +307,7 @@ export default function InterviewerPersonalInfo() {
                         className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors shadow-sm"
                       >
                         {extractAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-                        {extractAI.loading ? 'Extracting...' : 'Extract with AI'}
+                        {extractAI.loading ? 'Reading the Resume...' : 'Fill from Resume'}
                       </button>
                       <button 
                         type="button"

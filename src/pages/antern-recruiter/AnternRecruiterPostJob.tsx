@@ -324,13 +324,13 @@ export default function AnternRecruiterPostJob() {
           className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Vendor Suggestions
+          Vendor Suggestions
         </button>
       </div>
 
       <AdminBriefingCard
-        title="AI summary of job demand"
-        subtitle="A short AI summary of open jobs, applicants and what clients need"
+        title="Summary of job demand"
+        subtitle="A short summary of open jobs, applicants and what clients need"
         scope="antern_recruiter_post_job"
         summaryData={{
           totalJobs: jobs.length,
@@ -936,7 +936,7 @@ export default function AnternRecruiterPostJob() {
       <AdminTaxonomyPanel
         open={aiVendorOpen}
         onOpenChange={setAiVendorOpen}
-        title="AI vendor suggestions"
+        title="Vendor suggestions"
         mode="vendor_match"
         contextLabel={`${jobs[0]?.primarySkill || "Engineering"} Hiring (${allVendors.length} registered vendors)`}
         existingItems={allVendors.map((v) => v.name)}

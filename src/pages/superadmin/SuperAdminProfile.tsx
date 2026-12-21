@@ -110,8 +110,8 @@ export default function SuperAdminProfile() {
       </div>
 
       <AdminBriefingCard
-        title="AI check of your account"
-        subtitle="Get a quick AI checklist for your SuperAdmin account."
+        title="Account check"
+        subtitle="Get a quick checklist for your SuperAdmin account."
         scope="SuperAdmin Profile & Governance"
         summaryData={{
           name: fullName,
@@ -120,7 +120,7 @@ export default function SuperAdminProfile() {
           city: city || "Unassigned",
           department: department || "Unassigned",
         }}
-        buttonLabel="Get AI Checklist"
+        buttonLabel="Get Checklist"
       />
 
       <motion.div

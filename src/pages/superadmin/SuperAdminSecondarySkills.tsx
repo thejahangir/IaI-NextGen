@@ -270,7 +270,7 @@ export default function SuperAdminSecondarySkills() {
               className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
-              AI Sub-Skills
+              Suggest Sub-Skills
             </button>
             <button 
               onClick={handleReload}
@@ -788,7 +788,7 @@ export default function SuperAdminSecondarySkills() {
                       className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      AI Generate Topics
+                      Suggest Topics
                     </button>
                   </div>
                   <form onSubmit={handleAddTopic} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start" noValidate>
@@ -930,7 +930,7 @@ export default function SuperAdminSecondarySkills() {
       <AdminTaxonomyPanel
         open={aiSkillOpen}
         onOpenChange={setAiSkillOpen}
-        title="AI sub-skill suggestions"
+        title="Sub-skill suggestions"
         mode="secondary_skills"
         contextLabel={primarySkills.find((p) => p.name.toLowerCase().includes(searchTerm.toLowerCase()))?.name || primarySkills[0]?.name || "Full Stack"}
         existingItems={data.map((d) => d.name)}
@@ -953,7 +953,7 @@ export default function SuperAdminSecondarySkills() {
       <AdminTaxonomyPanel
         open={aiTopicOpen}
         onOpenChange={setAiTopicOpen}
-        title="AI topic suggestions"
+        title="Topic suggestions"
         mode="topics"
         contextLabel={selectedSkill ? `${selectedSkill.primarySkillName} - ${selectedSkill.name}` : ""}
         existingItems={(selectedSkill?.topics ?? []).map((t: any) => t.name)}

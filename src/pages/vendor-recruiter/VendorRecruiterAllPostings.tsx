@@ -249,7 +249,7 @@ export default function VendorRecruiterAllPostings() {
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">All Postings</h1>
           <p className="text-slate-900 mt-1 text-sm">
-            See the jobs given to you, check the fit with AI, and submit candidates
+            See the jobs given to you, check the fit, and submit candidates
           </p>
         </div>
       </div>
@@ -275,8 +275,8 @@ export default function VendorRecruiterAllPostings() {
 
       {/* Gemini AI Recruiter Sourcing Brief */}
       <AdminBriefingCard
-        title="AI: which jobs need candidates first"
-        subtitle="AI advice on which open jobs need candidates first and which skills to look for"
+        title="Which jobs need candidates first"
+        subtitle="Advice on which open jobs need candidates first and which skills to look for"
         scope="vendor_recruiter_postings"
         summaryData={{
           recruiter: recruiterCtx?.recruiterName || "Vendor Recruiter",
@@ -529,10 +529,10 @@ export default function VendorRecruiterAllPostings() {
                     type="button"
                     onClick={() => setAiTriagePosting(posting)}
                     className="min-h-7 py-1 px-3 text-xs rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-bold inline-flex items-center gap-1"
-                    title="AI Sourcing Plan"
+                    title="Plan to Find Candidates"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    AI
+                    Plan
                   </button>
                 </div>
                 <div className="px-4 pb-3 grid grid-cols-3 gap-2 divide-x divide-slate-200">
@@ -699,7 +699,7 @@ export default function VendorRecruiterAllPostings() {
         </div>
       )}
 
-      {/* AI check Drawer */}
+      {/* Quick check Drawer */}
       <OutreachPanel open={outreachOpen} onOpenChange={setOutreachOpen} job={outreachPosting} agency={recruiterCtx?.vendorName || ""} />
 
       <AdminTriagePanel
@@ -707,7 +707,7 @@ export default function VendorRecruiterAllPostings() {
         onOpenChange={(open) => {
           if (!open) setAiTriagePosting(null);
         }}
-        title={aiTriagePosting ? `AI plan to find candidates · ${aiTriagePosting.id}` : "AI plan to find candidates"}
+        title={aiTriagePosting ? `Plan to find candidates · ${aiTriagePosting.id}` : "Plan to find candidates"}
         mode="job"
         subject={aiTriagePosting || {}}
         subjectLabel={

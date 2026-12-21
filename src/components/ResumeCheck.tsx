@@ -45,7 +45,7 @@ export default function ResumeCheck({ open, onOpenChange, job }: ResumeCheckProp
         {/* Only hidden while loading, so the file and consent are kept after an error. */}
         {!result && (
           <div hidden={loading}>
-            <p className="mb-5 text-sm text-slate-900 leading-relaxed">AI compares your resume with this job and suggests how to present it better. The recruiter does not see this.</p>
+            <p className="mb-5 text-sm text-slate-900 leading-relaxed">This compares your resume with this job and suggests how to present it better. The recruiter does not see this.</p>
             <ResumeForm action="Check my resume" loading={loading} onSubmit={check} />
             <div className="mt-5"><PanelError error={error} /></div>
           </div>
@@ -73,7 +73,7 @@ export default function ResumeCheck({ open, onOpenChange, job }: ResumeCheckProp
       {result && !loading && (
         <div className="border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
           <button type="button" onClick={() => setResult(null)} className={cn(secondaryButton, 'w-full')}>Check Another Resume</button>
-          <p className="mt-3 text-center text-xs text-slate-900">Written by AI, so it can make mistakes. Add only what is true.</p>
+          <p className="mt-3 text-center text-xs text-slate-900">These are suggestions, so they can be wrong. Add only what is true.</p>
         </div>
       )}
     </SidePanel>

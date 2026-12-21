@@ -307,8 +307,8 @@ export default function AnternRecruiterAllPostings() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of your job postings"
-        subtitle="A short AI summary of jobs with few applicants, interviews done and open escalations"
+        title="Summary of your job postings"
+        subtitle="A short summary of jobs with few applicants, interviews done and open escalations"
         scope="antern_recruiter_postings"
         summaryData={{
           totalPostings: postings.length,
@@ -507,7 +507,7 @@ export default function AnternRecruiterAllPostings() {
                     className="min-h-7 py-1 px-3 text-xs w-full flex items-center justify-center gap-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-lg font-bold transition-colors"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    AI Check
+                    Quick Check
                   </button>
                 </div>
               </div>
@@ -798,7 +798,7 @@ export default function AnternRecruiterAllPostings() {
                           className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold border border-purple-200 transition-colors disabled:opacity-60"
                         >
                           {aiDraft.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                          AI Draft Note
+                          Draft a Note
                         </button>
                       </div>
                       <textarea 
@@ -986,7 +986,7 @@ export default function AnternRecruiterAllPostings() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title={triagePosting ? `AI job check — ${triagePosting.id}` : "AI job check"}
+        title={triagePosting ? `Job check — ${triagePosting.id}` : "Job check"}
         mode="job"
         subjectLabel={triagePosting ? triagePosting.title : "Posting"}
         subject={

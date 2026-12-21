@@ -262,7 +262,7 @@ export default function SuperAdminAddIAIUser() {
 
       {/* AI Territory & Workload Balancer */}
       <AdminBriefingCard
-        title="AI check of staff workload"
+        title="Staff workload check"
         subtitle="Check how staff are spread and which company accounts have no one assigned."
         scope="IAI Internal Users & Company Ownership"
         summaryData={{

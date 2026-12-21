@@ -158,8 +158,8 @@ export default function AnternClientDashboard() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of your hiring"
-        subtitle="A short AI summary of interviews used, open jobs and available skills"
+        title="Summary of your hiring"
+        subtitle="A short summary of interviews used, open jobs and available skills"
         scope="antern_client_dashboard"
         summaryData={{
           companyName: companyName || "Client Workspace",

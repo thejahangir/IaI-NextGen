@@ -192,7 +192,7 @@ export default function InterviewerPickupSchedule() {
                     title="Check what this interview covers and if it fits you"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    AI Check
+                    Quick Check
                   </button>
                   <button 
                     onClick={() => pickUp(interview)}
@@ -286,7 +286,7 @@ export default function InterviewerPickupSchedule() {
                           className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors"
                         >
                           <Sparkles className="w-4 h-4" aria-hidden="true" />
-                          AI Check
+                          Quick Check
                         </button>
                         <button 
                           onClick={() => pickUp(interview)}

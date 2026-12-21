@@ -274,7 +274,7 @@ export default function VendorAllPostings() {
             }`}
           >
             <AiSparklesIcon className="w-3.5 h-3.5" />
-            AI Summary
+            Quick Summary
           </button>
           <button
             onClick={() => {
@@ -435,10 +435,10 @@ export default function VendorAllPostings() {
                     type="button"
                     onClick={() => setAiTriagePosting(posting)}
                     className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200 transition-colors"
-                    title="AI: which jobs need candidates first"
+                    title="Which jobs need candidates first"
                   >
                     <AiSparklesIcon className="w-3.5 h-3.5" />
-                    AI
+                    Priority
                   </button>
                 </div>
 
@@ -473,8 +473,8 @@ export default function VendorAllPostings() {
 
       {showBriefingDrawer && (
         <AdminBriefingCard
-          title="AI: which jobs need candidates first"
-          subtitle="AI ranks open jobs by how many more candidates they need and how urgent they are"
+          title="Which jobs need candidates first"
+          subtitle="Open jobs ranked by how many more candidates they need and how urgent they are"
           scope="vendor_postings"
           summaryData={{
             agency: vendorCtx?.companyName || "Vendor Agency",
@@ -690,7 +690,7 @@ export default function VendorAllPostings() {
         </div>
       )}
 
-      {/* Per-Job AI check Drawer */}
+      {/* Per-Job Quick check Drawer */}
       <OutreachPanel open={outreachOpen} onOpenChange={setOutreachOpen} job={outreachPosting} agency={vendorCtx?.companyName || ""} />
 
       <AdminTriagePanel
@@ -698,7 +698,7 @@ export default function VendorAllPostings() {
         onOpenChange={(open) => {
           if (!open) setAiTriagePosting(null);
         }}
-        title={aiTriagePosting ? `AI plan to find candidates · ${aiTriagePosting.id}` : "AI plan to find candidates"}
+        title={aiTriagePosting ? `Plan to find candidates · ${aiTriagePosting.id}` : "Plan to find candidates"}
         mode="job"
         subject={aiTriagePosting || {}}
         subjectLabel={

@@ -187,8 +187,8 @@ export default function VendorRecruiterProfile() {
       )}
 
       <AdminBriefingCard
-        title="AI check of your profile"
-        subtitle="A short AI summary of the jobs given to you, your agency and how complete your profile is"
+        title="Profile check"
+        subtitle="A short summary of the jobs given to you, your agency and how complete your profile is"
         scope="vendor_recruiter_profile"
         summaryData={{
           recruiterName: profileData.fullName,

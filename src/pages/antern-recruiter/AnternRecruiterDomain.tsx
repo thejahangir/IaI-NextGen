@@ -152,7 +152,7 @@ export default function AnternRecruiterDomain() {
           className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Suggest Domains
+          Suggest Domains
         </button>
       </div>
 
@@ -173,8 +173,8 @@ export default function AnternRecruiterDomain() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of industry domains"
-        subtitle="A short AI summary of the industries you cover"
+        title="Summary of industry domains"
+        subtitle="A short summary of the industries you cover"
         scope="antern_recruiter_domains"
         summaryData={{
           domainCount: data.length,
@@ -536,7 +536,7 @@ export default function AnternRecruiterDomain() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI domain suggestions"
+        title="Domain suggestions"
         mode="domains"
         contextLabel="Technology hiring industries"
         existingItems={data.map((d) => d.name)}

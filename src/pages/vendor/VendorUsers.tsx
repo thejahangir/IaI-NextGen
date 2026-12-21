@@ -336,8 +336,8 @@ export default function VendorUsers() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of your recruiters' workload"
-        subtitle="AI check of your recruiters, jobs not given to anyone and who has too much work"
+        title="Summary of your recruiters' workload"
+        subtitle="Check of your recruiters, jobs not given to anyone and who has too much work"
         scope="vendor_users"
         summaryData={{
           agency: vendorCtx?.companyName || "Vendor Agency",
@@ -407,7 +407,7 @@ export default function VendorUsers() {
             className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold rounded-xl hover:bg-indigo-100 transition-all shrink-0"
           >
             <Sparkles className="w-4 h-4" />
-            AI Advisor
+            Get Advice
           </button>
           <button 
             onClick={openAddModal}
@@ -1026,7 +1026,7 @@ export default function VendorUsers() {
       <AdminTaxonomyPanel
         open={aiAdvisorOpen}
         onOpenChange={setAiAdvisorOpen}
-        title="AI suggestions for your recruiters"
+        title="Suggestions for your recruiters"
         mode="vendor_match"
         contextLabel={`${vendorCtx?.companyName || "Vendor Agency"} · ${requirements.slice(0, 5).map((r) => `${r.jobCode} ${r.title}`).join(", ")}`}
         existingItems={users.map((u) => `${u.name}${u.assignedJobCode ? ` (${u.assignedJobCode})` : ""}`)}

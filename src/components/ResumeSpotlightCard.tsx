@@ -206,7 +206,7 @@ export default function ResumeSpotlightCard({
               className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 transition-colors"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              Improve Resume with AI
+              Improve My Resume
             </button>
 
             <input

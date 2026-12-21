@@ -357,7 +357,7 @@ export default function SuperAdminAllProfiles() {
                         type="button"
                         onClick={() => { setTriageProfile(item); setTriageOpen(true); }}
                         className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
-                        title="AI Candidate Summary"
+                        title="Candidate Summary"
                       >
                         <Sparkles className="w-4 h-4" />
                       </button>
@@ -747,7 +747,7 @@ export default function SuperAdminAllProfiles() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI candidate summary"
+        title="Candidate summary"
         mode="candidate_pipeline_brief"
         subject={
           triageProfile

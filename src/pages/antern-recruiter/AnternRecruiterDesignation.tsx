@@ -154,7 +154,7 @@ export default function AnternRecruiterDesignation() {
           className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Suggest Designations
+          Suggest Designations
         </button>
       </div>
 
@@ -175,8 +175,8 @@ export default function AnternRecruiterDesignation() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of job titles"
-        subtitle="A short AI summary of how consistent your job titles and levels are"
+        title="Summary of job titles"
+        subtitle="A short summary of how consistent your job titles and levels are"
         scope="antern_recruiter_designations"
         summaryData={{
           designationCount: data.length,
@@ -538,7 +538,7 @@ export default function AnternRecruiterDesignation() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI designation suggestions"
+        title="Designation suggestions"
         mode="designations"
         contextLabel="Engineering, Product, QA & Architecture Roles"
         existingItems={data.map((d) => d.name)}

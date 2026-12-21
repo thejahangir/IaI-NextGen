@@ -304,11 +304,11 @@ export function SkillRoiTriggerCard({
     <section className={cn('bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-sm border border-slate-700')}>
       <div className="flex items-center gap-2 text-blue-300 text-xs font-bold uppercase tracking-wider">
         <Compass className="w-4 h-4" aria-hidden="true" />
-        AI career help
+        Career help
       </div>
       <h2 className="text-lg font-bold mt-2">Which skill unlocks the most jobs?</h2>
       <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
-        AI compares your skills with {jobsCount} open {jobsCount === 1 ? 'role' : 'roles'} to find the skills that would open the most jobs for you.
+        This compares your skills with {jobsCount} open {jobsCount === 1 ? 'role' : 'roles'} to find the skills that would open the most jobs for you.
       </p>
       <button
         type="button"

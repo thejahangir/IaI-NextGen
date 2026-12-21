@@ -152,7 +152,7 @@ export default function SuperAdminProfilesDashboard() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of candidate progress"
+        title="Summary of candidate progress"
         subtitle="See how many candidates move from received to booked to rated, by client and recruiter."
         scope="Company Profiles Funnel"
         summaryData={{

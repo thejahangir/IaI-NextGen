@@ -247,7 +247,7 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
               className={cn(secondaryButton, 'w-full sm:w-auto')}
             >
               <Lightbulb className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
-              Practise with AI
+              Practise Questions
             </button>
             <button
               type="button"
@@ -414,7 +414,7 @@ function ToDo({
     topJob && onCheckTopJob && {
       id: 'tailor',
       title: `Get ready for ${topJob.jobTitle}`,
-      detail: `Ask AI how well you match the job at ${topJob.company} before you apply.`,
+      detail: `See how well you match the job at ${topJob.company} before you apply.`,
       onClick: () => onCheckTopJob(topJob),
       isAI: true,
     },
@@ -482,7 +482,7 @@ function ToDo({
         ) : options.length > 1 && (
           <button type="button" onClick={planSteps} disabled={ai.loading} aria-disabled={ai.loading} className={textLink}>
             <Sparkles className={cn('w-4 h-4', ai.loading && 'animate-pulse')} aria-hidden="true" />
-            {ai.loading ? 'Planning...' : 'Plan My Week with AI'}
+            {ai.loading ? 'Planning...' : 'Plan My Week'}
           </button>
         )}
       </div>

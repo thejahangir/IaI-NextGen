@@ -141,10 +141,10 @@ export default function AccountManagerProfilesDashboard() {
         <p className="text-muted-foreground mt-1">Overview of candidate profiles across companies.</p>
       </div>
 
-      {/* AI summary of client candidates */}
+      {/* Summary of client candidates */}
       <AdminBriefingCard
-        title="AI summary of client candidates"
-        subtitle="A short AI summary of new profiles, ratings and how many get selected"
+        title="Summary of client candidates"
+        subtitle="A short summary of new profiles, ratings and how many get selected"
         scope="account_manager_profiles_dashboard"
         summaryData={{
           stats,

@@ -177,7 +177,7 @@ export default function SuperAdminPrimarySkills() {
               className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
-              AI Suggest Skills
+              Suggest Skills
             </button>
             <button 
               onClick={handleReload}
@@ -601,7 +601,7 @@ export default function SuperAdminPrimarySkills() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI skill suggestions"
+        title="Skill suggestions"
         mode="primary_skill_info"
         contextLabel="Software and cloud jobs"
         existingItems={data.map((s) => s.name)}

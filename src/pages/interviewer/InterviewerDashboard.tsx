@@ -93,7 +93,7 @@ export default function InterviewerDashboard() {
   const [feedbackFor, setFeedbackFor] = useState<AssignedInterview | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
-  // AI Interview Guide panel
+  // Interview Guide panel
   const [guideFor, setGuideFor] = useState<AssignedInterview | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
 
@@ -156,7 +156,7 @@ export default function InterviewerDashboard() {
         setGuideOpen(true);
       }}
       className="inline-flex items-center justify-center p-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 rounded-lg transition-colors"
-      title="AI Interview Guide"
+      title="Interview Guide"
     >
       <Sparkles className={iconClass} />
     </button>
@@ -740,7 +740,7 @@ export default function InterviewerDashboard() {
                     className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-blue-50 border border-blue-100 text-[#0085F7] hover:bg-blue-100 rounded-xl font-bold transition-colors mr-auto"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    Get Ready with AI
+                    Get Ready
                   </button>
                 )}
                 {['Scheduled', 'Needs feedback'].includes(statusOf(viewInterview)) && (

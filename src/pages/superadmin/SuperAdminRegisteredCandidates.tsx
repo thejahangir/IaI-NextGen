@@ -193,7 +193,7 @@ export default function SuperAdminRegisteredCandidates() {
 
       {/* AI Candidate Pool Insights */}
       <AdminBriefingCard
-        title="AI summary of registered candidates"
+        title="Summary of registered candidates"
         subtitle="Find profiles not yet checked, skills that are short, and candidates who are not moving forward."
         scope="Registered Candidates Directory"
         summaryData={{
@@ -323,7 +323,7 @@ export default function SuperAdminRegisteredCandidates() {
                         type="button"
                         onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
                         className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
-                        title="AI ready check"
+                        title="Readiness check"
                       >
                         <Sparkles className="w-4 h-4" />
                       </button>
@@ -403,7 +403,7 @@ export default function SuperAdminRegisteredCandidates() {
                     type="button"
                     onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
                     className="flex-1 flex items-center justify-center py-2 text-[#0085F7] hover:bg-blue-50 rounded-xl transition-all"
-                    title="AI ready check"
+                    title="Readiness check"
                   >
                     <Sparkles className="w-4 h-4" />
                   </button>
@@ -628,7 +628,7 @@ export default function SuperAdminRegisteredCandidates() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI check: is this candidate ready?"
+        title="Check: is this candidate ready?"
         mode="candidate_readiness_review"
         subject={
           triageTarget

@@ -130,7 +130,7 @@ export default function AnternClientDomain() {
           className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Suggest Domains
+          Suggest Domains
         </button>
       </div>
 
@@ -151,8 +151,8 @@ export default function AnternClientDomain() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of industry domains"
-        subtitle="A short AI summary of your industries and what interviews should focus on"
+        title="Summary of industry domains"
+        subtitle="A short summary of your industries and what interviews should focus on"
         scope="antern_client_domains"
         summaryData={{
           companyName,
@@ -596,7 +596,7 @@ export default function AnternClientDomain() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI domain suggestions"
+        title="Domain suggestions"
         mode="domains"
         contextLabel={`${companyName} industries`}
         existingItems={domains.map((d) => d.name)}

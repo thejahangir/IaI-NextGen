@@ -190,7 +190,7 @@ export default function CandidateGrid() {
       </motion.div>
 
       <AdminBriefingCard
-        title={`AI shortlist summary — ${pageTitle}`}
+        title={`Shortlist summary — ${pageTitle}`}
         subtitle="A short summary of the ratings and top skills of the candidates shown."
         scope={`Candidate Grid (${pageTitle})`}
         summaryData={{
@@ -199,7 +199,7 @@ export default function CandidateGrid() {
           rated: filteredData.filter((c) => c.rating !== "—").length,
           skills: [...new Set(filteredData.flatMap((c) => c.skills))].slice(0, 8),
         }}
-        buttonLabel="Get AI Summary"
+        buttonLabel="Get Summary"
       />
 
       {/* Toolbar */}

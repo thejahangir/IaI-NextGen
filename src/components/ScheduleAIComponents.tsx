@@ -125,10 +125,10 @@ export function ScheduleAIAssistantBar({
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            AI helpers
+            Quick help
           </p>
           <p className="text-sm font-medium text-slate-900 mt-0.5">
-            Let AI pick the skills that will help you most, or the skills a specific open job needs.
+            Get the skills that will help you most, or the skills a specific open job needs.
           </p>
         </div>
 
@@ -401,7 +401,7 @@ export function BookedPrepRoadmap({
           </div>
           <div>
             <h3 className="text-lg font-bold text-slate-800">
-              AI day-by-day plan ({daysUntil} {daysUntil === 1 ? 'day' : 'days'} to go)
+              Day-by-day plan ({daysUntil} {daysUntil === 1 ? 'day' : 'days'} to go)
             </h3>
             <p className="text-xs text-slate-900">Personalized plan leading up to your {primarySkill} round</p>
           </div>

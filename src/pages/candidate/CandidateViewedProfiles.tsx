@@ -123,7 +123,7 @@ export default function CandidateViewedProfiles() {
               className="min-h-9 py-1.5 px-4 text-sm bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold transition-colors inline-flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              AI View Summary
+              Views Summary
             </button>
           )}
 

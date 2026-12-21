@@ -725,7 +725,7 @@ export default function SuperAdminClientEscalation() {
                         className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
                       >
                         {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                        {triageAI.loading ? "Drafting..." : "AI Check and Draft Reply"}
+                        {triageAI.loading ? "Drafting..." : "Check and Draft Reply"}
                       </button>
                     </div>
                     {triageAI.error && (
@@ -740,7 +740,7 @@ export default function SuperAdminClientEscalation() {
                             onClick={() => setUpdateForm((prev) => ({ ...prev, comments: triageResult.clientReplyDraft }))}
                             className="min-h-7 py-1 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
                           >
-                            Use AI Draft
+                            Use Draft
                           </button>
                         </div>
                         <p className="text-slate-700"><span className="font-bold">Root cause:</span> {triageResult.rootCause}</p>

@@ -96,10 +96,10 @@ export function ResumeFill({ file, jobId, form, skills, cities, onFill }: {
         {loading ? 'Reading the Resume...' : jobId ? 'Fill from Resume and Check the Fit' : 'Fill from Resume'}
       </button>
       {!readable && !error && (
-        <p className="text-xs text-slate-900">{file ? 'AI can read PDF and Word files only.' : 'Choose a resume (PDF or Word file) above to fill the form with AI.'}</p>
+        <p className="text-xs text-slate-900">{file ? 'Only PDF and Word files can be read.' : 'Choose a resume (PDF or Word file) above to fill the form for you.'}</p>
       )}
       {readable && !error && filled.length === 0 && !fit && !loading && (
-        <p className="text-xs text-slate-900">Email and phone are found on this device. AI only gets the resume text without them, and fills empty fields only.</p>
+        <p className="text-xs text-slate-900">Email and phone are found on this device. Only the resume text is sent out, without them, and only empty fields are filled.</p>
       )}
       {error && <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>}
       {!loading && !error && (filled.length > 0 || fit) && (
@@ -118,7 +118,7 @@ export function ResumeFill({ file, jobId, form, skills, cities, onFill }: {
               </dl>
             </>
           )}
-          <p className="text-slate-900">AI can make mistakes.</p>
+          <p className="text-slate-900">Suggestions can be wrong.</p>
         </div>
       )}
     </div>
@@ -197,7 +197,7 @@ export function OutreachPanel({ open, onOpenChange, job, agency }: {
         {!shown && !loading && (
           <>
             <p className="mt-5 text-sm text-slate-900 leading-relaxed">
-              AI writes a short WhatsApp message and an email about this job, from its details only. Replace {NAME_SPOT} with the candidate's name before you send.
+              This writes a short WhatsApp message and an email about this job, from its details only. Replace {NAME_SPOT} with the candidate's name before you send.
             </p>
             <button type="button" onClick={write} disabled={!job} className={cn(primaryButton, 'mt-5 w-full')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
@@ -227,7 +227,7 @@ export function OutreachPanel({ open, onOpenChange, job, agency }: {
                 <p className="mt-3 text-slate-700 leading-relaxed whitespace-pre-line">{shown.emailBody}</p>
               </div>
             </section>
-            <p className="text-xs text-slate-900">Check the details before you send. AI can make mistakes.</p>
+            <p className="text-xs text-slate-900">Check the details before you send. Suggestions can be wrong.</p>
           </div>
         )}
       </div>

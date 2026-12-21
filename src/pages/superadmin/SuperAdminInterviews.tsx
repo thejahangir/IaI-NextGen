@@ -290,7 +290,7 @@ export default function SuperAdminInterviews() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of interviews to assign or fix"
+        title="Summary of interviews to assign or fix"
         subtitle="Find interviews with no interviewer, candidates who did not join, and ratings still due."
         scope="Interviews Dispatch Queue"
         summaryData={{

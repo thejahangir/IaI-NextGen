@@ -2,12 +2,12 @@ import { useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
 const MESSAGES: Record<string, string> = {
-  daily_limit: "Today's AI limit has been reached. Try again tomorrow.",
-  ai_unavailable: 'The AI service is busy right now. Try again in a minute.',
-  sign_in: 'Your login has ended. Sign in again to use AI.',
-  not_configured: 'This AI feature is not available yet.',
+  daily_limit: "Today's limit for suggestions has been reached. Try again tomorrow.",
+  ai_unavailable: 'This service is busy right now. Try again in a minute.',
+  sign_in: 'Your login has ended. Sign in again to continue.',
+  not_configured: 'This feature is not available yet.',
   // The deployed function is older than the app and does not know this feature.
-  invalid_input: 'This AI feature is not available yet.',
+  invalid_input: 'This feature is not available yet.',
 };
 
 const invokeEdge = async (body: object): Promise<{ data: any; code?: string }> => {

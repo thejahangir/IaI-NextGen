@@ -486,9 +486,9 @@ export default function SuperAdminDashboard() {
         </div>
       </div>
 
-      {/* AI summary of the platform */}
+      {/* Summary of the platform */}
       <AdminBriefingCard
-        title="AI summary of the platform"
+        title="Summary of the platform"
         subtitle="A short summary of today's numbers, interviews this week and recent alerts, with what to do first."
         scope="SuperAdmin Executive Dashboard"
         summaryData={{
@@ -497,7 +497,7 @@ export default function SuperAdminDashboard() {
           weekdayVolume: chartData,
           recentEvents: recentActivity.slice(0, 6).map((a) => `${a.action}: ${a.target}`),
         }}
-        buttonLabel="Get AI Summary"
+        buttonLabel="Get Summary"
         onActionClick={(act) => {
           const low = act.toLowerCase();
           if (low.includes("escalat")) navigate("/dashboard/superadmin/escalation");

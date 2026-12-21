@@ -98,7 +98,7 @@ export default function AccountManagerNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of updates"
+        title="Summary of updates"
         subtitle="A short summary of unread client updates and interview progress."
         scope="Account Manager Notifications"
         summaryData={{
@@ -107,7 +107,7 @@ export default function AccountManagerNotifications() {
           alerts: notifications.filter((n) => n.type === "alert").map((n) => n.message).slice(0, 6),
           recent: notifications.slice(0, 8).map((n) => `${n.title}: ${n.message}`),
         }}
-        buttonLabel="Get AI Summary"
+        buttonLabel="Get Summary"
       />
 
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 overflow-hidden">

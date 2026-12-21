@@ -143,8 +143,8 @@ export default function VendorProfile() {
       )}
 
       <AdminBriefingCard
-        title="AI check of your agency profile"
-        subtitle="AI check of how complete your agency profile is, contract dates and recruiters set up"
+        title="Agency profile check"
+        subtitle="Check of how complete your agency profile is, contract dates and recruiters set up"
         scope="vendor_profile"
         summaryData={{
           agencyName: profileData.agencyName,

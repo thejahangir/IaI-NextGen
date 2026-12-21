@@ -426,7 +426,7 @@ export default function SuperAdminAddProfiles() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of company candidates"
+        title="Summary of company candidates"
         subtitle="See interviews waiting to be booked, how ratings are spread and escalations at risk."
         scope="Company Profiles Pipeline"
         summaryData={{
@@ -627,7 +627,7 @@ export default function SuperAdminAddProfiles() {
                         type="button"
                         onClick={() => { setTriageProfile(item); setTriageOpen(true); }}
                         className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
-                        title="AI Candidate Review"
+                        title="Candidate Review"
                       >
                         <Sparkles className="w-4 h-4" />
                       </button>
@@ -1106,7 +1106,7 @@ export default function SuperAdminAddProfiles() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI candidate summary"
+        title="Candidate summary"
         mode="candidate_pipeline_brief"
         subject={
           triageProfile

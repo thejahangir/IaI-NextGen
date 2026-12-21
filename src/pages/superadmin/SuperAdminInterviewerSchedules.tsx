@@ -288,7 +288,7 @@ export default function SuperAdminInterviewerSchedules() {
 
       {/* AI Panel Coverage Gap Analyzer */}
       <AdminBriefingCard
-        title="AI summary of interviewer free times"
+        title="Summary of interviewer free times"
         subtitle="Compare interviewers' free times with interview requests that have no interviewer yet."
         scope="Interviewer Availability & Coverage"
         summaryData={{

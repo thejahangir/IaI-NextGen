@@ -71,7 +71,7 @@ export function ApplicationNoteField({ job, facts, value, onChange, disabled }: 
         <label htmlFor="application-note" className="text-sm font-bold text-slate-700">Note to the recruiter <span className="font-normal text-slate-900">(optional)</span></label>
         <button type="button" onClick={write} aria-disabled={loading || disabled} disabled={loading || disabled} className={textButton}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
-          {loading ? 'Writing...' : value.trim() ? 'Improve with AI' : 'Write with AI'}
+          {loading ? 'Writing...' : value.trim() ? 'Improve It' : 'Write for Me'}
         </button>
       </div>
       <textarea
@@ -87,7 +87,7 @@ export function ApplicationNoteField({ job, facts, value, onChange, disabled }: 
       {error ? (
         <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>
       ) : (
-        <p className="mt-2 text-xs text-slate-900">AI uses your skills, experience and interview rating, never your name or contact details. Check the note before you apply.</p>
+        <p className="mt-2 text-xs text-slate-900">The note uses your skills, experience and interview rating, never your name or contact details. Check the note before you apply.</p>
       )}
     </div>
   );
@@ -148,7 +148,7 @@ export function PayCheckPanel({ open, onOpenChange, jobs, facts, city }: {
         {!result && !loading && (
           <>
             <p className="text-sm text-slate-900 leading-relaxed">
-              AI compares your skills, experience and interview rating with the pay of the open jobs here, and suggests a fair yearly range.
+              This compares your skills, experience and interview rating with the pay of the open jobs here, and suggests a fair yearly range.
             </p>
             {!ready && (
               <p className="mt-4 rounded-2xl bg-amber-50 border border-amber-100 p-4 text-sm text-amber-800">
@@ -177,7 +177,7 @@ export function PayCheckPanel({ open, onOpenChange, jobs, facts, city }: {
               <PointList title="Why this range" className="text-slate-800" points={result.reasons} />
               <PointList title="How to reach the top of it" className="text-emerald-700" points={result.tips} />
             </dl>
-            <p className="mt-6 text-xs text-slate-900">Based only on the {basis.length} open {basis.length === 1 ? 'job' : 'jobs'} that fit your skills best. It is a guide, not a promise of pay. AI can make mistakes.</p>
+            <p className="mt-6 text-xs text-slate-900">Based only on the {basis.length} open {basis.length === 1 ? 'job' : 'jobs'} that fit your skills best. It is a guide, not a promise of pay. Suggestions can be wrong.</p>
             <div className="mt-5"><PanelError error={error} /></div>
           </>
         )}

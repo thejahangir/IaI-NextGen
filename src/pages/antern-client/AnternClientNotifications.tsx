@@ -105,8 +105,8 @@ export default function AnternClientNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of updates"
-        subtitle="A short AI summary of urgent hiring updates, rated interviews and unread notifications"
+        title="Summary of updates"
+        subtitle="A short summary of urgent hiring updates, rated interviews and unread notifications"
         scope="antern_client_notifications"
         summaryData={{
           totalAlerts: items.length,

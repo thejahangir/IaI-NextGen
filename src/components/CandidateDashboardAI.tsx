@@ -49,7 +49,7 @@ export function RatingChangePanel({ open, onOpenChange, interviews }: {
         {!result && !loading && (
           <>
             <p className="text-sm text-slate-900 leading-relaxed">
-              AI looks at the scores of your {rated.length} rated interviews, oldest first, and explains what moved your overall rating.
+              This looks at the scores of your {rated.length} rated interviews, oldest first, and explains what moved your overall rating.
             </p>
             <button type="button" onClick={explain} disabled={rated.length < 2} className={cn(primaryButton, 'mt-5 w-full disabled:opacity-50')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
@@ -66,7 +66,7 @@ export function RatingChangePanel({ open, onOpenChange, interviews }: {
               <PointList title="What moved it" className="text-slate-800" points={result.reasons} />
               <PointList title="What would raise it next" className="text-emerald-700" points={[result.nextMove]} />
             </dl>
-            <p className="mt-6 text-xs text-slate-900">Based only on your interview scores. AI can make mistakes.</p>
+            <p className="mt-6 text-xs text-slate-900">Based only on your interview scores. Suggestions can be wrong.</p>
           </>
         )}
       </div>
@@ -155,7 +155,7 @@ export function CompareJobsPanel({ open, onOpenChange, applications, facts, curr
       <div className="flex-1 overflow-y-auto p-6" aria-busy={loading}>
         {!result && !loading && (
           <fieldset>
-            <legend className="text-sm text-slate-900 leading-relaxed">Choose two jobs you applied for. AI compares how each fits your skills, experience, interview scores and current pay. Your name and contact details are not sent.</legend>
+            <legend className="text-sm text-slate-900 leading-relaxed">Choose two jobs you applied for. See how each fits your skills, experience, interview scores and current pay. Your name and contact details are not sent.</legend>
             <ul className="mt-4 space-y-2">
               {choices.map((a) => (
                 <li key={a.id}>
@@ -194,7 +194,7 @@ export function CompareJobsPanel({ open, onOpenChange, applications, facts, curr
                 </dl>
               </div>
             ))}
-            <p className="text-xs text-slate-900">Based only on the job details and your profile. The choice is yours. AI can make mistakes.</p>
+            <p className="text-xs text-slate-900">Based only on the job details and your profile. The choice is yours. Suggestions can be wrong.</p>
           </div>
         )}
       </div>

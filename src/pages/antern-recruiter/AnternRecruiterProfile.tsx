@@ -122,8 +122,8 @@ export default function AnternRecruiterProfile() {
       )}
 
       <AdminBriefingCard
-        title="AI check of your profile"
-        subtitle="AI check of your contact details and workspace setup"
+        title="Profile check"
+        subtitle="Check of your contact details and workspace setup"
         scope="antern_recruiter_profile"
         summaryData={{
           recruiterName: profileData.fullName,

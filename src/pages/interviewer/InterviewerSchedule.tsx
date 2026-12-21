@@ -333,13 +333,13 @@ export default function InterviewerSchedule() {
                 </div>
               </div>
 
-              {/* AI Peak-Demand Slot Recommender */}
+              {/* Best times to add free time */}
               <div className="bg-white p-6 rounded-3xl shadow-sm border border-blue-100 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                      AI Peak-Demand Slot Recommender
+                      Best times to add free time
                     </h3>
                     <p className="text-xs text-slate-900">
                       Matches your skill profiles against {requests.items.length} waiting candidate requests to spotlight high-pickup windows.

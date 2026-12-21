@@ -46,7 +46,7 @@ export default function JobDescriptionField({ value, onChange, job }: JobDescrip
       />
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={cn('mt-1 inline-flex items-center gap-1.5 rounded text-sm font-bold text-primary hover:underline underline-offset-4', focusRing)}>
         <Sparkles className="w-4 h-4" aria-hidden="true" />
-        Write with AI
+        Write for Me
       </button>
       <SidePanel open={open} onOpenChange={setOpen} title="Write job description" icon={FileEdit}>
         <Writer
@@ -98,7 +98,7 @@ function Writer({ job, onUse }: { job: JobDescriptionFieldProps['job']; onUse: (
           <div>
             <label htmlFor="job-notes" className="block text-sm font-bold">Anything else? (optional)</label>
             <textarea id="job-notes" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Works with the payments team. Some on-call support." className={cn(field, 'mt-2')} />
-            <p className="mt-2 text-xs text-slate-900">This is sent to the AI. Leave out private client details.</p>
+            <p className="mt-2 text-xs text-slate-900">This is sent out to write the description. Leave out private client details.</p>
           </div>
           <button type="submit" aria-disabled={loading} className={cn(draft ? secondaryButton : aiButton, 'w-full')}>
             <Sparkles className="w-4 h-4" aria-hidden="true" />
@@ -109,7 +109,7 @@ function Writer({ job, onUse }: { job: JobDescriptionFieldProps['job']; onUse: (
         {draft && (
           <div className="mt-6 border-t border-slate-100 pt-6">
             <label htmlFor="job-draft" className="block text-sm font-bold">Draft</label>
-            <p className="mt-0.5 text-sm text-slate-900">Edit it before you use it. AI can make mistakes.</p>
+            <p className="mt-0.5 text-sm text-slate-900">Edit it before you use it. Suggestions can be wrong.</p>
             <textarea id="job-draft" rows={16} value={draft} readOnly={loading} onChange={(e) => setDraft(e.target.value)} className={cn(field, 'mt-3')} />
           </div>
         )}

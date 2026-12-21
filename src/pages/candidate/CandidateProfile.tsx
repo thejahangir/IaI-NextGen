@@ -407,7 +407,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
               className="min-h-9 py-1.5 px-4 text-sm w-full mt-3 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              Improve Resume Points with AI
+              Improve Resume Points
             </button>
             <ResumeBulletCoach open={bulletCoachOpen} onOpenChange={setBulletCoachOpen} profile={formData} />
 

@@ -18,7 +18,7 @@ export const withoutName = (notes: string, name: string) => {
   return notes.replace(new RegExp(`(?<!\\p{L})(?:${parts})(?:\\s+(?:${parts}))*(?!\\p{L})`, 'giu'), 'the candidate');
 };
 
-// ---- 1. Candidate in 30 seconds (inside the AI Interview Guide) ----
+// ---- 1. Candidate in 30 seconds (inside the Interview Guide) ----
 
 interface Brief {
   summary: string;
@@ -29,7 +29,7 @@ interface Brief {
 
 const BRIEF_FALLBACK = 'Could not sum up this candidate right now. Please try again.';
 
-/** A short AI summary of the candidate's profile next to the skills to test. */
+/** A short summary of the candidate's profile next to the skills to test. */
 export function CandidateBrief({ interview }: { interview: AssignedInterview }) {
   const storageKey = `iai-brief-${interview.id}`;
   const [brief, setBrief] = useState<Brief | null>(null);
@@ -94,7 +94,7 @@ export function CandidateBrief({ interview }: { interview: AssignedInterview }) 
             <PointList title="Not shown on the profile" className="text-rose-700" points={brief.gaps} empty="The profile covers every skill to test." />
             <PointList title="Test closely" className="text-slate-900" points={brief.testClosely} />
           </dl>
-          <p className="text-xs text-slate-900">Based only on the candidate's profile. AI can make mistakes.</p>
+          <p className="text-xs text-slate-900">Based only on the candidate's profile. Suggestions can be wrong.</p>
         </div>
       )}
     </section>
@@ -137,7 +137,7 @@ const STATUS_TEXT = {
   missing: { label: 'Not covered', tone: 'bg-rose-50 text-rose-700 border-rose-200' },
 };
 
-/** Side panel: rough notes for each skill during the interview, and an AI check of which skills still need questions. */
+/** Side panel: rough notes for each skill during the interview, and an Quick check of which skills still need questions. */
 export function InterviewNotesPanel({
   open,
   onOpenChange,
@@ -227,7 +227,7 @@ export function InterviewNotesPanel({
                 </div>
               );
             })}
-            <p className="text-xs text-slate-900">Your notes are sent to the AI without the candidate's name. Leave out other personal details.</p>
+            <p className="text-xs text-slate-900">Your notes are sent without the candidate's name. Leave out other personal details.</p>
             <button type="button" aria-disabled={ai.loading} onClick={check} className={cn(aiButton, 'w-full')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
               {ai.loading ? 'Checking...' : 'Check What I Missed'}
@@ -305,7 +305,7 @@ export function HireSuggestion({
     <div className="space-y-3">
       <button type="button" aria-disabled={ai.loading} onClick={suggest} className={cn(secondaryButton, 'w-full')}>
         <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-        {ai.loading ? 'Thinking...' : 'Suggest Final Result with AI'}
+        {ai.loading ? 'Thinking...' : 'Suggest Final Result'}
       </button>
       <PanelError error={ai.error} />
       {result && !ai.loading && (
@@ -384,7 +384,7 @@ export function WeekPlanCard({
         {soon.length > 0 && (
           <button type="button" onClick={makePlan} disabled={ai.loading} className={smallAIButton}>
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-            {ai.loading ? 'Planning...' : plan ? 'Plan Again' : 'Plan My Week with AI'}
+            {ai.loading ? 'Planning...' : plan ? 'Plan Again' : 'Plan My Week'}
           </button>
         )}
       </div>
@@ -464,11 +464,11 @@ export function CandidateNoteField({
       <label htmlFor={id} className="block text-sm font-bold text-slate-900">Message for the candidate (optional)</label>
       <input
         type="text"
-        aria-label="Reason, for the AI (optional)"
+        aria-label="Reason (optional)"
         value={reason}
         maxLength={300}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="Reason, for the AI (optional), such as a work trip"
+        placeholder="Reason (optional), such as a work trip"
         className="block w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]"
       />
       <textarea
@@ -484,7 +484,7 @@ export function CandidateNoteField({
       <div className="flex items-center justify-between gap-2">
         <button type="button" onClick={write} disabled={ai.loading} className={smallAIButton}>
           {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-          {ai.loading ? 'Writing...' : value ? 'Write Again with AI' : 'Write with AI'}
+          {ai.loading ? 'Writing...' : value ? 'Write Again' : 'Write for Me'}
         </button>
         <span className="text-xs text-slate-900">{value.length} / 600</span>
       </div>
@@ -558,7 +558,7 @@ export function MonthReviewCard({ interviews, loading }: { interviews: AssignedI
         {!loading && (stats.done > 0 || stats.lastMonthDone > 0) && (
           <button type="button" onClick={reviewMonth} disabled={ai.loading} className={smallAIButton}>
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-            {ai.loading ? 'Reviewing...' : review ? 'Review Again' : 'Review My Month with AI'}
+            {ai.loading ? 'Reviewing...' : review ? 'Review Again' : 'Review My Month'}
           </button>
         )}
       </div>

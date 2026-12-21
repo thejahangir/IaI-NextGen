@@ -81,13 +81,13 @@ export function PlainSearchBox({ skills, statuses, onApply }: {
           className="min-h-9 py-1.5 px-4 text-sm self-center inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] border border-blue-100 rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
-          {loading ? 'Searching...' : 'Search with AI'}
+          {loading ? 'Searching...' : 'Smart Search'}
         </button>
       </form>
       {error ? (
         <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>
       ) : explanation && (
-        <p role="status" className="text-xs text-slate-900">AI set the filters: {explanation} Check them below.</p>
+        <p role="status" className="text-xs text-slate-900">Filters set: {explanation} Check them below.</p>
       )}
     </div>
   );
@@ -182,11 +182,11 @@ export function CandidateMessageDraft({ status, job, company, comments, followUp
         <p className="text-sm font-bold text-slate-700">Message to the candidate</p>
         <button type="button" onClick={write} disabled={loading || !status} aria-disabled={loading || !status} className={textButton}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
-          {loading ? 'Writing...' : draft ? 'Write Again' : 'Draft with AI'}
+          {loading ? 'Writing...' : draft ? 'Write Again' : 'Draft for Me'}
         </button>
       </div>
       {!draft && !error && (
-        <p className="text-xs text-slate-900">{status ? 'AI drafts a message about this status from your comments. The name is added here, not sent to AI.' : 'Choose a status first.'}</p>
+        <p className="text-xs text-slate-900">{status ? 'A message about this status is drafted from your comments. The name is added here and is not sent out.' : 'Choose a status first.'}</p>
       )}
       {error && <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>}
       {draft && (
@@ -211,7 +211,7 @@ export function CandidateMessageDraft({ status, job, company, comments, followUp
               </a>
             )}
           </div>
-          <p className="text-xs text-slate-900">Check the message before you send it. AI can make mistakes.</p>
+          <p className="text-xs text-slate-900">Check the message before you send it. Suggestions can be wrong.</p>
         </>
       )}
     </div>
@@ -333,7 +333,7 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
         {!result && !loading && (
           <>
             <p className="mt-5 text-sm text-slate-900 leading-relaxed">
-              AI compares the interview results only. It gets a letter for each candidate, never their name or contact details.
+              Only the interview results are compared. Each candidate is shown as a letter, never by name or contact details.
             </p>
             <button type="button" onClick={compare} disabled={labelled.length < 2} className={cn(primaryButton, 'mt-5 w-full disabled:opacity-50')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
@@ -364,7 +364,7 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
                 </dl>
               </div>
             ))}
-            <p className="text-xs text-slate-900">The decision is yours. AI can make mistakes.</p>
+            <p className="text-xs text-slate-900">The decision is yours. Suggestions can be wrong.</p>
           </div>
         )}
       </div>
@@ -425,7 +425,7 @@ export function HiringSummary({ subject }: { subject: CompareSubject; key?: stri
             Hiring decision summary
           </p>
           <p className="text-xs text-slate-900 mt-0.5">
-            {rated.length === 0 ? 'Appears after the first interview with feedback.' : `From ${rated.length} ${rated.length === 1 ? 'interview' : 'interviews'}. No name or contact details go to AI.`}
+            {rated.length === 0 ? 'Appears after the first interview with feedback.' : `From ${rated.length} ${rated.length === 1 ? 'interview' : 'interviews'}. No name or contact details are sent out.`}
           </p>
         </div>
         {rated.length > 0 && (
@@ -452,7 +452,7 @@ export function HiringSummary({ subject }: { subject: CompareSubject; key?: stri
             <PointList title="Risks" className="text-rose-700" points={result.risks} empty="None found." />
           </dl>
           <p className="text-slate-700"><span className="font-bold">Next step: </span>{result.nextStep}</p>
-          <p className="text-xs text-slate-900">The decision is yours. AI can make mistakes.</p>
+          <p className="text-xs text-slate-900">The decision is yours. Suggestions can be wrong.</p>
         </div>
       )}
     </div>

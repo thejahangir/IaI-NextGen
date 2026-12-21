@@ -53,7 +53,7 @@ export default function RatingBalanceCard() {
             className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
           >
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-            {ai.loading ? 'Explaining...' : explanation ? 'Explain Again' : 'Explain with AI'}
+            {ai.loading ? 'Explaining...' : explanation ? 'Explain Again' : 'Explain Why'}
           </button>
         )}
       </div>
@@ -110,7 +110,7 @@ export default function RatingBalanceCard() {
             <PointList title="What stands out" className="text-slate-800" points={explanation.points} />
             <PointList title="Tip" className="text-emerald-700" points={[explanation.tip]} />
           </dl>
-          <p className="text-xs text-slate-900">A different average can be right when your candidates were different. AI can make mistakes.</p>
+          <p className="text-xs text-slate-900">A different average can be right when your candidates were different. Suggestions can be wrong.</p>
         </div>
       )}
     </section>

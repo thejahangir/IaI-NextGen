@@ -71,7 +71,7 @@ export function InterviewerGuidePanel({
   }, [open, interview?.id]);
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="AI Interview Guide" icon={BookOpen}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Interview Guide" icon={BookOpen}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
         {interview && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">

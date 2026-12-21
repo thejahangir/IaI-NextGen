@@ -130,7 +130,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
           </div>
 
           <label htmlFor="feedback-notes" className="mt-6 block text-sm font-bold">Your notes</label>
-          <p id="feedback-notes-help" className="mt-0.5 text-sm text-slate-900">Short points are fine. AI writes them up clearly and adds nothing new.</p>
+          <p id="feedback-notes-help" className="mt-0.5 text-sm text-slate-900">Short points are fine. They are written up clearly, with nothing new added.</p>
           <textarea
             id="feedback-notes"
             aria-describedby="feedback-notes-help feedback-notes-privacy"
@@ -142,10 +142,10 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
             placeholder="good with hooks, slow to find render bug, did not test edge cases"
             className={cn(field, 'mt-3')}
           />
-          <p id="feedback-notes-privacy" className="mt-2 text-xs text-slate-900">Your notes are sent to the AI without the candidate's name. Leave out other personal details.</p>
+          <p id="feedback-notes-privacy" className="mt-2 text-xs text-slate-900">Your notes are sent without the candidate's name. Leave out other personal details.</p>
           <button type="button" aria-disabled={loading} onClick={write} className={cn(aiButton, 'mt-4 w-full')}>
             <Sparkles className="w-4 h-4" aria-hidden="true" />
-            {loading ? 'Writing...' : 'Write with AI'}
+            {loading ? 'Writing...' : 'Write for Me'}
           </button>
           <p role="alert" className={short ? 'mt-3 text-sm text-red-600' : 'sr-only'}>{short && 'Write a few notes first.'}</p>
           <div className="mt-3"><PanelError error={error} /></div>
@@ -168,7 +168,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
                 className={cn(secondaryButton, 'w-full')}
               >
                 <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                {calAI.loading ? 'Checking Scores...' : 'Check Scores Match Feedback with AI'}
+                {calAI.loading ? 'Checking Scores...' : 'Check Scores Match Feedback'}
               </button>
               <PanelError error={calAI.error} />
               {calibration && !calAI.loading && (

@@ -98,7 +98,7 @@ export default function SuperAdminNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of alerts"
+        title="Summary of alerts"
         subtitle="A short summary of unread alerts and serious problems on the platform."
         scope="Platform Notifications"
         summaryData={{
@@ -107,7 +107,7 @@ export default function SuperAdminNotifications() {
           alerts: notifications.filter((n) => n.type === "alert").map((n) => n.message).slice(0, 6),
           recent: notifications.slice(0, 8).map((n) => `${n.title}: ${n.message}`),
         }}
-        buttonLabel="Get AI Summary"
+        buttonLabel="Get Summary"
       />
 
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 overflow-hidden">

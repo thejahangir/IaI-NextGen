@@ -566,7 +566,7 @@ export default function CandidateScheduleInterview() {
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 shrink-0" />
-                <span>Need prep first? Use Practice with AI from your dashboard right after booking.</span>
+                <span>Need prep first? Use Practise Questions on your dashboard right after booking.</span>
               </li>
             </ul>
           </section>

@@ -249,8 +249,8 @@ export default function AnternClientSubUsers() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of team access"
-        subtitle="A short AI summary of who has access, by department and location"
+        title="Summary of team access"
+        subtitle="A short summary of who has access, by department and location"
         scope="antern_client_sub_users"
         summaryData={{
           companyName,

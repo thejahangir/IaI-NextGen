@@ -171,7 +171,7 @@ export default function AccountManagerProfilesWorkspace({
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedViewProfile, setSelectedViewProfile] = useState<any>(null);
 
-  // AI check Slide-over
+  // Quick check Slide-over
   const [triageOpen, setTriageOpen] = useState(false);
   const [triageProfile, setTriageProfile] = useState<any>(null);
 
@@ -613,7 +613,7 @@ export default function AccountManagerProfilesWorkspace({
   const pageTitle = mode === "rating" ? "View Ratings & Feedback" : "All Profiles";
   const pageSubtitle =
     mode === "rating"
-      ? "See finished interview scores, interviewer feedback and AI hiring suggestions"
+      ? "See finished interview scores, interviewer feedback and hiring suggestions"
       : "Browse and manage all candidate profiles and interview statuses";
 
   return (
@@ -659,8 +659,8 @@ export default function AccountManagerProfilesWorkspace({
 
       {/* AI summary Card */}
       <AdminBriefingCard
-        title={mode === "rating" ? "AI summary of interview results" : "AI summary of candidates and their status"}
-        subtitle="A short AI summary of interview scores, shortlisted candidates and what to follow up first"
+        title={mode === "rating" ? "Summary of interview results" : "Summary of candidates and their status"}
+        subtitle="A short summary of interview scores, shortlisted candidates and what to follow up first"
         scope={mode === "rating" ? `${scopePrefix}_view_rating` : `${scopePrefix}_all_profiles`}
         summaryData={{
           totalProfiles: profiles.length,
@@ -859,7 +859,7 @@ export default function AccountManagerProfilesWorkspace({
                           <button
                             onClick={() => { setTriageProfile(prof); setTriageOpen(true); }}
                             className="p-1.5 rounded-lg text-purple-600 hover:bg-purple-50 transition-all"
-                            title="AI candidate check"
+                            title="Candidate check"
                           >
                             <Sparkles className="w-4 h-4" />
                           </button>
@@ -1008,7 +1008,7 @@ export default function AccountManagerProfilesWorkspace({
                         Compare
                       </label>
                     )}
-                    <button onClick={() => { setTriageProfile(prof); setTriageOpen(true); }} className="p-1.5 rounded-md text-purple-500 hover:bg-purple-50 transition-all" title="AI candidate check"><Sparkles className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => { setTriageProfile(prof); setTriageOpen(true); }} className="p-1.5 rounded-md text-purple-500 hover:bg-purple-50 transition-all" title="Candidate check"><Sparkles className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openViewModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-blue-500 hover:bg-blue-50 transition-all" title="View Details"><Eye className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openFeedbackModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-amber-500 hover:bg-amber-50 transition-all" title="Feedback Report"><Star className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openScheduleModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-teal-600 hover:bg-teal-50 transition-all" title="Schedule / Reschedule"><CalendarClock className="w-3.5 h-3.5" /></button>
@@ -1044,7 +1044,7 @@ export default function AccountManagerProfilesWorkspace({
               className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50"
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              Compare with AI
+              Compare Side by Side
             </button>
           </div>
         </div>
@@ -1679,9 +1679,9 @@ export default function AccountManagerProfilesWorkspace({
                         setTriageOpen(true);
                       }}
                       className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold transition-colors border border-purple-200"
-                      title="Get AI hiring summary"
+                      title="Get a hiring summary"
                     >
-                      <Sparkles className="w-3.5 h-3.5" /> AI Summary
+                      <Sparkles className="w-3.5 h-3.5" /> Quick Summary
                     </button>
                     <button
                       onClick={() => setIsFeedbackModalOpen(false)}
@@ -1846,11 +1846,11 @@ export default function AccountManagerProfilesWorkspace({
         )}
       </AnimatePresence>
 
-      {/* AI candidate check Panel */}
+      {/* Candidate check Panel */}
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title={triageProfile ? `AI check — ${triageProfile.name}` : "AI candidate check"}
+        title={triageProfile ? `Quick check — ${triageProfile.name}` : "Candidate check"}
         mode="candidate"
         subjectLabel={triageProfile ? `${triageProfile.companyName} • ${triageProfile.primarySkill}` : "Candidate"}
         subject={
@@ -1879,7 +1879,7 @@ export default function AccountManagerProfilesWorkspace({
                   entityType: "candidate",
                   entityId: triageProfile.dbId,
                   statusLabel: "Selected",
-                  notes: "Shortlisted after an AI check of the interview scores.",
+                  notes: "Shortlisted after checking the interview scores.",
                   actorName,
                 });
                 await loadData();

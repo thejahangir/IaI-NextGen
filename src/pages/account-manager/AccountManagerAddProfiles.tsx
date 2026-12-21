@@ -68,7 +68,7 @@ export default function AccountManagerAddProfiles() {
   const [modalHistory, setModalHistory] = useState<any[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  // AI check state
+  // Quick check state
   const [triageOpen, setTriageOpen] = useState(false);
   const [triageCandidate, setTriageCandidate] = useState<any>(null);
 
@@ -440,10 +440,10 @@ export default function AccountManagerAddProfiles() {
         </div>
       )}
 
-      {/* AI summary of new candidates and vendors */}
+      {/* Summary of new candidates and vendors */}
       <AdminBriefingCard
-        title="AI summary of new candidates and vendors"
-        subtitle="A short AI summary of new candidates, what companies need and how vendors are doing"
+        title="Summary of new candidates and vendors"
+        subtitle="A short summary of new candidates, what companies need and how vendors are doing"
         scope="account_manager_add_profiles"
         summaryData={{
           totalProfiles: candidates.length,
@@ -641,7 +641,7 @@ export default function AccountManagerAddProfiles() {
                       <button 
                         onClick={() => { setTriageCandidate(cand); setTriageOpen(true); }}
                         className="p-1.5 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
-                        title="AI candidate check"
+                        title="Candidate check"
                       >
                         <Sparkles className="w-4 h-4" />
                       </button>
@@ -727,7 +727,7 @@ export default function AccountManagerAddProfiles() {
                   <button 
                     onClick={() => { setTriageCandidate(cand); setTriageOpen(true); }}
                     className="p-1.5 text-purple-600 bg-white border border-purple-100 hover:bg-purple-50 rounded-lg transition-colors"
-                    title="AI candidate check"
+                    title="Candidate check"
                   >
                     <Sparkles className="w-4 h-4" />
                   </button>
@@ -1254,11 +1254,11 @@ export default function AccountManagerAddProfiles() {
         )}
       </AnimatePresence>
 
-      {/* AI candidate check Slide-over */}
+      {/* Candidate check Slide-over */}
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title={triageCandidate ? `AI check — ${triageCandidate.name}` : "AI candidate check"}
+        title={triageCandidate ? `Quick check — ${triageCandidate.name}` : "Candidate check"}
         mode="candidate"
         subjectLabel={triageCandidate ? `${triageCandidate.company} • ${triageCandidate.primarySkill}` : "Candidate"}
         subject={

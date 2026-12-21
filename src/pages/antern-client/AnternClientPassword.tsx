@@ -12,8 +12,8 @@ export default function AnternClientPassword() {
       </div>
 
       <AdminBriefingCard
-        title="AI security checklist"
-        subtitle="AI checklist to keep your job openings, candidate feedback and vendor access safe"
+        title="Security checklist"
+        subtitle="Checklist to keep your job openings, candidate feedback and vendor access safe"
         scope="antern_client_security"
         summaryData={{
           role: "Antern Client",

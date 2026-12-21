@@ -293,8 +293,8 @@ export default function AnternRecruiterDashboard() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of your recruiting"
-        subtitle="A short AI summary of interview results, open escalations and today's interviews"
+        title="Summary of your recruiting"
+        subtitle="A short summary of interview results, open escalations and today's interviews"
         scope="antern_recruiter_dashboard"
         summaryData={{
           dateRange: { startDate: startDate || "All", endDate: endDate || "All" },

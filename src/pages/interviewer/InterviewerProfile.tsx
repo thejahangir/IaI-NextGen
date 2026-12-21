@@ -543,7 +543,7 @@ export default function InterviewerProfile() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-xs font-bold text-[#0085F7]">
                           <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          AI skill suggestions
+                          Skill suggestions
                         </div>
                         <button
                           type="button"

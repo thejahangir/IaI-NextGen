@@ -137,7 +137,7 @@ export default function AnternRecruiterInterviewProcess() {
         <div className="flex items-center gap-3">
           <button onClick={() => setAiOpen(true)} className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors">
             <Sparkles className="w-4 h-4" />
-            AI Suggest Rounds
+            Suggest Rounds
           </button>
           <button onClick={() => void loadProcesses()} className="p-2.5 rounded-xl border border-border/50 bg-white text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors shadow-sm">
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
@@ -174,8 +174,8 @@ export default function AnternRecruiterInterviewProcess() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of interview rounds"
-        subtitle="A short AI check of your interview rounds, the skills they cover and how long they take"
+        title="Summary of interview rounds"
+        subtitle="A short check of your interview rounds, the skills they cover and how long they take"
         scope="antern_recruiter_interview_process"
         summaryData={{
           roundCount: data.length,
@@ -362,7 +362,7 @@ export default function AnternRecruiterInterviewProcess() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI interview round suggestions"
+        title="Interview round suggestions"
         mode="interview_rounds"
         contextLabel="Full Stack and Cloud hiring rounds"
         existingItems={data.map((d) => d.step)}

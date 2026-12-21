@@ -100,8 +100,8 @@ export default function AnternRecruiterNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of updates"
-        subtitle="A short AI summary of candidate progress, rated interviews and urgent follow-ups"
+        title="Summary of updates"
+        subtitle="A short summary of candidate progress, rated interviews and urgent follow-ups"
         scope="antern_recruiter_notifications"
         summaryData={{
           totalAlerts: items.length,

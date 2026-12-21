@@ -173,7 +173,7 @@ export default function AnternClientDepartments() {
           className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Suggest Departments
+          Suggest Departments
         </button>
       </div>
 
@@ -194,8 +194,8 @@ export default function AnternClientDepartments() {
       )}
 
       <AdminBriefingCard
-        title="AI summary of your departments"
-        subtitle="A short AI summary of your departments"
+        title="Summary of your departments"
+        subtitle="A short summary of your departments"
         scope="antern_client_departments"
         summaryData={{
           companyName,
@@ -512,7 +512,7 @@ export default function AnternClientDepartments() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI department suggestions"
+        title="Department suggestions"
         mode="departments"
         contextLabel={`${companyName} Engineering & Business Units`}
         existingItems={departments.map((d) => d.name)}

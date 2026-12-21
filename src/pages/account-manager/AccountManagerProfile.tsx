@@ -119,7 +119,7 @@ export default function AccountManagerProfile() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of your clients"
+        title="Summary of your clients"
         subtitle="See which clients you look after and what needs your attention."
         scope="Account Manager Portfolio Ownership"
         summaryData={{
@@ -128,7 +128,7 @@ export default function AccountManagerProfile() {
           city: city || "Unassigned",
           managedCompanies,
         }}
-        buttonLabel="Get AI Summary"
+        buttonLabel="Get Summary"
       />
 
       <motion.div

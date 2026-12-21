@@ -304,8 +304,8 @@ export default function VendorDashboard() {
 
       {/* Gemini AI summary */}
       <AdminBriefingCard
-        title="AI summary of your submissions"
-        subtitle="A short AI summary of the jobs given to you, your recruiters' workload and candidate results"
+        title="Summary of your submissions"
+        subtitle="A short summary of the jobs given to you, your recruiters' workload and candidate results"
         scope="vendor_dashboard"
         summaryData={{
           agency: vendorCtx?.companyName || "Vendor Agency",

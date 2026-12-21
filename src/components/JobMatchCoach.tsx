@@ -82,7 +82,7 @@ export default function JobMatchCoach({
   };
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="AI job match" icon={Target}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Job match" icon={Target}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
         {job && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-4">

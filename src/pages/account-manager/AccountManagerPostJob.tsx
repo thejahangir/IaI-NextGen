@@ -314,7 +314,7 @@ export default function AccountManagerPostJob() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of client job openings"
+        title="Summary of client job openings"
         subtitle="Check client job openings, jobs with no applicants and current hiring needs."
         scope="Account Manager Post Job"
         summaryData={{
@@ -323,7 +323,7 @@ export default function AccountManagerPostJob() {
           companiesHiring: [...new Set(data.map((j) => j.company))],
           topSkills: [...new Set(data.map((j) => j.primarySkill))].slice(0, 8),
         }}
-        buttonLabel="Get AI Summary"
+        buttonLabel="Get Summary"
       />
 
       {/* Filter Panel */}
@@ -654,7 +654,7 @@ export default function AccountManagerPostJob() {
                     className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold shrink-0"
                   >
                     <Sparkles className="w-4 h-4" />
-                    AI Match Vendors
+                    Match Vendors
                   </button>
                 </div>
 
@@ -960,7 +960,7 @@ export default function AccountManagerPostJob() {
       <AdminTaxonomyPanel
         open={aiVendorOpen}
         onOpenChange={setAiVendorOpen}
-        title="AI vendor suggestions"
+        title="Vendor suggestions"
         mode="vendor_match"
         contextLabel={vendorJob ? `${vendorJob.jobTitle} (${vendorJob.primarySkill}) — ${vendorJob.company}` : ""}
         existingItems={addedVendors.map((v) => v.name)}

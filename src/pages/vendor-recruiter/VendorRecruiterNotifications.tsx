@@ -111,8 +111,8 @@ export default function VendorRecruiterNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI summary of updates"
-        subtitle="A short AI summary of submitted candidates, interview ratings and urgent follow-ups"
+        title="Summary of updates"
+        subtitle="A short summary of submitted candidates, interview ratings and urgent follow-ups"
         scope="vendor_recruiter_notifications"
         summaryData={{
           totalAlerts: items.length,

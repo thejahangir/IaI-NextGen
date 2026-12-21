@@ -138,7 +138,7 @@ export default function SuperAdminCompanyOnBoard() {
       </div>
 
       <AdminBriefingCard
-        title="AI check of company limits and contracts"
+        title="Company limits and contracts check"
         subtitle="Check interview limits, contracts ending soon and inactive accounts."
         scope="Company Onboarding & Quota Governance"
         summaryData={{

@@ -264,7 +264,7 @@ export default function SuperAdminRegisteredInterviewers() {
 
       {/* AI Panel Capacity Summary */}
       <AdminBriefingCard
-        title="AI summary of interviewers"
+        title="Summary of interviewers"
         subtitle="See the skills covered, interviewers not yet checked, and which cities they are in."
         scope="Registered Interviewers Directory"
         summaryData={{

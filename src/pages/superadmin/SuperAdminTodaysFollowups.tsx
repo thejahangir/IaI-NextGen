@@ -239,7 +239,7 @@ export default function SuperAdminTodaysFollowups() {
       </div>
 
       <AdminBriefingCard
-        title="AI: which follow-ups first"
+        title="Which follow-ups first"
         subtitle="Puts follow-ups in order of how urgent they are and shows the overdue ones."
         scope="Today's Follow-ups Queue"
         summaryData={{
@@ -462,7 +462,7 @@ export default function SuperAdminTodaysFollowups() {
                       className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
                     >
                       {coachAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                      {coachAI.loading ? "Drafting..." : "AI Outreach Script"}
+                      {coachAI.loading ? "Drafting..." : "Write Outreach Script"}
                     </button>
                   </div>
                   {coachAI.error && <p role="alert" className="text-xs text-rose-600 font-medium">{coachAI.error}</p>}

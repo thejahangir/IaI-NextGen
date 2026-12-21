@@ -571,7 +571,7 @@ export default function VendorRecruiterAllProfiles() {
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">All Profiles</h1>
           <p className="text-slate-900 mt-1 text-sm font-medium">
-            Submit candidates, arrange interviews and check with AI if candidates are ready
+            Submit candidates, arrange interviews and check if candidates are ready
           </p>
         </div>
 
@@ -616,8 +616,8 @@ export default function VendorRecruiterAllProfiles() {
 
       {/* Gemini AI Recruiter Pipeline Briefing */}
       <AdminBriefingCard
-        title="AI summary of your candidates and follow-ups"
-        subtitle="A short AI summary of your submitted candidates, interview results and urgent follow-ups"
+        title="Summary of your candidates and follow-ups"
+        subtitle="A short summary of your submitted candidates, interview results and urgent follow-ups"
         scope="vendor_recruiter_profiles"
         summaryData={{
           recruiter: recruiterCtx?.recruiterName || "Vendor Recruiter",
@@ -806,7 +806,7 @@ export default function VendorRecruiterAllProfiles() {
                         <button
                           onClick={() => setAiTriageProfile(profile)}
                           className="p-1.5 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
-                          title="AI check"
+                          title="Quick check"
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
@@ -907,7 +907,7 @@ export default function VendorRecruiterAllProfiles() {
                 <button
                   onClick={() => setAiTriageProfile(profile)}
                   className="p-2 rounded-xl text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-all"
-                  title="AI candidate check"
+                  title="Candidate check"
                 >
                   <Sparkles className="w-4 h-4" />
                 </button>
@@ -1076,7 +1076,7 @@ export default function VendorRecruiterAllProfiles() {
                       className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      Run AI Check
+                      Run a Quick Check
                     </button>
                   </div>
                 </div>
@@ -1497,13 +1497,13 @@ export default function VendorRecruiterAllProfiles() {
         )}
       </AnimatePresence>
 
-      {/* Per-Candidate AI check Panel */}
+      {/* Per-Candidate Quick check Panel */}
       <AdminTriagePanel
         open={Boolean(aiTriageProfile)}
         onOpenChange={(open) => {
           if (!open) setAiTriageProfile(null);
         }}
-        title={aiTriageProfile ? `AI candidate check · ${aiTriageProfile.name}` : "AI candidate check"}
+        title={aiTriageProfile ? `Candidate check · ${aiTriageProfile.name}` : "Candidate check"}
         mode="candidate"
         subject={aiTriageProfile || {}}
         subjectLabel={
