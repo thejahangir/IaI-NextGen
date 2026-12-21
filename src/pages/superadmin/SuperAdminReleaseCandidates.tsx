@@ -315,7 +315,7 @@ export default function SuperAdminReleaseCandidates() {
           {loading && (
             <div className="p-12 flex flex-col items-center justify-center text-center gap-3">
               <Loader2 className="w-7 h-7 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground font-medium">Loading assigned candidates from Supabase...</p>
+              <p className="text-sm text-muted-foreground font-medium">Loading assigned candidates...</p>
             </div>
           )}
 
@@ -461,7 +461,7 @@ export default function SuperAdminReleaseCandidates() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI Release & Redeployment Check"
+        title="AI check before release"
         mode="candidate_release_redeployment"
         subject={
           triageCandidate

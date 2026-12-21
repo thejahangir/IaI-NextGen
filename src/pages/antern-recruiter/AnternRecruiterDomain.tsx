@@ -126,7 +126,7 @@ export default function AnternRecruiterDomain() {
     } else {
       const { error } = await supabase.from("company_domains").insert({ company_id: clientCompanyId, name: addName.trim(), description: addDescription.trim() });
       if (error) return;
-      setBanner({ type: "success", text: `Added domain ${addName.trim()} to Supabase.` });
+      setBanner({ type: "success", text: `Added domain ${addName.trim()}.` });
     }
     await loadDomains();
     setFilterDomain("");
@@ -173,8 +173,8 @@ export default function AnternRecruiterDomain() {
       )}
 
       <AdminBriefingCard
-        title="AI Industry Domain Coverage Brief"
-        subtitle="Gemini overview of industry domains and vertical specialization readiness"
+        title="AI summary of industry domains"
+        subtitle="A short AI summary of the industries you cover"
         scope="antern_recruiter_domains"
         summaryData={{
           domainCount: data.length,
@@ -536,9 +536,9 @@ export default function AnternRecruiterDomain() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Industry Domain Suggestions"
+        title="AI domain suggestions"
         mode="domains"
-        contextLabel="Tech Recruitment Industry Verticals"
+        contextLabel="Technology hiring industries"
         existingItems={data.map((d) => d.name)}
         acceptLabel="Add Domain"
         onAcceptItem={async (item) => {
@@ -549,7 +549,7 @@ export default function AnternRecruiterDomain() {
           });
           if (error) return false;
           await loadDomains();
-          setBanner({ type: "success", text: `Added domain "${item.title}" to Supabase.` });
+          setBanner({ type: "success", text: `Added domain "${item.title}".` });
         }}
       />
     </div>

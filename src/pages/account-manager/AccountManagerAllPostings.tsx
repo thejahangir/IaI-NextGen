@@ -215,13 +215,13 @@ export default function AccountManagerAllPostings() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">All Postings</h1>
-          <p className="text-slate-900 mt-1">Manage active job openings and pipeline conversion across client companies</p>
+          <p className="text-slate-900 mt-1">Manage open jobs and candidate progress for client companies</p>
         </div>
       </div>
 
       <AdminBriefingCard
-        title="AI Postings & Conversion Coach"
-        subtitle="Detect stalled openings, skill demand bottlenecks, and postings needing escalation or shortlist push."
+        title="AI summary of job postings"
+        subtitle="Find stuck job openings, skills that are hard to fill, and jobs that need action."
         scope="Account Manager All Postings"
         summaryData={{
           totalPostings: filteredPostings.length,
@@ -230,7 +230,7 @@ export default function AccountManagerAllPostings() {
           lowApplicantOpenings: filteredPostings.filter((p) => p.status === "Open" && (p.metrics?.applied ?? 0) === 0).map((p) => `${p.id} ${p.title}`),
           openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
         }}
-        buttonLabel="Analyze Postings"
+        buttonLabel="Check job postings"
       />
 
       {/* Filter Panel */}
@@ -927,7 +927,7 @@ export default function AccountManagerAllPostings() {
                       {summaryLoading ? (
                         <tr>
                           <td colSpan={6} className="px-4 py-6 text-center text-slate-900">
-                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-primary" /> Loading live funnel metrics...
+                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-primary" /> Loading numbers...
                           </td>
                         </tr>
                       ) : (

@@ -82,13 +82,13 @@ export default function JobMatchCoach({
   };
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="AI Job Match Coach" icon={Target}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="AI job match" icon={Target}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
         {job && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              Role Readiness Analysis
+              How ready you are for this job
             </p>
             <h3 className="text-lg font-bold text-slate-800 mt-1">{job.title}</h3>
             <p className="text-sm text-slate-900">{job.company} • {job.experience}</p>
@@ -101,7 +101,7 @@ export default function JobMatchCoach({
         {result && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold uppercase tracking-wider text-slate-900">Match Overview</h4>
+              <h4 className="text-sm font-bold uppercase tracking-wider text-slate-900">How well you match</h4>
               <button type="button" onClick={analyze} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Refresh
@@ -120,16 +120,16 @@ export default function JobMatchCoach({
                 empty="Add more skills to your profile to highlight matching experience."
               />
               <PointList
-                title="Potential screening blockers & gaps"
+                title="What could stop you getting this job"
                 className="text-amber-700"
                 points={result.blockers}
-                empty="No major screening blockers detected."
+                empty="Nothing major found that would stop you."
               />
             </dl>
 
             <div className="rounded-2xl border border-slate-200 p-4 space-y-3 bg-white">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-sm font-bold text-slate-800">Suggested Recruiter Pitch Note</h4>
+                <h4 className="text-sm font-bold text-slate-800">Suggested note to the recruiter</h4>
                 <button
                   type="button"
                   onClick={copyIntro}

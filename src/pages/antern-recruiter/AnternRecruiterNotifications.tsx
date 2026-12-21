@@ -77,7 +77,7 @@ export default function AnternRecruiterNotifications() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Notifications</h1>
-          <p className="text-slate-900 mt-1">Real-time alerts on candidate applications, ratings, and client escalations</p>
+          <p className="text-slate-900 mt-1">Updates on applications, ratings and client escalations</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -100,8 +100,8 @@ export default function AnternRecruiterNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI Recruiter Activity Digest"
-        subtitle="Gemini synthesis of recent candidate progress, rated interviews, and urgent follow-ups"
+        title="AI summary of updates"
+        subtitle="A short AI summary of candidate progress, rated interviews and urgent follow-ups"
         scope="antern_recruiter_notifications"
         summaryData={{
           totalAlerts: items.length,

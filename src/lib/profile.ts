@@ -75,7 +75,7 @@ const resumePath = (id: string) => `${id}/resume`;
 /** Stores the resume in the candidate's private folder, in place of the old one. */
 export async function uploadResume(id: string, file: File): Promise<Pick<Profile, 'resumeName' | 'resumeUpdatedAt'>> {
   const type = TYPES[file.name.split('.').pop()?.toLowerCase() ?? ''];
-  if (!type) throw new Error('Choose a PDF or DOCX file.');
+  if (!type) throw new Error('Choose a PDF or Word file.');
   if (file.size > 5 * 1024 * 1024) throw new Error('This file is larger than 5 MB. Choose a smaller one.');
   const failed = 'Your resume could not be uploaded. Check your connection and try again.';
   if (!supabase) throw new Error(failed);

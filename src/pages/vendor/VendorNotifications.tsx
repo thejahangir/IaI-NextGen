@@ -78,7 +78,7 @@ export default function VendorNotifications() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Notifications</h1>
-          <p className="text-slate-900 mt-1">Updates across submitted candidates, interview outcomes, and new requisitions</p>
+          <p className="text-slate-900 mt-1">Updates on submitted candidates, interview results and new jobs</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -101,8 +101,8 @@ export default function VendorNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI Vendor Activity Digest"
-        subtitle="Gemini summary of submission outcomes, feedback alerts, and pending partner actions"
+        title="AI summary of updates"
+        subtitle="A short AI summary of submission results, new feedback and actions still due"
         scope="vendor_notifications"
         summaryData={{
           totalAlerts: items.length,

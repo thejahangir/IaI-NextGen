@@ -119,8 +119,8 @@ export default function SuperAdminBypassPayment() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Bypass Payment Gateways</h2>
-          <p className="text-muted-foreground mt-1">Grant or revoke interview fee exemptions backed by Supabase.</p>
+          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Bypass Payment</h2>
+          <p className="text-muted-foreground mt-1">Let candidates skip the interview fee, or take that back.</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-2">
@@ -265,7 +265,7 @@ export default function SuperAdminBypassPayment() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI Payment Bypass Eligibility"
+        title="AI check: can this candidate skip the fee?"
         mode="payment_bypass_eligibility"
         subject={
           triageTarget

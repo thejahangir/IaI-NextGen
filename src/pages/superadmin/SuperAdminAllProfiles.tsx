@@ -157,7 +157,7 @@ export default function SuperAdminAllProfiles() {
       entityId: selectedProfile.id,
       statusLabel: statusForm.status,
       followUpDate: statusForm.followUpDate || null,
-      notes: statusForm.comments.trim() || `Pipeline status changed to ${statusForm.status}.`,
+      notes: statusForm.comments.trim() || `Status changed to ${statusForm.status}.`,
       actorName: "SuperAdmin",
     });
     setShowUpdateStatusModal(false);
@@ -323,7 +323,7 @@ export default function SuperAdminAllProfiles() {
                   <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
                     <div className="flex items-center justify-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                      <span>Loading profiles from Supabase...</span>
+                      <span>Loading profiles...</span>
                     </div>
                   </td>
                 </tr>
@@ -747,7 +747,7 @@ export default function SuperAdminAllProfiles() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI Candidate Profile Brief"
+        title="AI candidate summary"
         mode="candidate_pipeline_brief"
         subject={
           triageProfile

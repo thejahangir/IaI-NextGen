@@ -193,8 +193,8 @@ export default function SuperAdminRegisteredCandidates() {
 
       {/* AI Candidate Pool Insights */}
       <AdminBriefingCard
-        title="AI Candidate Pool Briefing"
-        subtitle="Spot unverified profiles, skill bottlenecks, and conversion gaps across registered candidates."
+        title="AI summary of registered candidates"
+        subtitle="Find profiles not yet checked, skills that are short, and candidates who are not moving forward."
         scope="Registered Candidates Directory"
         summaryData={{
           total: filteredData.length,
@@ -203,7 +203,7 @@ export default function SuperAdminRegisteredCandidates() {
           selfRegistered: filteredData.filter((c) => c.registrationSource === "self_registered").length,
           topSkills: [...new Set(filteredData.map((c) => c.primarySkill))].slice(0, 8),
         }}
-        buttonLabel="Analyze Pool"
+        buttonLabel="Check candidates"
       />
 
       {/* Filter Panel */}
@@ -272,7 +272,7 @@ export default function SuperAdminRegisteredCandidates() {
         {loading ? (
           <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-16 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading candidates from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading candidates...</p>
           </div>
         ) : filteredData.length === 0 ? (
           <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-16 flex flex-col items-center justify-center text-center hover:shadow-lg hover:border-primary/20 transition-all duration-300">
@@ -323,7 +323,7 @@ export default function SuperAdminRegisteredCandidates() {
                         type="button"
                         onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
                         className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
-                        title="AI Readiness Check"
+                        title="AI ready check"
                       >
                         <Sparkles className="w-4 h-4" />
                       </button>
@@ -403,7 +403,7 @@ export default function SuperAdminRegisteredCandidates() {
                     type="button"
                     onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
                     className="flex-1 flex items-center justify-center py-2 text-[#0085F7] hover:bg-blue-50 rounded-xl transition-all"
-                    title="AI Readiness Check"
+                    title="AI ready check"
                   >
                     <Sparkles className="w-4 h-4" />
                   </button>
@@ -628,7 +628,7 @@ export default function SuperAdminRegisteredCandidates() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI Candidate Readiness & Risk"
+        title="AI check: is this candidate ready?"
         mode="candidate_readiness_review"
         subject={
           triageTarget

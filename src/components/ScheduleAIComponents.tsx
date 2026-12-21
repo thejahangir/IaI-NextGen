@@ -28,8 +28,8 @@ export interface PrepRoadmap {
 
 const RECOMMEND_FALLBACK = 'Could not recommend a skill stack right now. Check your connection and try again.';
 const PRESET_FALLBACK = 'Could not match skills for that role right now. Check your connection and try again.';
-const SCOPE_FALLBACK = 'Could not preview the 60-minute scope right now. Check your connection and try again.';
-const ROADMAP_FALLBACK = 'Could not build your countdown prep roadmap right now. Check your connection and try again.';
+const SCOPE_FALLBACK = 'Could not show what the 60-minute interview covers right now. Check your connection and try again.';
+const ROADMAP_FALLBACK = 'Could not make your day-by-day plan right now. Check your connection and try again.';
 
 /** Sanitize AI-picked skills against the live catalog so dropdown values always stay valid. */
 function normalizeStack(raw: RecommendedStack, availableSkills: string[]): RecommendedStack {
@@ -125,10 +125,10 @@ export function ScheduleAIAssistantBar({
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            Gemini Stack Assistants
+            AI helpers
           </p>
           <p className="text-sm font-medium text-slate-900 mt-0.5">
-            Let AI choose your highest-impact skill stack or match skills to a specific open job.
+            Let AI pick the skills that will help you most, or the skills a specific open job needs.
           </p>
         </div>
 
@@ -156,7 +156,7 @@ export function ScheduleAIAssistantBar({
             )}
           >
             <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
-            Prepare for target job
+            Prepare for a job
           </button>
         </div>
       </div>
@@ -212,7 +212,7 @@ export function ScheduleAIAssistantBar({
 
       <PanelLoading
         show={activeLoading}
-        text={mode === 'role' ? 'Mapping target role requirements to evaluation skills...' : 'Analyzing your scores, profile, and live jobs...'}
+        text={mode === 'role' ? 'Mapping target role requirements to evaluation skills...' : 'Looking at your scores, profile and open jobs...'}
       />
       {!activeLoading && activeError && (
         <PanelError error={activeError} onRetry={mode === 'role' ? runRolePreset : runRecommend} />
@@ -234,13 +234,13 @@ export function ScheduleAIAssistantBar({
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors self-start sm:self-auto"
             >
               <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              {applied ? 'Applied to form!' : 'Apply this stack'}
+              {applied ? 'Added to the form' : 'Apply this stack'}
             </button>
           </div>
           <p className="text-sm text-slate-900 leading-relaxed">{recommendation.rationale}</p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="px-3 py-1 rounded-lg bg-[#0085F7] text-white text-xs font-bold">
-              Primary: {recommendation.primarySkill}
+              Main skill: {recommendation.primarySkill}
             </span>
             {recommendation.secondarySkills.map((sk) => (
               <span key={sk} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
@@ -296,17 +296,17 @@ export function ScopeBlueprintPanel({
   }, [open, key]);
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="60-Min Interview Blueprint" icon={Layers}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="What the 60-minute interview covers" icon={Layers}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
         <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">Selected Scope</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">Chosen skills</p>
           <p className="text-base font-bold text-slate-800 mt-1">{primarySkill}</p>
           {secondarySkills.filter(Boolean).length > 0 && (
             <p className="text-xs text-slate-900 mt-1">+ {secondarySkills.filter(Boolean).join(', ')}</p>
           )}
         </div>
 
-        <PanelLoading show={loading} text="Mapping your 60-minute evaluation structure..." />
+        <PanelLoading show={loading} text="Working out what the 60-minute interview covers..." />
         {!loading && <PanelError error={error} onRetry={load} />}
 
         {data && !loading && (
@@ -332,7 +332,7 @@ export function ScopeBlueprintPanel({
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">Sample Focus Areas</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">Topics likely to come up</h4>
               <ul className="space-y-2 text-sm text-slate-700">
                 {data.sampleTopics.map((topic, idx) => (
                   <li key={idx} className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100">
@@ -344,12 +344,12 @@ export function ScopeBlueprintPanel({
             </div>
 
             <div className="rounded-2xl bg-emerald-50/60 border border-emerald-100 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Pro Execution Tip</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Tip</p>
               <p className="text-sm text-slate-700 leading-relaxed">{data.tip}</p>
             </div>
 
             <button type="button" onClick={() => onOpenChange(false)} className={`${secondaryButton} w-full`}>
-              Close Blueprint
+              Close
             </button>
           </div>
         )}
@@ -401,7 +401,7 @@ export function BookedPrepRoadmap({
           </div>
           <div>
             <h3 className="text-lg font-bold text-slate-800">
-              AI Countdown Prep Roadmap ({daysUntil} {daysUntil === 1 ? 'day' : 'days'} to go)
+              AI day-by-day plan ({daysUntil} {daysUntil === 1 ? 'day' : 'days'} to go)
             </h3>
             <p className="text-xs text-slate-900">Personalized plan leading up to your {primarySkill} round</p>
           </div>
@@ -414,7 +414,7 @@ export function BookedPrepRoadmap({
         )}
       </div>
 
-      <PanelLoading show={loading} text="Creating your countdown roadmap to interview day..." />
+      <PanelLoading show={loading} text="Making your day-by-day plan up to the interview..." />
       {!loading && <PanelError error={error} onRetry={generate} />}
 
       {roadmap && !loading && (

@@ -262,15 +262,15 @@ export default function SuperAdminAddIAIUser() {
 
       {/* AI Territory & Workload Balancer */}
       <AdminBriefingCard
-        title="AI Territory & Account Manager Balancer"
-        subtitle="Audit internal staff distribution and unmapped company accounts."
+        title="AI check of staff workload"
+        subtitle="Check how staff are spread and which company accounts have no one assigned."
         scope="IAI Internal Users & Company Ownership"
         summaryData={{
           totalUsers: data.length,
           unassignedCompanies: companies.filter((c) => !c.account_manager_id).map((c) => c.name),
           workloads: data.map((u) => ({ name: u.name, role: ROLE_LABEL[u.role], mappedCompanies: u.mappedCompanies.length })),
         }}
-        buttonLabel="Balance Workload"
+        buttonLabel="Check workload"
       />
 
       {/* Toolbar / Search Panel */}
@@ -349,7 +349,7 @@ export default function SuperAdminAddIAIUser() {
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 shadow-sm gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading IAI users from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading IAI users...</p>
           </div>
         ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 shadow-sm">

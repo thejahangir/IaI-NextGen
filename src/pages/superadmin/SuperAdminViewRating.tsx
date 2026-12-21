@@ -50,7 +50,7 @@ export default function SuperAdminViewRating() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">View Company Ratings</h2>
-          <p className="text-muted-foreground mt-1">Audit rated candidate interviews across client companies directly from Supabase.</p>
+          <p className="text-muted-foreground mt-1">Check rated interviews for all client companies.</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5">
@@ -185,7 +185,7 @@ export default function SuperAdminViewRating() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="AI Company Rating Insight"
+        title="AI summary of company ratings"
         mode="company_rating_review"
         subject={
           selectedProfile

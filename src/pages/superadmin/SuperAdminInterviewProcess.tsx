@@ -182,7 +182,7 @@ export default function SuperAdminInterviewProcess() {
               ) : data.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-6 py-10 text-center text-muted-foreground">
-                    No interview rounds configured yet.
+                    No interview rounds added yet.
                   </td>
                 </tr>
               ) : (
@@ -355,9 +355,9 @@ export default function SuperAdminInterviewProcess() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Interview Round Designer"
+        title="AI interview round suggestions"
         mode="interview_rounds"
-        contextLabel="Enterprise Technical & Hiring Manager Pipeline"
+        contextLabel="Technical and hiring manager rounds"
         existingItems={data.map((d) => d.step)}
         acceptLabel="Add Round"
         onAcceptItem={async (item) => {

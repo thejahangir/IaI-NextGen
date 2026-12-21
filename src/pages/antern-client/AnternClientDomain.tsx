@@ -151,8 +151,8 @@ export default function AnternClientDomain() {
       )}
 
       <AdminBriefingCard
-        title="AI Industry Domain & Vertical Strategy Brief"
-        subtitle="Gemini overview of vertical specializations and domain interview focus areas"
+        title="AI summary of industry domains"
+        subtitle="A short AI summary of your industries and what interviews should focus on"
         scope="antern_client_domains"
         summaryData={{
           companyName,
@@ -596,9 +596,9 @@ export default function AnternClientDomain() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Domain Vertical Suggestions"
+        title="AI domain suggestions"
         mode="domains"
-        contextLabel={`${companyName} Industry Verticals & Hiring Domains`}
+        contextLabel={`${companyName} industries`}
         existingItems={domains.map((d) => d.name)}
         acceptLabel="Add Domain"
         onAcceptItem={async (item) => {
@@ -609,7 +609,7 @@ export default function AnternClientDomain() {
           });
           if (error) return false;
           await loadDomains();
-          setBanner({ type: "success", text: `Added domain "${item.title}" to Supabase.` });
+          setBanner({ type: "success", text: `Added domain "${item.title}".` });
         }}
       />
     </div>

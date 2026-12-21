@@ -15,7 +15,7 @@ interface CramSheetData {
   questionsToAsk: string[];
 }
 
-const CRAM_FALLBACK = 'Could not create your 5-minute cram sheet. Check your connection and try again.';
+const CRAM_FALLBACK = 'Could not create your quick revision notes. Check your connection and try again.';
 
 export function CramSheetPanel({
   open,
@@ -62,9 +62,9 @@ export function CramSheetPanel({
   }, [open]);
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="5-Minute Cram Sheet" icon={Zap}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Quick revision notes" icon={Zap}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
-        <PanelLoading show={loading} text="Building your crisp pre-interview cheat sheet..." />
+        <PanelLoading show={loading} text="Making your quick revision notes..." />
         {!loading && <PanelError error={error} onRetry={load} />}
 
         {data && !loading && (
@@ -82,22 +82,22 @@ export function CramSheetPanel({
 
             <dl className="space-y-5 text-sm">
               <PointList
-                title="Core concepts to keep top of mind"
+                title="Main points to remember"
                 className="text-blue-700"
                 points={data.keyConcepts}
-                empty="Review fundamentals of your scheduled skills."
+                empty="Go over the basics of your interview skills."
               />
               <PointList
-                title="Rapid trade-off & pitfall checks"
+                title="Common mistakes to avoid"
                 className="text-amber-700"
                 points={data.rapidChecks}
-                empty="State assumptions and edge cases aloud."
+                empty="Say out loud what you are assuming and what could go wrong."
               />
               <PointList
                 title="Smart questions to ask your interviewer"
                 className="text-emerald-700"
                 points={data.questionsToAsk}
-                empty="Ask about architecture and success metrics."
+                empty="Ask how the system is built and how success is measured."
               />
             </dl>
 
@@ -122,7 +122,7 @@ interface DebriefData {
   }[];
 }
 
-const DEBRIEF_FALLBACK = 'Could not explain your scorecard right now. Check your connection and try again.';
+const DEBRIEF_FALLBACK = 'Could not explain your scores right now. Check your connection and try again.';
 
 export function ScorecardDebriefPanel({
   open,
@@ -149,9 +149,9 @@ export function ScorecardDebriefPanel({
   }, [open]);
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="AI Scorecard Debrief" icon={HelpCircle}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Explain my scores" icon={HelpCircle}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
-        <PanelLoading show={loading} text="Breaking down what separates your current rating from 5/5..." />
+        <PanelLoading show={loading} text="Working out what would take you to 5 out of 5..." />
         {!loading && <PanelError error={error} onRetry={analyze} />}
 
         {data && !loading && (
@@ -176,11 +176,11 @@ export function ScorecardDebriefPanel({
                 <div key={idx} className="rounded-2xl border border-slate-200 p-4 space-y-2.5 bg-white">
                   <h4 className="font-bold text-slate-800">{item.skill}</h4>
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Expectation gap</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-amber-700">What was missing</p>
                     <p className="text-sm text-slate-900 leading-relaxed mt-0.5">{item.expectationGap}</p>
                   </div>
                   <div className="pt-2 border-t border-slate-100">
-                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">5-minute drill</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">5-minute practice</p>
                     <p className="text-sm text-slate-700 leading-relaxed mt-0.5">{item.fiveMinuteDrill}</p>
                   </div>
                 </div>
@@ -205,7 +205,7 @@ interface SkillRoiData {
   }[];
 }
 
-const ROI_FALLBACK = 'Could not calculate skill ROI right now. Check your connection and try again.';
+const ROI_FALLBACK = 'Could not find your next skill right now. Check your connection and try again.';
 
 export function SkillRoiPanel({
   open,
@@ -246,9 +246,9 @@ export function SkillRoiPanel({
   }, [open]);
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="Smart Skill ROI" icon={Compass}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Which skill to learn next" icon={Compass}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
-        <PanelLoading show={loading} text="Scanning live open jobs for your highest-ROI next skills..." />
+        <PanelLoading show={loading} text="Looking at open jobs to find the skills that would help you most..." />
         {!loading && <PanelError error={error} onRetry={calculate} />}
 
         {data && !loading && (
@@ -256,7 +256,7 @@ export function SkillRoiPanel({
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                Live Market Demand
+                Jobs asking for it
               </span>
               <button type="button" onClick={calculate} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -304,11 +304,11 @@ export function SkillRoiTriggerCard({
     <section className={cn('bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-sm border border-slate-700')}>
       <div className="flex items-center gap-2 text-blue-300 text-xs font-bold uppercase tracking-wider">
         <Compass className="w-4 h-4" aria-hidden="true" />
-        Career Path AI
+        AI career help
       </div>
       <h2 className="text-lg font-bold mt-2">Which skill unlocks the most jobs?</h2>
       <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
-        Gemini analyzes your current skills against {jobsCount} open {jobsCount === 1 ? 'role' : 'roles'} to find high-ROI next skills.
+        AI compares your skills with {jobsCount} open {jobsCount === 1 ? 'role' : 'roles'} to find the skills that would open the most jobs for you.
       </p>
       <button
         type="button"
@@ -317,7 +317,7 @@ export function SkillRoiTriggerCard({
         className={cn(aiButton, 'w-full mt-4 bg-white hover:bg-blue-50 text-slate-900 border-0')}
       >
         <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-        Analyze Skill ROI
+        Find my next skill
       </button>
     </section>
   );

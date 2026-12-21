@@ -76,7 +76,7 @@ export function InterviewerGuidePanel({
           <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              Structured Evaluation Kit
+              Your interview plan
             </p>
             <h3 className="text-base font-bold text-slate-800 mt-1">{interview.candidateName}</h3>
             <p className="text-xs text-slate-900 mt-0.5">
@@ -85,13 +85,13 @@ export function InterviewerGuidePanel({
           </div>
         )}
 
-        <PanelLoading show={loading} text="Building probing questions and scoring rubrics..." />
+        <PanelLoading show={loading} text="Writing follow-up questions and a scoring guide..." />
         {!loading && <PanelError error={error} onRetry={generate} />}
 
         {data && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">60-Min Pacing Plan</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">How to use the 60 minutes</h4>
               <button type="button" onClick={generate} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Regenerate
@@ -111,10 +111,10 @@ export function InterviewerGuidePanel({
                   <p className="text-sm font-bold text-slate-800 leading-snug">{q.question}</p>
                   <div className="pt-2 border-t border-slate-100 space-y-1.5 text-xs">
                     <p className="text-emerald-700">
-                      <strong>5/5 Signal:</strong> {q.strongSignal}
+                      <strong>What a 5 out of 5 looks like:</strong> {q.strongSignal}
                     </p>
                     <p className="text-rose-700">
-                      <strong>2/5 Gap Signal:</strong> {q.weakSignal}
+                      <strong>What a 2 out of 5 looks like:</strong> {q.weakSignal}
                     </p>
                   </div>
                 </div>
@@ -185,13 +185,13 @@ export function PickupScopePanel({
   }, [open, request?.id]);
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="AI Pre-Pickup Scope" icon={Layers}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Check before you pick up" icon={Layers}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
         {request && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-1">
             <p className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
               <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-              Candidate Request Brief
+              About this interview request
             </p>
             <p className="text-sm font-bold text-slate-800">{request.skills.join(', ')}</p>
             <p className="text-xs text-slate-900">
@@ -200,7 +200,7 @@ export function PickupScopePanel({
           </div>
         )}
 
-        <PanelLoading show={loading} text="Checking domain fit and evaluation depth..." />
+        <PanelLoading show={loading} text="Checking how well this fits your skills..." />
         {!loading && <PanelError error={error} onRetry={analyze} />}
 
         {data && !loading && (
@@ -210,16 +210,16 @@ export function PickupScopePanel({
             </p>
 
             <div className="rounded-2xl border border-slate-200 p-4 space-y-1.5 bg-white">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Expected Calibration Depth</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-700">Expected level</p>
               <p className="text-sm text-slate-700 leading-relaxed">{data.depthExpectation}</p>
             </div>
 
             <dl className="text-sm">
               <PointList
-                title="Opening topics to probe first"
+                title="Topics to ask about first"
                 className="text-emerald-700"
                 points={data.focusTips}
-                empty="Start with core system design and debugging depth."
+                empty="Start with how the system is built and how problems are found and fixed."
               />
             </dl>
 

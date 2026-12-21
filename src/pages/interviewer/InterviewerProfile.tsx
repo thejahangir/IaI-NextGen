@@ -317,7 +317,7 @@ export default function InterviewerProfile() {
                 <Search className="w-8 h-8 text-slate-300" />
               </div>
               <h3 className="text-lg font-bold text-slate-700">No profiles found</h3>
-              <p className="text-slate-900 max-w-sm mt-1">Try adjusting your search query.</p>
+              <p className="text-slate-900 max-w-sm mt-1">Try different search words.</p>
             </div>
           )}
         </div>
@@ -534,7 +534,7 @@ export default function InterviewerProfile() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-xs font-bold text-[#0085F7]">
                           <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-                          AI Skill Cluster Builder
+                          AI skill suggestions
                         </div>
                         <button
                           type="button"

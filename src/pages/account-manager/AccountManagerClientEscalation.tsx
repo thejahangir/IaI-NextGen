@@ -177,8 +177,8 @@ export default function AccountManagerClientEscalation() {
 
       {/* AI SLA & Escalation Triage Briefing */}
       <AdminBriefingCard
-        title="AI SLA & Escalation Risk Briefing"
-        subtitle="Identify unresolved client blockers, recurring companies, and priority resolution steps."
+        title="AI summary of client escalations"
+        subtitle="See open client problems, companies with repeat issues, and what to fix first."
         scope="Account Manager Client Escalations"
         summaryData={{
           total: escalations.length,
@@ -187,7 +187,7 @@ export default function AccountManagerClientEscalation() {
           resolved: escalations.filter((e) => e.status === "Resolved").length,
           openTitles: escalations.filter((e) => e.status !== "Resolved").slice(0, 6).map((e) => `${e.company}: ${e.title}`),
         }}
-        buttonLabel="Triage Open Issues"
+        buttonLabel="Check open issues"
       />
 
       {/* Filter Panel */}
@@ -515,7 +515,7 @@ export default function AccountManagerClientEscalation() {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors disabled:opacity-60"
                         >
                           {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                          {triageAI.loading ? "Drafting..." : "AI Triage & Client Reply"}
+                          {triageAI.loading ? "Drafting..." : "AI check and reply to client"}
                         </button>
                       </div>
                       {triageAI.error && <p role="alert" className="text-xs font-medium text-rose-600">{triageAI.error}</p>}
@@ -572,7 +572,7 @@ export default function AccountManagerClientEscalation() {
                     </div>
                   ) : historyRows.length === 0 ? (
                     <div className="py-10 text-center text-sm text-slate-900">
-                      No timeline history logged yet for this escalation.
+                      No history for this escalation yet.
                     </div>
                   ) : (
                     <div className="space-y-6">

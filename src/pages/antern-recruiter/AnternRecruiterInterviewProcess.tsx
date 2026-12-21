@@ -174,8 +174,8 @@ export default function AnternRecruiterInterviewProcess() {
       )}
 
       <AdminBriefingCard
-        title="AI Interview Loop & Rubric Brief"
-        subtitle="Gemini assessment of interview round sequence, skill coverage, and turnaround balance"
+        title="AI summary of interview rounds"
+        subtitle="A short AI check of your interview rounds, the skills they cover and how long they take"
         scope="antern_recruiter_interview_process"
         summaryData={{
           roundCount: data.length,
@@ -362,9 +362,9 @@ export default function AnternRecruiterInterviewProcess() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Interview Process Suggestions"
+        title="AI interview round suggestions"
         mode="interview_rounds"
-        contextLabel="Full Stack & Cloud Technical Recruiting Pipeline"
+        contextLabel="Full Stack and Cloud hiring rounds"
         existingItems={data.map((d) => d.step)}
         acceptLabel="Add Round"
         onAcceptItem={async (item) => {
@@ -376,7 +376,7 @@ export default function AnternRecruiterInterviewProcess() {
           });
           if (error) return false;
           await loadProcesses();
-          setBanner({ type: "success", text: `Added round "${item.title}" to Supabase.` });
+          setBanner({ type: "success", text: `Added round "${item.title}".` });
         }}
       />
     </div>

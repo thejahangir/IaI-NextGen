@@ -146,7 +146,7 @@ export default function AnternClientDashboard() {
             Dashboard
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {companyName ? `${companyName} — ` : ""}Overview of your interviews, job postings, and hiring metrics{loading ? " (syncing...)" : ""}.
+            {companyName ? `${companyName} — ` : ""}Overview of your interviews, job postings, and hiring metrics{loading ? " (updating...)" : ""}.
           </p>
         </div>
       </div>
@@ -158,8 +158,8 @@ export default function AnternClientDashboard() {
       )}
 
       <AdminBriefingCard
-        title="AI Client Hiring Velocity & SLA Briefing"
-        subtitle="Gemini executive overview of interview quota utilization, open requirements & skill supply"
+        title="AI summary of your hiring"
+        subtitle="A short AI summary of interviews used, open jobs and available skills"
         scope="antern_client_dashboard"
         summaryData={{
           companyName: companyName || "Client Workspace",

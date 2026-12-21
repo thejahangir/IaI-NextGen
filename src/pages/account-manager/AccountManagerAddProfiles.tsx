@@ -68,7 +68,7 @@ export default function AccountManagerAddProfiles() {
   const [modalHistory, setModalHistory] = useState<any[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  // AI Triage state
+  // AI check state
   const [triageOpen, setTriageOpen] = useState(false);
   const [triageCandidate, setTriageCandidate] = useState<any>(null);
 
@@ -395,7 +395,7 @@ export default function AccountManagerAddProfiles() {
       setAddNotes("");
       setSelectedFile(null);
       setIsAddModalOpen(false);
-      setBannerMessage({ type: "success", text: `Added ${addedName} to Supabase candidates.` });
+      setBannerMessage({ type: "success", text: `Added ${addedName} to candidates.` });
       await loadData();
     } catch (err: any) {
       setBannerMessage({ type: "error", text: err?.message || "Failed to save candidate." });
@@ -440,10 +440,10 @@ export default function AccountManagerAddProfiles() {
         </div>
       )}
 
-      {/* AI Sourcing & Vendor Funnel Briefing */}
+      {/* AI summary of new candidates and vendors */}
       <AdminBriefingCard
-        title="AI Sourcing & Vendor Funnel Briefing"
-        subtitle="Gemini-powered analysis of candidate intake, company demand & vendor conversion"
+        title="AI summary of new candidates and vendors"
+        subtitle="A short AI summary of new candidates, what companies need and how vendors are doing"
         scope="account_manager_add_profiles"
         summaryData={{
           totalProfiles: candidates.length,
@@ -641,7 +641,7 @@ export default function AccountManagerAddProfiles() {
                       <button 
                         onClick={() => { setTriageCandidate(cand); setTriageOpen(true); }}
                         className="p-1.5 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
-                        title="AI Candidate Triage"
+                        title="AI candidate check"
                       >
                         <Sparkles className="w-4 h-4" />
                       </button>
@@ -727,7 +727,7 @@ export default function AccountManagerAddProfiles() {
                   <button 
                     onClick={() => { setTriageCandidate(cand); setTriageOpen(true); }}
                     className="p-1.5 text-purple-600 bg-white border border-purple-100 hover:bg-purple-50 rounded-lg transition-colors"
-                    title="AI Candidate Triage"
+                    title="AI candidate check"
                   >
                     <Sparkles className="w-4 h-4" />
                   </button>
@@ -875,7 +875,7 @@ export default function AccountManagerAddProfiles() {
                 <div className="p-6 overflow-y-auto">
                   {historyLoading ? (
                     <div className="py-10 flex items-center justify-center gap-2 text-slate-900 text-sm font-medium">
-                      <Loader2 className="w-4 h-4 animate-spin" /> Loading audit history...
+                      <Loader2 className="w-4 h-4 animate-spin" /> Loading change history...
                     </div>
                   ) : (
                   <div className="space-y-6">
@@ -1090,7 +1090,7 @@ export default function AccountManagerAddProfiles() {
                           {selectedFile ? selectedFile.name : "Click to upload file"}
                         </p>
                         <p className="text-xs font-medium text-slate-900 mt-0.5">
-                          {selectedFile ? `${(selectedFile.size / 1024 / 1024).toFixed(2)} MB` : "PDF, DOC, DOCX up to 10MB"}
+                          {selectedFile ? `${(selectedFile.size / 1024 / 1024).toFixed(2)} MB` : "PDF or Word file, up to 10 MB"}
                         </p>
                       </div>
                     </label>
@@ -1208,7 +1208,7 @@ export default function AccountManagerAddProfiles() {
                       )) : (
                         <tr>
                           <td colSpan={7} className="px-4 py-8 text-center text-slate-900 font-medium">
-                            No company pipeline metrics found for the selected dates.
+                            No company numbers found for the selected dates.
                           </td>
                         </tr>
                       )}
@@ -1254,11 +1254,11 @@ export default function AccountManagerAddProfiles() {
         )}
       </AnimatePresence>
 
-      {/* AI Candidate Triage Slide-over */}
+      {/* AI candidate check Slide-over */}
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title={triageCandidate ? `AI Triage — ${triageCandidate.name}` : "AI Candidate Triage"}
+        title={triageCandidate ? `AI check — ${triageCandidate.name}` : "AI candidate check"}
         mode="candidate"
         subjectLabel={triageCandidate ? `${triageCandidate.company} • ${triageCandidate.primarySkill}` : "Candidate"}
         subject={

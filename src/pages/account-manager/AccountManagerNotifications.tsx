@@ -87,7 +87,7 @@ export default function AccountManagerNotifications() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold font-heading text-foreground">Account Notifications</h2>
-          <p className="text-muted-foreground mt-1">Track live updates across your client requisitions, ratings, and escalations.</p>
+          <p className="text-muted-foreground mt-1">Updates on your clients' job openings, ratings and escalations.</p>
         </div>
         <button
           onClick={markAllRead}
@@ -98,8 +98,8 @@ export default function AccountManagerNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI Client Activity Digest"
-        subtitle="Summarize unread client alerts and interview milestones."
+        title="AI summary of updates"
+        subtitle="A short summary of unread client updates and interview progress."
         scope="Account Manager Notifications"
         summaryData={{
           total: notifications.length,
@@ -107,7 +107,7 @@ export default function AccountManagerNotifications() {
           alerts: notifications.filter((n) => n.type === "alert").map((n) => n.message).slice(0, 6),
           recent: notifications.slice(0, 8).map((n) => `${n.title}: ${n.message}`),
         }}
-        buttonLabel="Summarize Updates"
+        buttonLabel="Get AI summary"
       />
 
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 overflow-hidden">

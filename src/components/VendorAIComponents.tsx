@@ -96,7 +96,7 @@ export function ResumeFill({ file, jobId, form, skills, cities, onFill }: {
         {loading ? 'Reading the resume...' : jobId ? 'Fill from resume and check the fit' : 'Fill from resume'}
       </button>
       {!readable && !error && (
-        <p className="text-xs text-slate-900">{file ? 'AI can read PDF and DOCX files only.' : 'Choose a PDF or DOCX resume above to fill the form with AI.'}</p>
+        <p className="text-xs text-slate-900">{file ? 'AI can read PDF and Word files only.' : 'Choose a resume (PDF or Word file) above to fill the form with AI.'}</p>
       )}
       {readable && !error && filled.length === 0 && !fit && !loading && (
         <p className="text-xs text-slate-900">Email and phone are found on this device. AI only gets the resume text without them, and fills empty fields only.</p>
@@ -186,7 +186,7 @@ export function OutreachPanel({ open, onOpenChange, job, agency }: {
     });
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="Outreach message" icon={Megaphone}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Message about this job" icon={Megaphone}>
       <div className="flex-1 overflow-y-auto p-6" aria-busy={loading}>
         {job && (
           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4 text-sm">

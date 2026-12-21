@@ -132,7 +132,7 @@ export default function VendorRecruiterProfile() {
             My Recruiter Profile
           </h2>
           <p className="text-slate-900 mt-1 text-sm">
-            Manage your recruiter contact details, assigned requisition, and agency identity
+            Manage your contact details, the job given to you and your agency details
           </p>
         </div>
 
@@ -187,8 +187,8 @@ export default function VendorRecruiterProfile() {
       )}
 
       <AdminBriefingCard
-        title="AI Vendor Recruiter Readiness & Focus Brief"
-        subtitle="Gemini summary of your assigned requisition focus, agency alignment, and profile completeness"
+        title="AI check of your profile"
+        subtitle="A short AI summary of the jobs given to you, your agency and how complete your profile is"
         scope="vendor_recruiter_profile"
         summaryData={{
           recruiterName: profileData.fullName,

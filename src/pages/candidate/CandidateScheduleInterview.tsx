@@ -498,7 +498,7 @@ export default function CandidateScheduleInterview() {
                 className="w-full py-2.5 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 text-xs font-bold transition-colors flex items-center justify-center gap-2"
               >
                 <Layers className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                Preview 60-min interview blueprint
+                See what the 60-minute interview covers
               </button>
             )}
 

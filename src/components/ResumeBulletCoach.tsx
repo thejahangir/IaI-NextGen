@@ -18,7 +18,7 @@ interface BulletRewriteResult {
   rewrites: RewriteItem[];
 }
 
-const FALLBACK = 'Could not rewrite resume bullets right now. Check your connection and try again.';
+const FALLBACK = 'Could not improve your resume points right now. Check your connection and try again.';
 
 const DEFAULT_BULLETS = [
   'Worked on frontend features in React for internal dashboard',
@@ -73,12 +73,12 @@ export default function ResumeBulletCoach({
   };
 
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title="Resume Bullet Rewriter" icon={FileEdit}>
+    <SidePanel open={open} onOpenChange={onOpenChange} title="Improve resume points" icon={FileEdit}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
         <div className="space-y-4">
           <div>
             <label htmlFor="bullet-target-role" className="block text-sm font-bold text-slate-700 mb-1.5">
-              Target role you are tailoring for
+              Job you are applying for
             </label>
             <input
               id="bullet-target-role"
@@ -92,14 +92,14 @@ export default function ResumeBulletCoach({
 
           <div>
             <label htmlFor="bullet-raw-lines" className="block text-sm font-bold text-slate-700 mb-1.5">
-              Paste up to 8 resume bullets (one per line)
+              Paste up to 8 points from your resume (one per line)
             </label>
             <textarea
               id="bullet-raw-lines"
               rows={5}
               value={rawBullets}
               onChange={(e) => setRawBullets(e.target.value)}
-              placeholder="Paste your current resume bullets here..."
+              placeholder="Paste your current resume points here..."
               className={`${field} resize-y`}
             />
           </div>
@@ -111,21 +111,21 @@ export default function ResumeBulletCoach({
             className={`${primaryButton} w-full`}
           >
             <Sparkles className="w-4 h-4" aria-hidden="true" />
-            {loading ? 'Rewriting with Gemini...' : 'Rewrite & Tailor Bullets'}
+            {loading ? 'Rewriting with Gemini...' : 'Improve my resume points'}
           </button>
         </div>
 
-        <PanelLoading show={loading} text="Rewriting your bullets for impact and ATS clarity..." />
+        <PanelLoading show={loading} text="Rewriting your resume points so they are clearer and stronger..." />
         {!loading && <PanelError error={error} onRetry={handleRewrite} />}
 
         {result && !loading && (
           <div className="space-y-5 pt-2 border-t border-slate-100">
             <div className="rounded-2xl bg-blue-50/60 border border-blue-100 p-4 space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-blue-700">Tailoring Strategy</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-blue-700">What we changed</h4>
               <p className="text-sm text-slate-700 leading-relaxed">{result.targetRoleSummary}</p>
               {result.highlightSkills.length > 0 && (
                 <div className="pt-2 flex flex-wrap gap-1.5">
-                  <span className="text-xs font-bold text-slate-900 mr-1 self-center">Spotlight:</span>
+                  <span className="text-xs font-bold text-slate-900 mr-1 self-center">Main change:</span>
                   {result.highlightSkills.map((sk) => (
                     <span key={sk} className={`${aiButton} px-2.5 py-1 text-xs rounded-lg`}>
                       {sk}

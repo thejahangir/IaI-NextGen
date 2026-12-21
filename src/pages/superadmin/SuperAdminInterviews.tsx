@@ -290,8 +290,8 @@ export default function SuperAdminInterviews() {
       </div>
 
       <AdminBriefingCard
-        title="AI Interview Dispatch & Recovery Briefing"
-        subtitle="Detect unassigned rounds, no-shows, and pending rating backlogs across your filtered schedule."
+        title="AI summary of interviews to assign or fix"
+        subtitle="Find interviews with no interviewer, candidates who did not join, and ratings still due."
         scope="Interviews Dispatch Queue"
         summaryData={{
           total: filteredData.length,
@@ -300,7 +300,7 @@ export default function SuperAdminInterviews() {
           noShowsOrCancelled: filteredData.filter((i) => i.rawStatus === "no_show" || i.rawStatus === "cancelled").length,
           topSkills: [...new Set(filteredData.map((i) => i.primarySkill))].slice(0, 6),
         }}
-        buttonLabel="Analyze Queue"
+        buttonLabel="Check waiting interviews"
       />
 
       {/* Filter Panel */}
@@ -417,7 +417,7 @@ export default function SuperAdminInterviews() {
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading interviews from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading interviews...</p>
           </div>
         ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">

@@ -162,8 +162,8 @@ export default function SuperAdminPasswordManager() {
       )}
 
       <AdminBriefingCard
-        title="AI Access & Role Security Audit"
-        subtitle="Review account distribution across the 8 roles for privilege balance and hygiene."
+        title="AI check of user access"
+        subtitle="Check how many accounts each of the 8 roles has, and that no one has more access than needed."
         scope="User Accounts & Access Control"
         summaryData={{
           totalAccounts: data.length,
@@ -172,7 +172,7 @@ export default function SuperAdminPasswordManager() {
             return acc;
           }, {}),
         }}
-        buttonLabel="Audit Accounts"
+        buttonLabel="Check accounts"
       />
 
       {/* Compact Search Panel */}
@@ -296,7 +296,7 @@ export default function SuperAdminPasswordManager() {
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 shadow-sm gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading accounts from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading accounts...</p>
           </div>
         ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 shadow-sm">

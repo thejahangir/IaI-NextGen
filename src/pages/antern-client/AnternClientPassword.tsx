@@ -12,8 +12,8 @@ export default function AnternClientPassword() {
       </div>
 
       <AdminBriefingCard
-        title="AI Workspace Security Hygiene Brief"
-        subtitle="Gemini checklist for safeguarding client requisitions, candidate feedback, and vendor access"
+        title="AI security checklist"
+        subtitle="AI checklist to keep your job openings, candidate feedback and vendor access safe"
         scope="antern_client_security"
         summaryData={{
           role: "Antern Client",

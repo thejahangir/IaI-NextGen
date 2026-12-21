@@ -194,8 +194,8 @@ export default function AnternClientDepartments() {
       )}
 
       <AdminBriefingCard
-        title="AI Organization Structure Brief"
-        subtitle="Gemini insights on business unit coverage and hiring department taxonomy"
+        title="AI summary of your departments"
+        subtitle="A short AI summary of your departments"
         scope="antern_client_departments"
         summaryData={{
           companyName,
@@ -512,7 +512,7 @@ export default function AnternClientDepartments() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Department Recommendations"
+        title="AI department suggestions"
         mode="departments"
         contextLabel={`${companyName} Engineering & Business Units`}
         existingItems={departments.map((d) => d.name)}
@@ -525,7 +525,7 @@ export default function AnternClientDepartments() {
           });
           if (error) return false;
           await loadDepartments();
-          setBanner({ type: "success", text: `Added department "${item.title}" to Supabase.` });
+          setBanner({ type: "success", text: `Added department "${item.title}".` });
         }}
       />
     </div>

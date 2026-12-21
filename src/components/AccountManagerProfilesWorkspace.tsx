@@ -171,7 +171,7 @@ export default function AccountManagerProfilesWorkspace({
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedViewProfile, setSelectedViewProfile] = useState<any>(null);
 
-  // AI Triage Slide-over
+  // AI check Slide-over
   const [triageOpen, setTriageOpen] = useState(false);
   const [triageProfile, setTriageProfile] = useState<any>(null);
 
@@ -457,12 +457,12 @@ export default function AccountManagerProfilesWorkspace({
         : "  - Overall Score: " + (prof.rating > 0 ? `${prof.rating} / 5` : "Unrated");
 
     const report = [
-      `IAMINTERVIEWED — EVALUATION SCORECARD`,
+      `IAMINTERVIEWED — INTERVIEW SCORES`,
       `========================================`,
       `Candidate: ${prof.name} (${prof.id})`,
       `Designation: ${prof.designation} • Skill: ${prof.primarySkill}`,
       `Company / Job Code: ${prof.companyName} (${prof.jobCode})`,
-      `Panelist: ${prof.interviewerName}`,
+      `Interviewer: ${prof.interviewerName}`,
       `Interview Date: ${prof.interviewDate} (${prof.interviewTime})`,
       `Overall Rating: ${prof.rating > 0 ? `${prof.rating.toFixed(1)} / 5.0` : "Unrated"}`,
       `Genuine Assessment: ${prof.isGenuine ? "Yes" : "Flagged"}`,
@@ -613,7 +613,7 @@ export default function AccountManagerProfilesWorkspace({
   const pageTitle = mode === "rating" ? "View Ratings & Feedback" : "All Profiles";
   const pageSubtitle =
     mode === "rating"
-      ? "Inspect completed interview scorecards, panelist feedback, and AI hiring recommendations"
+      ? "See finished interview scores, interviewer feedback and AI hiring suggestions"
       : "Browse and manage all candidate profiles and interview statuses";
 
   return (
@@ -657,10 +657,10 @@ export default function AccountManagerProfilesWorkspace({
         </div>
       )}
 
-      {/* AI Briefing Card */}
+      {/* AI summary Card */}
       <AdminBriefingCard
-        title={mode === "rating" ? "AI Evaluation & Calibration Briefing" : "AI Candidate Pipeline & Status Briefing"}
-        subtitle="Gemini-powered analysis of interview scorecards, shortlist quality, and follow-up priorities"
+        title={mode === "rating" ? "AI summary of interview results" : "AI summary of candidates and their status"}
+        subtitle="A short AI summary of interview scores, shortlisted candidates and what to follow up first"
         scope={mode === "rating" ? `${scopePrefix}_view_rating` : `${scopePrefix}_all_profiles`}
         summaryData={{
           totalProfiles: profiles.length,
@@ -859,7 +859,7 @@ export default function AccountManagerProfilesWorkspace({
                           <button
                             onClick={() => { setTriageProfile(prof); setTriageOpen(true); }}
                             className="p-1.5 rounded-lg text-purple-600 hover:bg-purple-50 transition-all"
-                            title="AI Candidate Triage"
+                            title="AI candidate check"
                           >
                             <Sparkles className="w-4 h-4" />
                           </button>
@@ -981,7 +981,7 @@ export default function AccountManagerProfilesWorkspace({
                       onClick={() => openFeedbackModal(prof)}
                       className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 px-2 py-1.5 rounded-lg border border-amber-100 flex-1 transition-colors truncate"
                     >
-                      <Star className="w-3 h-3 shrink-0" /> Scorecard
+                      <Star className="w-3 h-3 shrink-0" /> Scores
                     </button>
                   )}
                 </div>
@@ -1008,7 +1008,7 @@ export default function AccountManagerProfilesWorkspace({
                         Compare
                       </label>
                     )}
-                    <button onClick={() => { setTriageProfile(prof); setTriageOpen(true); }} className="p-1.5 rounded-md text-purple-500 hover:bg-purple-50 transition-all" title="AI Candidate Triage"><Sparkles className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => { setTriageProfile(prof); setTriageOpen(true); }} className="p-1.5 rounded-md text-purple-500 hover:bg-purple-50 transition-all" title="AI candidate check"><Sparkles className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openViewModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-blue-500 hover:bg-blue-50 transition-all" title="View Details"><Eye className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openFeedbackModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-amber-500 hover:bg-amber-50 transition-all" title="Feedback Report"><Star className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openScheduleModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-teal-600 hover:bg-teal-50 transition-all" title="Schedule / Reschedule"><CalendarClock className="w-3.5 h-3.5" /></button>
@@ -1243,7 +1243,7 @@ export default function AccountManagerProfilesWorkspace({
                 ) : (
                   <div className="space-y-5">
                     <div>
-                      <label className="block text-sm font-bold text-slate-700 mb-1.5">Assign Panelist</label>
+                      <label className="block text-sm font-bold text-slate-700 mb-1.5">Assign Interviewer</label>
                       <SearchableSelect
                         value={rescheduleData.interviewerId}
                         onChange={(val) => setRescheduleData({ ...rescheduleData, interviewerId: val })}
@@ -1536,7 +1536,7 @@ export default function AccountManagerProfilesWorkspace({
             >
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-800">Status & Audit History</h2>
+                  <h2 className="text-xl font-bold text-slate-800">Status and change history</h2>
                   <p className="text-sm font-bold text-slate-900 mt-0.5">
                     {selectedHistoryProfile.name} • {selectedHistoryProfile.companyName}
                   </p>
@@ -1549,7 +1549,7 @@ export default function AccountManagerProfilesWorkspace({
               <div className="p-6 overflow-y-auto min-h-[320px]">
                 {historyLoading ? (
                   <div className="py-12 flex items-center justify-center gap-2 text-slate-900 text-sm font-medium">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Loading audit history from Supabase...
+                    <Loader2 className="w-4 h-4 animate-spin" /> Loading change history...
                   </div>
                 ) : (
                   <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1642,7 +1642,7 @@ export default function AccountManagerProfilesWorkspace({
                   <div>
                     <h2 className="text-xl font-bold text-slate-800 tracking-tight">Interview Feedback Report</h2>
                     <p className="text-xs font-medium text-slate-900 mt-0.5">
-                      {selectedFeedbackProfile.companyName} ({selectedFeedbackProfile.jobCode}) • Panelist: {selectedFeedbackProfile.interviewerName}
+                      {selectedFeedbackProfile.companyName} ({selectedFeedbackProfile.jobCode}) • Interviewer: {selectedFeedbackProfile.interviewerName}
                     </p>
                   </div>
 
@@ -1668,7 +1668,7 @@ export default function AccountManagerProfilesWorkspace({
                     <button
                       onClick={() => handleDownloadScorecard(selectedFeedbackProfile)}
                       className="p-2 rounded-xl text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 transition-colors"
-                      title="Download Scorecard Summary"
+                      title="Download score summary"
                     >
                       <Download className="w-5 h-5" />
                     </button>
@@ -1679,7 +1679,7 @@ export default function AccountManagerProfilesWorkspace({
                         setTriageOpen(true);
                       }}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-bold transition-colors border border-purple-200"
-                      title="Generate AI Hiring Brief"
+                      title="Get AI hiring summary"
                     >
                       <Sparkles className="w-3.5 h-3.5" /> AI Brief
                     </button>
@@ -1812,7 +1812,7 @@ export default function AccountManagerProfilesWorkspace({
                       <div className="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
                         <MessageSquare className="w-4 h-4" />
                       </div>
-                      <span className="font-bold text-slate-800">Panelist Assessment</span>
+                      <span className="font-bold text-slate-800">Interviewer's assessment</span>
                     </div>
                     <div className="p-4 space-y-4 bg-slate-50/40 flex-1">
                       <div className="bg-white rounded-xl p-3.5 border border-slate-200/70">
@@ -1846,11 +1846,11 @@ export default function AccountManagerProfilesWorkspace({
         )}
       </AnimatePresence>
 
-      {/* AI Candidate Triage Panel */}
+      {/* AI candidate check Panel */}
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title={triageProfile ? `AI Triage — ${triageProfile.name}` : "AI Candidate Triage"}
+        title={triageProfile ? `AI check — ${triageProfile.name}` : "AI candidate check"}
         mode="candidate"
         subjectLabel={triageProfile ? `${triageProfile.companyName} • ${triageProfile.primarySkill}` : "Candidate"}
         subject={
@@ -1870,7 +1870,7 @@ export default function AccountManagerProfilesWorkspace({
               }
             : null
         }
-        actionLabel={triageProfile ? "Mark Selected in Supabase" : undefined}
+        actionLabel={triageProfile ? "Mark as selected" : undefined}
         onApplyAction={
           triageProfile
             ? async () => {

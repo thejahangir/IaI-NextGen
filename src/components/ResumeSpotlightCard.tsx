@@ -146,7 +146,7 @@ export default function ResumeSpotlightCard({
                   ? 'Uploading your resume...'
                   : resumeName
                     ? `${resumeName}${updatedText ? ` • Updated ${updatedText}` : ''}`
-                    : 'Drag and drop a PDF or DOCX here, or click Upload (up to 5 MB).'}
+                    : 'Drag and drop your resume (PDF or Word file) here, or click Upload (up to 5 MB).'}
               </p>
 
               {(designation || primarySkill || skillsList.length > 0) && (
@@ -206,7 +206,7 @@ export default function ResumeSpotlightCard({
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 transition-colors"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              Tailor bullets with AI
+              Improve resume with AI
             </button>
 
             <input

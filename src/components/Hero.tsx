@@ -34,8 +34,8 @@ const Hero = () => {
             </h1>
             
             <p className="text-xl text-muted-foreground mb-10 max-w-xl leading-relaxed">
-              Leverage expert-led, structured interviews to find top talent in half the time. 
-              Fair, objective, and data-driven hiring decisions start here.
+              Use interviews by experts to find the right people in half the time.
+              Fair hiring decisions, based on real interview results, start here.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4">

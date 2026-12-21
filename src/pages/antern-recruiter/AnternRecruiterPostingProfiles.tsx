@@ -111,7 +111,7 @@ export default function AnternRecruiterPostingProfiles() {
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [addCandidateModalOpen, setAddCandidateModalOpen] = useState(false);
 
-  // AI Triage state
+  // AI check state
   const [triageOpen, setTriageOpen] = useState(false);
   const [triageProfile, setTriageProfile] = useState<any>(null);
 
@@ -319,7 +319,7 @@ export default function AnternRecruiterPostingProfiles() {
           entityType: "candidate",
           entityId: inserted.id,
           statusLabel: "Profile Added",
-          notes: `Added to ${id || "posting pipeline"} • Vendor: ${addVendor || "Direct Source"}${storedName ? ` • Resume: ${storedName}` : ""}`,
+          notes: `Added to ${id || "this job"} • Vendor: ${addVendor || "Direct Source"}${storedName ? ` • Resume: ${storedName}` : ""}`,
           actorName: user?.name || "Antern Recruiter",
         });
       }
@@ -332,7 +332,7 @@ export default function AnternRecruiterPostingProfiles() {
       setAddVendor("");
       setAddResume(null);
       setAddCandidateModalOpen(false);
-      setBanner({ type: "success", text: `Added ${savedName} to ${id || "pipeline"}.` });
+      setBanner({ type: "success", text: `Added ${savedName} to ${id || "this job"}.` });
       await loadData();
     } catch (err: any) {
       setBanner({ type: "error", text: err?.message || "Failed to add candidate." });
@@ -636,8 +636,8 @@ export default function AnternRecruiterPostingProfiles() {
       )}
 
       <AdminBriefingCard
-        title={`AI Pipeline Summary — ${id || "Requisition"}`}
-        subtitle="Gemini overview of candidate quality, interview throughput, and shortlist conversion"
+        title={`AI candidate summary — ${id || "Job"}`}
+        subtitle="A short AI summary of candidate quality, interviews done and how many get shortlisted"
         scope="antern_recruiter_posting_profiles"
         summaryData={{
           jobCode: id || "All",
@@ -758,7 +758,7 @@ export default function AnternRecruiterPostingProfiles() {
                         <button
                           onClick={() => { setTriageProfile(p); setTriageOpen(true); }}
                           className="p-1.5 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
-                          title="AI Candidate Triage"
+                          title="AI candidate check"
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
@@ -1116,7 +1116,7 @@ export default function AnternRecruiterPostingProfiles() {
               <div className="p-6 overflow-y-auto min-h-[300px]">
                 {historyLoading ? (
                   <div className="py-12 flex items-center justify-center gap-2 text-slate-900 text-sm font-medium">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Loading audit history...
+                    <Loader2 className="w-4 h-4 animate-spin" /> Loading change history...
                   </div>
                 ) : (
                   <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1157,7 +1157,7 @@ export default function AnternRecruiterPostingProfiles() {
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden flex flex-col">
               <div className="flex items-center justify-between p-6 border-b border-slate-100">
                 <h2 className="text-xl font-bold text-slate-800 font-heading flex items-center gap-2">
-                  <PieChart className="w-5 h-5 text-purple-500" /> Pipeline Summary
+                  <PieChart className="w-5 h-5 text-purple-500" /> Candidate summary
                 </h2>
                 <button onClick={() => setSummaryModalOpen(false)} className="p-2 text-slate-900 hover:bg-slate-100 rounded-full"><X className="w-5 h-5" /></button>
               </div>
@@ -1224,12 +1224,12 @@ export default function AnternRecruiterPostingProfiles() {
                       <div className="flex flex-col items-center">
                         <FileText className="w-6 h-6 text-emerald-600 mb-2" />
                         <p className="text-sm font-bold text-slate-700">{addResume.name}</p>
-                        <p className="text-xs font-medium text-emerald-600 mt-0.5">Ready to upload to Supabase</p>
+                        <p className="text-xs font-medium text-emerald-600 mt-0.5">Ready to upload</p>
                       </div>
                     ) : (
                       <>
                         <UploadCloud className="w-6 h-6 text-indigo-500 mb-2" />
-                        <p className="text-sm font-bold text-slate-700">Click to attach resume (PDF / DOCX)</p>
+                        <p className="text-sm font-bold text-slate-700">Click to attach resume (PDF or Word file)</p>
                       </>
                     )}
                   </label>
@@ -1316,7 +1316,7 @@ export default function AnternRecruiterPostingProfiles() {
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title={triageProfile ? `AI Triage — ${triageProfile.name}` : "AI Candidate Triage"}
+        title={triageProfile ? `AI check — ${triageProfile.name}` : "AI candidate check"}
         mode="candidate"
         subjectLabel={triageProfile ? `${triageProfile.primarySkill} • ${triageProfile.vendor}` : "Candidate"}
         subject={
@@ -1332,7 +1332,7 @@ export default function AnternRecruiterPostingProfiles() {
               }
             : null
         }
-        actionLabel={triageProfile ? "Mark Selected in Supabase" : undefined}
+        actionLabel={triageProfile ? "Mark as selected" : undefined}
         onApplyAction={
           triageProfile
             ? async () => {

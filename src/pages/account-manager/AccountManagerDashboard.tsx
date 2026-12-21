@@ -209,7 +209,7 @@ export default function AccountManagerDashboard() {
             Account Manager Dashboard
             {loading && <Loader2 className="w-5 h-5 animate-spin text-primary" />}
           </h2>
-          <p className="text-muted-foreground mt-1">Monitor your accounts, escalations, and performance metrics.</p>
+          <p className="text-muted-foreground mt-1">See your accounts, escalations and results.</p>
         </div>
       </div>
 
@@ -247,8 +247,8 @@ export default function AccountManagerDashboard() {
 
       {/* AI Account Portfolio Briefing */}
       <AdminBriefingCard
-        title="AI Account Delivery & SLA Briefing"
-        subtitle="Synthesize client conversion, escalation resolution speed, and priority actions across your accounts."
+        title="AI summary of your accounts"
+        subtitle="A short summary of how your clients are doing, how fast escalations are solved, and what to do first."
         scope="Account Manager Executive Dashboard"
         summaryData={{
           dateRange: appliedRange,
@@ -256,7 +256,7 @@ export default function AccountManagerDashboard() {
           topCompanies: companyData,
           escalationTrend: escalationData,
         }}
-        buttonLabel="Brief My Accounts"
+        buttonLabel="Get AI summary"
         onActionClick={(act) => {
           const low = act.toLowerCase();
           if (low.includes("escalat")) navigate("/dashboard/account-manager/client-escalation");

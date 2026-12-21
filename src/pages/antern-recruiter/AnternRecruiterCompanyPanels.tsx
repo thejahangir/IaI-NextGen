@@ -187,11 +187,11 @@ export default function AnternRecruiterCompanyPanels() {
       if (editingId) {
         const { error } = await supabase.from("company_panels").update(payload).eq("id", editingId);
         if (error) return;
-        setBanner({ type: "success", text: `Updated panelist ${addName.trim()}.` });
+        setBanner({ type: "success", text: `Updated interviewer ${addName.trim()}.` });
       } else {
         const { error } = await supabase.from("company_panels").insert(payload);
         if (error) return;
-        setBanner({ type: "success", text: `Added panelist ${addName.trim()} to Supabase.` });
+        setBanner({ type: "success", text: `Added interviewer ${addName.trim()}.` });
       }
       await loadPanels();
       setFilterName("");
@@ -218,14 +218,14 @@ export default function AnternRecruiterCompanyPanels() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Company Panels</h2>
-          <p className="text-muted-foreground mt-1">Manage technical interview panelists and skill coverage.</p>
+          <p className="text-muted-foreground mt-1">Manage interviewers and the skills they cover.</p>
         </div>
         <button
           onClick={() => setAiOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          AI Panel Calibration Ideas
+          AI ideas for interviewers
         </button>
       </div>
 
@@ -246,8 +246,8 @@ export default function AnternRecruiterCompanyPanels() {
       )}
 
       <AdminBriefingCard
-        title="AI Panel Coverage & Capacity Briefing"
-        subtitle="Gemini overview of interviewer bench strength across technical skills and cities"
+        title="AI summary of your interviewers"
+        subtitle="A short AI summary of your interviewers by skill and city"
         scope="antern_recruiter_company_panels"
         summaryData={{
           totalPanelists: data.length,
@@ -713,18 +713,18 @@ export default function AnternRecruiterCompanyPanels() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Panel Calibration & Rubric Ideas"
+        title="AI ideas for interviewers and scoring"
         mode="interview_rounds"
         contextLabel={data[0]?.primarySkill || "Technical Recruiting Panels"}
         existingItems={data.map((p) => p.primarySkill)}
-        acceptLabel="Prefill Panelist"
+        acceptLabel="Fill in interviewer"
         onAcceptItem={(item) => {
           setAiOpen(false);
           setEditingId(null);
           setAddSkill(skillOptions[0]?.value || "");
           setAddExp("5-8 Years");
           setShowAddModal(true);
-          setBanner({ type: "success", text: `AI calibration focus ready: ${item.title}` });
+          setBanner({ type: "success", text: `AI idea ready: ${item.title}` });
         }}
       />
     </div>

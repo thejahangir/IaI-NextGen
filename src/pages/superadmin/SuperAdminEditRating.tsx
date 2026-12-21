@@ -274,7 +274,7 @@ export default function SuperAdminEditRating() {
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading interview ratings from Supabase...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading interview ratings...</p>
           </div>
         ) : filteredData.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">

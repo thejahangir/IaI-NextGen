@@ -194,8 +194,8 @@ export default function AnternClientDesignations() {
       )}
 
       <AdminBriefingCard
-        title="AI Role & Leveling Taxonomy Brief"
-        subtitle="Gemini overview of title standardization and seniority clarity across open roles"
+        title="AI summary of job titles"
+        subtitle="A short AI summary of how clear and consistent your job titles are"
         scope="antern_client_designations"
         summaryData={{
           companyName,
@@ -512,7 +512,7 @@ export default function AnternClientDesignations() {
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
-        title="AI Designation Recommendations"
+        title="AI designation suggestions"
         mode="designations"
         contextLabel={`${companyName} Engineering & Product Roles`}
         existingItems={designations.map((d) => d.name)}
@@ -525,7 +525,7 @@ export default function AnternClientDesignations() {
           });
           if (error) return false;
           await loadDesignations();
-          setBanner({ type: "success", text: `Added designation "${item.title}" to Supabase.` });
+          setBanner({ type: "success", text: `Added designation "${item.title}".` });
         }}
       />
     </div>

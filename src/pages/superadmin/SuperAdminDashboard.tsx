@@ -486,10 +486,10 @@ export default function SuperAdminDashboard() {
         </div>
       </div>
 
-      {/* AI Executive Ops Briefing */}
+      {/* AI summary of the platform */}
       <AdminBriefingCard
-        title="AI Executive Ops Briefing"
-        subtitle="Synthesize live KPIs, weekday interview velocity, and recent alerts into prioritized actions."
+        title="AI summary of the platform"
+        subtitle="A short summary of today's numbers, interviews this week and recent alerts, with what to do first."
         scope="SuperAdmin Executive Dashboard"
         summaryData={{
           dateRange: appliedRange,
@@ -497,7 +497,7 @@ export default function SuperAdminDashboard() {
           weekdayVolume: chartData,
           recentEvents: recentActivity.slice(0, 6).map((a) => `${a.action}: ${a.target}`),
         }}
-        buttonLabel="Generate Ops Briefing"
+        buttonLabel="Get AI summary"
         onActionClick={(act) => {
           const low = act.toLowerCase();
           if (low.includes("escalat")) navigate("/dashboard/superadmin/escalation");

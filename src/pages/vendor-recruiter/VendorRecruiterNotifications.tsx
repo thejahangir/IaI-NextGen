@@ -87,7 +87,7 @@ export default function VendorRecruiterNotifications() {
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Notifications</h1>
           <p className="text-slate-900 mt-1">
-            Real-time interview scheduling updates, candidate ratings, and requisition assignments
+            Updates on interview bookings, candidate ratings and jobs given to you
           </p>
         </div>
 
@@ -111,8 +111,8 @@ export default function VendorRecruiterNotifications() {
       </div>
 
       <AdminBriefingCard
-        title="AI Recruiter Activity Digest"
-        subtitle="Gemini synthesis of recent candidate submissions, interview ratings, and urgent recruiter follow-ups"
+        title="AI summary of updates"
+        subtitle="A short AI summary of submitted candidates, interview ratings and urgent follow-ups"
         scope="vendor_recruiter_notifications"
         summaryData={{
           totalAlerts: items.length,
