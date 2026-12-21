@@ -91,9 +91,9 @@ export default function SuperAdminNotifications() {
         </div>
         <button
           onClick={markAllRead}
-          className="px-4 py-2 text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors shrink-0"
+          className="h-9 px-4 text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors shrink-0"
         >
-          Mark all as read
+          Mark All as Read
         </button>
       </div>
 
@@ -107,7 +107,7 @@ export default function SuperAdminNotifications() {
           alerts: notifications.filter((n) => n.type === "alert").map((n) => n.message).slice(0, 6),
           recent: notifications.slice(0, 8).map((n) => `${n.title}: ${n.message}`),
         }}
-        buttonLabel="Get AI summary"
+        buttonLabel="Get AI Summary"
       />
 
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 overflow-hidden">

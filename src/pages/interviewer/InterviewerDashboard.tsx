@@ -218,7 +218,7 @@ export default function InterviewerDashboard() {
               />
             </div>
             
-            <button className="px-5 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold shadow-sm transition-all ml-1">
+            <button className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm transition-all ml-1">
               Search
             </button>
           </div>
@@ -231,7 +231,7 @@ export default function InterviewerDashboard() {
             <button
               onClick={() => setViewMode('cards')}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all",
+                "h-9 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
                 viewMode === 'cards' 
                   ? "bg-white text-foreground shadow-sm" 
                   : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -243,7 +243,7 @@ export default function InterviewerDashboard() {
             <button
               onClick={() => setViewMode('grid')}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all",
+                "h-9 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all",
                 viewMode === 'grid' 
                   ? "bg-white text-foreground shadow-sm" 
                   : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -266,7 +266,7 @@ export default function InterviewerDashboard() {
 
       {loadError && (
         <div role="alert" className="bg-white rounded-2xl border border-border/50 p-6 text-sm text-slate-900 shadow-sm">
-          {loadError} <button type="button" onClick={reload} className="font-bold text-[#0085F7] hover:underline">Try again</button>
+          {loadError} <button type="button" onClick={reload} className="font-bold text-[#0085F7] hover:underline">Try Again</button>
         </div>
       )}
 
@@ -314,7 +314,7 @@ export default function InterviewerDashboard() {
                       <Clock className="w-3.5 h-3.5" />
                       {slotText(interview.at)}
                     </div>
-                    {interview.newTime && <button type="button" onClick={() => openDetails(interview)} className="mt-2 text-xs font-bold text-amber-700 underline underline-offset-4">New time requested</button>}
+                    {interview.newTime && <button type="button" onClick={() => openDetails(interview)} className="mt-2 text-xs font-bold text-amber-700 underline underline-offset-4">New Time Requested</button>}
                   </div>
                 </div>
               </div>
@@ -406,7 +406,7 @@ export default function InterviewerDashboard() {
                           <Clock className="w-3.5 h-3.5" />
                           {slotText(interview.at)}
                         </div>
-                        {interview.newTime && <button type="button" onClick={() => openDetails(interview)} className="mt-1 text-left text-xs font-bold text-amber-700 underline underline-offset-4">New time requested</button>}
+                        {interview.newTime && <button type="button" onClick={() => openDetails(interview)} className="mt-1 text-left text-xs font-bold text-amber-700 underline underline-offset-4">New Time Requested</button>}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -427,7 +427,7 @@ export default function InterviewerDashboard() {
                           href={interview.meetingLink}
                           target="_blank"
                           rel="noopener noreferrer" 
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0085F7]/10 text-[#0085F7] hover:bg-[#0085F7] hover:text-white rounded-lg transition-colors font-bold text-xs shadow-sm"
+                          className="h-7 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7]/10 text-[#0085F7] hover:bg-[#0085F7] hover:text-white rounded-lg transition-colors font-bold shadow-sm"
                           title="Join Meeting"
                         >
                           <Video className="w-3.5 h-3.5" />
@@ -649,12 +649,12 @@ export default function InterviewerDashboard() {
                         href={viewInterview.meetingLink}
                         target="_blank"
                         rel="noopener noreferrer" 
-                        className="flex items-center gap-2 px-4 py-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm"
+                        className="h-9 px-4 text-sm flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm"
                       >
                         <Video className="w-4 h-4" />
                         Join Call
                       </a>
-                      <button type="button" onClick={() => { setLinkFor(viewInterview); setViewId(null); setLinkOpen(true); }} className="text-sm font-bold text-blue-600 hover:underline underline-offset-4">Change link</button>
+                      <button type="button" onClick={() => { setLinkFor(viewInterview); setViewId(null); setLinkOpen(true); }} className="text-sm font-bold text-blue-600 hover:underline underline-offset-4">Change Link</button>
                       </>
                     ) : (
                       <span className="text-sm text-slate-900 italic">No link available</span>
@@ -666,8 +666,8 @@ export default function InterviewerDashboard() {
                 <div className="mx-6 mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
                   <p className="text-sm font-bold text-slate-800">The candidate asks for a new time: {dateText(viewInterview.newTime)}, {slotText(viewInterview.newTime)}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, true))} className="px-4 py-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-colors disabled:opacity-60">Accept new time</button>
-                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, false))} className="px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-sm font-bold transition-colors disabled:opacity-60">Keep the old time</button>
+                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, true))} className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors disabled:opacity-60">Accept New Time</button>
+                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, false))} className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors disabled:opacity-60">Keep the Old Time</button>
                   </div>
                 </div>
               )}
@@ -688,22 +688,22 @@ export default function InterviewerDashboard() {
                   <button 
                     disabled={working}
                     onClick={() => act(() => markNoShow(viewInterview.id))}
-                    className="px-6 py-2.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-sm font-bold transition-colors disabled:opacity-60"
+                    className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors disabled:opacity-60"
                   >
-                    Candidate did not join
+                    Candidate Did Not Join
                   </button>
                 )}
                 {['Needs feedback', 'Completed'].includes(statusOf(viewInterview)) && (
                   <button 
                     onClick={() => openFeedback(viewInterview)}
-                    className="px-6 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-colors shadow-sm"
+                    className="h-9 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shadow-sm"
                   >
-                    {viewInterview.didWell ? 'Edit feedback' : 'Write feedback'}
+                    {viewInterview.didWell ? 'Edit Feedback' : 'Write Feedback'}
                   </button>
                 )}
                 <button 
                   onClick={() => setViewId(null)}
-                  className="px-6 py-2.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl text-sm font-bold transition-colors"
+                  className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors"
                 >
                   Close
                 </button>
@@ -771,16 +771,16 @@ export default function InterviewerDashboard() {
               <div className="flex gap-3">
                 <button 
                   onClick={() => setGiveBack(null)}
-                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition-colors"
+                  className="h-9 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
                   disabled={working}
                   onClick={() => act(() => giveBackInterview(giveBack.id), () => setGiveBack(null))}
-                  className="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-bold text-sm transition-colors shadow-sm"
+                  className="h-9 px-4 text-sm flex-1 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-bold transition-colors shadow-sm"
                 >
-                  Give back
+                  Give Back
                 </button>
               </div>
             </motion.div>

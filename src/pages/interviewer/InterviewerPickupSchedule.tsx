@@ -80,7 +80,7 @@ export default function InterviewerPickupSchedule() {
           <button
             onClick={() => setViewMode('cards')}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all",
+              "h-9 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all",
               viewMode === 'cards' 
                 ? "bg-white text-slate-800 shadow-sm border border-slate-200/60" 
                 : "text-slate-900 hover:text-[#0085F7]"
@@ -92,7 +92,7 @@ export default function InterviewerPickupSchedule() {
           <button
             onClick={() => setViewMode('grid')}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all",
+              "h-9 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all",
               viewMode === 'grid' 
                 ? "bg-white text-slate-800 shadow-sm border border-slate-200/60" 
                 : "text-slate-900 hover:text-[#0085F7]"
@@ -110,7 +110,7 @@ export default function InterviewerPickupSchedule() {
         <div className="bg-white rounded-3xl border border-border/50 p-12 text-center shadow-sm">
           <CalendarCheck className="mx-auto w-8 h-8 text-slate-300 mb-3" aria-hidden="true" />
           <p role={requests.error ? 'alert' : 'status'} className="font-medium text-slate-900">{requests.error || (requests.loading ? 'Loading interviews...' : 'No interviews need an interviewer right now.')}</p>
-          <button type="button" onClick={requests.reload} className="mt-3 text-sm font-bold text-[#0085F7] hover:underline underline-offset-4">{requests.error ? 'Try again' : 'Check again'}</button>
+          <button type="button" onClick={requests.reload} className="mt-3 text-sm font-bold text-[#0085F7] hover:underline underline-offset-4">{requests.error ? 'Try Again' : 'Check Again'}</button>
         </div>
       )}
 
@@ -185,15 +185,15 @@ export default function InterviewerPickupSchedule() {
                   <button
                     type="button"
                     onClick={() => openScope(interview)}
-                    className="inline-flex justify-center items-center gap-1.5 px-3 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-sm font-bold transition-colors shrink-0"
+                    className="h-9 px-4 text-sm inline-flex justify-center items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0"
                     title="Check what this interview covers and if it fits you"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    AI check
+                    AI Check
                   </button>
                   <button 
                     onClick={() => pickUp(interview)}
-                    className="flex-1 inline-flex justify-center items-center gap-2 px-4 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                    className="h-9 px-4 text-sm flex-1 inline-flex justify-center items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
                   >
                     <Hand className="w-4 h-4" />
                     PickUp Interview
@@ -280,14 +280,14 @@ export default function InterviewerPickupSchedule() {
                         <button
                           type="button"
                           onClick={() => openScope(interview)}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-sm font-bold transition-colors"
+                          className="h-9 px-4 text-sm inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors"
                         >
                           <Sparkles className="w-4 h-4" aria-hidden="true" />
-                          Scope
+                          AI Check
                         </button>
                         <button 
                           onClick={() => pickUp(interview)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                          className="h-9 px-4 text-sm inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
                         >
                           <Hand className="w-4 h-4" />
                           PickUp

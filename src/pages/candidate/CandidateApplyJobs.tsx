@@ -147,7 +147,7 @@ export default function CandidateApplyJobs() {
           <button
             onClick={() => setActiveTab('available')}
             className={cn(
-              "px-6 py-2 rounded-lg text-sm font-bold transition-all",
+              "h-9 px-4 text-sm rounded-lg font-bold transition-all",
               activeTab === 'available' 
                 ? "bg-white text-[#0085F7] shadow-sm" 
                 : "text-slate-900 hover:text-[#0085F7]"
@@ -158,7 +158,7 @@ export default function CandidateApplyJobs() {
           <button
             onClick={() => setActiveTab('applied')}
             className={cn(
-              "px-6 py-2 rounded-lg text-sm font-bold transition-all",
+              "h-9 px-4 text-sm rounded-lg font-bold transition-all",
               activeTab === 'applied' 
                 ? "bg-white text-[#0085F7] shadow-sm" 
                 : "text-slate-900 hover:text-[#0085F7]"
@@ -173,7 +173,7 @@ export default function CandidateApplyJobs() {
       {applications.error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-50 border border-red-100 px-5 py-3 text-sm text-red-600">
           {applications.error}
-          <button type="button" onClick={applications.reload} className="px-5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors">Try again</button>
+          <button type="button" onClick={applications.reload} className="h-9 px-4 text-sm bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors">Try Again</button>
         </div>
       )}
 
@@ -198,16 +198,16 @@ export default function CandidateApplyJobs() {
               type="button"
               aria-expanded={showFilters}
               onClick={() => setShowFilters(!showFilters)}
-              className="shrink-0 px-6 py-3 bg-white border border-slate-200 rounded-2xl text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 shadow-sm">
+              className="h-9 px-4 text-sm shrink-0 bg-white border border-slate-200 rounded-2xl text-slate-700 font-bold hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 shadow-sm">
               <Filter className="w-4 h-4" />
               Filters{filterCount > 0 && ` (${filterCount})`}
             </button>
             <button
               type="button"
               onClick={() => setPayOpen(true)}
-              className="shrink-0 px-6 py-3 bg-blue-50 border border-blue-100 rounded-2xl text-[#0085F7] font-bold text-sm hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
+              className="h-9 px-4 text-sm shrink-0 bg-blue-50 border border-blue-100 rounded-2xl text-[#0085F7] font-bold hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
               <IndianRupee className="w-4 h-4" aria-hidden="true" />
-              Pay check
+              Pay Check
             </button>
           </div>
 
@@ -237,7 +237,7 @@ export default function CandidateApplyJobs() {
             {(filterCount > 0 || filters.search) && (
               <button type="button" onClick={() => setFilters(NO_FILTERS)} className="inline-flex items-center gap-1 rounded font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
                 <X className="w-4 h-4" aria-hidden="true" />
-                Clear search and filters
+                Clear Search and Filters
               </button>
             )}
           </div>
@@ -245,7 +245,7 @@ export default function CandidateApplyJobs() {
           {error ? (
             <div role="alert" className="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/60">
               <p className="text-slate-900">{error}</p>
-              <button type="button" onClick={reload} className="mt-4 px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold text-sm transition-colors">Try again</button>
+              <button type="button" onClick={reload} className="h-9 px-4 text-sm mt-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors">Try Again</button>
             </div>
           ) : !loading && matches.length === 0 && (
             <div className="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/60">
@@ -304,7 +304,7 @@ export default function CandidateApplyJobs() {
                       }}
                       className="rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
                     >
-                      View details
+                      View Details
                     </button>
                   </div>
 
@@ -331,7 +331,7 @@ export default function CandidateApplyJobs() {
                           }
                         }}
                         className={cn(
-                          "w-full px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm disabled:opacity-60",
+                          "h-9 px-4 text-sm w-full rounded-xl font-bold transition-all shadow-sm disabled:opacity-60",
                           application
                             ? "bg-red-50 hover:bg-red-100 text-red-600 border border-red-100"
                             : "bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20"
@@ -347,10 +347,10 @@ export default function CandidateApplyJobs() {
                         setCheckJob(job);
                         setCheckOpen(true);
                       }}
-                      className="w-full px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+                      className="h-9 px-4 text-sm w-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
                     >
                       <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                      Check my resume
+                      Check My Resume
                     </button>
                     <button
                       type="button"
@@ -359,10 +359,10 @@ export default function CandidateApplyJobs() {
                         setMatchJob(job);
                         setMatchOpen(true);
                       }}
-                      className="w-full px-5 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+                      className="h-9 px-4 text-sm w-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold transition-colors inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
                     >
                       <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                      Explain job match
+                      Explain Job Match
                     </button>
                     </div>
                   </div>
@@ -414,7 +414,7 @@ export default function CandidateApplyJobs() {
                     setSentMessage('');
                     setSelectedApplication({ job, ...application });
                   }}
-                  className="w-full mt-6 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-sm font-bold transition-colors"
+                  className="h-9 px-4 text-sm w-full mt-6 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors"
                 >
                   View Details
                 </button>
@@ -497,7 +497,7 @@ export default function CandidateApplyJobs() {
             <div className="flex gap-3">
               <button 
                 onClick={closeConfirm}
-                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
+                className="h-9 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
               >
                 Cancel
               </button>
@@ -518,7 +518,7 @@ export default function CandidateApplyJobs() {
                     }
                   }, applied);
                 }}
-                className="flex-1 disabled:opacity-60 py-2.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                className="h-9 px-4 text-sm flex-1 disabled:opacity-60 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
               >
                 {sending ? 'Sending...' : 'Confirm'}
               </button>
@@ -544,14 +544,14 @@ export default function CandidateApplyJobs() {
             <div className="flex gap-3">
               <button 
                 onClick={closeConfirm}
-                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
+                className="h-9 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
               >
                 Cancel
               </button>
               <button 
                 disabled={sending}
                 onClick={() => send(() => withdrawApplication(confirmWithdraw), `You withdrew your application for ${confirmWithdraw.job.jobTitle} at ${confirmWithdraw.job.company}.`)}
-                className="flex-1 disabled:opacity-60 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-all shadow-sm border border-red-100"
+                className="h-9 px-4 text-sm flex-1 disabled:opacity-60 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-all shadow-sm border border-red-100"
               >
                 {sending ? 'Withdrawing...' : 'Withdraw'}
               </button>
@@ -624,14 +624,14 @@ export default function CandidateApplyJobs() {
               {canWithdraw(selectedApplication.status) && (
                 <button
                   onClick={() => setConfirmWithdraw(selectedApplication)}
-                  className="flex-1 px-4 py-3 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-colors border border-red-100"
+                  className="h-9 px-4 text-sm flex-1 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold transition-colors border border-red-100"
                 >
                   Withdraw
                 </button>
               )}
               <button
                 onClick={() => setSelectedApplication(null)}
-                className="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
+                className="h-9 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
               >
                 Close Details
               </button>

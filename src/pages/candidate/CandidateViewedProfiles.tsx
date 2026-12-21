@@ -120,10 +120,10 @@ export default function CandidateViewedProfiles() {
               type="button"
               aria-haspopup="dialog"
               onClick={() => setInsightOpen(true)}
-              className="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl text-sm font-bold transition-colors inline-flex items-center gap-2"
+              className="h-9 px-4 text-sm bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold transition-colors inline-flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              AI view summary
+              AI View Summary
             </button>
           )}
 
@@ -196,7 +196,7 @@ export default function CandidateViewedProfiles() {
                   to="/dashboard/candidate/apply"
                   className="inline-block mt-1 text-xs font-bold text-[#0085F7] hover:underline"
                 >
-                  Browse matching open jobs →
+                  Browse Matching Open Jobs →
                 </Link>
               </div>
 

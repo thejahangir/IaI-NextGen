@@ -111,7 +111,7 @@ export default function ResumeBulletCoach({
             className={`${primaryButton} w-full`}
           >
             <Sparkles className="w-4 h-4" aria-hidden="true" />
-            {loading ? 'Rewriting with Gemini...' : 'Improve my resume points'}
+            {loading ? 'Rewriting with AI...' : 'Improve My Resume Points'}
           </button>
         </div>
 

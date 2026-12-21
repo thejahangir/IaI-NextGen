@@ -23,7 +23,7 @@ interface StarStory {
 const PITCH_FALLBACK = 'Could not generate intro scripts right now. Check your connection and try again.';
 const STAR_FALLBACK = 'Could not write your story right now. Check your connection and try again.';
 
-/** Interactive Gemini Pitch Builder & Behavioral STAR Coach embedded in Interview Tips. */
+/** Interactive Gemini Pitch Builder & Work story Coach embedded in Interview Tips. */
 export default function InterviewTipsCoach() {
   const { profile } = useProfile();
   const [tab, setTab] = useState<'pitch' | 'star'>('pitch');
@@ -112,23 +112,23 @@ export default function InterviewTipsCoach() {
             type="button"
             onClick={() => setTab('pitch')}
             className={cn(
-              'px-4 py-2 rounded-lg text-sm font-bold transition-all inline-flex items-center gap-2',
+              'h-9 px-4 text-sm rounded-lg font-bold transition-all inline-flex items-center gap-2',
               tab === 'pitch' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-900 hover:text-[#0085F7]'
             )}
           >
             <Mic className="w-4 h-4" />
-            60-second introduction
+            60-Second Introduction
           </button>
           <button
             type="button"
             onClick={() => setTab('star')}
             className={cn(
-              'px-4 py-2 rounded-lg text-sm font-bold transition-all inline-flex items-center gap-2',
+              'h-9 px-4 text-sm rounded-lg font-bold transition-all inline-flex items-center gap-2',
               tab === 'star' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-900 hover:text-[#0085F7]'
             )}
           >
             <Target className="w-4 h-4" />
-            Turn notes into a clear story
+            Turn Notes into a Clear Story
           </button>
         </div>
       </div>
@@ -156,7 +156,7 @@ export default function InterviewTipsCoach() {
               className={`${primaryButton} shrink-0`}
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              {pitchAI.loading ? 'Drafting scripts...' : 'Generate 3 Intro Scripts'}
+              {pitchAI.loading ? 'Drafting Scripts...' : 'Generate 3 Intro Scripts'}
             </button>
           </div>
 
@@ -225,7 +225,7 @@ export default function InterviewTipsCoach() {
               className={primaryButton}
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              {starAI.loading ? 'Structuring story...' : 'Turn my notes into a story'}
+              {starAI.loading ? 'Structuring Story...' : 'Turn My Notes into a Story'}
             </button>
           </div>
 

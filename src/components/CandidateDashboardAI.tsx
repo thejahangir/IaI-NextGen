@@ -53,7 +53,7 @@ export function RatingChangePanel({ open, onOpenChange, interviews }: {
             </p>
             <button type="button" onClick={explain} disabled={rated.length < 2} className={cn(primaryButton, 'mt-5 w-full disabled:opacity-50')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              Explain my rating
+              Explain My Rating
             </button>
           </>
         )}
@@ -72,7 +72,7 @@ export function RatingChangePanel({ open, onOpenChange, interviews }: {
       </div>
       {result && !loading && (
         <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
-          <button type="button" onClick={explain} className={cn(secondaryButton, 'flex-1')}>Explain again</button>
+          <button type="button" onClick={explain} className={cn(secondaryButton, 'flex-1')}>Explain Again</button>
         </div>
       )}
     </SidePanel>
@@ -201,11 +201,11 @@ export function CompareJobsPanel({ open, onOpenChange, applications, facts, curr
       {!loading && (
         <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
           {result ? (
-            <button type="button" onClick={() => setResult(null)} className={cn(secondaryButton, 'flex-1')}>Choose other jobs</button>
+            <button type="button" onClick={() => setResult(null)} className={cn(secondaryButton, 'flex-1')}>Choose Other Jobs</button>
           ) : (
             <button type="button" onClick={compare} disabled={chosen.length !== 2} className={cn(primaryButton, 'flex-1 disabled:opacity-50')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              {chosen.length === 2 ? 'Compare these jobs' : `Choose ${2 - chosen.length} more`}
+              {chosen.length === 2 ? 'Compare These Jobs' : `Choose ${2 - chosen.length} More`}
             </button>
           )}
         </div>

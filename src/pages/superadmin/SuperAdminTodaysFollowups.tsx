@@ -248,7 +248,7 @@ export default function SuperAdminTodaysFollowups() {
           completed: filteredData.filter((d) => d.status === "Completed").length,
           items: filteredData.slice(0, 12).map((d) => ({ title: d.candidateName, due: d.followUpDate, status: d.status, type: d.jobCode })),
         }}
-        buttonLabel="Sort by urgency"
+        buttonLabel="Sort by Urgency"
       />
 
       {/* Date Range Selection Panel */}
@@ -291,7 +291,7 @@ export default function SuperAdminTodaysFollowups() {
             </button>
             <button 
               onClick={handleSearch}
-              className="flex items-center justify-center gap-2 h-10 px-8 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
+              className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
             >
               <Search className="w-4 h-4" />
               Search
@@ -459,7 +459,7 @@ export default function SuperAdminTodaysFollowups() {
                       type="button"
                       onClick={runFollowUpCoach}
                       disabled={coachAI.loading}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors disabled:opacity-60"
+                      className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
                     >
                       {coachAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                       {coachAI.loading ? "Drafting..." : "AI Outreach Script"}
@@ -473,7 +473,7 @@ export default function SuperAdminTodaysFollowups() {
                         <button
                           type="button"
                           onClick={() => setEditForm((prev) => ({ ...prev, comments: coachResult.outreachScript }))}
-                          className="px-2 py-0.5 rounded-lg bg-[#0085F7] text-white font-bold"
+                          className="h-7 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold"
                         >
                           Use Script
                         </button>
@@ -501,7 +501,7 @@ export default function SuperAdminTodaysFollowups() {
                 </button>
                 <button 
                   onClick={handleEditSave}
-                  className="px-8 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm hover:shadow-md hover:shadow-primary/20 transition-all active:scale-95"
+                  className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm hover:shadow-md hover:shadow-primary/20 transition-all active:scale-95"
                 >
                   Update
                 </button>

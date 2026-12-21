@@ -82,7 +82,7 @@ export default function AnternRecruiterProfile() {
       }
       setProfileData(tempData);
       setIsEditing(false);
-      setBanner({ type: "success", text: "Recruiter profile saved to Supabase." });
+      setBanner({ type: "success", text: "Recruiter profile saved." });
     } catch (err: any) {
       setBanner({ type: "error", text: err?.message || "Failed to update recruiter profile." });
     } finally {
@@ -186,14 +186,14 @@ export default function AnternRecruiterProfile() {
                       setTempData(profileData);
                       setIsEditing(false);
                     }}
-                    className="px-5 py-2.5 bg-white border border-slate-200 text-slate-900 text-sm font-bold rounded-xl hover:bg-slate-50"
+                    className="h-9 px-4 text-sm bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50"
                   >
                     Cancel
                   </button>
                   <button
                     disabled={isSaving}
                     onClick={handleSave}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary/90 disabled:opacity-60"
+                    className="h-9 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 disabled:opacity-60"
                   >
                     {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     Save Changes
@@ -202,7 +202,7 @@ export default function AnternRecruiterProfile() {
               ) : (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="px-5 py-2.5 bg-primary text-white text-sm font-bold rounded-xl hover:bg-primary/90"
+                  className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl hover:bg-primary/90"
                 >
                   Edit Profile
                 </button>

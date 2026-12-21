@@ -89,7 +89,7 @@ export default function VendorAllPostings() {
 
   const loadVendorPostings = async () => {
     if (!supabase) {
-      setErrorMsg("Supabase client is not configured.");
+      setErrorMsg("Cannot connect to the database right now. Please try again later.");
       setIsLoading(false);
       return;
     }
@@ -252,7 +252,7 @@ export default function VendorAllPostings() {
           <button
             type="button"
             onClick={() => setScopeFilter((prev) => (prev === "all" ? "assigned" : "all"))}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
+            className={`h-9 px-4 text-sm rounded-xl font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
               scopeFilter === "assigned"
                 ? "bg-primary text-white border-primary"
                 : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -267,14 +267,14 @@ export default function VendorAllPostings() {
           <button
             type="button"
             onClick={() => setShowBriefingDrawer((v) => !v)}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
+            className={`h-9 px-4 text-sm rounded-xl font-bold border flex items-center gap-1.5 transition-colors shrink-0 ${
               showBriefingDrawer
                 ? "bg-indigo-600 text-white border-indigo-600"
                 : "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
             }`}
           >
             <AiSparklesIcon className="w-3.5 h-3.5" />
-            AI Brief
+            AI Summary
           </button>
           <button
             onClick={() => {
@@ -293,7 +293,7 @@ export default function VendorAllPostings() {
           <button
             type="button"
             onClick={() => setCurrentPage(1)}
-            className="px-6 py-2.5 bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors"
+            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
           >
             Search
           </button>
@@ -406,15 +406,15 @@ export default function VendorAllPostings() {
                   <button
                     type="button"
                     onClick={() => setJdModalPosting(posting)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200 transition-colors"
+                    className="h-7 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold border border-slate-200 transition-colors"
                   >
                     <PreviewEyeIcon className="w-3.5 h-3.5" />
-                    View job description
+                    View Job Description
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate(`/dashboard/vendor/profiles?jobCode=${encodeURIComponent(posting.id)}`)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-primary text-white hover:bg-primary/90 text-xs font-bold shadow-sm transition-colors"
+                    className="h-7 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white hover:bg-primary/90 font-bold shadow-sm transition-colors"
                   >
                     <SubmitUserIcon className="w-3.5 h-3.5" />
                     Submit Profile
@@ -425,7 +425,7 @@ export default function VendorAllPostings() {
                       setOutreachPosting(posting);
                       setOutreachOpen(true);
                     }}
-                    className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold border border-blue-100 transition-colors"
+                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold border border-blue-100 transition-colors"
                     title="Write a message to candidates about this job"
                   >
                     <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
@@ -434,7 +434,7 @@ export default function VendorAllPostings() {
                   <button
                     type="button"
                     onClick={() => setAiTriagePosting(posting)}
-                    className="inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition-colors"
+                    className="h-7 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200 transition-colors"
                     title="AI: which jobs need candidates first"
                   >
                     <AiSparklesIcon className="w-3.5 h-3.5" />
@@ -614,7 +614,7 @@ export default function VendorAllPostings() {
             <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-primary">
-                  {jdModalPosting.id} · {jdModalPosting.company || "Client Requisition"}
+                  {jdModalPosting.id} · {jdModalPosting.company || "Client Job"}
                 </span>
                 <h3 className="text-xl font-bold text-slate-800 mt-0.5">{jdModalPosting.title}</h3>
               </div>
@@ -661,7 +661,7 @@ export default function VendorAllPostings() {
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-2">Job Description</h4>
                 <p className="whitespace-pre-line leading-relaxed text-slate-900 bg-slate-50/60 p-4 rounded-2xl border border-slate-100">
-                  {jdModalPosting.description || "No detailed job description provided for this requisition yet."}
+                  {jdModalPosting.description || "This job has no description yet."}
                 </p>
               </div>
             </div>
@@ -669,7 +669,7 @@ export default function VendorAllPostings() {
               <button
                 type="button"
                 onClick={() => setJdModalPosting(null)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-900 hover:bg-slate-100"
+                className="h-9 px-4 text-sm rounded-xl font-semibold text-slate-900 hover:bg-slate-100"
               >
                 Close
               </button>
@@ -680,7 +680,7 @@ export default function VendorAllPostings() {
                   setJdModalPosting(null);
                   navigate(`/dashboard/vendor/profiles?jobCode=${encodeURIComponent(code)}`);
                 }}
-                className="px-5 py-2 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
+                className="h-9 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 shadow-sm inline-flex items-center gap-1.5"
               >
                 <SubmitUserIcon className="w-4 h-4" />
                 Submit Candidate
@@ -777,7 +777,7 @@ export default function VendorAllPostings() {
                       await appendAuditHistory({
                         entityType: "job",
                         entityId: target.dbId,
-                        statusLabel: "Vendor Pipeline Update",
+                        statusLabel: "Vendor Candidate Update",
                         notes: `Vendor stage marked "${updateStatusVal}" · Assigned to ${recruiterDisplay}`,
                         actorName: user?.email || vendorCtx?.companyName || "Vendor",
                       });
@@ -868,7 +868,7 @@ export default function VendorAllPostings() {
                       placeholder={
                         vendorRecruiters.length > 0
                           ? "Select Agency Recruiter..."
-                          : "No recruiters configured yet..."
+                          : "No recruiters set up yet..."
                       }
                       options={
                         vendorRecruiters.length > 0
@@ -898,13 +898,13 @@ export default function VendorAllPostings() {
                     <button 
                       type="button"
                       onClick={() => setIsStatusModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
-                      className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       Update Status
                     </button>

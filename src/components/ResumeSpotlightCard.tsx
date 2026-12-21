@@ -79,7 +79,7 @@ export default function ResumeSpotlightCard({
               onClick={onReloadProfile}
               className="text-sm font-bold text-[#0085F7] hover:underline"
             >
-              Try again
+              Try Again
             </button>
           )}
         </div>
@@ -168,7 +168,7 @@ export default function ResumeSpotlightCard({
                     to="/dashboard/candidate/profile"
                     className="ml-1 text-xs font-bold text-[#0085F7] hover:underline"
                   >
-                    Edit profile →
+                    Edit Profile →
                   </Link>
                 </div>
               )}
@@ -181,10 +181,10 @@ export default function ResumeSpotlightCard({
               type="button"
               disabled={!!busy}
               onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20 transition-all disabled:opacity-60"
+              className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20 transition-all disabled:opacity-60"
             >
               <UploadCloud className="w-4 h-4" aria-hidden="true" />
-              {resumeName ? 'Update resume' : 'Upload resume'}
+              {resumeName ? 'Update Resume' : 'Upload Resume'}
             </button>
 
             {resumeName && (
@@ -192,7 +192,7 @@ export default function ResumeSpotlightCard({
                 type="button"
                 disabled={!!busy}
                 onClick={() => void runAction('download', () => downloadResume(userId, resumeName))}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors disabled:opacity-60"
+                className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors disabled:opacity-60"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 Download
@@ -203,10 +203,10 @@ export default function ResumeSpotlightCard({
               type="button"
               aria-haspopup="dialog"
               onClick={() => setCoachOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 transition-colors"
+              className="h-9 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 transition-colors"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-              Improve resume with AI
+              Improve Resume with AI
             </button>
 
             <input

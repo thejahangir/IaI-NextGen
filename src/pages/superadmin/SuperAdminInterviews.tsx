@@ -300,7 +300,7 @@ export default function SuperAdminInterviews() {
           noShowsOrCancelled: filteredData.filter((i) => i.rawStatus === "no_show" || i.rawStatus === "cancelled").length,
           topSkills: [...new Set(filteredData.map((i) => i.primarySkill))].slice(0, 6),
         }}
-        buttonLabel="Check waiting interviews"
+        buttonLabel="Check Waiting Interviews"
       />
 
       {/* Filter Panel */}
@@ -391,7 +391,7 @@ export default function SuperAdminInterviews() {
               </button>
               <button 
                 onClick={handleSearch}
-                className="flex items-center justify-center gap-2 h-9 px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95"
+                className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95"
               >
                 Search
               </button>
@@ -722,7 +722,7 @@ export default function SuperAdminInterviews() {
               <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
                 <button 
                   onClick={() => setShowViewModal(false)}
-                  className="px-6 py-2 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors"
+                  className="h-9 px-4 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition-colors"
                 >
                   Close
                 </button>
@@ -787,7 +787,7 @@ export default function SuperAdminInterviews() {
                           key={slot}
                           type="button"
                           onClick={() => setRescheduleForm({...rescheduleForm, timeSlot: slot})}
-                          className={`py-2 px-1 text-[12px] font-medium rounded-xl border transition-all ${
+                          className={`h-7 px-3 text-xs font-medium rounded-xl border transition-all ${
                             rescheduleForm.timeSlot === slot
                               ? 'bg-secondary border-border/80 text-foreground shadow-sm font-bold'
                               : 'bg-transparent text-muted-foreground border-border/40 hover:bg-secondary/50 hover:text-foreground'
@@ -810,7 +810,7 @@ export default function SuperAdminInterviews() {
                   </button>
                   <button 
                     type="submit"
-                    className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Reschedule
                   </button>
@@ -909,7 +909,7 @@ export default function SuperAdminInterviews() {
                   </button>
                   <button 
                     type="submit"
-                    className="px-6 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    className="h-9 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
                     Save Update
                   </button>

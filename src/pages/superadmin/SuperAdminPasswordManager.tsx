@@ -131,7 +131,7 @@ export default function SuperAdminPasswordManager() {
         <div className="flex items-center p-1 bg-secondary rounded-xl border border-border/50">
           <button
             onClick={() => setViewMode("card")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${
+            className={`h-7 px-3 text-xs flex items-center gap-2 rounded-lg font-bold transition-all ${
               viewMode === "card" 
                 ? "bg-white text-primary shadow-sm" 
                 : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -142,7 +142,7 @@ export default function SuperAdminPasswordManager() {
           </button>
           <button
             onClick={() => setViewMode("grid")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${
+            className={`h-7 px-3 text-xs flex items-center gap-2 rounded-lg font-bold transition-all ${
               viewMode === "grid" 
                 ? "bg-white text-primary shadow-sm" 
                 : "text-muted-foreground hover:text-foreground hover:bg-black/5"
@@ -172,7 +172,7 @@ export default function SuperAdminPasswordManager() {
             return acc;
           }, {}),
         }}
-        buttonLabel="Check accounts"
+        buttonLabel="Check Accounts"
       />
 
       {/* Compact Search Panel */}
@@ -272,14 +272,14 @@ export default function SuperAdminPasswordManager() {
           <div className="flex items-center gap-2 shrink-0 w-full xl:w-auto justify-end">
             <button 
               onClick={handleReset}
-              className="flex items-center justify-center w-10 h-10 bg-transparent text-muted-foreground hover:text-foreground rounded-xl transition-all hover:bg-secondary active:scale-95"
+              className="w-9 h-9 flex items-center justify-center bg-transparent text-muted-foreground hover:text-foreground rounded-xl transition-all hover:bg-secondary active:scale-95"
               title="Reset Filters"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
             <button 
               onClick={handleSearch}
-              className="flex items-center gap-2 h-10 px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95"
+              className="h-9 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95"
             >
               Search
             </button>
@@ -338,7 +338,7 @@ export default function SuperAdminPasswordManager() {
                         </span>
                         <button
                           onClick={() => handleSendReset(item.id, item.email)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                          className={`h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg font-bold transition-all ${
                             sentId === item.id 
                               ? 'bg-emerald-100 text-emerald-700' 
                               : 'bg-primary/10 text-primary hover:bg-primary hover:text-white'
@@ -408,7 +408,7 @@ export default function SuperAdminPasswordManager() {
                   
                   <button
                     onClick={() => handleSendReset(item.id, item.email)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                    className={`h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl font-bold border transition-all ${
                       sentId === item.id 
                         ? 'bg-emerald-100 text-emerald-700 border-emerald-200' 
                         : 'bg-secondary/50 text-primary border-border/50 hover:bg-primary hover:text-white'
@@ -551,7 +551,7 @@ export default function SuperAdminPasswordManager() {
                 </button>
                 <button
                   onClick={handleDelete}
-                  className="px-4 py-2 text-sm font-bold text-white bg-red-600 rounded-xl shadow-sm shadow-red-600/20 hover:bg-red-700 transition-colors"
+                  className="h-9 px-4 text-sm font-bold text-white bg-red-600 rounded-xl shadow-sm shadow-red-600/20 hover:bg-red-700 transition-colors"
                 >
                   Delete
                 </button>

@@ -137,10 +137,10 @@ export function ScheduleAIAssistantBar({
             type="button"
             disabled={activeLoading || availableSkills.length < 4}
             onClick={runRecommend}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0085F7] hover:bg-[#0085F7]/90 text-white text-xs font-bold shadow-sm shadow-[#0085F7]/20 transition-colors disabled:opacity-50"
+            className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-[#0085F7] hover:bg-[#0085F7]/90 text-white font-bold shadow-sm shadow-[#0085F7]/20 transition-colors disabled:opacity-50"
           >
             <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
-            Recommend best stack
+            Suggest the Best Skills
           </button>
           <button
             type="button"
@@ -149,14 +149,14 @@ export function ScheduleAIAssistantBar({
               setApplied(false);
             }}
             className={cn(
-              'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors',
+              'h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl font-bold border transition-colors',
               mode === 'role'
                 ? 'bg-indigo-600 text-white border-indigo-600'
                 : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
             )}
           >
             <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
-            Prepare for a job
+            Prepare for a Job
           </button>
         </div>
       </div>
@@ -204,7 +204,7 @@ export function ScheduleAIAssistantBar({
               className={primaryButton}
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              {roleAI.loading ? 'Matching role skills...' : 'Match Skills to Role'}
+              {roleAI.loading ? 'Matching Role Skills...' : 'Match Skills to Role'}
             </button>
           </div>
         </div>
@@ -231,10 +231,10 @@ export function ScheduleAIAssistantBar({
                 onApplyStack(recommendation.primarySkill, recommendation.secondarySkills);
                 setApplied(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors self-start sm:self-auto"
+              className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors self-start sm:self-auto"
             >
               <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              {applied ? 'Added to the form' : 'Apply this stack'}
+              {applied ? 'Added to the Form' : 'Use These Skills'}
             </button>
           </div>
           <p className="text-sm text-slate-900 leading-relaxed">{recommendation.rationale}</p>

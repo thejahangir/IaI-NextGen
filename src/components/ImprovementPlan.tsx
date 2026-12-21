@@ -79,7 +79,7 @@ export default function ImprovementPlan({ open, onOpenChange, skills }: { open: 
                 className={textButton}
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                New plan
+                New Plan
               </button>
             </div>
             <div className="mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">

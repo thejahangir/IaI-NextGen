@@ -230,7 +230,7 @@ export default function AccountManagerAllPostings() {
           lowApplicantOpenings: filteredPostings.filter((p) => p.status === "Open" && (p.metrics?.applied ?? 0) === 0).map((p) => `${p.id} ${p.title}`),
           openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
         }}
-        buttonLabel="Check job postings"
+        buttonLabel="Check Job Postings"
       />
 
       {/* Filter Panel */}
@@ -300,7 +300,7 @@ export default function AccountManagerAllPostings() {
           >
             <RefreshCw className="w-4 h-4" />
           </button>
-          <button className="px-6 py-2.5 bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors">
+          <button className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors">
             Search
           </button>
         </div>
@@ -402,7 +402,7 @@ export default function AccountManagerAllPostings() {
                       setIsSummaryModalOpen(true);
                       void loadSummaryForPosting(posting);
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-xl text-sm font-bold transition-all"
+                    className="h-9 px-4 text-sm flex-1 flex items-center justify-center gap-2 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-xl font-bold transition-all"
                   >
                     <FileCheck className="w-4 h-4" />
                     Summary
@@ -410,7 +410,7 @@ export default function AccountManagerAllPostings() {
                   <button
                     type="button"
                     onClick={() => openModal(posting)}
-                    className="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold transition-colors shrink-0 inline-flex items-center gap-1"
+                    className="h-9 px-4 text-sm bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl font-bold transition-colors shrink-0 inline-flex items-center gap-1"
                     title="Manage escalations for this posting"
                   >
                     <AlertCircle className="w-4 h-4" />
@@ -667,13 +667,13 @@ export default function AccountManagerAllPostings() {
                       <button 
                         type="button"
                         onClick={() => setActiveTab("history")}
-                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
                       <button 
                         type="submit"
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                       >
                         Submit Escalation
                       </button>
@@ -830,13 +830,13 @@ export default function AccountManagerAllPostings() {
                     <button 
                       type="button"
                       onClick={() => setIsStatusModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
-                      className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       Update Status
                     </button>
@@ -903,7 +903,7 @@ export default function AccountManagerAllPostings() {
                     <button
                       type="button"
                       onClick={() => void loadSummaryForPosting(selectedSummaryPosting, summaryFrom, summaryTo)}
-                      className="ml-2 px-4 py-1.5 bg-primary text-white text-sm font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all"
+                      className="h-7 px-3 text-xs ml-2 bg-primary text-white font-bold rounded-lg shadow-sm hover:bg-primary/90 transition-all"
                     >
                       Search
                     </button>

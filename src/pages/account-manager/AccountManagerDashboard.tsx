@@ -238,7 +238,7 @@ export default function AccountManagerDashboard() {
           </div>
           <button
             onClick={() => setAppliedRange({ ...draftRange })}
-            className="px-4 py-2 bg-primary text-primary-foreground text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95"
+            className="h-9 px-4 text-sm bg-primary text-primary-foreground font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95"
           >
             Apply Filter
           </button>
@@ -256,7 +256,7 @@ export default function AccountManagerDashboard() {
           topCompanies: companyData,
           escalationTrend: escalationData,
         }}
-        buttonLabel="Get AI summary"
+        buttonLabel="Get AI Summary"
         onActionClick={(act) => {
           const low = act.toLowerCase();
           if (low.includes("escalat")) navigate("/dashboard/account-manager/client-escalation");

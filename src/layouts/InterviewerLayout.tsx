@@ -455,7 +455,7 @@ export default function InterviewerLayout() {
                 <Link 
                   to="/dashboard/interviewer/notifications"
                   onClick={() => setNotificationsOpen(false)}
-                  className="w-full py-2.5 flex justify-center text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors"
+                  className="w-full h-9 items-center flex justify-center text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors"
                 >
                   Show All
                 </Link>

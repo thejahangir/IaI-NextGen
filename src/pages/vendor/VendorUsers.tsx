@@ -57,7 +57,7 @@ export default function VendorUsers() {
 
   const loadData = async () => {
     if (!supabase) {
-      setErrorMsg("Supabase client is not configured.");
+      setErrorMsg("Cannot connect to the database right now. Please try again later.");
       setIsLoading(false);
       return;
     }
@@ -371,14 +371,14 @@ export default function VendorUsers() {
           </div>
           <button 
             onClick={handleReload}
-            className="flex items-center justify-center w-[42px] h-[42px] bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-xl transition-all hover:bg-slate-200 shrink-0"
+            className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-xl transition-all hover:bg-slate-200 shrink-0"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
           <button 
             onClick={handleSearch}
-            className="px-6 h-[42px] bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors shrink-0"
+            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors shrink-0"
           >
             Search
           </button>
@@ -404,14 +404,14 @@ export default function VendorUsers() {
           <button
             type="button"
             onClick={() => setAiAdvisorOpen(true)}
-            className="flex items-center justify-center gap-2 h-[42px] px-4 bg-indigo-50 text-indigo-700 border border-indigo-200 text-sm font-bold rounded-xl hover:bg-indigo-100 transition-all shrink-0"
+            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold rounded-xl hover:bg-indigo-100 transition-all shrink-0"
           >
             <Sparkles className="w-4 h-4" />
             AI Advisor
           </button>
           <button 
             onClick={openAddModal}
-            className="flex items-center justify-center gap-2 h-[42px] px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all w-full sm:w-auto shrink-0"
+            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all w-full sm:w-auto shrink-0"
           >
             <Plus className="w-5 h-5" />
             Add Vendor Recruiter
@@ -811,14 +811,14 @@ export default function VendorUsers() {
                     <button 
                       type="button"
                       onClick={() => setIsModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
                       disabled={isSubmitting}
-                      className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-60 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-60 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       {isSubmitting ? "Saving..." : editingUserId ? "Update Recruiter" : "Save Recruiter"}
                     </button>
@@ -913,14 +913,14 @@ export default function VendorUsers() {
                     <button 
                       type="button"
                       onClick={() => setIsMapModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
                       disabled={!selectedRequirementId}
-                      className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:hover:bg-primary rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:hover:bg-primary rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       Map Requirement
                     </button>
@@ -961,13 +961,13 @@ export default function VendorUsers() {
               <div className="flex gap-3 w-full">
                 <button
                   onClick={() => setIsConfirmModalOpen(false)}
-                  className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={executeMapRequirement}
-                  className="flex-1 py-3 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm shadow-blue-500/20"
+                  className="h-9 px-4 text-sm flex-1 font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm shadow-blue-500/20"
                 >
                   Confirm
                 </button>
@@ -1004,7 +1004,7 @@ export default function VendorUsers() {
                 <button
                   type="button"
                   onClick={() => setDeleteTargetUser(null)}
-                  className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Cancel
                 </button>
@@ -1012,7 +1012,7 @@ export default function VendorUsers() {
                   type="button"
                   disabled={isSubmitting}
                   onClick={confirmDeleteUser}
-                  className="flex-1 py-3 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-xl transition-colors shadow-sm"
+                  className="h-9 px-4 text-sm flex-1 font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-xl transition-colors shadow-sm"
                 >
                   {isSubmitting ? "Removing..." : "Remove"}
                 </button>
@@ -1030,7 +1030,7 @@ export default function VendorUsers() {
         mode="vendor_match"
         contextLabel={`${vendorCtx?.companyName || "Vendor Agency"} · ${requirements.slice(0, 5).map((r) => `${r.jobCode} ${r.title}`).join(", ")}`}
         existingItems={users.map((u) => `${u.name}${u.assignedJobCode ? ` (${u.assignedJobCode})` : ""}`)}
-        acceptLabel="Fill in the invite"
+        acceptLabel="Fill in the Invite"
         onAcceptItem={(item) => {
           setEditingUserId(null);
           setFormData({

@@ -227,7 +227,7 @@ export default function SuperAdminBypassPayment() {
                           setTriageTarget(item);
                           setTriageOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] text-xs font-bold transition-colors"
+                        className="h-7 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         AI Check
@@ -237,7 +237,7 @@ export default function SuperAdminBypassPayment() {
                           type="button"
                           disabled={busyId === item.id}
                           onClick={() => toggleBypass(item, false)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors disabled:opacity-50"
+                          className="h-7 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition-colors disabled:opacity-50"
                         >
                           <XCircle className="w-3.5 h-3.5" />
                           Revoke
@@ -247,7 +247,7 @@ export default function SuperAdminBypassPayment() {
                           type="button"
                           disabled={busyId === item.id}
                           onClick={() => toggleBypass(item, true)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0085F7] hover:bg-[#0085F7]/90 text-white text-xs font-bold transition-colors disabled:opacity-50"
+                          className="h-7 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-[#0085F7] hover:bg-[#0085F7]/90 text-white font-bold transition-colors disabled:opacity-50"
                         >
                           <ShieldCheck className="w-3.5 h-3.5" />
                           Grant Bypass

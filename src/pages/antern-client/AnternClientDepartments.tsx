@@ -170,7 +170,7 @@ export default function AnternClientDepartments() {
         </div>
         <button
           onClick={() => setAiOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-sm font-bold transition-colors shrink-0"
+          className="h-9 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           AI Suggest Departments
@@ -227,7 +227,7 @@ export default function AnternClientDepartments() {
         <div className="flex items-center gap-3 w-full xl:w-auto justify-end shrink-0 border-t xl:border-t-0 xl:border-l border-slate-100 pt-4 xl:pt-0 xl:pl-5">
           <button 
             onClick={handleReload}
-            className="flex items-center justify-center w-[48px] h-[48px] bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-2xl transition-all hover:bg-slate-200 shrink-0"
+            className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-2xl transition-all hover:bg-slate-200 shrink-0"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
@@ -235,7 +235,7 @@ export default function AnternClientDepartments() {
           <div className="w-px h-8 bg-slate-200 mx-1 hidden sm:block" />
           <button 
             onClick={openAddModal}
-            className="flex items-center justify-center gap-2 h-[48px] px-6 bg-primary text-white text-sm font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all flex-1 sm:flex-none"
+            className="h-9 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all flex-1 sm:flex-none"
           >
             <Plus className="w-5 h-5" />
             Add Department
@@ -491,13 +491,13 @@ export default function AnternClientDepartments() {
                     <button 
                       type="button"
                       onClick={() => setIsModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
-                      className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       {isEditMode ? "Update Department" : "Save Department"}
                     </button>

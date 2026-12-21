@@ -50,10 +50,10 @@ export default function RatingBalanceCard() {
             type="button"
             onClick={explain}
             disabled={ai.loading}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+            className="h-7 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
           >
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-            {ai.loading ? 'Explaining...' : explanation ? 'Explain again' : 'Explain with AI'}
+            {ai.loading ? 'Explaining...' : explanation ? 'Explain Again' : 'Explain with AI'}
           </button>
         )}
       </div>
@@ -61,7 +61,7 @@ export default function RatingBalanceCard() {
       {error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-50 border border-rose-100 px-4 py-2.5 text-xs text-rose-600">
           {error}
-          <button type="button" onClick={reload} className="font-bold underline">Try again</button>
+          <button type="button" onClick={reload} className="font-bold underline">Try Again</button>
         </div>
       ) : loading ? (
         <p role="status" className="text-xs text-slate-900">Loading your scores...</p>

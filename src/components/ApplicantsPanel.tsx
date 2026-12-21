@@ -120,10 +120,10 @@ function ApplicantCard({ applicant, shared, total }: { applicant: Applicant; sha
               .then(() => recordProfileView({ application: applicant.id }))
               .catch((err: Error) => setError(err.message));
           }}
-          className={`${secondaryButton} mt-4 w-full py-2.5`}
+          className={`${secondaryButton} mt-4 w-full`}
         >
           <Download className="w-4 h-4" aria-hidden="true" />
-          Download resume
+          Download Resume
         </button>
       )}
       <label htmlFor={`status-${applicant.id}`} className="mt-4 mb-1.5 block text-sm font-bold">Status</label>

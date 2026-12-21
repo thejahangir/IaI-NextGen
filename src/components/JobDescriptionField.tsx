@@ -102,7 +102,7 @@ function Writer({ job, onUse }: { job: JobDescriptionFieldProps['job']; onUse: (
           </div>
           <button type="submit" aria-disabled={loading} className={cn(draft ? secondaryButton : aiButton, 'w-full')}>
             <Sparkles className="w-4 h-4" aria-hidden="true" />
-            {loading ? 'Writing...' : draft ? 'Write again' : 'Write description'}
+            {loading ? 'Writing...' : draft ? 'Write Again' : 'Write Description'}
           </button>
           <PanelError error={error} />
         </form>
@@ -116,7 +116,7 @@ function Writer({ job, onUse }: { job: JobDescriptionFieldProps['job']; onUse: (
       </div>
       {draft && (
         <div className="border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
-          <button type="button" aria-disabled={loading} onClick={() => !loading && onUse(draft)} className={cn(primaryButton, 'w-full')}>Use this description</button>
+          <button type="button" aria-disabled={loading} onClick={() => !loading && onUse(draft)} className={cn(primaryButton, 'w-full')}>Use This Description</button>
         </div>
       )}
     </>

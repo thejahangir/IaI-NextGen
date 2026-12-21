@@ -159,7 +159,7 @@ export function PayCheckPanel({ open, onOpenChange, jobs, facts, city }: {
             )}
             <button type="button" onClick={check} disabled={!ready} className={cn(primaryButton, 'mt-5 w-full disabled:opacity-50')}>
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              Check my pay range
+              Check My Pay Range
             </button>
             <div className="mt-5"><PanelError error={error} /></div>
           </>
@@ -184,7 +184,7 @@ export function PayCheckPanel({ open, onOpenChange, jobs, facts, city }: {
       </div>
       {result && !loading && (
         <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
-          <button type="button" onClick={check} className={cn(primaryButton, 'flex-1')}>Check again</button>
+          <button type="button" onClick={check} className={cn(primaryButton, 'flex-1')}>Check Again</button>
         </div>
       )}
     </SidePanel>

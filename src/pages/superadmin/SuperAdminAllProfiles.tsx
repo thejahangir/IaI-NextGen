@@ -272,7 +272,7 @@ export default function SuperAdminAllProfiles() {
           <div className="flex items-center gap-2 w-full lg:w-auto">
             <button 
               onClick={handleSearch}
-              className="flex-1 lg:flex-none flex items-center justify-center gap-2 h-[42px] px-5 bg-primary text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all"
+              className="h-9 px-4 text-sm flex-1 lg:flex-none flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all"
             >
               <Search className="w-4 h-4" />
               Search
@@ -465,7 +465,7 @@ export default function SuperAdminAllProfiles() {
               </div>
               <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 rounded-b-2xl">
                 <button onClick={() => setShowUpdateStatusModal(false)} className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors">Cancel</button>
-                <button type="button" onClick={() => void handleSaveStatusUpdate()} className="px-6 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">Update</button>
+                <button type="button" onClick={() => void handleSaveStatusUpdate()} className="h-9 px-4 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors">Update</button>
               </div>
             </motion.div>
           </>
@@ -502,7 +502,7 @@ export default function SuperAdminAllProfiles() {
                   <button
                     type="button"
                     onClick={() => void handleCreateSchedule()}
-                    className="h-10 px-5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shrink-0"
+                    className="h-7 px-3 text-xs rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold shrink-0"
                   >
                     + Book Interview Round
                   </button>

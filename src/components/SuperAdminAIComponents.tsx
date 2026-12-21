@@ -42,7 +42,7 @@ export function AdminBriefingCard({
   subtitle,
   scope,
   summaryData,
-  buttonLabel = 'AI summary',
+  buttonLabel = 'AI Summary',
   onActionClick,
 }: {
   title: string;
@@ -79,10 +79,10 @@ export function AdminBriefingCard({
           type="button"
           onClick={runBriefing}
           disabled={ai.loading}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60"
+          className="h-7 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
         >
           {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
-          {ai.loading ? 'Analyzing...' : result ? 'Refresh AI summary' : buttonLabel}
+          {ai.loading ? 'Analyzing...' : result ? 'Refresh AI Summary' : buttonLabel}
         </button>
       </div>
 
@@ -249,7 +249,7 @@ export function AdminTriagePanel({
                     onApplyAction(data.recommendation);
                     onOpenChange(false);
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20"
+                  className="h-9 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20"
                 >
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   {actionLabel}
@@ -342,7 +342,7 @@ export function AdminTaxonomyPanel({
                           if ((await onAcceptItem(item)) === false) return;
                           setAdded((prev) => ({ ...prev, [item.title]: true }));
                         }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+                        className={`h-7 px-3 text-xs rounded-xl font-bold transition-colors shrink-0 ${
                           isDone
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : 'bg-[#0085F7] hover:bg-[#0085F7]/90 text-white'

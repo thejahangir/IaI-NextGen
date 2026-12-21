@@ -39,11 +39,11 @@ const Hero = () => {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4">
-              <Button size="lg" className="h-14 px-8 text-lg bg-primary hover:bg-primary/90 text-white font-bold shadow-xl shadow-primary/20">
+              <Button size="lg" className="h-9 px-4 text-sm bg-primary hover:bg-primary/90 text-white font-bold shadow-xl shadow-primary/20">
                 Start Hiring Now
                 <ChevronRight className="ml-2 w-5 h-5" />
               </Button>
-              <Button size="lg" variant="outline" className="h-14 px-8 text-lg border-2 font-bold">
+              <Button size="lg" variant="outline" className="h-9 px-4 text-sm border-2 font-bold">
                 <Play className="mr-2 w-5 h-5 fill-current" />
                 Watch Demo
               </Button>

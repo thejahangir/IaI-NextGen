@@ -48,8 +48,8 @@ export default function ResumeForm({ action, loading, onSubmit }: { action: stri
           <span className="block truncate font-bold">{name || 'No resume chosen'}</span>
           <span className="block text-slate-900">PDF or Word file, up to 5 MB</span>
         </p>
-        <button type="button" disabled={loading} onClick={() => input.current?.click()} className={cn(secondaryButton, 'shrink-0 px-4 py-2')}>
-          {name ? 'Change' : 'Choose file'}
+        <button type="button" disabled={loading} onClick={() => input.current?.click()} className={cn(secondaryButton, 'shrink-0')}>
+          {name ? 'Change' : 'Choose File'}
         </button>
         <input
           ref={input}

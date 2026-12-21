@@ -96,7 +96,7 @@ export default function ProfileFromResume({ open, onOpenChange, toChanges, onApp
       </div>
       {changes && !loading && (
         <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
-          <button type="button" onClick={() => setChanges(null)} className={cn(secondaryButton, 'flex-1')}>Use another file</button>
+          <button type="button" onClick={() => setChanges(null)} className={cn(secondaryButton, 'flex-1')}>Use Another File</button>
           <button
             type="button"
             disabled={picked.length === 0}
@@ -107,7 +107,7 @@ export default function ProfileFromResume({ open, onOpenChange, toChanges, onApp
             }}
             className={cn(primaryButton, 'flex-1 disabled:opacity-50')}
           >
-            Add to profile
+            Add to Profile
           </button>
         </div>
       )}

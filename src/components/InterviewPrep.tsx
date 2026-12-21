@@ -149,7 +149,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
               <p className="text-sm font-bold text-slate-900">Question {index + 1} of {questions.length}</p>
               <button type="button" aria-disabled={reviewing !== null} onClick={() => reviewing === null && load()} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                New questions
+                New Questions
               </button>
             </div>
             <div className="mt-3 flex gap-1" aria-hidden="true">
@@ -183,7 +183,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
                 className={cn(aiButton, 'flex-1 whitespace-nowrap')}
               >
                 <Sparkles className="w-4 h-4" aria-hidden="true" />
-                {reviewing === index ? 'Checking...' : review ? 'Check again' : 'Check my answer'}
+                {reviewing === index ? 'Checking...' : review ? 'Check Again' : 'Check My Answer'}
               </button>
               <button
                 type="button"
@@ -191,7 +191,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
                 onClick={() => setRevealed((all) => (showPoints ? all.filter((i) => i !== index) : [...all, index]))}
                 className={cn(secondaryButton, 'flex-1 whitespace-nowrap')}
               >
-                {showPoints ? 'Hide key points' : 'Show key points'}
+                {showPoints ? 'Hide Key Points' : 'Show Key Points'}
               </button>
             </div>
             <p role="alert" className={reviewErrors[index] ? 'mt-3 text-sm text-red-600' : 'sr-only'}>{reviewErrors[index]}</p>

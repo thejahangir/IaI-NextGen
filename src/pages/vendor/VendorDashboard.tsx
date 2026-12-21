@@ -50,7 +50,7 @@ export default function VendorDashboard() {
 
   const loadDashboard = useCallback(async () => {
     if (!supabase) {
-      setErrorMsg("Supabase client is not configured.");
+      setErrorMsg("Cannot connect to the database right now. Please try again later.");
       setIsLoading(false);
       return;
     }
@@ -367,7 +367,7 @@ export default function VendorDashboard() {
             </div>
             <button
               onClick={() => navigate("/dashboard/vendor/profiles")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold transition-colors"
+              className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-primary/5 hover:bg-primary/10 text-primary font-bold transition-colors"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Submit Profile
@@ -469,7 +469,7 @@ export default function VendorDashboard() {
 
           <button
             onClick={() => navigate("/dashboard/vendor/notifications")}
-            className="w-full mt-6 py-2.5 text-sm font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-xl transition-colors flex items-center justify-center gap-1.5"
+            className="h-9 px-4 text-sm w-full mt-6 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-xl transition-colors flex items-center justify-center gap-1.5"
           >
             View All Activity
             <ArrowRight className="w-4 h-4" />

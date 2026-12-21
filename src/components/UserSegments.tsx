@@ -12,7 +12,7 @@ const UserSegments = () => {
       icon: Building2,
       title: "Build Your Dream Team",
       desc: "Stop wasting time on unqualified candidates. Get expert technical assessments and hire the best talent faster.",
-      features: ["Expert-led screenings", "Detailed skill reports", "Seamless ATS integration"],
+      features: ["Expert-led screenings", "Detailed skill reports", "Works with your hiring software"],
       cta: "Hire Faster",
       theme: "hover:border-blue-500 hover:shadow-blue-500/20 shadow-blue-500/5",
       iconTheme: "text-blue-600 bg-blue-500/10",
@@ -98,7 +98,7 @@ const UserSegments = () => {
                   </ul>
                 </CardContent>
                 <CardFooter className="p-8 bg-black/5 flex flex-col items-center">
-                  <Button className="w-full h-14 text-lg font-black group shadow-xl hover:shadow-none transition-all rounded-2xl">
+                  <Button className="h-9 px-4 text-sm w-full font-black group shadow-xl hover:shadow-none transition-all rounded-2xl">
                     {segment.cta}
                     <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-2 transition-transform" />
                   </Button>

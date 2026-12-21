@@ -392,7 +392,7 @@ export default function AnternClientAllPostings() {
           </button>
           <button
             onClick={() => setCurrentPage(1)}
-            className="px-6 py-2.5 bg-primary text-white font-bold rounded-xl flex justify-center items-center text-sm shadow-sm hover:bg-primary/90 transition-colors"
+            className="h-9 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors"
           >
             Search
           </button>
@@ -491,14 +491,14 @@ export default function AnternClientAllPostings() {
                 <div className="pt-1 mt-auto flex items-center gap-2">
                   <button 
                     onClick={() => openModal(posting)}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-100 rounded-lg text-sm font-bold transition-colors"
+                    className="h-9 px-4 text-sm flex-1 flex items-center justify-center gap-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-100 rounded-lg font-bold transition-colors"
                   >
                     <AlertCircle className="w-3.5 h-3.5" />
                     Escalate Issue
                   </button>
                   <button 
                     onClick={() => { setTriagePosting(posting); setTriageOpen(true); }}
-                    className="px-3 flex items-center justify-center gap-1.5 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-lg text-sm font-bold transition-colors"
+                    className="h-9 px-4 text-sm flex items-center justify-center gap-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded-lg font-bold transition-colors"
                     title="AI job check"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -789,7 +789,7 @@ export default function AnternClientAllPostings() {
                           type="button"
                           onClick={handleAiDraftEscalation}
                           disabled={aiDraft.loading}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-bold border border-purple-200 transition-colors disabled:opacity-60"
+                          className="h-7 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold border border-purple-200 transition-colors disabled:opacity-60"
                         >
                           {aiDraft.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                           AI Draft Note
@@ -809,13 +809,13 @@ export default function AnternClientAllPostings() {
                       <button 
                         type="button"
                         onClick={() => setActiveTab("history")}
-                        className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                       >
                         Cancel
                       </button>
                       <button 
                         type="submit"
-                        className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                        className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                       >
                         Submit Escalation
                       </button>
@@ -959,13 +959,13 @@ export default function AnternClientAllPostings() {
                     <button 
                       type="button"
                       onClick={() => setIsStatusModalOpen(false)}
-                      className="flex-1 py-3 text-sm font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit"
-                      className="flex-1 py-3 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
+                      className="h-9 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
                     >
                       Update Status
                     </button>
