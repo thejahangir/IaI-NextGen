@@ -262,7 +262,7 @@ export default function CandidateLayout() {
             >
               {desktopSidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
             </button>
-            <h1 className="text-xl font-bold font-heading hidden sm:block">Candidate Workspace</h1>
+            <h1 className="text-xl font-bold font-heading hidden lg:block">Candidate Workspace</h1>
           </div>
 
           <div className="flex items-center gap-4">

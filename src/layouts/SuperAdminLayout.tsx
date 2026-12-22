@@ -117,6 +117,7 @@ const ACTION_TITLE_MAP: Record<ActivityActionType, string> = {
   candidate_rejected: "Candidate Status Updated",
   self_registered: "New Candidate Registered",
   interview_rated: "Interview Rated",
+  announcement: "Announcement",
 };
 
 export default function SuperAdminLayout() {
@@ -366,7 +367,7 @@ export default function SuperAdminLayout() {
             >
               {desktopSidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
             </button>
-            <h1 className="text-xl font-bold font-heading hidden sm:block">SuperAdmin Workspace</h1>
+            <h1 className="text-xl font-bold font-heading hidden lg:block">SuperAdmin Workspace</h1>
           </div>
 
           <div className="flex items-center gap-4">

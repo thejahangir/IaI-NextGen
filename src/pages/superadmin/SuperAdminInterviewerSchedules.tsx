@@ -4,6 +4,7 @@ import { Pencil, Trash2, Save, RotateCcw, Calendar as CalendarIcon, ChevronDown,
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { CoverageGapsCard } from "../../components/SuperAdminAITools";
 
 type ScheduleItem = {
   id: string;
@@ -299,6 +300,8 @@ export default function SuperAdminInterviewerSchedules() {
         }}
         buttonLabel="Find Gaps"
       />
+
+      <CoverageGapsCard />
 
       {/* Add/Edit Modal */}
       <AnimatePresence>

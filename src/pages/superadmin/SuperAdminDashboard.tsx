@@ -35,6 +35,7 @@ import {
 } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { AskPlatformCard, DataCleanupCard } from "../../components/PlatformAIComponents";
+import { WeeklyReportCard } from "../../components/SuperAdminAITools";
 
 type MetricCard = {
   title: string;
@@ -71,6 +72,7 @@ const ACTION_META: Record<
   candidate_rejected: { label: "Candidate Rejected", status: "warning" },
   self_registered: { label: "Self Registration", status: "info" },
   interview_rated: { label: "Interview Rated", status: "success" },
+  announcement: { label: "Announcement", status: "info" },
 };
 
 function getDefaultDateRange() {
@@ -677,6 +679,9 @@ export default function SuperAdminDashboard() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6 items-start">
         <AskPlatformCard />
         <DataCleanupCard />
+        <div className="xl:col-span-2">
+          <WeeklyReportCard />
+        </div>
       </div>
     </div>
   );

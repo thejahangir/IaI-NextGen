@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils";
 import { appendAuditHistory, fetchAuditHistory, fetchEscalationsList, updateEscalationInDb, type EscalationRecord } from "../../lib/portalData";
 import { type AuditHistoryRow } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
-import { callAI, useAI } from "../../lib/ai";
+import { useAI } from "../../lib/ai";
+import { draftComplaintReply, FIX_LABEL, type ComplaintReply } from "../../components/SuperAdminAITools";
 
 type AmEscalation = EscalationRecord;
 
@@ -32,13 +33,8 @@ export default function AccountManagerClientEscalation() {
   const [loading, setLoading] = useState(true);
   const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const triageAI = useAI("Could not generate an escalation draft right now. Please try again.");
-  const [triageResult, setTriageResult] = useState<{
-    severitySuggestion: string;
-    rootCause: string;
-    clientReplyDraft: string;
-    nextSteps: string[];
-  } | null>(null);
+  const triageAI = useAI("Could not draft a reply right now. Please try again.");
+  const [triageResult, setTriageResult] = useState<ComplaintReply | null>(null);
   
   // Filter state
   const [searchTerm, setSearchTerm] = useState("");
@@ -120,19 +116,20 @@ export default function AccountManagerClientEscalation() {
     if (!selectedEscalation) return;
     setTriageResult(null);
     void triageAI.run(async () => {
-      const res = await callAI(
-        {
-          escalationTriage: {
-            company: selectedEscalation.company,
+      setTriageResult(
+        await draftComplaintReply(
+          {
+            id: selectedEscalation.id,
+            title: selectedEscalation.title,
+            description: selectedEscalation.description,
             severity: selectedEscalation.severity,
             status: selectedEscalation.status,
-            title: selectedEscalation.title,
-            description: selectedEscalation.comments,
+            companyId: selectedEscalation.companyId,
+            interviewId: selectedEscalation.interviewId || undefined,
           },
-        },
-        "Could not generate an escalation draft right now. Please try again."
+          "Could not draft a reply right now. Please try again."
+        )
       );
-      if (res.escalationTriage) setTriageResult(res.escalationTriage);
     });
   };
 
@@ -531,8 +528,15 @@ export default function AccountManagerClientEscalation() {
                               Use Draft
                             </button>
                           </div>
-                          <p className="text-slate-700"><span className="font-bold">Root cause:</span> {triageResult.rootCause}</p>
+                          <p className="text-slate-900"><span className="font-bold">Likely cause:</span> {triageResult.rootCause}</p>
+                          <p className="text-slate-900"><span className="font-bold">Suggested fix:</span> {FIX_LABEL[triageResult.fix]}</p>
                           <p className="text-slate-900 italic">"{triageResult.clientReplyDraft}"</p>
+                          {triageResult.nextSteps.length > 0 && (
+                            <ul className="list-disc pl-4 text-slate-900 space-y-0.5">
+                              {triageResult.nextSteps.map((step, i) => <li key={i}>{step}</li>)}
+                            </ul>
+                          )}
+                          <p className="text-slate-900">Looks at the interview, earlier complaints from this company and the latest updates. Names and contact details are taken out.</p>
                         </div>
                       )}
                       <textarea 

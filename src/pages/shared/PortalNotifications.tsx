@@ -24,6 +24,7 @@ const ACTION_LABELS: Record<string, string> = {
   candidate_rejected: "Candidate Status Updated",
   self_registered: "Candidate Registered",
   interview_rated: "Interview Rated",
+  announcement: "Announcement",
   vendor_submission: "Candidate Submitted",
   vendor_assignment: "Job Assigned",
   interview_scheduled: "Interview Scheduled",

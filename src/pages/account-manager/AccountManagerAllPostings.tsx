@@ -22,12 +22,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Loader2
+  Loader2,
+  UserPlus,
+  Mail
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fetchPostingsWithMetrics, fetchEscalationsList, fetchLookupOptions, appendAuditHistory } from "../../lib/portalData";
 import { supabase } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { ClientUpdatePanel, FindCandidatesPanel, JobsAtRiskCard, type PostingRef } from "../../components/AccountManagerAITools";
 
 const STATUS_COLORS = {
   "Open": "bg-emerald-50 text-emerald-600 border-emerald-200",
@@ -53,6 +56,9 @@ export default function AccountManagerAllPostings() {
   
   // Status Update Modal state
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+  const [findFor, setFindFor] = useState<PostingRef | null>(null);
+  const [updateFor, setUpdateFor] = useState<PostingRef | null>(null);
+  const refOf = (p: any): PostingRef => ({ id: p.dbId, code: p.jobCode, title: p.title, companyId: p.companyId });
   const [selectedStatusPosting, setSelectedStatusPosting] = useState<any>(null);
   
   // Summary Modal state
@@ -232,6 +238,8 @@ export default function AccountManagerAllPostings() {
         }}
         buttonLabel="Check Job Postings"
       />
+
+      <JobsAtRiskCard />
 
       {/* Filter Panel */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
@@ -417,6 +425,26 @@ export default function AccountManagerAllPostings() {
                     Escalate
                   </button>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {posting.status !== "Closed" && (
+                  <button
+                    type="button"
+                    onClick={() => setFindFor(refOf(posting))}
+                    className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    Find Candidates
+                  </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setUpdateFor(refOf(posting))}
+                    className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors"
+                  >
+                    <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                    Client Update
+                  </button>
+                </div>
               </div>
             </motion.div>
           ))}
@@ -516,6 +544,9 @@ export default function AccountManagerAllPostings() {
           </div>
         </motion.div>
       )}
+
+      <FindCandidatesPanel posting={findFor} onClose={() => setFindFor(null)} />
+      <ClientUpdatePanel posting={updateFor} onClose={() => setUpdateFor(null)} />
 
       {/* Escalation Modal */}
       <AnimatePresence>

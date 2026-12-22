@@ -27,6 +27,7 @@ const NOTIF_TITLES: Record<ActivityActionType, string> = {
   candidate_rejected: 'Candidate Status Updated',
   self_registered: 'Candidate Self-Registered',
   interview_rated: 'Interview Rated',
+  announcement: 'Announcement',
 };
 
 export async function fetchPortalNotifications(limit = 6): Promise<PortalNotification[]> {
@@ -581,6 +582,9 @@ export interface EscalationRecord {
   severity: string;
   title: string;
   comments: string;
+  /** The complaint text without the title. */
+  description: string;
+  interviewId: string;
   escalatedBy: string;
   escalatedDate: string;
 }
@@ -595,7 +599,7 @@ export async function fetchEscalationsList(): Promise<EscalationRecord[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from('client_escalations')
-    .select('id, job_id, job_code, title, description, severity, status, follow_up_date, created_at, company:companies(id, name), assignee:iai_users(full_name)')
+    .select('id, job_id, job_code, interview_id, title, description, severity, status, follow_up_date, created_at, company:companies(id, name), assignee:iai_users(full_name)')
     .order('created_at', { ascending: false });
 
   if (error || !data) return [];
@@ -619,6 +623,8 @@ export async function fetchEscalationsList(): Promise<EscalationRecord[]> {
       severity: row.severity,
       title: row.title,
       comments: row.description ? `${row.title} — ${row.description}` : row.title,
+      description: row.description ?? '',
+      interviewId: row.interview_id ?? '',
       escalatedBy: assignee?.full_name ?? 'Account Manager',
       escalatedDate: row.created_at ? row.created_at.slice(0, 10) : '',
     };

@@ -1,11 +1,12 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Download, Eye, CalendarClock, Pencil, History, X, Video, CheckCircle2, Copy, ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
+import { Search, RotateCcw, Download, Eye, CalendarClock, Pencil, History, X, Video, CheckCircle2, Copy, ChevronLeft, ChevronRight, FileText, Loader2, UserPlus } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
 import { supabase, unwrapRel, type AuditHistoryRow, type InterviewStatus } from "../../../lib/supabase";
 import { appendAuditHistory, fetchAuditHistory } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { MatchInterviewerPanel, type InterviewToMatch } from "../../components/SuperAdminAITools";
 
 type InterviewView = {
   id: string;
@@ -54,6 +55,7 @@ export default function SuperAdminInterviews() {
   const [loading, setLoading] = useState(true);
   const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [matching, setMatching] = useState<InterviewToMatch | null>(null);
 
   const [filters, setFilters] = useState({
     startDate: "",
@@ -473,7 +475,17 @@ export default function SuperAdminInterviews() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-end gap-2">
-                      <button 
+                      {item.rawStatus === "scheduled" && !item.interviewerId && (
+                        <button
+                          onClick={() => setMatching({ id: item.id, scheduledAt: item.scheduledAt, primarySkill: item.primarySkill })}
+                          className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                          title="Find a Matching Interviewer"
+                          aria-label={`Find a matching interviewer for ${item.shortId}`}
+                        >
+                          <UserPlus className="w-4 h-4" />
+                        </button>
+                      )}
+                      <button
                         onClick={() => { setSelectedInterview(item); setShowViewModal(true); }}
                         className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors"
                         title="View Details"
@@ -1004,6 +1016,8 @@ export default function SuperAdminInterviews() {
           </>
         )}
       </AnimatePresence>
+
+      <MatchInterviewerPanel interview={matching} onClose={() => setMatching(null)} onAssigned={() => void loadInterviews()} />
     </div>
   );
 }

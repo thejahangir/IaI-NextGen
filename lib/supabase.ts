@@ -17,7 +17,8 @@ export type ActivityActionType =
   | 'interview_completed'
   | 'candidate_rejected'
   | 'self_registered'
-  | 'interview_rated';
+  | 'interview_rated'
+  | 'announcement';
 
 export interface IaiUserRow {
   id: string;

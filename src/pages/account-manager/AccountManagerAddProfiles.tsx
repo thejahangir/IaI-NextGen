@@ -40,6 +40,8 @@ import {
 } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
+import { ResumeFill } from "../../components/VendorAIComponents";
+
 type LookupData = Awaited<ReturnType<typeof fetchLookupOptions>>;
 
 export default function AccountManagerAddProfiles() {
@@ -1094,6 +1096,23 @@ export default function AccountManagerAddProfiles() {
                         </p>
                       </div>
                     </label>
+                  </div>
+                  <div className="mt-3">
+                    <ResumeFill
+                      file={selectedFile}
+                      jobId={lookups.jobs.find((j: any) => j.job_code === addJobCode)?.id ?? ""}
+                      form={{ fullName: addName, email: addEmail, phone: addMobile, experienceYears: addExp, skillId: addSkillId, cityId: addCityId }}
+                      skills={lookups.skills}
+                      cities={lookups.cities}
+                      onFill={(c) => {
+                        if (c.fullName !== undefined) setAddName(c.fullName);
+                        if (c.email !== undefined) setAddEmail(c.email);
+                        if (c.phone !== undefined) setAddMobile(c.phone);
+                        if (c.experienceYears !== undefined) setAddExp(c.experienceYears);
+                        if (c.skillId !== undefined) setAddSkillId(c.skillId);
+                        if (c.cityId !== undefined) setAddCityId(c.cityId);
+                      }}
+                    />
                   </div>
                 </div>
               </div>

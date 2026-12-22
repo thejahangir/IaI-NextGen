@@ -20,6 +20,7 @@ const ACTION_META: Record<ActivityActionType, { title: string; type: Notificatio
   candidate_rejected: { title: "Candidate Status Updated", type: "alert" },
   self_registered: { title: "Candidate Self-Registered", type: "info" },
   interview_rated: { title: "Interview Rated", type: "success" },
+  announcement: { title: "Announcement", type: "info" },
 };
 
 export default function AccountManagerNotifications() {

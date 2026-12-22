@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, Trash2, Users, AlertTriangle, Plus, X, Pencil, MapPin, Briefcase, CheckCircle, XCircle, Code2, User, Save, LayoutGrid, List, Loader2 } from "lucide-react";
+import { Search, Trash2, Users, AlertTriangle, Plus, X, Pencil, MapPin, Briefcase, CheckCircle, XCircle, Code2, User, Save, LayoutGrid, List, Loader2, ShieldCheck } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { InterviewerCheckPanel, type InterviewerToCheck } from "../../components/SuperAdminAITools";
 
 type InterviewerView = {
   id: string;
@@ -49,6 +50,7 @@ export default function SuperAdminRegisteredInterviewers() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [selectedInterviewer, setSelectedInterviewer] = useState<InterviewerView | null>(null);
+  const [checking, setChecking] = useState<InterviewerToCheck | null>(null);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -602,7 +604,17 @@ export default function SuperAdminRegisteredInterviewers() {
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-center justify-end gap-2">
-                            <button 
+                            {item.verified === "No" && (
+                              <button
+                                onClick={() => setChecking(item)}
+                                className="p-2 rounded-xl bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                                title="Check Before Approving"
+                                aria-label={`Check ${item.name} before approving`}
+                              >
+                                <ShieldCheck className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
                               onClick={() => handleEdit(item)}
                               className="p-2 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
                               title="Edit Interviewer"
@@ -699,12 +711,24 @@ export default function SuperAdminRegisteredInterviewers() {
                       </div>
                     </div>
                   </div>
+                  {item.verified === "No" && (
+                    <button
+                      type="button"
+                      onClick={() => setChecking(item)}
+                      className="min-h-7 py-1 px-3 text-xs w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      Check Before Approving
+                    </button>
+                  )}
                 </motion.div>
               ))}
             </AnimatePresence>
           </div>
         )}
       </motion.div>
+
+      <InterviewerCheckPanel person={checking} onClose={() => setChecking(null)} onApproved={() => void loadInterviewers(searchSkill)} />
 
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
