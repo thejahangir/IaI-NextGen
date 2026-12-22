@@ -9,6 +9,8 @@ import {
   useReadMarks,
 } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { NO_REPLY, ReplyPanel, useNameCleaner, type UpdateToAnswer } from "../../components/AgencyAITools";
+import { MessageSquareReply } from "lucide-react";
 
 interface VendorNotificationItem {
   id: string;
@@ -33,6 +35,8 @@ export default function VendorNotifications() {
   useReadMarks(setItems, { isRead: true });
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [loading, setLoading] = useState(true);
+  const [replyTo, setReplyTo] = useState<UpdateToAnswer | null>(null);
+  const withoutPeople = useNameCleaner();
 
   const loadNotifications = async () => {
     setLoading(true);
@@ -110,7 +114,7 @@ export default function VendorNotifications() {
           unreadCount,
           recentEvents: items.slice(0, 15).map((i) => ({
             type: i.actionType,
-            message: i.description,
+            message: withoutPeople(i.description),
             time: i.time,
             unread: !i.isRead,
           })),
@@ -178,6 +182,19 @@ export default function VendorNotifications() {
                   <p className="text-xs font-semibold text-slate-900 mt-2 flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" /> {n.time}
                   </p>
+                  {!NO_REPLY.has(n.actionType) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setReplyTo({ id: n.id, kind: n.actionType, text: n.description });
+                      }}
+                      className="min-h-7 py-1 px-3 text-xs mt-2 inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
+                    >
+                      <MessageSquareReply className="w-3.5 h-3.5" aria-hidden="true" />
+                      Write a Reply
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -200,6 +217,8 @@ export default function VendorNotifications() {
           </div>
         )}
       </div>
+
+      <ReplyPanel update={replyTo} agency="" onClose={() => setReplyTo(null)} />
     </div>
   );
 }

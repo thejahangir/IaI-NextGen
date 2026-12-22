@@ -64,6 +64,15 @@
 //   { candidateQuestions: {...} } questions for one candidate in one round
 //   { scheduleMatch: {...} }     interviewer and free time for an interview
 //   { agencyBrief: {...} }       message to the agencies on one job
+//   { notSelectedReasons: {...} } why the agency's candidates were not selected
+//   { recruiterPick: {...} }     which agency recruiter should work on a job
+//   { agencyReport: {...} }      weekly report for an agency owner
+//   { renewalNote: {...} }       note to a client before the contract ends
+//   { fitCheck: {...} }          does a candidate fit a job
+//   { poolMatch: {...} }         agency candidates who could fit a new job
+//   { prepNote: {...} }          preparation message for a candidate
+//   { resumeTips: {...} }        resume changes before sending
+//   { replyDraft: {...} }        reply to a client update
 //   (Each answer comes back under the same name.)
 //
 // Only signed-in people can call this. It accepts short, checked inputs and counts every call.
@@ -2048,6 +2057,284 @@ const FEATURES: Record<string, { result: string; prepare(input: unknown): Task |
           message: text("The message, at most 150 words"),
         }),
         read: ({ subject, message }) => (isText(subject, 200) && isText(message, 2500) ? { subject, message } : null),
+      };
+    },
+  },
+
+  notSelectedReasons: {
+    result: "notSelectedReasons",
+    prepare(input) {
+      const { groups, notes } = asFields(input);
+      if (!Array.isArray(groups) || groups.length < 1 || groups.length > 20) return null;
+      const ids: string[] = [];
+      for (const g of groups) {
+        const { id, skill, job, notSelected, selected, averageRating } = asFields(g);
+        if (!isText(id, 10) || !isText(skill, 60) || !isOptionalText(job, 150)) return null;
+        if (![notSelected, selected].every((n) => isNumber(n, 0, 100_000)) || !(averageRating === null || isNumber(averageRating, 0, 5))) return null;
+        ids.push(id);
+      }
+      if (!Array.isArray(notes) || notes.length > 40) return null;
+      for (const n of notes) {
+        const { group, workOn, rating } = asFields(n);
+        if (!ids.includes(group as string) || !isText(workOn, 500) || !(rating === null || isNumber(rating, 0, 5))) return null;
+      }
+      return {
+        instruction:
+          "You help a recruitment agency understand why the candidates it sent were not selected. You get groups of candidates by skill and job, " +
+          "with how many were selected and not selected and their average rating, and the interviewers' notes on what not-selected candidates should work on. " +
+          "Find up to 5 common reasons, most common first. For each, give the group ids it applies to. Then give exactly 3 things the agency should change " +
+          "in how it picks or prepares candidates. Do not blame any person. If there are too few notes to see a pattern, say so in the summary. " +
+          "Refer to groups only by their id. " + STYLE + DATA_ONLY,
+        data: { groups, notes },
+        schema: object({
+          summary: text("One sentence about the results overall, at most 30 words"),
+          reasons: {
+            type: "array", minItems: 0, maxItems: 5,
+            items: object({
+              reason: text("A common reason, at most 20 words"),
+              groups: list("The id of a group it applies to, exactly as given", 10),
+            }),
+          },
+          changes: list("One thing to change, at most 25 words", 3, 1),
+        }),
+        read: ({ summary, reasons, changes }) =>
+          isText(summary, 800) && Array.isArray(reasons) &&
+          reasons.every((r) => isText(r?.reason, 400) && isTextList(r.groups)) && isList(changes, 3, 500)
+            ? { summary, reasons: reasons.slice(0, 5).map((r) => ({ reason: r.reason, groups: r.groups.filter((g: string) => ids.includes(g)) })), changes }
+            : null,
+      };
+    },
+  },
+
+  recruiterPick: {
+    result: "recruiterPick",
+    prepare(input) {
+      const { job, recruiters } = asFields(input);
+      const { title, skills, experience } = asFields(job);
+      if (!isText(title, 150) || !isList(skills, 15, 60) || !isOptionalText(experience, 40)) return null;
+      if (!Array.isArray(recruiters) || recruiters.length < 1 || recruiters.length > 30) return null;
+      const ids: string[] = [];
+      for (const r of recruiters) {
+        const { id, sent, sentWithSkill, selected, selectedWithSkill, notSelected, activeNow, hasJob } = asFields(r);
+        if (!isText(id, 10) || typeof hasJob !== "boolean") return null;
+        if (![sent, sentWithSkill, selected, selectedWithSkill, notSelected, activeNow].every((n) => isNumber(n, 0, 100_000))) return null;
+        ids.push(id);
+      }
+      return {
+        instruction:
+          "You help the owner of a recruitment agency choose which of their recruiters should work on one job. For each recruiter you get: candidates sent, " +
+          "candidates sent with the job's skills, how many were selected (overall and with these skills), how many were not selected, " +
+          "candidates still waiting for a result, and whether they already have a job. Prefer recruiters with good results for these skills who are not too busy. " +
+          "A recruiter with no history can still be a fair pick if everyone else is busy: say so. Pick up to 3, best first, each with a reason in plain numbers. " +
+          "Refer to recruiters only by their id. " + STYLE + DATA_ONLY,
+        data: { job: { title, skills, experience: experience ?? "" }, recruiters },
+        schema: object({
+          summary: text("One sentence, at most 25 words"),
+          picks: {
+            type: "array", minItems: 0, maxItems: 3,
+            items: object({ id: text("The id of the recruiter, exactly as given"), reason: text("Why, with numbers, at most 25 words") }),
+          },
+        }),
+        read: ({ summary, picks }) =>
+          isText(summary, 800) && Array.isArray(picks) && picks.every((p) => ids.includes(p?.id) && isText(p.reason, 400))
+            ? { summary, picks: picks.slice(0, 3) }
+            : null,
+      };
+    },
+  },
+
+  agencyReport: {
+    result: "agencyReport",
+    prepare(input) {
+      const { thisWeek, lastWeek, now, jobs } = asFields(input);
+      if (![thisWeek, lastWeek, now].every((v) => isData(v, 2000))) return null;
+      if (!Array.isArray(jobs) || jobs.length > 10) return null;
+      for (const j of jobs) {
+        const { title, sent, selected, notSelected } = asFields(j);
+        if (!isText(title, 150) || ![sent, selected, notSelected].every((n) => isNumber(n, 0, 100_000))) return null;
+      }
+      return {
+        instruction:
+          "You write a short weekly report for the owner of a recruitment agency. You get counts for the last 7 days and the 7 days before, " +
+          "counts for right now, and the jobs the agency worked on most with their results. Write a headline that compares the two weeks, up to 3 things " +
+          "that went well, up to 3 problems, and exactly 3 things to do this week. Use the numbers. Do not invent numbers. " + STYLE + DATA_ONLY,
+        data: { thisWeek, lastWeek, now, jobs },
+        schema: object({
+          headline: text("One sentence, at most 30 words"),
+          wentWell: list("Something that went well, at most 25 words", 3),
+          problems: list("A problem, at most 25 words", 3),
+          actions: list("One thing to do this week, at most 25 words", 3, 3),
+        }),
+        read: ({ headline, wentWell, problems, actions }) =>
+          isText(headline, 800) && isList(wentWell, 3, 500) && isList(problems, 3, 500) && isList(actions, 3, 500)
+            ? { headline, wentWell, problems, actions }
+            : null,
+      };
+    },
+  },
+
+  renewalNote: {
+    result: "renewalNote",
+    prepare(input) {
+      const { company, agency, contractEndsInDays, results, jobs } = asFields(input);
+      if (!isText(company, 150) || !isOptionalText(agency, 150) || !isNumber(contractEndsInDays, -3650, 3650)) return null;
+      const { sent, interviewed, selected, notSelected, averageRating, daysToFirstCandidate } = asFields(results);
+      if (![sent, interviewed, selected, notSelected].every((n) => isNumber(n, 0, 100_000))) return null;
+      if (!(averageRating === null || isNumber(averageRating, 0, 5)) || !(daysToFirstCandidate === null || isNumber(daysToFirstCandidate, 0, 10_000))) return null;
+      if (!isList(jobs, 8, 150)) return null;
+      return {
+        instruction:
+          "You write a short, polite note from a recruitment agency to a client company whose contract with the agency ends soon " +
+          "(contractEndsInDays; negative means it has ended). Thank them, sum up the agency's results for them in plain numbers " +
+          "(candidates sent, interviewed, selected, average rating, how fast the first candidate came) and the jobs worked on, then ask to renew. " +
+          "Be honest: if the results are weak, say what the agency will do better instead of praising itself. Do not invent numbers. " +
+          "At most 150 words. " + STYLE + DATA_ONLY,
+        data: { company, agency: agency ?? "", contractEndsInDays, results: { sent, interviewed, selected, notSelected, averageRating, daysToFirstCandidate }, jobs },
+        schema: object({
+          subject: text("Email subject, at most 12 words"),
+          message: text("The note, at most 150 words"),
+        }),
+        read: ({ subject, message }) => (isText(subject, 200) && isText(message, 2500) ? { subject, message } : null),
+      };
+    },
+  },
+
+  fitCheck: {
+    result: "fitCheck",
+    prepare(input) {
+      const { job, candidate, resume } = asFields(input);
+      const { title, skills, experience } = asFields(job);
+      const { skill, years, designation } = asFields(candidate);
+      if (!isText(title, 150) || !isList(skills, 15, 60) || !isOptionalText(experience, 40)) return null;
+      if (!isText(skill, 60) || !isNumber(years, 0, 60) || !isOptionalText(designation, 100) || !isOptionalText(resume, 4000)) return null;
+      const LEVELS = ["Strong", "Partial", "Weak"];
+      const ADVICE = ["send_now", "improve_first", "not_a_fit"];
+      return {
+        instruction:
+          "You help a recruitment agency decide whether to send a candidate for a job. Compare the candidate's skill, years, job title and resume (if given) " +
+          "with the job's skills and years. Give a fit level (Strong, Partial or Weak), up to 4 things that match, up to 4 things that are missing, " +
+          "and advice: send_now, improve_first (for example, the resume does not show a skill they may have) or not_a_fit, with one sentence why. " +
+          "Only use what is in the data. " + STYLE + DATA_ONLY,
+        data: { job: { title, skills, experience: experience ?? "" }, candidate: { skill, years, designation: designation ?? "" }, resume: resume ?? "" },
+        schema: object({
+          level: { type: "string", enum: LEVELS },
+          matches: list("Something that matches, at most 15 words", 4),
+          missing: list("Something missing, at most 15 words", 4),
+          advice: { type: "string", enum: ADVICE },
+          why: text("Why, at most 30 words"),
+        }),
+        read: ({ level, matches, missing, advice, why }) =>
+          LEVELS.includes(level as string) && ADVICE.includes(advice as string) && isList(matches, 4, 300) && isList(missing, 4, 300) && isText(why, 600)
+            ? { level, matches, missing, advice, why }
+            : null,
+      };
+    },
+  },
+
+  poolMatch: {
+    result: "poolMatch",
+    prepare(input) {
+      const { job, people } = asFields(input);
+      const { title, skills, experience, city } = asFields(job);
+      if (!isText(title, 150) || !isList(skills, 15, 60) || !isOptionalText(experience, 40) || !isOptionalText(city, 60)) return null;
+      if (!Array.isArray(people) || people.length < 1 || people.length > 40) return null;
+      const ids: string[] = [];
+      for (const p of people) {
+        const { id, skill, years, designation, city: where, result, rating } = asFields(p);
+        if (!isText(id, 10) || !isText(skill, 60) || !isNumber(years, 0, 60) || !isOptionalText(designation, 100) || !isOptionalText(where, 60)) return null;
+        if (!isText(result, 40) || !(rating === null || isNumber(rating, 0, 5))) return null;
+        ids.push(id);
+      }
+      return {
+        instruction:
+          "You help a recruitment agency find, among candidates it already has, people who could fit a new job. For each candidate you get their main skill, " +
+          "years, job title, city, their result so far (for example not selected for another job, or waiting) and their last interview rating. " +
+          "Pick up to 5 who fit best, best first, each with a reason in plain words. A candidate not selected for another job can still fit this one. " +
+          "Skip people who clearly do not fit. Refer to candidates only by their id. " + STYLE + DATA_ONLY,
+        data: { job: { title, skills, experience: experience ?? "", city: city ?? "" }, people },
+        schema: object({
+          summary: text("One sentence, at most 25 words"),
+          picks: {
+            type: "array", minItems: 0, maxItems: 5,
+            items: object({ id: text("The id of the candidate, exactly as given"), reason: text("Why they fit, at most 25 words") }),
+          },
+        }),
+        read: ({ summary, picks }) =>
+          isText(summary, 800) && Array.isArray(picks) && picks.every((p) => ids.includes(p?.id) && isText(p.reason, 400))
+            ? { summary, picks: picks.slice(0, 5) }
+            : null,
+      };
+    },
+  },
+
+  prepNote: {
+    result: "prepNote",
+    prepare(input) {
+      const { job, round, candidate, commonGaps, earlier } = asFields(input);
+      const { title, skills } = asFields(job);
+      const { skill, years } = asFields(candidate);
+      if (!isText(title, 150) || !isList(skills, 15, 60) || !isText(round, 60) || !isText(skill, 60) || !isNumber(years, 0, 60)) return null;
+      if (!isList(commonGaps, 10, 500) || !Array.isArray(earlier) || earlier.length > 3) return null;
+      for (const e of earlier) {
+        const { round: r, rating, workOn } = asFields(e);
+        if (!isText(r, 60) || !(rating === null || isNumber(rating, 0, 5)) || !isOptionalText(workOn, 500)) return null;
+      }
+      return {
+        instruction:
+          "You write a short, friendly message from a recruiter to a candidate who has an interview coming up. Say what the round will likely check, " +
+          "based on the job's skills, and what to prepare. If you get things other candidates for this job often had to work on, turn them into tips " +
+          "without saying they came from others. If you get this candidate's earlier rounds, mention what to improve kindly. " +
+          "Start with 'Hi {name},' and write {name} exactly like that. At most 140 words. Also give 3 to 6 short items for a checklist. " + STYLE + DATA_ONLY,
+        data: { job: { title, skills }, round, candidate: { skill, years }, commonGaps, earlier },
+        schema: object({
+          message: text("The message, at most 140 words, starting with Hi {name},"),
+          checklist: list("One thing to prepare, at most 12 words", 6, 3),
+        }),
+        read: ({ message, checklist }) => (isText(message, 2500) && isList(checklist, 6, 300) ? { message, checklist } : null),
+      };
+    },
+  },
+
+  resumeTips: {
+    result: "resumeTips",
+    prepare(input) {
+      const { job, resume } = asFields(input);
+      const { title, skills, experience } = asFields(job);
+      if (!isText(title, 150) || !isList(skills, 15, 60) || !isOptionalText(experience, 40) || !isText(resume, 6000)) return null;
+      return {
+        instruction:
+          "You help a recruiter improve a candidate's resume before sending it for one job. Read the resume and the job. Give 3 to 5 clear, honest changes, " +
+          "most useful first: for example, move a matching skill higher, add a number to a result, or name a tool they already used. " +
+          "Never suggest adding skills or experience the resume does not show. For each change say why it helps for this job. " + STYLE + DATA_ONLY,
+        data: { job: { title, skills, experience: experience ?? "" }, resume },
+        schema: object({
+          summary: text("One sentence about how well the resume shows the fit, at most 25 words"),
+          tips: {
+            type: "array", minItems: 3, maxItems: 5,
+            items: object({ change: text("The change, at most 25 words"), why: text("Why it helps, at most 20 words") }),
+          },
+        }),
+        read: ({ summary, tips }) =>
+          isText(summary, 800) && Array.isArray(tips) && tips.length >= 1 && tips.every((t) => isText(t?.change, 400) && isText(t.why, 400))
+            ? { summary, tips: tips.slice(0, 5) }
+            : null,
+      };
+    },
+  },
+
+  replyDraft: {
+    result: "replyDraft",
+    prepare(input) {
+      const { kind, update, point, agency } = asFields(input);
+      if (!isText(kind, 60) || !isText(update, 600) || !isOptionalText(point, 500) || !isOptionalText(agency, 150)) return null;
+      return {
+        instruction:
+          "You write a short, polite reply from a recruitment agency to the client or recruiter who sent an update. You get the kind of update, its text, " +
+          "and maybe what the agency wants to say. Answer the update, add the agency's point if given, and say what happens next. " +
+          "People are written as [Name]: keep [Name] exactly like that. Do not invent dates, numbers or promises. At most 90 words. " + STYLE + DATA_ONLY,
+        data: { kind, update, point: point ?? "", agency: agency ?? "" },
+        schema: object({ reply: text("The reply, at most 90 words") }),
+        read: ({ reply }) => (isText(reply, 1500) ? { reply } : null),
       };
     },
   },

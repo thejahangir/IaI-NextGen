@@ -28,10 +28,12 @@ import { supabase, formatRelativeTime, toLocalDateString } from "../../../lib/su
 import { useAuth } from "../../lib/auth";
 import { resolveVendorContext, type VendorContext } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { AgencyReportCard, useNameCleaner } from "../../components/AgencyAITools";
 
 export default function VendorDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const withoutPeople = useNameCleaner();
 
   const [fromDate, setFromDate] = useState(() =>
     toLocalDateString(new Date(Date.now() - 14 * 86400000))
@@ -313,9 +315,11 @@ export default function VendorDashboard() {
           isScopedToVendor,
           counts: scopedCounts,
           dailyFlow: chartData,
-          recentSignals: recentActivity.slice(0, 4).map((a) => a.description),
+          recentSignals: recentActivity.slice(0, 4).map((a) => withoutPeople(a.description)),
         }}
       />
+
+      <AgencyReportCard vendorId={vendorCtx?.vendorId ?? null} agency={vendorCtx?.companyName || ""} />
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

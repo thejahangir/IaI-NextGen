@@ -191,7 +191,6 @@ export default function VendorRecruiterProfile() {
         subtitle="A short summary of the jobs given to you, your agency and how complete your profile is"
         scope="vendor_recruiter_profile"
         summaryData={{
-          recruiterName: profileData.fullName,
           agency: profileData.agencyName,
           assignedRequisition: profileData.assignedJobCode
             ? `${profileData.assignedJobCode} - ${profileData.assignedJobTitle}`

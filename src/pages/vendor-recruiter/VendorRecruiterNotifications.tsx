@@ -9,6 +9,8 @@ import {
   useReadMarks,
 } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { NO_REPLY, ReplyPanel, useNameCleaner, type UpdateToAnswer } from "../../components/AgencyAITools";
+import { MessageSquareReply } from "lucide-react";
 
 interface RecruiterNotificationItem {
   id: string;
@@ -37,6 +39,8 @@ export default function VendorRecruiterNotifications() {
   useReadMarks(setItems, { isRead: true });
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [loading, setLoading] = useState(true);
+  const [replyTo, setReplyTo] = useState<UpdateToAnswer | null>(null);
+  const withoutPeople = useNameCleaner();
 
   const loadNotifications = async () => {
     if (!supabase) {
@@ -120,7 +124,7 @@ export default function VendorRecruiterNotifications() {
           unreadCount,
           recentEvents: items.slice(0, 15).map((i) => ({
             type: i.actionType,
-            message: i.description,
+            message: withoutPeople(i.description),
             time: i.time,
             unread: !i.isRead,
           })),
@@ -189,6 +193,19 @@ export default function VendorRecruiterNotifications() {
                       <Clock className="w-3 h-3" />
                       {item.time}
                     </p>
+                    {!NO_REPLY.has(item.actionType) && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setReplyTo({ id: item.id, kind: item.actionType, text: item.description });
+                        }}
+                        className="min-h-7 py-1 px-3 text-xs mt-2 inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
+                      >
+                        <MessageSquareReply className="w-3.5 h-3.5" aria-hidden="true" />
+                        Write a Reply
+                      </button>
+                    )}
                   </div>
                 </div>
                 {!item.isRead && (
@@ -208,6 +225,8 @@ export default function VendorRecruiterNotifications() {
           </div>
         )}
       </div>
+
+      <ReplyPanel update={replyTo} agency="" onClose={() => setReplyTo(null)} />
     </div>
   );
 }
