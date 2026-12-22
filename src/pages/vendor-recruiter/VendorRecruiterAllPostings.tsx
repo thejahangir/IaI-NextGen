@@ -33,6 +33,8 @@ import {
 } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 import { OutreachPanel } from "../../components/VendorAIComponents";
+import { PoolMatchPanel } from "../../components/AgencyAITools";
+import { UserSearch } from "lucide-react";
 import { Megaphone } from "lucide-react";
 import { useAuth } from "../../lib/auth";
 import { supabase } from "../../../lib/supabase";
@@ -68,6 +70,7 @@ export default function VendorRecruiterAllPostings() {
   const [aiTriagePosting, setAiTriagePosting] = useState<any | null>(null);
   const [outreachPosting, setOutreachPosting] = useState<any | null>(null);
   const [outreachOpen, setOutreachOpen] = useState(false);
+  const [poolFor, setPoolFor] = useState<any | null>(null);
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [selectedStatusPosting, setSelectedStatusPosting] = useState<any>(null);
   const [updateStatusVal, setUpdateStatusVal] = useState("");
@@ -279,7 +282,6 @@ export default function VendorRecruiterAllPostings() {
         subtitle="Advice on which open jobs need candidates first and which skills to look for"
         scope="vendor_recruiter_postings"
         summaryData={{
-          recruiter: recruiterCtx?.recruiterName || "Vendor Recruiter",
           agency: recruiterCtx?.vendorName || "Vendor Agency",
           assignedJobCode: recruiterCtx?.assignedJobCode || "Unassigned",
           totalOpen: postings.filter((p) => p.status === "Open").length,
@@ -493,7 +495,7 @@ export default function VendorRecruiterAllPostings() {
 
               {/* Card Footer */}
               <div className="bg-slate-50/80 border-t border-slate-100 flex flex-col mt-auto">
-                <div className="px-4 py-3 flex items-center gap-2">
+                <div className="px-4 py-3 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setJdModalPosting(posting)}
@@ -533,6 +535,15 @@ export default function VendorRecruiterAllPostings() {
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     Plan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPoolFor(posting)}
+                    className="min-h-7 py-1 px-3 text-xs rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-bold inline-flex items-center gap-1"
+                    title="Find From My Candidates"
+                  >
+                    <UserSearch className="w-3.5 h-3.5" aria-hidden="true" />
+                    My Candidates
                   </button>
                 </div>
                 <div className="px-4 pb-3 grid grid-cols-3 gap-2 divide-x divide-slate-200">
@@ -700,6 +711,7 @@ export default function VendorRecruiterAllPostings() {
       )}
 
       {/* Quick check Drawer */}
+      <PoolMatchPanel job={poolFor} vendorId={recruiterCtx?.vendorId ?? null} onClose={() => setPoolFor(null)} />
       <OutreachPanel open={outreachOpen} onOpenChange={setOutreachOpen} job={outreachPosting} agency={recruiterCtx?.vendorName || ""} />
 
       <AdminTriagePanel

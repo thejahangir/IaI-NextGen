@@ -41,6 +41,8 @@ import {
 } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 import { OutreachPanel } from "../../components/VendorAIComponents";
+import { PoolMatchPanel } from "../../components/AgencyAITools";
+import { UserSearch } from "lucide-react";
 import { Megaphone } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 
@@ -85,6 +87,7 @@ export default function VendorAllPostings() {
   const [aiTriagePosting, setAiTriagePosting] = useState<any | null>(null);
   const [outreachPosting, setOutreachPosting] = useState<any | null>(null);
   const [outreachOpen, setOutreachOpen] = useState(false);
+  const [poolFor, setPoolFor] = useState<any | null>(null);
   const [showBriefingDrawer, setShowBriefingDrawer] = useState(false);
 
   const loadVendorPostings = async () => {
@@ -402,11 +405,11 @@ export default function VendorAllPostings() {
                   </div>
                 )}
 
-                <div className="pt-3 mt-2 border-t border-slate-100 flex items-center gap-2">
+                <div className="pt-3 mt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setJdModalPosting(posting)}
-                    className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold border border-slate-200 transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs flex-1 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold border border-slate-200 transition-colors"
                   >
                     <PreviewEyeIcon className="w-3.5 h-3.5" />
                     View Job Description
@@ -414,7 +417,7 @@ export default function VendorAllPostings() {
                   <button
                     type="button"
                     onClick={() => navigate(`/dashboard/vendor/profiles?jobCode=${encodeURIComponent(posting.id)}`)}
-                    className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white hover:bg-primary/90 font-bold shadow-sm transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs flex-1 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white hover:bg-primary/90 font-bold shadow-sm transition-colors"
                   >
                     <SubmitUserIcon className="w-3.5 h-3.5" />
                     Submit Profile
@@ -439,6 +442,15 @@ export default function VendorAllPostings() {
                   >
                     <AiSparklesIcon className="w-3.5 h-3.5" />
                     Priority
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPoolFor(posting)}
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold border border-emerald-200 transition-colors"
+                    title="Find From My Candidates"
+                  >
+                    <UserSearch className="w-3.5 h-3.5" aria-hidden="true" />
+                    My Candidates
                   </button>
                 </div>
 
@@ -481,8 +493,9 @@ export default function VendorAllPostings() {
             scopeFilter,
             totalShown: filteredPostings.length,
             assignedCount: assignedJobIds.size,
-            recruiters: vendorRecruiters.map((r) => ({
-              name: r.full_name,
+            // Recruiters are numbered instead of named: names stay on this device.
+            recruiters: vendorRecruiters.map((r, i) => ({
+              recruiter: `Recruiter ${i + 1}`,
               assignedJobId: r.assigned_job_id,
             })),
             samplePostings: filteredPostings.slice(0, 8).map((p: any) => ({
@@ -492,7 +505,9 @@ export default function VendorAllPostings() {
               status: p.status,
               skills: p.skills,
               profilesCount: p.profilesCount,
-              assignedRecruiter: p.assignedRecruiter || "Unassigned",
+              assignedRecruiter: p.assignedRecruiter
+                ? `Recruiter ${vendorRecruiters.findIndex((r) => r.full_name === p.assignedRecruiter) + 1 || "?"}`
+                : "Unassigned",
             })),
           }}
         />
@@ -691,6 +706,7 @@ export default function VendorAllPostings() {
       )}
 
       {/* Per-Job Quick check Drawer */}
+      <PoolMatchPanel job={poolFor} vendorId={vendorCtx?.vendorId ?? null} onClose={() => setPoolFor(null)} />
       <OutreachPanel open={outreachOpen} onOpenChange={setOutreachOpen} job={outreachPosting} agency={vendorCtx?.companyName || ""} />
 
       <AdminTriagePanel

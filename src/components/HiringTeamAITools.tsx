@@ -995,7 +995,7 @@ export interface CandidateForQuestions {
 }
 
 /** Downloads a stored resume and reads its text, without contact details. Empty when it cannot be read. */
-async function storedResumeText(stored: string, name: string) {
+export async function storedResumeText(stored: string, name: string) {
   if (!supabase || !stored) return '';
   try {
     const path = decodeURIComponent(stored.split('/resumes/').pop() ?? stored);

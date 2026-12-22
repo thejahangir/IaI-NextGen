@@ -41,6 +41,8 @@ import {
 } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 import { ResumeFill } from "../../components/VendorAIComponents";
+import { FitCheckPanel, NotSelectedCard, PrepNotePanel, ResumeTips } from "../../components/AgencyAITools";
+import { ClipboardCheck, Target } from "lucide-react";
 import { useAuth } from "../../lib/auth";
 import { supabase, type AuditHistoryRow } from "../../../lib/supabase";
 
@@ -98,6 +100,8 @@ export default function VendorAllProfiles() {
   const [selectedProfile, setSelectedProfile] = useState<any | null>(null);
   const [activeModal, setActiveModal] = useState<"details" | "schedule" | "status" | "history" | null>(null);
   const [aiTriageProfile, setAiTriageProfile] = useState<any | null>(null);
+  const [fitFor, setFitFor] = useState<any | null>(null);
+  const [prepFor, setPrepFor] = useState<any | null>(null);
 
   // Status Modal State
   const [newStatus, setNewStatus] = useState("");
@@ -254,6 +258,12 @@ export default function VendorAllProfiles() {
     () => profiles.filter((p) => p.isAgencyProfile).length,
     [profiles]
   );
+
+  /** The next booked interview of a candidate, if any. */
+  const nextInterviewOf = (profile: any) =>
+    (interviewsByCandidate[profile.dbId] ?? [])
+      .filter((i: any) => i.status === "scheduled" && i.scheduledAt && Date.parse(i.scheduledAt) > Date.now())
+      .sort((a: any, b: any) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))[0];
 
   const filteredProfiles = useMemo(() => {
     return profiles.filter((p) => {
@@ -622,8 +632,9 @@ export default function VendorAllProfiles() {
             return acc;
           }, {}),
           topRatedCount: filteredProfiles.filter((p) => p.numericRating >= 4.0).length,
-          sampleCandidates: filteredProfiles.slice(0, 6).map((p) => ({
-            name: p.name,
+          // Names stay on this device: the summary only needs a label for each person.
+          sampleCandidates: filteredProfiles.slice(0, 6).map((p, i) => ({
+            candidate: `Candidate ${i + 1}`,
             skill: p.primarySkill,
             status: p.status,
             rating: p.rating,
@@ -631,6 +642,8 @@ export default function VendorAllProfiles() {
           })),
         }}
       />
+
+      <NotSelectedCard vendorId={vendorCtx?.vendorId ?? null} />
 
       {/* Toolbar / Filter Panel */}
       <div className="flex flex-col xl:flex-row gap-4 items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
@@ -803,6 +816,22 @@ export default function VendorAllProfiles() {
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
+                        <button
+                          onClick={() => setFitFor(profile)}
+                          className="p-1.5 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
+                          title="Is This Candidate a Good Fit"
+                        >
+                          <Target className="w-4 h-4" />
+                        </button>
+                        {nextInterviewOf(profile) && (
+                          <button
+                            onClick={() => setPrepFor(profile)}
+                            className="p-1.5 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100"
+                            title="Help My Candidate Prepare"
+                          >
+                            <ClipboardCheck className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -904,6 +933,26 @@ export default function VendorAllProfiles() {
                 >
                   <Sparkles className="w-4 h-4" />
                 </button>
+              </div>
+              <div className="flex items-center gap-1.5 mt-2">
+                <button
+                  onClick={() => setFitFor(profile)}
+                  className="min-h-7 py-1 px-3 text-xs flex-1 flex items-center justify-center gap-1 rounded-xl text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold"
+                  title="Is This Candidate a Good Fit"
+                >
+                  <Target className="w-3.5 h-3.5" />
+                  Check Fit
+                </button>
+                {nextInterviewOf(profile) && (
+                  <button
+                    onClick={() => setPrepFor(profile)}
+                    className="min-h-7 py-1 px-3 text-xs flex-1 flex items-center justify-center gap-1 rounded-xl text-amber-700 bg-amber-50 hover:bg-amber-100 font-bold"
+                    title="Help My Candidate Prepare"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    Help Prepare
+                  </button>
+                )}
               </div>
             </motion.div>
           ))}
@@ -1411,6 +1460,8 @@ export default function VendorAllProfiles() {
                   onFill={(changes) => setSubmitForm((f) => ({ ...f, ...changes }))}
                 />
 
+                <ResumeTips file={resumeFile} jobId={submitForm.jobId} name={submitForm.fullName} />
+
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Submission Notes</label>
                   <textarea
@@ -1489,6 +1540,19 @@ export default function VendorAllProfiles() {
           </div>
         )}
       </AnimatePresence>
+
+      <FitCheckPanel
+        candidate={fitFor && { dbId: fitFor.dbId, name: fitFor.name, primarySkill: fitFor.primarySkill, experienceYears: fitFor.experienceYears, designation: fitFor.designation, resumeUrl: fitFor.resumeUrl, jobCode: fitFor.jobCode }}
+        jobs={jobsList}
+        onClose={() => setFitFor(null)}
+      />
+      <PrepNotePanel
+        candidate={prepFor && (() => {
+          const next = nextInterviewOf(prepFor);
+          return { dbId: prepFor.dbId, name: prepFor.name, primarySkill: prepFor.primarySkill, experienceYears: prepFor.experienceYears, jobCode: prepFor.jobCode, round: next?.round || "", when: next?.date || "" };
+        })()}
+        onClose={() => setPrepFor(null)}
+      />
 
       {/* Per-Candidate Quick check Panel */}
       <AdminTriagePanel

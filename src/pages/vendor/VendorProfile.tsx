@@ -5,6 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 import { resolveVendorContext } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { RenewalNoteCard } from "../../components/AgencyAITools";
 
 export default function VendorProfile() {
   const { user } = useAuth();
@@ -155,6 +156,8 @@ export default function VendorProfile() {
           contractEnd: profileData.contractEnd || "Not set",
         }}
       />
+
+      <RenewalNoteCard />
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}

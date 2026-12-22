@@ -23,6 +23,7 @@ import { SearchableSelect } from "../../components/SearchableSelect";
 import { useAuth } from "../../lib/auth";
 import { resolveVendorContext, appendAuditHistory, type VendorContext } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
+import { RecruiterPick } from "../../components/AgencyAITools";
 import { supabase } from "../../../lib/supabase";
 
 export default function VendorUsers() {
@@ -344,8 +345,9 @@ export default function VendorUsers() {
           recruiterCount: users.length,
           assignedRecruiters: users.filter((u) => Boolean(u.assignedJobId)).length,
           openRequirementsCount: requirements.length,
-          recruiters: users.map((u) => ({
-            name: u.name,
+          // Recruiters are numbered instead of named: names stay on this device.
+          recruiters: users.map((u, i) => ({
+            recruiter: `Recruiter ${i + 1}`,
             assignedJob: u.assignedJobCode ? `${u.assignedJobCode} - ${u.assignedJobTitle}` : "Unassigned",
           })),
         }}
@@ -846,7 +848,7 @@ export default function VendorUsers() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+              className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             >
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
@@ -854,7 +856,7 @@ export default function VendorUsers() {
                     Map Requirement
                   </h2>
                   <p className="text-sm font-medium text-slate-900 mt-0.5">
-                    Assign a requirement to this recruiter
+                    Assign a requirement to {users.find((u) => u.id === selectedMapUser)?.name || "this recruiter"}
                   </p>
                 </div>
                 <button 
@@ -865,7 +867,7 @@ export default function VendorUsers() {
                 </button>
               </div>
 
-              <div className="p-6">
+              <div className="p-6 overflow-y-auto">
                 <form onSubmit={submitMapRequirement} className="space-y-6">
                   
                   <div className="relative z-[100]">
@@ -902,6 +904,14 @@ export default function VendorUsers() {
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none transition-all text-slate-900"
                     />
                   </div>
+
+                  <RecruiterPick
+                    vendorId={vendorCtx?.vendorId ?? null}
+                    jobId={selectedRequirementId}
+                    recruiters={users.map((u) => ({ id: u.id, name: u.name, assignedJobId: u.assignedJobId }))}
+                    currentId={selectedMapUser}
+                    onPick={setSelectedMapUser}
+                  />
 
                   {mapError && (
                     <div className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl">

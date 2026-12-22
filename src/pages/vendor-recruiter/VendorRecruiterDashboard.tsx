@@ -34,10 +34,12 @@ import {
   type VendorRecruiterContext,
 } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { useNameCleaner } from "../../components/AgencyAITools";
 
 export default function VendorRecruiterDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const withoutPeople = useNameCleaner();
 
   const [recruiterCtx, setRecruiterCtx] = useState<VendorRecruiterContext | null>(null);
   const [windowDays, setWindowDays] = useState<"7" | "30">("7");
@@ -352,12 +354,11 @@ export default function VendorRecruiterDashboard() {
         subtitle="Tips on interviews coming up, ratings still due and open jobs"
         scope="vendor_recruiter_dashboard"
         summaryData={{
-          recruiter: recruiterCtx?.recruiterName || "Vendor Recruiter",
           agency: recruiterCtx?.vendorName || "Partner Agency",
           windowDays: Number(windowDays),
           scopedInfo,
           pendingTasksCount: upcomingTasks.filter((t) => !t.done).length,
-          topTasks: upcomingTasks.slice(0, 5).map((t) => ({ type: t.type, target: t.target, time: t.time })),
+          topTasks: upcomingTasks.slice(0, 5).map((t) => ({ type: t.type, target: withoutPeople(t.target), time: t.time })),
           jobPerformance: chartData,
         }}
       />
