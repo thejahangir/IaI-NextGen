@@ -7,6 +7,7 @@ import { supabase, unwrapRel, type AuditHistoryRow, type FollowUpStatus } from "
 import { appendAuditHistory, fetchAuditHistory } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { callAI, useAI } from "../../lib/ai";
+import { FollowupPlanCard } from "../../components/SuperAdminAITools";
 
 type FollowUpView = {
   id: string;
@@ -21,6 +22,8 @@ type FollowUpView = {
   jobCode: string;
   updatedOn: string;
   notes: string;
+  title: string;
+  personName: string;
 };
 
 const STATUS_OPTIONS = ["Pending", "Completed"];
@@ -90,11 +93,13 @@ export default function SuperAdminTodaysFollowups() {
         let email = "—";
         let mobile = "—";
         let companyName = "Direct";
+        let personName = "";
 
         if (row.entity_type === "candidate") {
           const c = candMap.get(row.entity_id);
           if (c) {
             subjectName = `${c.full_name} (${row.title})`;
+            personName = c.full_name ?? "";
             email = c.email ?? "—";
             mobile = c.phone ?? "—";
             const comp = unwrapRel<any>(c.company);
@@ -130,6 +135,8 @@ export default function SuperAdminTodaysFollowups() {
           jobCode: row.entity_type.toUpperCase(),
           updatedOn: row.created_at ? row.created_at.slice(0, 10) : row.due_date,
           notes: row.notes ?? "",
+          title: row.title ?? "",
+          personName,
         };
       });
       setData(mapped);
@@ -249,6 +256,12 @@ export default function SuperAdminTodaysFollowups() {
           items: filteredData.slice(0, 12).map((d) => ({ title: d.candidateName, due: d.followUpDate, status: d.status, type: d.jobCode })),
         }}
         buttonLabel="Sort by Urgency"
+      />
+
+      <FollowupPlanCard
+        items={data
+          .filter((f) => f.rawStatus === "pending")
+          .map((f) => ({ id: f.id, kind: f.entityType, label: f.candidateName, title: f.title, notes: f.notes, personName: f.personName, dueDate: f.followUpDate }))}
       />
 
       {/* Date Range Selection Panel */}

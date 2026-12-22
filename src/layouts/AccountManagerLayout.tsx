@@ -64,6 +64,7 @@ const AM_ACTION_TITLES: Record<ActivityActionType, string> = {
   candidate_rejected: "Candidate Status Updated",
   self_registered: "Candidate Self-Registered",
   interview_rated: "Interview Rated",
+  announcement: "Announcement",
 };
 
 export default function AccountManagerLayout() {
@@ -351,7 +352,7 @@ export default function AccountManagerLayout() {
                 <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
               </label>
             </div>
-            <h1 className="text-xl font-bold font-heading hidden sm:block">Account Manager Workspace</h1>
+            <h1 className="text-xl font-bold font-heading hidden lg:block">Account Manager Workspace</h1>
           </div>
 
           <div className="flex items-center gap-4">

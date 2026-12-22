@@ -327,7 +327,7 @@ export default function VendorRecruiterLayout() {
                 <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} />
               </label>
             </div>
-            <h1 className="text-xl font-bold font-heading hidden sm:block truncate max-w-[280px]">{agencyName}</h1>
+            <h1 className="text-xl font-bold font-heading hidden lg:block truncate max-w-[280px]">{agencyName}</h1>
           </div>
 
           <div className="flex items-center gap-4">

@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion } from "motion/react";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { WhyNotSelectedCard } from "../../components/AccountManagerAITools";
 import { Search, RotateCcw, FileText, CalendarCheck, Star, Building2, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
@@ -157,6 +158,8 @@ export default function AccountManagerProfilesDashboard() {
           })),
         }}
       />
+
+      <WhyNotSelectedCard />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

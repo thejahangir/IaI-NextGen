@@ -109,12 +109,15 @@ export interface AccountManagerProfilesWorkspaceProps {
   mode: "all" | "rating";
   actorName?: string;
   scopePrefix?: string;
+  /** Shown under the summary card, for example a helper only one portal has. */
+  extra?: React.ReactNode;
 }
 
 export default function AccountManagerProfilesWorkspace({
   mode,
   actorName = "Account Manager",
   scopePrefix = "account_manager",
+  extra,
 }: AccountManagerProfilesWorkspaceProps) {
   // Clients compare candidates and get a hiring summary; staff search in plain English and draft messages.
   const isClient = scopePrefix === "antern_client";
@@ -678,6 +681,8 @@ export default function AccountManagerProfilesWorkspace({
           })),
         }}
       />
+
+      {extra}
 
       {/* Toolbar / Filter Panel */}
       <motion.div

@@ -3,6 +3,7 @@ import { Bell, CheckCircle2, AlertTriangle, Clock, Loader2 } from "lucide-react"
 import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../../lib/supabase";
 import { markAllPortalNotificationsRead, markPortalNotificationRead, useReadMarks } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { AnnouncementCard } from "../../components/SuperAdminAITools";
 
 type NotificationItem = {
   id: string;
@@ -20,12 +21,14 @@ const ACTION_META: Record<ActivityActionType, { title: string; type: Notificatio
   candidate_rejected: { title: "Candidate Rejected", type: "alert" },
   self_registered: { title: "Candidate Self-Registered", type: "info" },
   interview_rated: { title: "Interview Rated", type: "success" },
+  announcement: { title: "Announcement", type: "info" },
 };
 
 export default function SuperAdminNotifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   useReadMarks(setNotifications, { read: true });
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!supabase) {
@@ -59,7 +62,7 @@ export default function SuperAdminNotifications() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const markAllRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
@@ -109,6 +112,8 @@ export default function SuperAdminNotifications() {
         }}
         buttonLabel="Get Summary"
       />
+
+      <AnnouncementCard onSent={() => setReloadKey((k) => k + 1)} />
 
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 overflow-hidden">
         {loading ? (

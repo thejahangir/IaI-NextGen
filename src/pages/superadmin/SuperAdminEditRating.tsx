@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Search, RotateCcw, X, Lock, Unlock, FileEdit, ChevronDown, ChevronUp, Eye, CheckCircle2, Star, ChevronLeft, ChevronRight, Copy, Loader2, Sparkles } from "lucide-react";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { callAI, useAI } from "../../lib/ai";
+import { RatingScanCard } from "../../components/SuperAdminAITools";
 
 type RatingInterviewItem = {
   id: string;
@@ -221,6 +222,13 @@ export default function SuperAdminEditRating() {
           <p className="text-muted-foreground mt-1">Manage and update candidate interview ratings.</p>
         </div>
       </div>
+
+      <RatingScanCard
+        onOpen={(id) => {
+          const item = data.find((row) => row.id === id);
+          if (item) openRatingModal(item);
+        }}
+      />
 
       {/* Filter Panel */}
       <motion.div 

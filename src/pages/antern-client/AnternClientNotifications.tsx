@@ -26,6 +26,7 @@ const ACTION_LABELS: Record<string, string> = {
   candidate_rejected: "Candidate Status Updated",
   self_registered: "Candidate Registered",
   interview_rated: "Interview Rated",
+  announcement: "Announcement",
 };
 
 export default function AnternClientNotifications() {

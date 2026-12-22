@@ -9,7 +9,8 @@ import {
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel, type AuditHistoryRow, type EscalationStatus } from "../../../lib/supabase";
 import { appendAuditHistory, fetchAuditHistory } from "../../lib/portalData";
-import { callAI, useAI } from "../../lib/ai";
+import { useAI } from "../../lib/ai";
+import { draftComplaintReply, FIX_LABEL, type ComplaintReply } from "../../components/SuperAdminAITools";
 
 type EscalationView = {
   id: string;
@@ -17,6 +18,8 @@ type EscalationView = {
   jobCode: string;
   company: string;
   companyId: string;
+  interviewId: string;
+  description: string;
   followUpDate: string;
   status: "Open" | "In Progress" | "Resolved";
   rawStatus: EscalationStatus;
@@ -45,13 +48,8 @@ export default function SuperAdminClientEscalation() {
   const [loading, setLoading] = useState(true);
   const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const triageAI = useAI("Could not analyze escalation right now. Please try again.");
-  const [triageResult, setTriageResult] = useState<{
-    severitySuggestion: string;
-    rootCause: string;
-    clientReplyDraft: string;
-    nextSteps: string[];
-  } | null>(null);
+  const triageAI = useAI("Could not draft a reply right now. Please try again.");
+  const [triageResult, setTriageResult] = useState<ComplaintReply | null>(null);
   const [filters, setFilters] = useState({
     startDate: "",
     endDate: "",
@@ -103,6 +101,7 @@ export default function SuperAdminClientEscalation() {
           severity,
           status,
           job_code,
+          interview_id,
           follow_up_date,
           created_at,
           company:companies(id, name),
@@ -125,6 +124,8 @@ export default function SuperAdminClientEscalation() {
           jobCode: row.job_code || row.severity.toUpperCase(),
           company: comp?.name ?? "Unknown Company",
           companyId: comp?.id ?? "",
+          interviewId: row.interview_id ?? "",
+          description: row.description ?? "",
           followUpDate: row.follow_up_date ?? row.created_at.slice(0, 10),
           status: ESCALATION_STATUS_LABEL[rawStatus] ?? "Open",
           rawStatus,
@@ -235,21 +236,20 @@ export default function SuperAdminClientEscalation() {
     if (!selectedEscalation) return;
     setTriageResult(null);
     void triageAI.run(async () => {
-      const res = await callAI(
-        {
-          escalationTriage: {
-            company: selectedEscalation.company,
+      setTriageResult(
+        await draftComplaintReply(
+          {
+            id: selectedEscalation.id,
+            title: selectedEscalation.title,
+            description: selectedEscalation.description,
             severity: selectedEscalation.severity,
             status: selectedEscalation.status,
-            title: selectedEscalation.title,
-            description: selectedEscalation.comments,
+            companyId: selectedEscalation.companyId,
+            interviewId: selectedEscalation.interviewId || undefined,
           },
-        },
-        "Could not analyze escalation right now. Please try again."
+          "Could not draft a reply right now. Please try again."
+        )
       );
-      if (res.escalationTriage) {
-        setTriageResult(res.escalationTriage);
-      }
     });
   };
 
@@ -743,8 +743,15 @@ export default function SuperAdminClientEscalation() {
                             Use Draft
                           </button>
                         </div>
-                        <p className="text-slate-700"><span className="font-bold">Root cause:</span> {triageResult.rootCause}</p>
+                        <p className="text-slate-900"><span className="font-bold">Likely cause:</span> {triageResult.rootCause}</p>
+                        <p className="text-slate-900"><span className="font-bold">Suggested fix:</span> {FIX_LABEL[triageResult.fix]}</p>
                         <p className="text-slate-900 italic">"{triageResult.clientReplyDraft}"</p>
+                        {triageResult.nextSteps.length > 0 && (
+                          <ul className="list-disc pl-4 text-slate-900 space-y-0.5">
+                            {triageResult.nextSteps.map((step, i) => <li key={i}>{step}</li>)}
+                          </ul>
+                        )}
+                        <p className="text-slate-900">Looks at the interview, earlier complaints from this company and the latest updates. Names and contact details are taken out.</p>
                       </div>
                     )}
                     <textarea 
