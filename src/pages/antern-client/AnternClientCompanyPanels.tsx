@@ -25,6 +25,7 @@ import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { fetchLookupOptions, resolveClientCompany } from "../../lib/portalData";
 import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
+import { PanelCheckCard } from "../../components/HiringTeamAITools";
 
 export default function AnternClientCompanyPanels() {
   const { user } = useAuth();
@@ -264,6 +265,7 @@ export default function AnternClientCompanyPanels() {
           })),
         }}
       />
+      <PanelCheckCard />
 
       {/* Toolbar */}
       <motion.div 

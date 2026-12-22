@@ -45,6 +45,7 @@ import {
 } from "../lib/portalData";
 import { SearchableSelect } from "./SearchableSelect";
 import { AdminBriefingCard, AdminTriagePanel } from "./SuperAdminAIComponents";
+import { PanelMemberSelect } from "./HiringTeamAITools";
 import {
   CandidateMessageDraft,
   ComparePanel,
@@ -157,7 +158,9 @@ export default function AccountManagerProfilesWorkspace({
     time: "10:00 AM",
     interviewerId: "",
     meetingLink: "",
+    panelId: "",
   });
+  const [panelReady, setPanelReady] = useState(false);
 
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [selectedStatusProfile, setSelectedStatusProfile] = useState<any>(null);
@@ -379,6 +382,7 @@ export default function AccountManagerProfilesWorkspace({
       time: TIME_SLOTS[0].label,
       interviewerId: prof.interviewerId || interviewers[0]?.id || "",
       meetingLink: prof.meetingUrl || "",
+      panelId: "",
     });
     setIsScheduleModalOpen(true);
   };
@@ -510,6 +514,7 @@ export default function AccountManagerProfilesWorkspace({
             interviewer_id: rescheduleData.interviewerId || null,
             meeting_link: rescheduleData.meetingLink || selectedScheduleProfile.meetingUrl || null,
             status: "scheduled",
+            ...(panelReady && { panel_id: rescheduleData.panelId || null }),
           })
           .eq("id", selectedScheduleProfile.interviewId);
         if (error) return;
@@ -522,6 +527,7 @@ export default function AccountManagerProfilesWorkspace({
           scheduled_at: scheduledAt,
           meeting_link: rescheduleData.meetingLink || null,
           status: "scheduled",
+          ...(panelReady && { panel_id: rescheduleData.panelId || null }),
         });
         if (error) return;
       }
@@ -1260,6 +1266,13 @@ export default function AccountManagerProfilesWorkspace({
                         className="h-[42px]"
                       />
                     </div>
+                    <PanelMemberSelect
+                      companyId={selectedScheduleProfile?.companyId}
+                      interviewId={selectedScheduleProfile?.interviewId}
+                      value={rescheduleData.panelId}
+                      onChange={(panelId) => setRescheduleData((d) => ({ ...d, panelId }))}
+                      onReady={setPanelReady}
+                    />
 
                     <div>
                       <label className="block text-sm font-bold text-slate-700 mb-1.5">New Date</label>

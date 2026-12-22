@@ -55,6 +55,15 @@
 //   { clientUpdate: {...} }      progress email to a client about one job
 //   { bestCandidates: {...} }    top interviewed candidates to recommend
 //   { rejectionPatterns: {...} } common gaps of candidates not selected
+//   { agencyScore: {...} }       which agencies to use more and which to talk to
+//   { slowHiring: {...} }        open jobs where candidates are stuck, with a fix
+//   { panelCheck: {...} }        skills a company's own interview panel is short of
+//   { clientReport: {...} }      weekly hiring report for a company's managers
+//   { todayList: {...} }         candidates waiting on a recruiter, most urgent first
+//   { roundPlan: {...} }         interview rounds for one job
+//   { candidateQuestions: {...} } questions for one candidate in one round
+//   { scheduleMatch: {...} }     interviewer and free time for an interview
+//   { agencyBrief: {...} }       message to the agencies on one job
 //   (Each answer comes back under the same name.)
 //
 // Only signed-in people can call this. It accepts short, checked inputs and counts every call.
@@ -1723,6 +1732,322 @@ const FEATURES: Record<string, { result: string; prepare(input: unknown): Task |
           isText(summary, 800) && Array.isArray(gaps) && gaps.every((g) => isText(g?.gap, 300) && isNumber(g.howMany, 0, 1000) && isText(g.lookFor, 400))
             ? { summary, gaps: gaps.slice(0, 4).map((g) => ({ ...g, howMany: Math.min(Math.round(g.howMany), feedback.length) })) }
             : null,
+      };
+    },
+  },
+
+  agencyScore: {
+    result: "agencyScore",
+    prepare(input) {
+      const { agencies } = asFields(input);
+      if (!Array.isArray(agencies) || agencies.length < 1 || agencies.length > 20) return null;
+      const ids: string[] = [];
+      for (const a of agencies) {
+        const { id, sent, interviewed, selected, notSelected, averageRating, daysToFirstCandidate, contractEndsInDays } = asFields(a);
+        if (!isText(id, 10) || ![sent, interviewed, selected, notSelected].every((n) => isNumber(n, 0, 100_000))) return null;
+        if (!(averageRating === null || isNumber(averageRating, 0, 5))) return null;
+        if (![daysToFirstCandidate, contractEndsInDays].every((n) => n === null || isNumber(n, -10_000, 10_000))) return null;
+        ids.push(id);
+      }
+      return {
+        instruction:
+          "You help a hiring company decide which recruitment agencies to rely on. For each agency you get: candidates sent, how many were interviewed, " +
+          "selected and not selected, their average interview rating, the usual number of days from a job opening to the agency's first candidate, " +
+          "and days until the agency's contract ends (negative means it has ended). Agencies that sent fewer than 3 candidates are too new to judge: say so. " +
+          "Pick up to 3 agencies to use more and up to 3 to talk to, each with a reason in plain numbers. Refer to agencies only by their id. " + STYLE + DATA_ONLY,
+        data: { agencies },
+        schema: object({
+          summary: text("One sentence about the agencies overall, at most 30 words"),
+          useMore: {
+            type: "array", minItems: 0, maxItems: 3,
+            items: object({ id: text("The id of the agency, exactly as given"), reason: text("Why, with numbers, at most 25 words") }),
+          },
+          talkTo: {
+            type: "array", minItems: 0, maxItems: 3,
+            items: object({ id: text("The id of the agency, exactly as given"), reason: text("What to talk about, with numbers, at most 25 words") }),
+          },
+        }),
+        read: ({ summary, useMore, talkTo }) => {
+          const ok = (l: unknown): l is any[] => Array.isArray(l) && l.every((p) => ids.includes(p?.id) && isText(p.reason, 400));
+          return isText(summary, 800) && ok(useMore) && ok(talkTo) ? { summary, useMore: useMore.slice(0, 3), talkTo: talkTo.slice(0, 3) } : null;
+        },
+      };
+    },
+  },
+
+  slowHiring: {
+    result: "slowHiring",
+    prepare(input) {
+      const { jobs } = asFields(input);
+      if (!Array.isArray(jobs) || jobs.length < 1 || jobs.length > 30) return null;
+      const ids: string[] = [];
+      for (const j of jobs) {
+        const { id, title, department, daysOpen, candidates, waitingForInterview, interviewsBooked, waitingForDecision, notSelected, selected } = asFields(j);
+        if (!isText(id, 10) || !isText(title, 150) || !isOptionalText(department, 100)) return null;
+        if (![daysOpen, candidates, waitingForInterview, interviewsBooked, waitingForDecision, notSelected, selected].every((n) => isNumber(n, 0, 100_000))) return null;
+        ids.push(id);
+      }
+      const STAGES = ["few_candidates", "waiting_for_interview", "waiting_for_decision", "many_not_selected"];
+      return {
+        instruction:
+          "You help a hiring company see where hiring is slow. For each open job you get: its department if it has one, days open, candidates, candidates not yet booked for an interview, " +
+          "interviews booked, candidates interviewed more than 3 days ago with no decision yet, candidates not selected, and candidates selected. " +
+          "Pick up to 6 jobs where candidates are stuck, worst first. For each, say where they are stuck (few_candidates, waiting_for_interview, " +
+          "waiting_for_decision or many_not_selected), the problem in plain numbers, and one fix. Skip jobs that are moving well. " +
+          "If one department has most of the stuck jobs, say so in the summary. " +
+          "Refer to jobs only by their id. " + STYLE + DATA_ONLY,
+        data: { jobs },
+        schema: object({
+          summary: text("One sentence about where hiring is slow, at most 30 words"),
+          stuck: {
+            type: "array", minItems: 0, maxItems: 6,
+            items: object({
+              id: text("The id of the job, exactly as given"),
+              where: { type: "string", enum: STAGES },
+              problem: text("The problem, with numbers, at most 20 words"),
+              fix: text("One fix, at most 20 words"),
+            }),
+          },
+        }),
+        read: ({ summary, stuck }) =>
+          isText(summary, 800) && Array.isArray(stuck) && stuck.every((s) => ids.includes(s?.id) && STAGES.includes(s.where) && isText(s.problem, 400) && isText(s.fix, 400))
+            ? { summary, stuck: stuck.filter((s, i) => stuck.findIndex((x) => x.id === s.id) === i).slice(0, 6) }
+            : null,
+      };
+    },
+  },
+
+  panelCheck: {
+    result: "panelCheck",
+    prepare(input) {
+      const { panelSize, skills, members } = asFields(input);
+      if (!isNumber(panelSize, 0, 10_000) || !Array.isArray(skills) || skills.length < 1 || skills.length > 30) return null;
+      if (members !== undefined && (!Array.isArray(members) || members.length > 40)) return null;
+      const memberIds: string[] = [];
+      for (const m of (members ?? []) as unknown[]) {
+        const { id, skills: s, next14, last30 } = asFields(m);
+        if (!isText(id, 10) || !isList(s, 10, 60) || !isNumber(next14, 0, 10_000) || !isNumber(last30, 0, 10_000)) return null;
+        memberIds.push(id);
+      }
+      const names: string[] = [];
+      for (const s of skills) {
+        const { skill, openJobs, interviewsComingUp, panelMembers } = asFields(s);
+        if (!isText(skill, 60) || ![openJobs, interviewsComingUp, panelMembers].every((n) => isNumber(n, 0, 100_000))) return null;
+        names.push((skill as string).toLowerCase());
+      }
+      return {
+        instruction:
+          "You help a hiring company check whether its own interview panel is enough. You get the size of the panel and, for each skill its open jobs need: " +
+          "the number of open jobs, interviews coming up in the next 14 days, and panel members who have that skill. " +
+          "List up to 5 skills that nobody on the panel has, and up to 5 skills where too few panel members share many interviews, " +
+          "each with one piece of advice. Use the skill names exactly as given. " +
+          "If you also get panel members (each with an id, skills, interviews in the next 14 days and interviews done in the last 30 days), " +
+          "list up to 3 who have clearly more interviews than the others, with advice on sharing the work. Refer to members only by their id. " + STYLE + DATA_ONLY,
+        data: { panelSize, skills, members: members ?? [] },
+        schema: object({
+          summary: text("One sentence about the panel, at most 30 words"),
+          missing: { type: "array", minItems: 0, maxItems: 5, items: object({ skill: text("The skill, exactly as given"), advice: text("What to do, at most 20 words") }) },
+          stretched: { type: "array", minItems: 0, maxItems: 5, items: object({ skill: text("The skill, exactly as given"), advice: text("What to do, with numbers, at most 20 words") }) },
+          busy: { type: "array", minItems: 0, maxItems: 3, items: object({ id: text("The id of the panel member, exactly as given"), advice: text("How to share the work, with numbers, at most 20 words") }) },
+        }),
+        read: ({ summary, missing, stretched, busy }) => {
+          const ok = (l: unknown): l is any[] => Array.isArray(l) && l.every((g) => isText(g?.skill, 60) && names.includes(g.skill.toLowerCase()) && isText(g.advice, 400));
+          const people = busy === undefined ? [] : busy;
+          const okPeople = Array.isArray(people) && people.every((b) => memberIds.includes(b?.id) && isText(b.advice, 400));
+          return isText(summary, 800) && ok(missing) && ok(stretched) && okPeople
+            ? { summary, missing: missing.slice(0, 5), stretched: stretched.slice(0, 5), busy: (people as any[]).slice(0, 3) }
+            : null;
+        },
+      };
+    },
+  },
+
+  clientReport: {
+    result: "clientReport",
+    prepare(input) {
+      const { thisWeek, lastWeek, now } = asFields(input);
+      if (!isData(thisWeek, 1500) || !isData(lastWeek, 1500) || !isData(now, 1000)) return null;
+      return {
+        instruction:
+          "You write a short weekly hiring report that a hiring company sends to its own managers. You get counts for the last 7 days, the 7 days before, " +
+          "and how hiring stands right now. Say what went well and what the problems are, using the real numbers, and give up to 3 things to do this week. " +
+          "Do not invent numbers or names. " + STYLE + DATA_ONLY,
+        data: { thisWeek, lastWeek, now },
+        schema: object({
+          headline: text("The main point of the week, at most 30 words"),
+          wentWell: list("Something that went well, with numbers, at most 20 words", 4),
+          problems: list("A problem, with numbers, at most 20 words", 4),
+          actions: list("Something to do this week, at most 20 words", 3, 1),
+        }),
+        read: ({ headline, wentWell, problems, actions }) =>
+          isText(headline, 800) && isTextList(wentWell) && isTextList(problems) && isTextList(actions)
+            ? { headline, wentWell: wentWell.slice(0, 4), problems: problems.slice(0, 4), actions: actions.slice(0, 3) }
+            : null,
+      };
+    },
+  },
+
+  todayList: {
+    result: "todayList",
+    prepare(input) {
+      const { items } = asFields(input);
+      if (!Array.isArray(items) || items.length < 1 || items.length > 30) return null;
+      const KINDS = ["no_interview", "feedback_missing", "decision_overdue", "follow_up_due"];
+      const ids: string[] = [];
+      for (const it of items) {
+        const { id, kind, daysWaiting, skill, job, rating } = asFields(it);
+        if (!isText(id, 10) || !KINDS.includes(kind as string) || !isNumber(daysWaiting, 0, 10_000)) return null;
+        if (!isOptionalText(skill, 60) || !isOptionalText(job, 150) || !(rating === null || rating === undefined || isNumber(rating, 0, 5))) return null;
+        ids.push(id);
+      }
+      return {
+        instruction:
+          "You help a recruiter at a hiring company plan today. You get candidates who are waiting on the recruiter: no_interview (not booked for an interview yet), " +
+          "feedback_missing (interviewed but no score yet), decision_overdue (interviewed and scored, but no decision), follow_up_due (a follow-up date has passed). " +
+          "Each has the days waiting, the skill, the job and the latest rating if any. Put them in order, most urgent first, with why in a few words " +
+          "and the next step. Refer to candidates only by their id. " + STYLE + DATA_ONLY,
+        data: { items },
+        schema: object({
+          summary: text("One sentence about today, at most 25 words"),
+          order: {
+            type: "array", minItems: 1, maxItems: 30,
+            items: object({ id: text("The id, exactly as given"), why: text("Why now, at most 15 words"), step: text("The next step, at most 15 words") }),
+          },
+        }),
+        read: ({ summary, order }) =>
+          isText(summary, 800) && Array.isArray(order) && order.every((o) => ids.includes(o?.id) && isText(o.why, 300) && isText(o.step, 300))
+            ? { summary, order: order.filter((o, i) => order.findIndex((x) => x.id === o.id) === i) }
+            : null,
+      };
+    },
+  },
+
+  roundPlan: {
+    result: "roundPlan",
+    prepare(input) {
+      const { title, skills, experience, workMode } = asFields(input);
+      if (!isText(title, 150) || !isList(skills, 15, 60) || skills.length === 0 || !isText(experience, 40) || !isOptionalText(workMode, 20)) return null;
+      const TYPES = ["Technical", "Managerial", "HR"];
+      return {
+        instruction:
+          "You help a recruiter at a hiring company plan the interview rounds for one job. From the job title, skills and years of experience, " +
+          "suggest 2 to 5 rounds in order. Junior jobs need fewer rounds, senior jobs may need a design or managerial round. " +
+          "For each round give a short name, its type (Technical, Managerial or HR), up to 4 things it checks, and how many minutes it takes. " + STYLE + DATA_ONLY,
+        data: { title, skills, experience, workMode: workMode ?? "" },
+        schema: object({
+          summary: text("One sentence on why these rounds, at most 30 words"),
+          rounds: {
+            type: "array", minItems: 2, maxItems: 5,
+            items: object({
+              name: text("Name of the round, at most 6 words"),
+              type: { type: "string", enum: TYPES },
+              checks: list("One thing this round checks, at most 12 words", 4, 1),
+              minutes: { type: "number", description: "Length of the round in minutes" },
+            }),
+          },
+        }),
+        read: ({ summary, rounds }) =>
+          isText(summary, 800) && Array.isArray(rounds) && rounds.length >= 1 &&
+            rounds.every((r) => isText(r?.name, 80) && TYPES.includes(r.type) && isTextList(r.checks) && isNumber(r.minutes, 10, 240))
+            ? { summary, rounds: rounds.slice(0, 5).map((r) => ({ ...r, checks: r.checks.slice(0, 4), minutes: Math.round(r.minutes) })) }
+            : null,
+      };
+    },
+  },
+
+  candidateQuestions: {
+    result: "candidateQuestions",
+    prepare(input) {
+      const { job, candidate, round, resume, earlier } = asFields(input);
+      const { title, skills } = asFields(job);
+      const { skill, years, designation } = asFields(candidate);
+      if (!isText(title, 150) || !isList(skills, 15, 60) || !isText(round, 60)) return null;
+      if (!isOptionalText(skill, 60) || !isNumber(years, 0, 60) || !isOptionalText(designation, 100) || !isOptionalText(resume, 4000)) return null;
+      if (!Array.isArray(earlier) || earlier.length > 5) return null;
+      for (const e of earlier) {
+        const { round: r, rating, didWell, workOn } = asFields(e);
+        if (!isOptionalText(r, 60) || !(rating === null || isNumber(rating, 0, 5)) || !isOptionalText(didWell, 500) || !isOptionalText(workOn, 500)) return null;
+      }
+      return {
+        instruction:
+          "You help an interviewer at a hiring company prepare questions for one candidate in one round. You get the job, the candidate's skill, " +
+          "years and current job title, part of the resume, and feedback from earlier rounds. Write 5 questions for this round: test what the resume claims, " +
+          "dig into what earlier rounds said to work on, and do not repeat what earlier rounds already showed well. For each, say why to ask it and what a good answer shows. " +
+          "Never ask about age, family, health, religion or anything personal. " + STYLE + DATA_ONLY,
+        data: { job: { title, skills }, candidate: { skill: skill ?? "", years, designation: designation ?? "" }, round, resume: resume ?? "", earlier },
+        schema: object({
+          focus: text("What this round should focus on for this candidate, at most 35 words"),
+          questions: {
+            type: "array", minItems: 3, maxItems: 6,
+            items: object({
+              question: text("The question, at most 35 words"),
+              why: text("Why ask it, at most 20 words"),
+              goodAnswer: text("What a good answer shows, at most 25 words"),
+            }),
+          },
+        }),
+        read: ({ focus, questions }) =>
+          isText(focus, 1000) && Array.isArray(questions) && questions.length > 0 && questions.every((q) => isText(q?.question, 800) && isText(q.why, 500) && isText(q.goodAnswer, 600))
+            ? { focus, questions: questions.slice(0, 6) }
+            : null,
+      };
+    },
+  },
+
+  scheduleMatch: {
+    result: "scheduleMatch",
+    prepare(input) {
+      const { interview, options } = asFields(input);
+      const { skills, round } = asFields(interview);
+      if (!isList(skills, 8, 60) || skills.length === 0 || !isText(round, 60)) return null;
+      if (!Array.isArray(options) || options.length < 1 || options.length > 20) return null;
+      const ids: string[] = [];
+      for (const o of options) {
+        const { id, skills: s, rating, done, bookedThisWeek, day, time, verified } = asFields(o);
+        if (!isText(id, 10) || !isList(s, 20, 60) || !isNumber(rating, 0, 5) || !isNumber(done, 0, 100_000) || !isNumber(bookedThisWeek, 0, 1000)) return null;
+        if (!isText(day, 40) || !isText(time, 20) || typeof verified !== "boolean") return null;
+        ids.push(id);
+      }
+      return {
+        instruction:
+          "You help a recruiter book an interview. You get the skills and round, and options: each is one interviewer at one free time in the next 7 days, " +
+          "with their skills, rating, interviews done, interviews already booked this week and whether they are verified. " +
+          "Pick up to 3 options, best first: the skills must match, prefer verified interviewers with good ratings who are not overloaded, and sooner is better. " +
+          "Refer to options only by their id. " + STYLE + DATA_ONLY,
+        data: { interview: { skills, round }, options },
+        schema: object({
+          summary: text("One sentence about the choice, at most 25 words"),
+          picks: {
+            type: "array", minItems: 0, maxItems: 3,
+            items: object({ id: text("The id of the option, exactly as given"), reason: text("Why this option, at most 20 words") }),
+          },
+        }),
+        read: ({ summary, picks }) =>
+          isText(summary, 800) && Array.isArray(picks) && picks.every((p) => ids.includes(p?.id) && isText(p.reason, 400))
+            ? { summary, picks: picks.filter((p, i) => picks.findIndex((x) => x.id === p.id) === i).slice(0, 3) }
+            : null,
+      };
+    },
+  },
+
+  agencyBrief: {
+    result: "agencyBrief",
+    prepare(input) {
+      const { job, notSelectedFor, selectedFor } = asFields(input);
+      const { title, skills, experience, city, workMode, pay } = asFields(job);
+      if (!isText(title, 150) || !isList(skills, 15, 60) || !isText(experience, 40) || !isOptionalText(city, 60) || !isOptionalText(workMode, 20) || !isOptionalText(pay, 60)) return null;
+      if (!isList(notSelectedFor, 10, 500) || !isList(selectedFor, 5, 500)) return null;
+      return {
+        instruction:
+          "You write a short message from a hiring company's recruiter to the recruitment agencies working on one job. Say what kind of candidate to send: " +
+          "skills, years, city and work mode, and the pay range. If you get reasons why earlier candidates were not selected, say what to check before sending someone. " +
+          "If you get what selected candidates did well, say what to look for. Keep it friendly and short, at most 150 words. Do not invent pay or numbers. " + STYLE + DATA_ONLY,
+        data: { job: { title, skills, experience, city: city ?? "", workMode: workMode ?? "", pay: pay ?? "" }, notSelectedFor, selectedFor },
+        schema: object({
+          subject: text("Email subject, at most 12 words"),
+          message: text("The message, at most 150 words"),
+        }),
+        read: ({ subject, message }) => (isText(subject, 200) && isText(message, 2500) ? { subject, message } : null),
       };
     },
   },

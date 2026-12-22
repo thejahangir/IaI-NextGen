@@ -206,8 +206,9 @@ DECLARE r record;
 BEGIN
   FOR r IN SELECT * FROM (VALUES
     ('candidates',   '{"Antern Client": ["status"], "Vendor": ["status"], "Vendor Recruiter": ["status"]}'),
-    ('interviews',   '{"Antern Client": ["scheduled_at", "interviewer_id", "meeting_link", "status"]}'),
-    ('jobs',         '{"Antern Client": ["status", "assigned_to"]}'),
+    -- panel_id and department_id come from panels_departments.sql.
+    ('interviews',   '{"Antern Client": ["scheduled_at", "interviewer_id", "meeting_link", "status", "panel_id"]}'),
+    ('jobs',         '{"Antern Client": ["status", "assigned_to", "department_id"]}'),
     ('follow_ups',   '{"Vendor": ["status"], "Vendor Recruiter": ["status"]}'),
     ('iai_users',    '{"Account Manager": ["phone", "city", "department"]}'),
     ('vendors',      '{"Antern Client": ["name", "email", "phone", "contract_start", "contract_end"],

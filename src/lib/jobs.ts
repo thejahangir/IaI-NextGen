@@ -47,7 +47,15 @@ export interface PostedJob extends Job {
   status: string;
   postedBy: string;
   internal: Partial<JobInternal>;
+  /** The company department the job is for. Empty when none is chosen. */
+  departmentId: string;
+  department: string;
 }
+
+/** True once supabase/panels_departments.sql has run and jobs can name a department. */
+let departmentsLinked = false;
+export const jobsHaveDepartments = () => departmentsLinked;
+const missingColumn = (code?: string) => code === '42703' || code === 'PGRST200' || code === 'PGRST204';
 
 const JOB_COLUMNS = 'id, title, company_id, city_id, work_mode, job_type, skills, min_experience, max_experience, min_pay, max_pay, description, starts_on, ends_on, companies(name), cities(name)';
 
@@ -100,13 +108,17 @@ export async function fetchAppliedJobs(ids: string[]): Promise<Job[]> {
 /** Every job with its recruiter details, newest first. For the Post Job pages. */
 export async function fetchPostedJobs(): Promise<PostedJob[]> {
   if (!supabase) throw new Error('Supabase is not connected. Check the .env.local file.');
-  const { data, error } = await supabase
-    .from('jobs')
-    .select(`${JOB_COLUMNS}, job_code, status, posted_by, internal`)
-    .order('created_at', { ascending: false })
-    .order('job_code', { ascending: false })
-    .limit(500);
-  if (error) {
+  const read = (extra: string) =>
+    supabase!
+      .from('jobs')
+      .select(`${JOB_COLUMNS}, job_code, status, posted_by, internal${extra}`)
+      .order('created_at', { ascending: false })
+      .order('job_code', { ascending: false })
+      .limit(500);
+  let { data, error } = await read(', department_id, department:company_departments(name)');
+  departmentsLinked = !error;
+  if (error && missingColumn(error.code)) ({ data, error } = await read(''));
+  if (error || !data) {
     const noTable = error.code === 'PGRST205' || error.code === '42P01';
     throw new Error(noTable ? 'The jobs table does not exist yet. Run supabase/jobs.sql in the Supabase SQL Editor.' : LOAD_FAILED);
   }
@@ -117,11 +129,13 @@ export async function fetchPostedJobs(): Promise<PostedJob[]> {
     status: row.status,
     postedBy: row.posted_by ?? '',
     internal: row.internal ?? {},
+    departmentId: row.department_id ?? '',
+    department: unwrapRel<{ name: string }>(row.department)?.name ?? '',
   }));
 }
 
 /** Adds a job, or changes it when it has an id. Throws an Error whose message can be shown. */
-export async function saveJob(job: Omit<PostedJob, 'id' | 'company' | 'city' | 'primarySkill'>, id?: string) {
+export async function saveJob(job: Omit<PostedJob, 'id' | 'company' | 'city' | 'primarySkill' | 'department'>, id?: string) {
   const failed = 'The job could not be saved. Check your connection and try again.';
   if (!supabase) throw new Error(failed);
   const row = {
@@ -142,6 +156,7 @@ export async function saveJob(job: Omit<PostedJob, 'id' | 'company' | 'city' | '
     status: job.status,
     posted_by: job.postedBy || null,
     internal: job.internal,
+    ...(departmentsLinked && { department_id: job.departmentId || null }),
   };
   const { data, error } = id
     ? await ownMessage(supabase.from('jobs').update(row).eq('id', id).select('id'))

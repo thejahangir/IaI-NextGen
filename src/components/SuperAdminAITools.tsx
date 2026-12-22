@@ -71,7 +71,7 @@ export function CopyButton({ text, label = 'Copy' }: { text: string; label?: str
 }
 
 /** Start time of a free time such as "10:00 - 11:00" or "2:30 PM", as minutes after midnight. */
-function slotStart(slot: string): number | null {
+export function slotStart(slot: string): number | null {
   const m = slot.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/i);
   if (!m) return null;
   let hour = Number(m[1]);
@@ -83,7 +83,7 @@ function slotStart(slot: string): number | null {
 }
 
 /** Skills of every interviewer, from the main skill and their skill profiles. Keyed by interviewer id. */
-async function interviewerSkills() {
+export async function interviewerSkills() {
   if (!supabase) throw new Error(LOAD_FAILED);
   const [people, profiles] = await Promise.all([
     supabase.from('interviewers').select('id, account_id, full_name, rating_avg, total_interviews, is_verified, is_available, skill:skills(name)'),

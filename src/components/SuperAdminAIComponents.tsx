@@ -8,6 +8,7 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import SidePanel from './SidePanel';
+import { withoutNames } from './HiringAIComponents';
 import { PanelError, PanelLoading, PointList, secondaryButton } from './panelParts';
 import { callAI, useAI } from '../lib/ai';
 
@@ -157,6 +158,25 @@ export function AdminBriefingCard({
   );
 }
 
+/** Keys that hold a name, contact detail, link or record id. They never leave the browser. */
+const PERSONAL_KEY = /^(name|full_?name|candidate_?name|first_?name|last_?name|interviewer_?name|recruiter(_?name)?|email(_?id)?|phone|mobile(_?number)?|contact.*|address|company(_?name)?|client(_?name)?|vendor(_?name)?|agency(_?name)?|linkedin|github|avatar|photo|.*url|resume.*|id|db_?id|.*_id|.*Id)$/i;
+const NAME_KEY = /^(name|full_?name|candidate_?name|first_?name|last_?name)$/i;
+
+/** A copy of the record without names, contact details, links or ids. Names inside free text become "the candidate". */
+export function withoutPersonal(subject: Record<string, unknown>): Record<string, unknown> {
+  const names = Object.entries(subject).filter(([k, v]) => NAME_KEY.test(k) && typeof v === 'string').map(([, v]) => v as string);
+  const clean = (v: unknown, depth: number): unknown => {
+    if (typeof v === 'string') return withoutNames(v, names);
+    if (Array.isArray(v)) return depth > 3 ? [] : v.slice(0, 30).map((x) => clean(x, depth + 1));
+    if (v && typeof v === 'object') {
+      if (depth > 3) return {};
+      return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([k]) => !PERSONAL_KEY.test(k)).map(([k, x]) => [k, clean(x, depth + 1)]));
+    }
+    return v;
+  };
+  return clean(subject, 0) as Record<string, unknown>;
+}
+
 /** Slide-over AI panel for assessing a candidate, panelist, bypass request, or release match. */
 export function AdminTriagePanel({
   open,
@@ -184,7 +204,7 @@ export function AdminTriagePanel({
     if (!subject) return;
     void ai.run(async () => {
       const res = await callAI(
-        { candidateTriage: { mode, subject } },
+        { candidateTriage: { mode, subject: withoutPersonal(subject) } },
         'Could not analyze this record right now. Please try again.'
       );
       if (res.candidateTriage) setData(res.candidateTriage as CandidateTriageResult);

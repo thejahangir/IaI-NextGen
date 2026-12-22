@@ -36,6 +36,7 @@ import { supabase, unwrapRel } from "../../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { resolveClientCompany } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { ClientReportCard, SlowHiringCard } from "../../components/HiringTeamAITools";
 
 export default function AnternClientDashboard() {
   const { user } = useAuth();
@@ -173,6 +174,10 @@ export default function AnternClientDashboard() {
           topSkills: stats.profilesBySkillData.slice(0, 5),
         }}
       />
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+        <SlowHiringCard />
+        <ClientReportCard />
+      </div>
 
       {/* Top Stat Cards (Bonus for better UX) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

@@ -51,6 +51,7 @@ import { useAuth } from "../../lib/auth";
 import { supabase, toLocalDateString, unwrapRel } from "../../../lib/supabase";
 import { callAI, useAI } from "../../lib/ai";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
+import { AllRoundsNote, CandidateQuestionsPanel, PanelMemberSelect, ScheduleSuggest, type CandidateForQuestions } from "../../components/HiringTeamAITools";
 
 const STATUS_COLORS: Record<string, string> = {
   Scheduled: "bg-blue-50 text-blue-600 border-blue-200",
@@ -108,6 +109,7 @@ export default function AnternRecruiterPostingProfiles() {
 
   // Modals state
   const [viewProfileModal, setViewProfileModal] = useState<any>(null);
+  const [questionsFor, setQuestionsFor] = useState<CandidateForQuestions | null>(null);
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [addCandidateModalOpen, setAddCandidateModalOpen] = useState(false);
 
@@ -132,7 +134,9 @@ export default function AnternRecruiterPostingProfiles() {
     interviewerId: "",
     roundName: "Technical Round 1",
     meetingLink: "",
+    panelId: "",
   });
+  const [panelReady, setPanelReady] = useState(false);
 
   // History Modal form state
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
@@ -211,6 +215,8 @@ export default function AnternRecruiterPostingProfiles() {
           designation: p.designation,
           primarySkill: p.primarySkill,
           experience: p.experience,
+          experienceYears: p.experienceYears,
+          jobCode: p.jobCode || id || "",
           createdDate: p.createdDate,
           interviewDate: schedIso ? toLocalDateString(new Date(schedIso)) : p.interviewDate,
           interviewTime: schedIso
@@ -423,6 +429,7 @@ export default function AnternRecruiterPostingProfiles() {
             round_name: rescheduleData.roundName || "Technical Round 1",
             meeting_link: rescheduleData.meetingLink || null,
             status: "scheduled",
+            ...(panelReady && { panel_id: rescheduleData.panelId || null }),
           })
           .eq("id", selectedScheduleProfile.interviewId);
         if (error) return;
@@ -436,6 +443,7 @@ export default function AnternRecruiterPostingProfiles() {
           scheduled_at: scheduledAt,
           meeting_link: rescheduleData.meetingLink || null,
           status: "scheduled",
+          ...(panelReady && { panel_id: rescheduleData.panelId || null }),
         });
         if (error) return;
       }
@@ -762,6 +770,24 @@ export default function AnternRecruiterPostingProfiles() {
                         >
                           <Sparkles className="w-4 h-4" />
                         </button>
+                        <button
+                          onClick={() =>
+                            setQuestionsFor({
+                              dbId: p.dbId,
+                              name: p.name,
+                              jobCode: p.jobCode,
+                              primarySkill: p.primarySkill,
+                              experience: `${p.experienceYears ?? p.experience} years`,
+                              designation: p.designation || "",
+                              roundName: p.roundName,
+                              resumeUrl: p.resumeUrl,
+                            })
+                          }
+                          className="p-1.5 text-[#0085F7] bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                          title="Questions for This Candidate"
+                        >
+                          <MessageSquare className="w-4 h-4" />
+                        </button>
                         <button onClick={() => { setViewProfileModal(p); recordProfileView({ candidate: p.dbId }); }} className="p-1.5 text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors" title="View Profile">
                           <Eye className="w-4 h-4" />
                         </button>
@@ -788,6 +814,7 @@ export default function AnternRecruiterPostingProfiles() {
                               interviewerId: p.interviewerId || interviewers[0]?.id || "",
                               roundName: p.roundName || "Technical Round 1",
                               meetingLink: p.meetingUrl || "",
+                              panelId: "",
                             });
                             setScheduleModalOpen(true);
                           }}
@@ -903,6 +930,18 @@ export default function AnternRecruiterPostingProfiles() {
                     )}
                   </div>
                 </div>
+                <AllRoundsNote
+                  key={viewProfileModal.dbId}
+                  candidate={{
+                    dbId: viewProfileModal.dbId,
+                    name: viewProfileModal.name,
+                    primarySkill: viewProfileModal.primarySkill,
+                    experience: viewProfileModal.experience,
+                    status: viewProfileModal.status,
+                    jobCode: viewProfileModal.jobCode,
+                    rating: viewProfileModal.rating,
+                  }}
+                />
               </div>
             </motion.div>
           </div>
@@ -1011,6 +1050,19 @@ export default function AnternRecruiterPostingProfiles() {
                         />
                       </div>
                     </div>
+                    <PanelMemberSelect
+                      companyId={selectedScheduleProfile.companyId}
+                      interviewId={selectedScheduleProfile.interviewId}
+                      value={rescheduleData.panelId}
+                      onChange={(panelId) => setRescheduleData((d) => ({ ...d, panelId }))}
+                      onReady={setPanelReady}
+                    />
+                    <ScheduleSuggest
+                      skill={selectedScheduleProfile.primarySkill}
+                      round={rescheduleData.roundName}
+                      slots={TIME_SLOTS}
+                      onPick={(pick) => setRescheduleData((d) => ({ ...d, interviewerId: pick.interviewerId, date: pick.date, time: pick.time }))}
+                    />
                     <div>
                       <label className="block text-sm font-bold text-slate-700 mb-1.5">Date</label>
                       <input type="date" value={rescheduleData.date} onChange={(e) => setRescheduleData({ ...rescheduleData, date: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium" />
@@ -1312,6 +1364,8 @@ export default function AnternRecruiterPostingProfiles() {
           </div>
         )}
       </AnimatePresence>
+
+      <CandidateQuestionsPanel candidate={questionsFor} onClose={() => setQuestionsFor(null)} />
 
       <AdminTriagePanel
         open={triageOpen}

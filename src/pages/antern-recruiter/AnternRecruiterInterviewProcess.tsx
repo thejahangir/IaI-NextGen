@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase } from "../../../lib/supabase";
 import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
+import { RoundPlanCard } from "../../components/HiringTeamAITools";
 
 const STANDARD_ROUNDS = [
   "IAI Technical Screening",
@@ -182,6 +183,7 @@ export default function AnternRecruiterInterviewProcess() {
           rounds: data.map((d) => ({ round: d.round, step: d.step, description: d.description })),
         }}
       />
+      <RoundPlanCard onSaved={() => void loadProcesses()} />
 
       {/* Grid */}
       <div className="bg-white border border-border/50 rounded-xl overflow-hidden shadow-sm">
