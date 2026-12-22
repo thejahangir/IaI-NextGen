@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, ChevronDown, ChevronUp, Plus, Trash2, X } from 'lucide-react';
 import { supabase, toLocalDateString } from '../../lib/supabase';
 import { useAuth } from '../lib/auth';
-import { fetchJobChoices, JOB_STATUSES, JOB_TYPES, saveJob, WORK_MODES, type PostedJob } from '../lib/jobs';
+import { fetchJobChoices, JOB_STATUSES, JOB_TYPES, jobsHaveDepartments, saveJob, WORK_MODES, type PostedJob } from '../lib/jobs';
 import { skillKey } from '../lib/skills';
 import JobDescriptionField from './JobDescriptionField';
 import { SearchableSelect } from './SearchableSelect';
@@ -31,6 +31,7 @@ const daysFromNow = (days: number) => {
 const startValues = (job: PostedJob | null, suggestedCode: string) => ({
   jobTitle: job?.jobTitle ?? '',
   companyId: job?.companyId ?? '',
+  departmentId: job?.departmentId ?? '',
   jobType: job?.jobType ?? 'Full Time',
   jobCode: job?.jobCode ?? suggestedCode,
   status: job?.status ?? 'Active',
@@ -103,6 +104,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
   const [choices, setChoices] = useState({ companies: [], cities: [], skills: [] } as Awaited<ReturnType<typeof fetchJobChoices>>);
   const [designationChoices, setDesignationChoices] = useState<{ value: string; label: string }[]>([]);
   const [domainChoices, setDomainChoices] = useState<{ value: string; label: string }[]>([]);
+  const [departments, setDepartments] = useState<{ id: string; name: string; companyId: string }[]>([]);
   const [openSection, setOpenSection] = useState('Job Info');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -113,9 +115,11 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
       fetchJobChoices(),
       supabase ? supabase.from('company_designations').select('name').order('name') : Promise.resolve({ data: [] }),
       supabase ? supabase.from('company_domains').select('name').order('name') : Promise.resolve({ data: [] }),
+      supabase ? supabase.from('company_departments').select('id, name, company_id').order('name') : Promise.resolve({ data: [] }),
     ]).then(
-      ([c, desRes, domRes]) => {
+      ([c, desRes, domRes, depRes]) => {
         if (!active) return;
+        setDepartments(((depRes.data ?? []) as any[]).map((d) => ({ id: d.id, name: d.name, companyId: d.company_id ?? '' })));
         setChoices(c);
         const desNames = Array.from(new Set<string>((desRes.data ?? []).map((r: any) => r.name).filter(Boolean)));
         const domNames = Array.from(new Set<string>((domRes.data ?? []).map((r: any) => r.name).filter(Boolean)));
@@ -135,6 +139,16 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
   const withCurrent = (options: { value: string; label: string }[], value: string, label = value) =>
     !value || options.some((o) => o.value === value) ? options : [...options, { value, label }];
 
+  // A department belongs to one company, so a new company clears it.
+  useEffect(() => {
+    const dep = departments.find((d) => d.id === values.departmentId);
+    if (dep && dep.companyId !== values.companyId) setValues((v) => ({ ...v, departmentId: '' }));
+  }, [values.companyId, departments]);
+  const departmentChoices = [
+    { value: '', label: 'No department' },
+    ...departments.filter((d) => d.companyId === values.companyId).map((d) => ({ value: d.id, label: d.name })),
+  ];
+
   const save = async () => {
     if (saving) return;
     const problem = findProblem(values, secondary);
@@ -151,6 +165,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
         jobCode: values.jobCode.trim(),
         jobTitle: values.jobTitle.trim(),
         companyId: values.companyId,
+        departmentId: values.departmentId,
         cityId: values.cityId,
         workMode: values.workMode,
         jobType: values.jobType,
@@ -181,7 +196,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
       <input type="text" aria-label={label} placeholder={label} {...props} value={values[field]} onChange={(e) => set(field)(e.target.value)} className={input} />
     </Labelled>
   );
-  const select = (field: 'companyId' | 'jobType' | 'status' | 'domain' | 'designation' | 'primarySkill' | 'cityId' | 'workMode', label: string, options: { value: string; label: string }[]) => (
+  const select = (field: 'companyId' | 'departmentId' | 'jobType' | 'status' | 'domain' | 'designation' | 'primarySkill' | 'cityId' | 'workMode', label: string, options: { value: string; label: string }[]) => (
     <Labelled label={label}>
       <SearchableSelect options={options} value={values[field]} onChange={set(field)} placeholder={label} className="w-full h-11" />
     </Labelled>
@@ -229,6 +244,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
               {select('companyId', 'Company *', withCurrent(choices.companies, values.companyId, job?.company))}
               {select('jobType', 'Job Type *', asChoices(JOB_TYPES))}
               {textInput('jobCode', 'Job Code *', { maxLength: 30 })}
+              {jobsHaveDepartments() && select('departmentId', values.companyId ? 'Department' : 'Department (choose a company first)', withCurrent(departmentChoices, values.departmentId, job?.department))}
               <JobDescriptionField
                 value={values.description}
                 onChange={set('description')}

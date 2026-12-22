@@ -400,7 +400,7 @@ const SUGGESTION_TONE: Record<string, string> = {
 };
 
 /** In the profile details: one summary from all of the candidate's interviews. */
-export function HiringSummary({ subject }: { subject: CompareSubject; key?: string }) {
+export function HiringSummary({ subject, title = 'Hiring decision summary' }: { subject: CompareSubject; title?: string; key?: string }) {
   const [result, setResult] = useState(null as SummaryResult | null);
   const { loading, error, run } = useAI(SUMMARY_FALLBACK);
   const rated = subject.interviews.filter((i) => i.rating !== null || i.didWell || i.workOn || i.feedback);
@@ -422,7 +422,7 @@ export function HiringSummary({ subject }: { subject: CompareSubject; key?: stri
         <div>
           <p className="text-sm font-bold text-slate-800 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-            Hiring decision summary
+            {title}
           </p>
           <p className="text-xs text-slate-900 mt-0.5">
             {rated.length === 0 ? 'Appears after the first interview with feedback.' : `From ${rated.length} ${rated.length === 1 ? 'interview' : 'interviews'}. No name or contact details are sent out.`}
@@ -446,7 +446,7 @@ export function HiringSummary({ subject }: { subject: CompareSubject; key?: stri
           <span className={cn('inline-flex px-2.5 py-1 rounded-full text-xs font-bold', SUGGESTION_TONE[result.suggestion] ?? 'bg-slate-100 text-slate-700')}>
             Suggestion: {result.suggestion}
           </span>
-          <p className="text-slate-700 leading-relaxed">{result.summary}</p>
+          <p className="text-slate-900 leading-relaxed">{result.summary}</p>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <PointList title="Strengths" className="text-emerald-700" points={result.strengths} empty="None found." />
             <PointList title="Risks" className="text-rose-700" points={result.risks} empty="None found." />

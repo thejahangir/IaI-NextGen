@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Plus, RotateCw, Edit, ListChecks, Users, AlertCircle, Briefcase, User, Eye, X, Calendar, MoreVertical, Trash2, Copy, Check, Sparkles, Loader2 } from "lucide-react";
+import { Search, RotateCcw, Plus, RotateCw, Edit, ListChecks, Users, AlertCircle, Briefcase, User, Eye, X, Calendar, MoreVertical, Trash2, Copy, Check, Sparkles, Loader2, Send } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ApplicantsPanel from "../../components/ApplicantsPanel";
 import JobFormModal from "../../components/JobFormModal";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { AdminBriefingCard, AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
+import { AgencyBriefPanel, RoundPlanPanel } from "../../components/HiringTeamAITools";
 import { useApplicantCounts } from "../../lib/applications";
 import { experienceText, locationText, payText, statusText, usePostedJobs, type PostedJob } from "../../lib/jobs";
 import { appendAuditHistory, fetchEscalationsList, fetchLookupOptions, shareJob, updateEscalationInDb } from "../../lib/portalData";
@@ -21,7 +22,7 @@ const nextJobCode = (jobs: PostedJob[]) =>
 /** Dropdown choices from the jobs themselves, without repeats. */
 const choicesFrom = (names: string[]) => [...new Set(names.filter(Boolean))].sort().map((name) => ({ label: name, value: name }));
 
-function JobActionMenu({ item, onView, onEdit, onAddVendor, onEscalation, onInterviewProcess }: { item: any, onView: (item: any) => void, onEdit: (item: any) => void, onAddVendor: (item: any) => void, onEscalation: (item: any) => void, onInterviewProcess: (item: any) => void }) {
+function JobActionMenu({ item, onView, onEdit, onAddVendor, onEscalation, onInterviewProcess, onSuggestRounds, onBrief }: { item: any, onView: (item: any) => void, onEdit: (item: any) => void, onAddVendor: (item: any) => void, onEscalation: (item: any) => void, onInterviewProcess: (item: any) => void, onSuggestRounds: (item: any) => void, onBrief: (item: any) => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -94,8 +95,14 @@ function JobActionMenu({ item, onView, onEdit, onAddVendor, onEscalation, onInte
             <button onClick={() => { setIsOpen(false); onInterviewProcess(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
               <ListChecks className="w-4 h-4 text-primary" /> Interview Process
             </button>
+            <button onClick={() => { setIsOpen(false); onSuggestRounds(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
+              <Sparkles className="w-4 h-4 text-primary" /> Suggest Interview Rounds
+            </button>
             <button onClick={() => { setIsOpen(false); onAddVendor(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
               <Users className="w-4 h-4 text-primary" /> Add Vendors
+            </button>
+            <button onClick={() => { setIsOpen(false); onBrief(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
+              <Send className="w-4 h-4 text-primary" /> Brief for Agencies
             </button>
             <div className="h-px bg-border/50 my-1 mx-2" />
             <button onClick={() => { setIsOpen(false); onEscalation(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors">
@@ -136,6 +143,8 @@ export default function AnternRecruiterPostJob() {
 
   // Add Vendors Modal states (live Supabase vendors + job_vendors)
   const [showVendorModal, setShowVendorModal] = useState(false);
+  const [roundsFor, setRoundsFor] = useState<PostedJob | null>(null);
+  const [briefFor, setBriefFor] = useState<PostedJob | null>(null);
   const [vendorJob, setVendorJob] = useState<any>(null);
   const [allVendors, setAllVendors] = useState<any[]>([]);
   const [addedVendors, setAddedVendors] = useState<any[]>([]);
@@ -472,6 +481,8 @@ export default function AnternRecruiterPostJob() {
                         onAddVendor={(job) => handleAddVendor(job)}
                         onEscalation={(job) => handleEscalation(job)}
                         onInterviewProcess={() => { navigate("/dashboard/antern-recruiter/interview-process"); }}
+                        onSuggestRounds={(job) => setRoundsFor(job)}
+                        onBrief={(job) => setBriefFor(job)}
                       />
                     </div>
                   </td>
@@ -932,6 +943,9 @@ export default function AnternRecruiterPostJob() {
           </>
         )}
       </AnimatePresence>
+
+      <RoundPlanPanel job={roundsFor} onClose={() => setRoundsFor(null)} />
+      <AgencyBriefPanel job={briefFor} onClose={() => setBriefFor(null)} />
 
       <AdminTaxonomyPanel
         open={aiVendorOpen}

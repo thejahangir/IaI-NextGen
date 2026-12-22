@@ -28,6 +28,7 @@ import {
 } from "recharts";
 import { supabase, toLocalDateString } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { TodayListCard } from "../../components/HiringTeamAITools";
 
 const COLORS = ['#94a3b8', '#60a5fa', '#3b82f6', '#10b981'];
 
@@ -303,6 +304,7 @@ export default function AnternRecruiterDashboard() {
           funnelData,
         }}
       />
+      <TodayListCard />
 
       {/* KPIs Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -23,6 +23,7 @@ import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { resolveClientCompany } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { AgencyScoreCard } from "../../components/HiringTeamAITools";
 
 export default function AnternClientVendors() {
   const { user } = useAuth();
@@ -239,6 +240,7 @@ export default function AnternClientVendors() {
             .map((v) => v.name),
         }}
       />
+      <AgencyScoreCard />
 
       {/* Toolbar / Filter Panel */}
       <motion.div 
