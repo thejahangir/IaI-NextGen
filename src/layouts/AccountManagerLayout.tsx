@@ -22,6 +22,7 @@ import {
   LogOut,
   ChevronDown
 } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
@@ -55,7 +56,8 @@ const navItems: NavItem[] = [
       { title: "View Rating", href: "/dashboard/account-manager/company/view-rating", icon: Star },
       { title: "Profiles Dashboard", href: "/dashboard/account-manager/company/profiles-dashboard", icon: Layout },
     ]
-  }
+  },
+  { title: "IaI Assist", href: "/dashboard/account-manager/assist", icon: MessagesSquare },
 ];
 
 const AM_ACTION_TITLES: Record<ActivityActionType, string> = {

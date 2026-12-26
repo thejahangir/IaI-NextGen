@@ -73,6 +73,7 @@
 //   { prepNote: {...} }          preparation message for a candidate
 //   { resumeTips: {...} }        resume changes before sending
 //   { replyDraft: {...} }        reply to a client update
+//   { assist: {...} }            IaI Assist chat: what to count, and the answer around the numbers
 //   (Each answer comes back under the same name.)
 //
 // Only signed-in people can call this. It accepts short, checked inputs and counts every call.
@@ -162,6 +163,36 @@ const list = (description: string, maxItems: number, minItems = 0) =>
   ({ type: "array", minItems, maxItems, items: text(description) });
 const object = (properties: Fields, optional: string[] = []) =>
   ({ type: "object", properties, required: Object.keys(properties).filter((k) => !optional.includes(k)) });
+
+/** What each user type finds where, for IaI Assist's "how do I" answers. */
+const ASSIST_PAGES: Record<string, string> = {
+  "Candidate":
+    "Dashboard: next interview, skill ratings, next steps, applications. My Profile: personal and job details, skills, resume, privacy. " +
+    "Schedule Interview: pick a free day and time, a main skill and 3 to 5 other skills, tick the rules box, then Schedule Interview. " +
+    "Apply Jobs: search, sort and filter open jobs, Apply Now, see Applied Jobs. Viewed Profiles: companies that looked at the profile. " +
+    "Interview Tips: advice for interviews. Change or cancel an interview from the dashboard before it starts.",
+  "Interviewer":
+    "Dashboard: upcoming interviews and scores to give. Profile and Personal Info: own details. " +
+    "Schedule: add the days and time slots when free; candidates can only book these. Pickup Schedule: pick up booked interviews that need an interviewer.",
+  "SuperAdmin":
+    "Dashboard: totals. Add IAI User: staff logins. Client Escalation: problems raised by clients. Skills: primary and secondary skills. " +
+    "Interviews: all interviews, Edit Rating. Candidate: Registered Candidate, ByPass Payment Gateways. " +
+    "Interviewer: Interview Schedules (free times) and Registered Interviewers. Company: Add Profiles, All Profiles, Post Job, Interview Process, " +
+    "View Rating, Company OnBoard, Profiles Dashboard, Release Candidates. Todays Follow-ups. City.",
+  "Account Manager":
+    "Dashboard. All Posting: jobs. Client Escalation: problems raised by clients. " +
+    "Company: Add Profiles, All Profiles, Post Job, View Rating, Profiles Dashboard.",
+  "Antern Client":
+    "Dashboard. All Posting: our jobs and their candidates. Company Panels: our own interviewers. Department and Designation. " +
+    "Sub User: logins for colleagues. Vendor: agencies working for us. Company Profile. All Profiles: candidates. Domain.",
+  "Antern Recruiter":
+    "Dashboard. All Postings: jobs. Post JOB: add a job. Company Panels. Designation. All Profiles: candidates. Domain.",
+  "Vendor":
+    "Dashboard. All Posting: jobs shared with our agency; submit candidates there. Vendor User: our recruiters and the jobs they work on. " +
+    "All Profile: candidates we sent and their results.",
+  "Vendor Recruiter":
+    "Dashboard. All Posting: jobs shared with our agency; submit candidates there. All Profile: candidates we sent and their results.",
+};
 
 /** For each input name: the name of the result, and the task. `prepare` returns null for invalid input. */
 const FEATURES: Record<string, { result: string; prepare(input: unknown): Task | null }> = {
@@ -2335,6 +2366,73 @@ const FEATURES: Record<string, { result: string; prepare(input: unknown): Task |
         data: { kind, update, point: point ?? "", agency: agency ?? "" },
         schema: object({ reply: text("The reply, at most 90 words") }),
         read: ({ reply }) => (isText(reply, 1500) ? { reply } : null),
+      };
+    },
+  },
+
+  assist: {
+    result: "assist",
+    prepare(input) {
+      const { role, today, question, history, datasets } = asFields(input);
+      if (!isText(role, 40) || !Object.hasOwn(ASSIST_PAGES, role) || !isText(today, 10) || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return null;
+      if (!isText(question, 600) || !Array.isArray(datasets) || datasets.length > 15 || !isData(datasets, 90_000)) return null;
+      const turns = Array.isArray(history) ? history.slice(-6) : [];
+      if (!turns.every((t) => isText(asFields(t).question, 600) && isOptionalText(asFields(t).answer, 1500))) return null;
+      const weekday = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+      return {
+        instruction:
+          `You are IaI Assist, the helper inside IAmInterviewed, an interview service. You talk with a signed-in ${role}. Today is ${weekday}, ${today}, India time. ` +
+          "You get their question, the last few turns of the chat, and a description of the data this person may see: tables with field names, " +
+          "the kind of each field and, for short text fields, the values that occur. You never see the rows themselves. " +
+          "To answer questions about the data, plan up to 3 queries. The app runs them on the person's own data and puts the results into your reply. " +
+          "In reply, write {r1}, {r2} and so on where the number from query r1, r2 goes. For a group query you may also use {r1.top} for the biggest group " +
+          "and {r1.topCount} for its count; the full table is shown under your reply. For a list query the rows are shown under your reply as a table, " +
+          "so introduce it, for example 'Here are the next interviews:' and use {r1.total} for how many there are in all. " +
+          "Never write a number, name or value from the data yourself: you do not know the results. Always use the placeholders. " +
+          "Measures: count (how many rows), group (count by the field in 'field'), list (rows; set sortBy and limit, at most 25), " +
+          "average, sum, lowest, highest (of the number field in 'field'). " +
+          "Filters: is, isNot, contains, anyOf (values joined with |), atLeast, atMost, between (value and value2), isEmpty, isNotEmpty. " +
+          "Dates are YYYY-MM-DD. Work out date ranges from today: this week is Monday to Sunday of the current week, next week the one after, " +
+          "this month the current calendar month. Say the dates you used in the reply, in words such as 28 Dec to 3 Jan. " +
+          "Match values to the listed values where you can, for example 'react' to React.js. When a skill could be the main skill or one of several, " +
+          "use the list field such as skills with contains. People are written as [Person 1], [Person 2]: use these tags as filter values on person fields, " +
+          "exactly as written, and in your reply. Never ask for names, emails or phone numbers. " +
+          "If the question is about how to use the app, answer from the page guide below without queries. " +
+          "If the data cannot answer it, say so in one sentence and say what you can answer instead. Do not guess. " +
+          "Keep the reply short: one to three sentences. Also suggest up to 3 short follow-up questions this person could ask next, " +
+          "that the data can answer. " +
+          `Page guide for a ${role}: ${ASSIST_PAGES[role]} ` + STYLE + DATA_ONLY,
+        data: { question, earlierTurns: turns.map((t) => ({ question: asFields(t).question, answer: asFields(t).answer ?? "" })), datasets },
+        schema: object({
+          reply: text("The answer, with {r1} style placeholders for every value from the data, at most 80 words"),
+          queries: {
+            type: "array", maxItems: 3,
+            items: object({
+              id: { type: "string", enum: ["r1", "r2", "r3"] },
+              dataset: text("A table name, exactly as given"),
+              filters: {
+                type: "array", maxItems: 6,
+                items: object({
+                  field: text("A field name of that table, exactly as given"),
+                  op: { type: "string", enum: ["is", "isNot", "contains", "anyOf", "atLeast", "atMost", "between", "isEmpty", "isNotEmpty"] },
+                  value: text("The value; for dates YYYY-MM-DD; for yes/no fields yes or no"),
+                  value2: text("The upper end, only for between"),
+                }, ["value", "value2"]),
+              },
+              measure: { type: "string", enum: ["count", "list", "group", "average", "sum", "lowest", "highest"] },
+              field: text("For group: the field to group by. For average, sum, lowest, highest: the number field"),
+              sortBy: text("For list: the field to sort by"),
+              ascending: { type: "boolean", description: "For list: true for oldest or smallest first" },
+              limit: { type: "integer", minimum: 1, maximum: 25, description: "For list or group: how many rows" },
+            }, ["field", "sortBy", "ascending", "limit"]),
+          },
+          suggestions: list("A short follow-up question, at most 12 words", 3),
+        }, ["queries", "suggestions"]),
+        read: ({ reply, queries, suggestions }) => {
+          if (!isText(reply, 2000)) return null;
+          const plans = Array.isArray(queries) ? queries.filter((q) => isText(asFields(q).dataset, 60) && isText(asFields(q).measure, 20)).slice(0, 3) : [];
+          return { reply, queries: plans, suggestions: isTextList(suggestions) ? suggestions.slice(0, 3) : [] };
+        },
       };
     },
   },

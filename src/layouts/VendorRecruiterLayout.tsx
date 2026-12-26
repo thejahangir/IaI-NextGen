@@ -18,6 +18,7 @@ import {
   Building2,
   Pencil
 } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
@@ -47,6 +48,7 @@ const navItems: NavItem[] = [
   { title: "Dashboard", href: "/dashboard/vendor-recruiter", icon: LayoutDashboard },
   { title: "All Posting", href: "/dashboard/vendor-recruiter/postings", icon: FileSpreadsheet },
   { title: "All Profile", href: "/dashboard/vendor-recruiter/profiles", icon: Users },
+  { title: "IaI Assist", href: "/dashboard/vendor-recruiter/assist", icon: MessagesSquare },
 ];
 
 export default function VendorRecruiterLayout() {

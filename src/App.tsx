@@ -4,6 +4,7 @@ import LandingPage from "./pages/LandingPage";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
+import IaIAssist from "./pages/IaIAssist";
 import SuperAdminLayout from "./layouts/SuperAdminLayout";
 import SuperAdminDashboard from "./pages/superadmin/SuperAdminDashboard";
 import SuperAdminProfile from "./pages/superadmin/SuperAdminProfile";
@@ -115,6 +116,7 @@ export default function App() {
           
           <Route path="/dashboard/superadmin" element={<RequireRole role="SuperAdmin"><SuperAdminLayout /></RequireRole>}>
             <Route index element={<SuperAdminDashboard />} />
+            <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<SuperAdminProfile />} />
             <Route path="add-iai-user" element={<SuperAdminAddIAIUser />} />
             <Route path="escalation" element={<SuperAdminClientEscalation />} />
@@ -147,6 +149,7 @@ export default function App() {
           {/* Client Routes */}
           <Route path="/dashboard/antern-client" element={<RequireRole role="Antern Client"><AnternClientLayout /></RequireRole>}>
             <Route index element={<AnternClientDashboard />} />
+            <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<AnternClientProfile />} />
             <Route path="notifications" element={<AnternClientNotifications />} />
             <Route path="change-password" element={<AnternClientPassword />} />
@@ -165,6 +168,7 @@ export default function App() {
           {/* Recruiter Routes */}
           <Route path="/dashboard/antern-recruiter" element={<RequireRole role="Antern Recruiter"><AnternRecruiterLayout /></RequireRole>}>
             <Route index element={<AnternRecruiterDashboard />} />
+            <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<AnternRecruiterProfile />} />
             <Route path="notifications" element={<AnternRecruiterNotifications />} />
             <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Antern Recruiter login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
@@ -183,6 +187,7 @@ export default function App() {
           {/* Candidate Routes */}
           <Route path="/dashboard/candidate" element={<RequireRole role="Candidate"><CandidateLayout /></RequireRole>}>
             <Route index element={<CandidateDashboard />} />
+            <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<CandidateProfile />} />
             <Route path="notifications" element={<PortalNotifications subtitle="Updates across your scheduled interviews, recruiter views, and job applications" />} />
             <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Candidate login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
@@ -196,6 +201,7 @@ export default function App() {
           {/* Interviewer Routes */}
           <Route path="/dashboard/interviewer" element={<RequireRole role="Interviewer"><InterviewerLayout /></RequireRole>}>
             <Route index element={<InterviewerDashboard />} />
+            <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<InterviewerProfile />} />
             <Route path="notifications" element={<PortalNotifications subtitle="Updates on picked-up interviews, changed interview times and finished interview scores" />} />
             <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Interviewer login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
@@ -208,6 +214,7 @@ export default function App() {
           {/* Vendor Routes */}
           <Route path="/dashboard/vendor" element={<RequireRole role="Vendor"><VendorLayout /></RequireRole>}>
             <Route index element={<VendorDashboard />} />
+            <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<VendorProfile />} />
             <Route path="notifications" element={<VendorNotifications />} />
             <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Vendor portal login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
@@ -220,6 +227,7 @@ export default function App() {
           {/* VendorRecruiter Routes */}
           <Route path="/dashboard/vendor-recruiter" element={<RequireRole role="Vendor Recruiter"><VendorRecruiterLayout /></RequireRole>}>
             <Route index element={<VendorRecruiterDashboard />} />
+            <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<VendorRecruiterProfile />} />
             <Route path="notifications" element={<VendorRecruiterNotifications />} />
             <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Vendor Recruiter login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
@@ -231,6 +239,7 @@ export default function App() {
           {/* Account Manager Routes */}
           <Route path="/dashboard/account-manager" element={<RequireRole role="Account Manager"><AccountManagerLayout /></RequireRole>}>
             <Route index element={<AccountManagerDashboard />} />
+            <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<AccountManagerProfile />} />
             <Route path="notifications" element={<AccountManagerNotifications />} />
             <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Account Manager login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
