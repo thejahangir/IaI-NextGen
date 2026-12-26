@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, Copy, GitCompare, Loader2, Mail, Sparkles, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Check, Copy, GitCompare, Loader2, Mail, Search, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { callAI, useAI } from '../lib/ai';
 import { toLocalDateString } from '../../lib/supabase';
@@ -22,19 +22,26 @@ export interface PlainFilters {
 const SEARCH_FALLBACK = 'Could not understand the search right now. Try again, or use the filters.';
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
-/** A search box that turns a sentence into the page's filters. Only values the page knows are kept. */
-export function PlainSearchBox({ skills, statuses, onApply }: {
+/**
+ * One search box. Typing filters the list straight away (by name, company or job).
+ * With `smart`, the Smart Search button turns a whole sentence into the page's filters; only values the page knows are kept.
+ * `children` sit at the end of the row, for buttons like More Filters.
+ */
+export function PlainSearchBox({ skills, statuses, onApply, query, onQueryChange, smart = true, children }: {
   skills: string[];
   statuses: string[];
   onApply: (filters: PlainFilters) => void;
+  query: string;
+  onQueryChange: (text: string) => void;
+  smart?: boolean;
+  children?: ReactNode;
 }) {
-  const [query, setQuery] = useState('');
   const [explanation, setExplanation] = useState('');
   const { loading, error, run } = useAI(SEARCH_FALLBACK);
 
   const search = () => {
     const text = query.trim();
-    if (!text) return;
+    if (!text || !smart) return;
     run(async () => {
       const { profileSearch: r } = await callAI({
         profileSearch: { query: text.slice(0, 300), skills: skills.slice(0, 300), statuses: statuses.slice(0, 20), today: toLocalDateString(new Date()) },
@@ -61,33 +68,40 @@ export function PlainSearchBox({ skills, statuses, onApply }: {
           e.preventDefault();
           search();
         }}
-        className="flex flex-col sm:flex-row gap-3"
+        className="flex flex-wrap items-center gap-3"
       >
-        <div className="relative flex-1">
-          <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-strong" aria-hidden="true" />
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" aria-hidden="true" />
           <input
             type="search"
-            aria-label="Search in plain English"
+            aria-label="Search"
             value={query}
             maxLength={300}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search in plain English, such as: React developers rated 4 or more, interviewed last week"
-            className="pl-11 pr-4 w-full bg-blue-50/40 border border-blue-100 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
+            onChange={(e) => {
+              onQueryChange(e.target.value);
+              setExplanation('');
+            }}
+            placeholder={smart ? 'Search name, company or job, or type a sentence like: React developers rated 4 or more' : 'Search name, company or job...'}
+            className="pl-11 pr-4 w-full bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
           />
         </div>
-        <button
-          type="submit"
-          disabled={loading || !query.trim()}
-          className="min-h-9 py-1.5 px-4 text-sm self-center inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong border border-blue-100 rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
-        >
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
-          {loading ? 'Searching...' : 'Smart Search'}
-        </button>
+        {smart && (
+          <button
+            type="submit"
+            disabled={loading || !query.trim()}
+            title="Turn the sentence into filters"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong border border-blue-100 rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
+            {loading ? 'Searching...' : 'Smart Search'}
+          </button>
+        )}
+        {children}
       </form>
       {error ? (
         <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>
       ) : explanation && (
-        <p role="status" className="text-xs text-slate-900">Filters set: {explanation} Check them below.</p>
+        <p role="status" className="text-xs text-slate-900">Filters set: {explanation} Check them under More Filters.</p>
       )}
     </div>
   );

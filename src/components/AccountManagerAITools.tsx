@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Children, Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Award, Building2, Loader2, Mail, TriangleAlert, UserPlus, UserX } from 'lucide-react';
 import { supabase, unwrapRel } from '../../lib/supabase';
 import { callAI, useAI } from '../lib/ai';
@@ -100,6 +100,37 @@ async function loadAccountData(email: string | undefined) {
 }
 type AccountData = Awaited<ReturnType<typeof loadAccountData>>;
 type Job = AccountData['jobs'][number];
+
+/** One box holding several helper cards, with a thin line between them, so a page does not start with a stack of boxes. */
+export function HelperGroup({ children }: { children: ReactNode }) {
+  const items = Children.toArray(children).filter(Boolean);
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden [&>*]:!border-0 [&>*]:!shadow-none [&>*]:!rounded-none">
+      {items.map((child, n) => (
+        <Fragment key={n}>
+          {n > 0 && <hr className="border-slate-100 mx-5" />}
+          {child}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** Dashboard "Needs You Today": plain counts, no AI. Only the companies this Account Manager looks after (or all when none are linked). */
+export async function loadNeedsToday(email: string | undefined) {
+  const d = await loadAccountData(email);
+  const ids = new Set(d.companies.map((c) => c.id));
+  const now = new Date();
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const dayEnd = dayStart + DAY_MS;
+  const mineIv = d.interviews.filter((i) => !i.companyId || ids.has(i.companyId));
+  return {
+    openComplaints: d.complaints.filter((c) => c.open && ids.has(c.companyId)).length,
+    emptyJobs: d.jobs.filter((j) => j.open && d.candidatesOf(j).length === 0).length,
+    todayInterviews: mineIv.filter((i) => i.at && Date.parse(i.at) >= dayStart && Date.parse(i.at) < dayEnd && i.status !== 'cancelled').length,
+    noInterviewer: mineIv.filter((i) => i.status === 'scheduled' && !i.hasInterviewer && i.at && Date.parse(i.at) > now.getTime()).length,
+  };
+}
 
 const average = (list: number[]) => (list.length ? Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10 : null);
 

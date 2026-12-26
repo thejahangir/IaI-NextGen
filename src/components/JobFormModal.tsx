@@ -1,12 +1,22 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle2, ChevronDown, ChevronUp, Plus, Trash2, X } from 'lucide-react';
+import { Check, CheckCircle2, Plus, Trash2, X } from 'lucide-react';
 import { supabase, toLocalDateString } from '../../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { fetchJobChoices, JOB_STATUSES, JOB_TYPES, jobsHaveDepartments, saveJob, WORK_MODES, type PostedJob } from '../lib/jobs';
 import { skillKey } from '../lib/skills';
 import JobDescriptionField from './JobDescriptionField';
 import { SearchableSelect } from './SearchableSelect';
+
+/** The form's steps. The ids match the sections findProblem names. */
+const STEPS = [
+  { id: 'Job Info', label: 'Job Details' },
+  { id: 'Technology', label: 'Skills' },
+  { id: 'General Info', label: 'Pay and Dates' },
+  { id: 'Check', label: 'Check and Save' },
+] as const;
+
+const draftKey = (who: string) => `iai-job-draft-${who || 'me'}`;
 
 const asChoices = (names: string[]) => names.map((name) => ({ value: name, label: name }));
 
@@ -98,14 +108,63 @@ interface JobFormModalProps {
 /** Add or edit a job. Used by every Post Job page, inside AnimatePresence. */
 export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: JobFormModalProps) {
   const { user } = useAuth();
-  const [values, setValues] = useState(() => startValues(job, suggestedCode));
+  // A new job picks up where the last unsaved one stopped.
+  const saved = (() => {
+    if (job) return null;
+    try {
+      const raw = localStorage.getItem(draftKey(user?.email ?? ''));
+      return raw ? (JSON.parse(raw) as { values: Values; secondary: SecondarySkill[] }) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const [values, setValues] = useState(() => (saved ? { ...startValues(null, suggestedCode), ...saved.values } : startValues(job, suggestedCode)));
   const [secondary, setSecondary] = useState((): SecondarySkill[] =>
-    (job?.skills.slice(1) ?? []).map((skill, id) => ({ id, skill, needComments: job?.internal.commentSkills?.includes(skill) ?? false })));
+    saved?.secondary ?? (job?.skills.slice(1) ?? []).map((skill, id) => ({ id, skill, needComments: job?.internal.commentSkills?.includes(skill) ?? false })));
+  const [restored, setRestored] = useState(!!saved);
   const [choices, setChoices] = useState({ companies: [], cities: [], skills: [] } as Awaited<ReturnType<typeof fetchJobChoices>>);
   const [designationChoices, setDesignationChoices] = useState<{ value: string; label: string }[]>([]);
   const [domainChoices, setDomainChoices] = useState<{ value: string; label: string }[]>([]);
   const [departments, setDepartments] = useState<{ id: string; name: string; companyId: string }[]>([]);
-  const [openSection, setOpenSection] = useState('Job Info');
+  const [step, setStep] = useState(0);
+  const stepId = STEPS[step].id;
+
+  // Keep a draft of a new job on this device until it is saved.
+  useEffect(() => {
+    if (job) return;
+    // Nothing typed yet: no draft, so an untouched form never says it was kept.
+    const started = [values.jobTitle, values.companyId, values.description, values.primarySkill, values.minExp, values.highestPay].some((x) => x.trim()) || secondary.length > 0;
+    if (!started) return;
+    try {
+      localStorage.setItem(draftKey(user?.email ?? ''), JSON.stringify({ values, secondary }));
+    } catch {
+      /* storage full or blocked: the form still works */
+    }
+  }, [job, values, secondary, user?.email]);
+
+  const startOver = () => {
+    try {
+      localStorage.removeItem(draftKey(user?.email ?? ''));
+    } catch {
+      /* ignore */
+    }
+    setValues(startValues(null, suggestedCode));
+    setSecondary([]);
+    setRestored(false);
+    setStep(0);
+    setError('');
+  };
+
+  /** Next: stop on this step when it has something to fix. */
+  const next = () => {
+    const problem = findProblem(values, secondary);
+    if (problem && problem.section === stepId) {
+      setError(problem.text);
+      return;
+    }
+    setError('');
+    setStep((n) => Math.min(STEPS.length - 1, n + 1));
+  };
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -154,7 +213,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
     const problem = findProblem(values, secondary);
     setError(problem?.text ?? '');
     if (problem) {
-      setOpenSection(problem.section);
+      setStep(Math.max(0, STEPS.findIndex((st) => st.id === problem.section)));
       return;
     }
     const added = secondary.filter((s) => s.skill);
@@ -184,6 +243,13 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
           commentSkills: added.filter((s) => s.needComments).map((s) => s.skill),
         },
       }, job?.id);
+      if (!job) {
+        try {
+          localStorage.removeItem(draftKey(user?.email ?? ''));
+        } catch {
+          /* ignore */
+        }
+      }
       onSaved(`${values.jobCode.trim()} saved.`);
     } catch (err) {
       setError((err as Error).message);
@@ -201,7 +267,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
       <SearchableSelect options={options} value={values[field]} onChange={set(field)} placeholder={label} className="w-full h-11" />
     </Labelled>
   );
-  const section = { open: openSection, onToggle: (title: string) => setOpenSection((s) => (s === title ? '' : title)) };
+  const label = (options: { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? value;
 
   return (
     <>
@@ -228,7 +294,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
             <div>
               <h3 id="job-form-title" className="text-xl font-bold font-heading text-foreground">{job ? 'Edit Job' : 'Add New Job'}</h3>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {job ? <span className="font-bold text-foreground">{job.jobCode}</span> : 'Fill in the details to create a new job posting.'}
+                {job ? <span className="font-bold text-foreground">{job.jobCode}</span> : 'Four short steps. Your answers are kept on this device until you save.'}
               </p>
             </div>
           </div>
@@ -237,8 +303,40 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
           </button>
         </div>
 
+        {/* Steps */}
+        <ol className="flex gap-2 px-6 pt-4 shrink-0" aria-label="Steps">
+          {STEPS.map((st, i) => (
+            <li key={st.id} className="flex-1 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setStep(i);
+                }}
+                aria-current={i === step ? 'step' : undefined}
+                className="w-full text-left"
+              >
+                <span className={`block h-1.5 rounded-full ${i <= step ? 'bg-primary' : 'bg-slate-200'}`} />
+                <span className={`mt-1.5 flex items-center gap-1 text-xs font-bold truncate ${i === step ? 'text-brand-strong' : 'text-slate-900'}`}>
+                  {i < step && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                  <span className="truncate">{i + 1}. {st.label}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+
+        {restored && (
+          <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 border border-blue-100 px-4 py-2 text-sm text-slate-900">
+            We kept the job you started earlier.
+            <button type="button" onClick={startOver} className="min-h-7 py-1 px-3 text-xs font-bold rounded-xl bg-white border border-blue-100 text-brand-strong hover:bg-blue-50">
+              Start Over
+            </button>
+          </div>
+        )}
+
         <div className="p-6 overflow-y-auto flex-1 bg-secondary/10 space-y-4">
-          <Section title="Job Info" {...section}>
+          {stepId === 'Job Info' && (<div className="bg-white rounded-xl border border-border/50 shadow-sm p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {textInput('jobTitle', 'Job Title *', { maxLength: 150 })}
               {select('companyId', 'Company *', withCurrent(choices.companies, values.companyId, job?.company))}
@@ -297,9 +395,9 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
                 </div>
               </div>
             </div>
-          </Section>
+          </div>)}
 
-          <Section title="Technology" {...section}>
+          {stepId === 'Technology' && (<div className="bg-white rounded-xl border border-border/50 shadow-sm p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {select('domain', 'Domain', withCurrent(domainChoices, values.domain))}
               {select('primarySkill', 'Primary Skill *', withCurrent(choices.skills, values.primarySkill))}
@@ -313,7 +411,7 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
                   onClick={() => setSecondary((all) => [...all, { id: Date.now(), skill: '', needComments: false }])}
                   className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors disabled:opacity-50"
                 >
-                  <Plus className="w-3.5 h-3.5" /> ADD NEW SKILL
+                  <Plus className="w-3.5 h-3.5" /> Add New Skill
                 </button>
               </div>
               <div className="space-y-3">
@@ -350,9 +448,9 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
                 )}
               </div>
             </div>
-          </Section>
+          </div>)}
 
-          <Section title="General Info" {...section}>
+          {stepId === 'General Info' && (<div className="bg-white rounded-xl border border-border/50 shadow-sm p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {textInput('minExp', 'Min Experience (years) *', { type: 'number', min: 0, max: 50 })}
               {textInput('maxExp', 'Max Experience (years) *', { type: 'number', min: 0, max: 50 })}
@@ -364,22 +462,78 @@ export default function JobFormModal({ job, suggestedCode, onClose, onSaved }: J
               {select('cityId', values.workMode === 'Remote' ? 'Location' : 'Location *', withCurrent(choices.cities, values.cityId, job?.city))}
               {select('designation', 'Designation', withCurrent(designationChoices, values.designation))}
             </div>
-          </Section>
+          </div>)}
+
+          {stepId === 'Check' && (
+            <div className="bg-white rounded-xl border border-border/50 shadow-sm p-6 space-y-5">
+              <p className="text-sm text-slate-900">Check the job before you save it. Tap Change to go back to a step.</p>
+              {[
+                { at: 0, title: 'Job Details', rows: [
+                  ['Job Title', values.jobTitle], ['Company', label(withCurrent(choices.companies, values.companyId, job?.company), values.companyId)],
+                  ['Job Type', values.jobType], ['Job Code', values.jobCode], ['Status', values.status],
+                  ['Job Description', values.description ? `${values.description.trim().slice(0, 140)}${values.description.trim().length > 140 ? '...' : ''}` : ''],
+                ] },
+                { at: 1, title: 'Skills', rows: [
+                  ['Primary Skill', values.primarySkill], ['Other Skills', secondary.map((x) => x.skill).filter(Boolean).join(', ') || 'None'], ['Domain', values.domain || 'Not set'],
+                ] },
+                { at: 2, title: 'Pay and Dates', rows: [
+                  ['Experience', values.minExp && values.maxExp ? `${values.minExp} to ${values.maxExp} years` : ''],
+                  ['Pay (lakhs a year)', values.highestPay ? (values.lowestPay ? `${values.lowestPay} to ${values.highestPay}` : `Up to ${values.highestPay}`) : ''],
+                  ['Open From', values.postingStDate && values.postingEndDate ? `${values.postingStDate} to ${values.postingEndDate}` : ''],
+                  ['Work Mode', values.workMode], ['Location', label(withCurrent(choices.cities, values.cityId, job?.city), values.cityId) || (values.workMode === 'Remote' ? 'Remote' : '')],
+                ] },
+              ].map((grp) => (
+                <section key={grp.title} className="rounded-xl border border-slate-200">
+                  <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100">
+                    <h4 className="text-sm font-bold text-slate-900">{grp.title}</h4>
+                    <button type="button" onClick={() => setStep(grp.at)} className="min-h-7 py-1 px-3 text-xs font-bold rounded-xl bg-blue-50 text-brand-strong hover:bg-blue-100">
+                      Change
+                    </button>
+                  </div>
+                  <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 p-4 text-sm">
+                    {grp.rows.map(([k, v]) => (
+                      <div key={k} className={k === 'Job Description' ? 'sm:col-span-2' : ''}>
+                        <dt className="text-xs font-bold text-slate-900">{k}</dt>
+                        <dd className={v ? 'text-slate-900' : 'text-rose-600 font-medium'}>{v || 'Missing'}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="p-6 border-t border-border/50 flex flex-wrap items-center justify-end gap-3 bg-white shrink-0 rounded-b-2xl shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
           <p role="alert" className="mr-auto text-sm font-medium text-red-600">{error}</p>
-          <button type="button" onClick={onClose} className="px-6 py-2.5 rounded-xl text-sm font-bold text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors">
-            Cancel
-          </button>
-          <button
-            type="button"
-            aria-disabled={saving}
-            onClick={save}
-            className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 aria-disabled:opacity-60"
-          >
-            {saving ? 'Saving...' : job ? 'Save Changes' : 'Save Job'}
-          </button>
+          {step === 0 ? (
+            <button type="button" onClick={onClose} className="min-h-9 py-1.5 px-4 rounded-xl text-sm font-bold text-slate-900 hover:bg-secondary transition-colors">
+              Cancel
+            </button>
+          ) : (
+            <button type="button" onClick={() => { setError(''); setStep((n) => n - 1); }} className="min-h-9 py-1.5 px-4 rounded-xl text-sm font-bold border border-slate-200 text-slate-900 hover:bg-slate-50 transition-colors">
+              Back
+            </button>
+          )}
+          {job && step < STEPS.length - 1 && (
+            <button type="button" aria-disabled={saving} onClick={save} className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold border border-primary/30 text-brand-strong hover:bg-blue-50 transition-colors aria-disabled:opacity-60">
+              {saving ? 'Saving...' : 'Save Now'}
+            </button>
+          )}
+          {step < STEPS.length - 1 ? (
+            <button type="button" onClick={next} className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20">
+              Next
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-disabled={saving}
+              onClick={save}
+              className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 aria-disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : job ? 'Save Changes' : 'Save Job'}
+            </button>
+          )}
         </div>
       </motion.div>
     </>
@@ -403,35 +557,5 @@ function CheckBox({ checked, onChange }: { checked: boolean; onChange: (checked:
         {checked && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
       </span>
     </span>
-  );
-}
-
-/** One accordion section. Only one is open at a time. */
-function Section({ title, open, onToggle, children }: { title: string; open: string; onToggle: (title: string) => void; children: ReactNode }) {
-  const isOpen = open === title;
-  const Icon = isOpen ? ChevronUp : ChevronDown;
-  return (
-    <div className="bg-white rounded-xl border border-border/50 shadow-sm">
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        onClick={() => onToggle(title)}
-        className={`w-full flex items-center justify-between p-4 bg-secondary/30 hover:bg-secondary/50 transition-colors ${isOpen ? 'rounded-t-xl' : 'rounded-xl'}`}
-      >
-        <span className="font-bold text-foreground">{title}</span>
-        <Icon className="w-5 h-5 text-muted-foreground" />
-      </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, overflow: 'hidden' }}
-            animate={{ height: 'auto', transitionEnd: { overflow: 'visible' } }}
-            exit={{ height: 0, overflow: 'hidden' }}
-          >
-            <div className="p-6 border-t border-border/50 space-y-6">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
   );
 }

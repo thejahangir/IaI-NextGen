@@ -27,7 +27,8 @@ import {
   List,
   Sparkles,
   Loader2,
-  CheckCircle2
+  CheckCircle2,
+  Inbox,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase, toLocalDateString } from "@/lib/supabase";
@@ -413,6 +414,39 @@ export default function AccountManagerAddProfiles() {
     "Rejected": "bg-rose-50 text-rose-700 border-rose-200",
   };
 
+  /** Empty list: say why and offer the next step. */
+  const emptyState = isLoading ? (
+    <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-900 bg-white rounded-2xl border border-slate-200">
+      <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading candidates...
+    </div>
+  ) : (
+    <div className="py-10 px-6 text-center bg-white rounded-2xl border border-slate-200">
+      <Inbox className="w-9 h-9 mx-auto text-slate-400" aria-hidden="true" />
+      <p className="mt-3 font-bold text-slate-900">{candidates.length ? "No candidates match these filters" : "No candidates yet"}</p>
+      <p className="text-sm text-slate-900 mt-1">
+        {candidates.length ? "Try another company, recruiter or job code." : "Add your first candidate for a client job. You can fill the form from a resume."}
+      </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {candidates.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setFilterCompany("");
+              setFilterRecruiter("");
+              setFilterJobCode("");
+            }}
+            className="min-h-9 py-1.5 px-4 text-sm font-bold rounded-xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 transition-colors"
+          >
+            Clear Filters
+          </button>
+        )}
+        <button type="button" onClick={() => setIsAddModalOpen(true)} className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 font-bold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+          <UserPlus className="w-4 h-4" aria-hidden="true" /> Add Candidate
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="w-full space-y-8">
       {/* Header */}
@@ -519,9 +553,6 @@ export default function AccountManagerAddProfiles() {
               className="min-h-9 py-1.5 px-4 text-sm bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-xl flex justify-center items-center font-bold transition-colors border border-slate-200" 
             >
               Reset
-            </button>
-            <button className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors">
-              Search
             </button>
           </div>
         </div>
@@ -673,9 +704,7 @@ export default function AccountManagerAddProfiles() {
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-900 font-medium">
-                    No candidates found matching your criteria.
-                  </td>
+                  <td colSpan={6} className="p-4">{emptyState}</td>
                 </tr>
               )}
             </tbody>
@@ -758,9 +787,7 @@ export default function AccountManagerAddProfiles() {
               </div>
             </motion.div>
           )) : (
-            <div className="col-span-full py-12 text-center text-slate-900 font-medium bg-white rounded-2xl border border-slate-200">
-              No candidates found matching your criteria.
-            </div>
+            <div className="col-span-full">{emptyState}</div>
           )}
         </div>
       )}
