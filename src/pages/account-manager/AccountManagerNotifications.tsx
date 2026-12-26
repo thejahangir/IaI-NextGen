@@ -148,8 +148,9 @@ export default function AccountManagerNotifications() {
         summaryData={{
           total: notifications.length,
           unread: notifications.filter((n) => !n.read).length,
-          alerts: notifications.filter((n) => n.type === "alert").map((n) => n.message).slice(0, 6),
-          recent: notifications.slice(0, 8).map((n) => `${n.title}: ${n.message}`),
+          // Only the kind of update and when: the message text can hold candidate names.
+          alerts: notifications.filter((n) => n.type === "alert").map((n) => `${n.title} (${n.time})`).slice(0, 6),
+          recent: notifications.slice(0, 8).map((n) => `${n.title} (${n.time})`),
         }}
         buttonLabel="Get Summary"
       />

@@ -1,48 +1,55 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  LayoutDashboard, 
-  Video, 
-  FileText, 
-  Users, 
+import { useState, useEffect, useMemo, type ComponentType } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Video,
+  FileText,
+  Users,
   Briefcase,
-  TrendingUp,
   Clock,
-  Activity,
-  Hourglass,
-  CalendarCheck,
-  Ban,
-  FolderOpen,
+  ArrowRight,
+  CalendarDays,
+  UserCheck,
+  FolderX,
+  AlertTriangle,
   CheckCircle2,
-  PauseCircle,
-  BriefcaseBusiness
+  Gauge,
 } from 'lucide-react';
-import { 
-  PieChart, 
-  Pie, 
-  Cell, 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
-  Legend,
   LineChart,
   Line,
-  Label
 } from 'recharts';
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { resolveClientCompany } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { ClientReportCard, SlowHiringCard } from "../../components/HiringTeamAITools";
+import { HelperGroup } from "../../components/AccountManagerAITools";
+
+const BASE = "/dashboard/antern-client";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const OPEN_JOB = (s: string) => s === "Active" || s === "Open";
+const CLOSED_JOB = (s: string) => s === "Inactive" || s === "Closed";
+
+function ChartEmpty({ text }: { text: string }) {
+  return <div className="h-[280px] flex items-center justify-center text-sm text-slate-900 text-center px-6">{text}</div>;
+}
 
 export default function AnternClientDashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [jobs, setJobs] = useState<any[]>([]);
   const [interviews, setInterviews] = useState<any[]>([]);
   const [candidates, setCandidates] = useState<any[]>([]);
+  const [apps, setApps] = useState<any[]>([]);
+  const [complaints, setComplaints] = useState<any[]>([]);
   const [interviewsAllowed, setInterviewsAllowed] = useState<number>(0);
   const [companyName, setCompanyName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
@@ -53,20 +60,25 @@ export default function AnternClientDashboard() {
     setLoading(true);
     Promise.all([
       resolveClientCompany(user?.id),
-      supabase.from("jobs").select("id, company_id, status, created_at"),
-      supabase.from("interviews").select("id, company_id, status, scheduled_at, created_at"),
-      supabase.from("candidates").select("id, company_id, status, created_at, skills(name)"),
+      supabase.from("jobs").select("id, job_code, company_id, status, created_at"),
+      supabase.from("interviews").select("id, candidate_id, company_id, status, rating, scheduled_at, created_at"),
+      supabase.from("candidates").select("id, company_id, status, job_code, created_at, skills(name)"),
+      supabase.from("applications").select("id, job_id"),
+      supabase.from("client_escalations").select("id, status"),
     ])
-      .then(([ctx, jRes, iRes, cRes]) => {
+      .then(([ctx, jRes, iRes, cRes, aRes, eRes]) => {
         if (!active) return;
         if (jRes.error || iRes.error || cRes.error) {
-          setErrorMsg(jRes.error?.message || iRes.error?.message || cRes.error?.message || "Failed to load dashboard data.");
+          setErrorMsg(jRes.error?.message || iRes.error?.message || cRes.error?.message || "Could not load the dashboard. Please try again.");
         }
         setInterviewsAllowed(ctx.interviewsAllowed || 0);
         setCompanyName(ctx.companyName || "");
         setJobs(jRes.data ?? []);
         setInterviews(iRes.data ?? []);
         setCandidates(cRes.data ?? []);
+        // These two only feed the "Needs You Today" card, so a missing table just shows nothing.
+        setApps(aRes.error ? [] : aRes.data ?? []);
+        setComplaints(eRes.error ? [] : eRes.data ?? []);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -77,17 +89,20 @@ export default function AnternClientDashboard() {
   }, [user?.id]);
 
   const stats = useMemo(() => {
-    const totalLimit = interviewsAllowed > 0 ? interviewsAllowed : Math.max(interviews.length, 50);
+    const hasPlan = interviewsAllowed > 0;
+    const totalLimit = hasPlan ? interviewsAllowed : interviews.length;
     const used = interviews.length;
     const remaining = Math.max(0, totalLimit - used);
-    const activeSchedules = interviews.filter((i) => i.status === "scheduled" || i.status === "completed").length;
-    const cancelledSchedules = interviews.filter((i) => i.status === "cancelled" || i.status === "no_show").length;
     const pctUsed = totalLimit > 0 ? Math.min(100, Math.round((used / totalLimit) * 100)) : 0;
+    const doneOrBooked = interviews.filter((i) => i.status === "scheduled" || i.status === "completed").length;
+    const cancelled = interviews.filter((i) => i.status === "cancelled" || i.status === "no_show").length;
+    const now = Date.now();
+    const upcoming = interviews.filter((i) => i.status === "scheduled" && i.scheduled_at && Date.parse(i.scheduled_at) >= now).length;
 
-    const openJobs = jobs.filter((j) => j.status === "Active" || j.status === "Open").length;
-    const closedJobs = jobs.filter((j) => j.status === "Inactive" || j.status === "Closed").length;
+    const openJobs = jobs.filter((j) => OPEN_JOB(j.status)).length;
+    const closedJobs = jobs.filter((j) => CLOSED_JOB(j.status)).length;
     const holdJobs = Math.max(0, jobs.length - openJobs - closedJobs);
-    const totalJobs = jobs.length || 1;
+    const pct = (n: number) => (jobs.length ? Math.round((n / jobs.length) * 100) : 0);
 
     const skillCounts: Record<string, number> = {};
     candidates.forEach((c) => {
@@ -99,342 +114,319 @@ export default function AnternClientDashboard() {
       .slice(0, 7)
       .map(([skill, profiles]) => ({ skill, profiles }));
 
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const hireMap: Record<number, number> = {};
-    candidates.forEach((c) => {
-      const dt = c.created_at ? new Date(c.created_at) : null;
-      if (dt && !Number.isNaN(dt.getTime()) && (c.status === "hired" || c.status === "in_process")) {
-        const mIdx = dt.getMonth();
-        hireMap[mIdx] = (hireMap[mIdx] ?? 0) + 1;
-      }
+    // Real hires only, for the last 6 months, by the month the candidate was added.
+    const today = new Date();
+    const hiresByMonth = Array.from({ length: 6 }, (_, k) => {
+      const d = new Date(today.getFullYear(), today.getMonth() - 5 + k, 1);
+      return { key: `${d.getFullYear()}-${d.getMonth()}`, month: MONTHS[d.getMonth()], hires: 0 };
     });
-    const activeMonths = Object.entries(hireMap)
-      .map(([idx, hires]) => ({ idx: Number(idx), month: months[Number(idx)], hires }))
-      .sort((a, b) => a.idx - b.idx)
-      .map(({ month, hires }) => ({ month, hires }));
-    const hiringTrendsData =
-      activeMonths.length > 0
-        ? activeMonths
-        : months.slice(0, 6).map((month) => ({ month, hires: 0 }));
+    candidates.forEach((c) => {
+      if (c.status !== "hired" || !c.created_at) return;
+      const dt = new Date(c.created_at);
+      const row = hiresByMonth.find((r) => r.key === `${dt.getFullYear()}-${dt.getMonth()}`);
+      if (row) row.hires += 1;
+    });
+    const anyHires = hiresByMonth.some((r) => r.hires > 0);
 
     return {
+      hasPlan,
       totalLimit,
       used,
       remaining,
-      activeSchedules,
-      cancelledSchedules,
       pctUsed,
+      doneOrBooked,
+      cancelled,
+      upcoming,
       openJobs,
       closedJobs,
       holdJobs,
-      openPct: Math.round((openJobs / totalJobs) * 100),
-      closedPct: Math.round((closedJobs / totalJobs) * 100),
-      holdPct: Math.round((holdJobs / totalJobs) * 100),
+      openPct: pct(openJobs),
+      closedPct: pct(closedJobs),
+      holdPct: pct(holdJobs),
       totalReqs: jobs.length,
       totalProfiles: candidates.length,
       profilesBySkillData,
-      hiringTrendsData,
+      hiresByMonth: hiresByMonth.map(({ month, hires }) => ({ month, hires })),
+      anyHires,
     };
   }, [jobs, interviews, candidates, interviewsAllowed]);
 
-  const { profilesBySkillData, hiringTrendsData } = stats;
+  const needs = useMemo(() => {
+    const now = new Date();
+    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const dayEnd = dayStart + 86400000;
+    const todayInterviews = interviews.filter((i) => {
+      const t = i.scheduled_at ? Date.parse(i.scheduled_at) : NaN;
+      return t >= dayStart && t < dayEnd && i.status !== "cancelled";
+    }).length;
+    const undecided = new Set(candidates.filter((c) => c.status === "active" || c.status === "in_process").map((c) => c.id));
+    const waiting = new Set(
+      interviews.filter((i) => i.status === "completed" && i.rating !== null && i.rating !== undefined && undecided.has(i.candidate_id)).map((i) => i.candidate_id)
+    ).size;
+    const jobsWithApps = new Set(apps.map((a) => a.job_id));
+    const codesWithPeople = new Set(candidates.map((c) => c.job_code).filter(Boolean));
+    const emptyJobs = jobs.filter((j) => OPEN_JOB(j.status) && !jobsWithApps.has(j.id) && !(j.job_code && codesWithPeople.has(j.job_code))).length;
+    const openComplaints = complaints.filter((e) => String(e.status || "").toLowerCase() !== "resolved").length;
+    return { todayInterviews, waiting, emptyJobs, openComplaints };
+  }, [interviews, candidates, apps, jobs, complaints]);
+
+  const lowQuota = stats.hasPlan && stats.remaining <= Math.max(1, Math.ceil(stats.totalLimit * 0.1));
+  const quotaTone = !stats.hasPlan ? "" : stats.remaining === 0 ? "red" : lowQuota ? "amber" : "";
+
+  const needItems: { key: string; icon: ComponentType<{ className?: string }>; count: number; text: string; button: string; to: string; tone: string }[] = [
+    { key: "today", icon: CalendarDays, count: needs.todayInterviews, text: needs.todayInterviews === 1 ? "interview today" : "interviews today", button: "See Candidates", to: `${BASE}/all-profiles`, tone: "blue" },
+    { key: "waiting", icon: UserCheck, count: needs.waiting, text: needs.waiting === 1 ? "candidate is rated and waiting for your decision" : "candidates are rated and waiting for your decision", button: "Decide Now", to: `${BASE}/all-profiles`, tone: "emerald" },
+    { key: "empty", icon: FolderX, count: needs.emptyJobs, text: needs.emptyJobs === 1 ? "open job has no candidates yet" : "open jobs have no candidates yet", button: "See Jobs", to: `${BASE}/postings`, tone: "amber" },
+    { key: "complaints", icon: AlertTriangle, count: needs.openComplaints, text: needs.openComplaints === 1 ? "complaint is still open" : "complaints are still open", button: "See Jobs", to: `${BASE}/postings`, tone: "rose" },
+  ].filter((n) => n.count > 0);
+
+  const TONES: Record<string, string> = {
+    blue: "bg-blue-50 text-brand-strong",
+    emerald: "bg-emerald-50 text-emerald-700",
+    amber: "bg-amber-50 text-amber-700",
+    rose: "bg-rose-50 text-rose-700",
+  };
+
+  const metricCards = [
+    { label: "Interviews Used", value: stats.used, icon: Video, tone: "bg-blue-50 text-blue-600", to: `${BASE}/all-profiles` },
+    { label: "Jobs Posted", value: stats.totalReqs, icon: Briefcase, tone: "bg-emerald-50 text-emerald-600", to: `${BASE}/postings` },
+    { label: "Candidates", value: stats.totalProfiles, icon: Users, tone: "bg-purple-50 text-purple-600", to: `${BASE}/all-profiles` },
+    { label: "Upcoming Interviews", value: stats.upcoming, icon: Clock, tone: "bg-amber-50 text-amber-600", to: `${BASE}/all-profiles` },
+  ];
+
+  const ringColor = quotaTone === "red" ? "#e11d48" : quotaTone === "amber" ? "#d97706" : "#3982EA";
+
   return (
-    <div className="w-full space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold font-heading text-foreground flex items-center gap-2">
-            <LayoutDashboard className="w-6 h-6 text-primary" />
-            Dashboard
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {companyName ? `${companyName} — ` : ""}Overview of your interviews, job postings, and hiring metrics{loading ? " (updating...)" : ""}.
-          </p>
-        </div>
+    <div className="w-full space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold font-heading text-foreground flex items-center gap-2">
+          <LayoutDashboard className="w-6 h-6 text-primary" />
+          Dashboard
+        </h1>
+        <p className="text-slate-900 mt-1 text-sm">
+          {companyName ? `${companyName}: ` : ""}your interviews, jobs and hiring at a glance{loading ? " (loading...)" : ""}.
+        </p>
       </div>
 
       {errorMsg && (
-        <div className="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
+        <div className="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold" role="alert">
           {errorMsg}
         </div>
       )}
 
-      <AdminBriefingCard
-        title="Summary of your hiring"
-        subtitle="A short summary of interviews used, open jobs and available skills"
-        scope="antern_client_dashboard"
-        summaryData={{
-          companyName: companyName || "Client Workspace",
-          interviewQuotaLimit: stats.totalLimit,
-          interviewsUsed: stats.used,
-          interviewsRemaining: stats.remaining,
-          openRequirements: stats.openJobs,
-          onHoldRequirements: stats.holdJobs,
-          closedRequirements: stats.closedJobs,
-          totalCandidateProfiles: stats.totalProfiles,
-          topSkills: stats.profilesBySkillData.slice(0, 5),
-        }}
-      />
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+      {quotaTone && (
+        <div
+          role="status"
+          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center gap-2 ${quotaTone === "red" ? "bg-rose-50 border-rose-200 text-rose-700" : "bg-amber-50 border-amber-200 text-amber-800"}`}
+        >
+          <Gauge className="w-4 h-4 shrink-0" aria-hidden="true" />
+          {stats.remaining === 0
+            ? `You have used all ${stats.totalLimit} interviews in your plan. Ask your account manager to add more.`
+            : `Only ${stats.remaining} of ${stats.totalLimit} interviews left in your plan. Ask your account manager if you need more.`}
+        </div>
+      )}
+
+      {/* Needs You Today */}
+      <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm" aria-labelledby="needs-today">
+        <h2 id="needs-today" className="text-lg font-bold text-slate-900">Needs You Today</h2>
+        {loading ? (
+          <p className="text-sm text-slate-900 mt-2">Checking...</p>
+        ) : needItems.length === 0 ? (
+          <p className="text-sm text-slate-900 mt-2 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Nothing is waiting for you right now.
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {needItems.map((n) => (
+              <li key={n.key} className="flex-1 min-w-[260px] max-w-[520px] flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/60">
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${TONES[n.tone]}`}>
+                  <n.icon className="w-4 h-4" />
+                </span>
+                <p className="flex-1 text-sm text-slate-900">
+                  <span className="font-bold">{n.count}</span> {n.text}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate(n.to)}
+                  className="min-h-7 py-1 px-3 text-xs shrink-0 rounded-xl font-bold bg-white border border-slate-200 text-slate-900 hover:bg-slate-100 transition-colors"
+                >
+                  {n.button}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of your hiring"
+          subtitle="A short summary of interviews used, open jobs and available skills"
+          scope="antern_client_dashboard"
+          summaryData={{
+            companyName: companyName || "Client Workspace",
+            interviewQuotaLimit: stats.totalLimit,
+            interviewsUsed: stats.used,
+            interviewsRemaining: stats.remaining,
+            openRequirements: stats.openJobs,
+            onHoldRequirements: stats.holdJobs,
+            closedRequirements: stats.closedJobs,
+            totalCandidateProfiles: stats.totalProfiles,
+            topSkills: stats.profilesBySkillData.slice(0, 5),
+          }}
+        />
         <SlowHiringCard />
         <ClientReportCard />
+      </HelperGroup>
+
+      {/* Number cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {metricCards.map((m) => (
+          <button
+            key={m.label}
+            type="button"
+            onClick={() => navigate(m.to)}
+            aria-label={`${m.label}: ${m.value}. Open`}
+            className="group text-left bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4 hover:border-primary/40 hover:shadow-md transition-all"
+          >
+            <span className={`p-3 rounded-xl ${m.tone}`}>
+              <m.icon className="w-5 h-5" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-bold text-slate-900">{m.label}</span>
+              <span className="block text-2xl font-black text-slate-900 mt-0.5">{m.value.toLocaleString()}</span>
+            </span>
+            <ArrowRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden="true" />
+          </button>
+        ))}
       </div>
 
-      {/* Top Stat Cards (Bonus for better UX) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-border/50 flex items-center gap-4 hover:shadow-md transition-shadow">
-          <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl">
-            <Video className="w-6 h-6" />
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {/* Interviews in your plan */}
+        <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+          <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <Video className="w-5 h-5 text-primary" /> Interviews in Your Plan
+            </h2>
+            <p className="text-sm text-slate-900 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100">
+              {stats.hasPlan ? <>Plan: <span className="font-bold">{stats.totalLimit.toLocaleString()}</span> interviews</> : "No interview limit set"}
+            </p>
           </div>
-          <div>
-            <p className="text-sm font-bold text-muted-foreground">Total Interviews</p>
-            <h3 className="text-2xl font-black text-foreground mt-1">{stats.used.toLocaleString()}</h3>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-border/50 flex items-center gap-4 hover:shadow-md transition-shadow">
-          <div className="p-4 bg-emerald-50 text-emerald-600 rounded-2xl">
-            <Briefcase className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-muted-foreground">Total Requirements</p>
-            <h3 className="text-2xl font-black text-foreground mt-1">{stats.totalReqs}</h3>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-border/50 flex items-center gap-4 hover:shadow-md transition-shadow">
-          <div className="p-4 bg-purple-50 text-purple-600 rounded-2xl">
-            <Users className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-muted-foreground">Total Profiles</p>
-            <h3 className="text-2xl font-black text-foreground mt-1">{stats.totalProfiles}</h3>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-border/50 flex items-center gap-4 hover:shadow-md transition-shadow">
-          <div className="p-4 bg-amber-50 text-amber-600 rounded-2xl">
-            <Clock className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-muted-foreground">Active Schedules</p>
-            <h3 className="text-2xl font-black text-foreground mt-1">{stats.activeSchedules}</h3>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Charts Row - Creative Redesign */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        {/* Interviews Card - Creative Redesign (White Theme) */}
-        <div className="relative overflow-hidden bg-white p-8 rounded-3xl shadow-sm border border-border/50 flex flex-col group">
-          {/* Decorative background elements */}
-          <div className="absolute -top-24 -right-24 w-64 h-64 bg-blue-50 rounded-full blur-3xl transition-transform duration-700 group-hover:scale-150"></div>
-          <div className="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-slate-50/50 to-transparent"></div>
-          
-          <div className="relative z-10 flex flex-col sm:flex-row justify-between sm:items-start gap-4 mb-10">
-            <h3 className="text-2xl font-bold font-heading text-slate-800 flex items-center gap-3">
-              <div className="p-3 bg-blue-100/50 text-blue-600 rounded-2xl shadow-sm border border-blue-100">
-                <Video className="w-6 h-6" />
-              </div>
-              Interviews Overview
-            </h3>
-            <div className="sm:text-right bg-slate-50 px-4 py-2 rounded-xl border border-slate-100 self-start">
-              <p className="text-slate-900 text-xs font-semibold tracking-wider uppercase mb-0.5">Total Limit</p>
-              <h4 className="text-xl font-bold text-slate-800">{stats.totalLimit.toLocaleString()}</h4>
-            </div>
-          </div>
-
-          <div className="relative z-10 flex-1 flex flex-col md:flex-row items-center justify-between gap-10">
-            <div className="w-full md:w-5/12 flex flex-col items-center justify-center">
-              {/* Custom SVG Donut */}
-              <div className="relative w-52 h-52">
-                <svg className="w-full h-full transform -rotate-90 drop-shadow-sm" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="40" stroke="#f1f5f9" strokeWidth="6" fill="none" />
-                  <circle 
-                    cx="50" 
-                    cy="50" 
-                    r="40" 
-                    stroke="#3982EA" 
-                    strokeWidth="6" 
-                    fill="none" 
-                    strokeDasharray="251.2" 
-                    strokeDashoffset={251.2 - (251.2 * Math.max(2, stats.pctUsed)) / 100} 
-                    strokeLinecap="round" 
-                    className="transition-all duration-1000 ease-out"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-3xl font-bold text-slate-800">{stats.pctUsed}%</span>
-                  <span className="text-xs font-semibold text-slate-900 tracking-widest mt-1">USED</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="w-full md:w-7/12 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-white border border-slate-100 shadow-sm p-4 rounded-2xl hover:border-blue-200 transition-all hover:-translate-y-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="p-1.5 bg-amber-50 text-amber-500 rounded-lg">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold text-slate-900">Used</span>
-                </div>
-                <h4 className="text-xl font-bold text-slate-800">{stats.used}</h4>
-              </div>
-              
-              <div className="bg-white border border-slate-100 shadow-sm p-4 rounded-2xl hover:border-blue-200 transition-all hover:-translate-y-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="p-1.5 bg-blue-50 text-blue-500 rounded-lg">
-                    <Hourglass className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold text-slate-900">Remaining</span>
-                </div>
-                <h4 className="text-xl font-bold text-slate-800">{stats.remaining}</h4>
-              </div>
-
-              <div className="bg-white border border-slate-100 shadow-sm p-4 rounded-2xl hover:border-blue-200 transition-all hover:-translate-y-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="p-1.5 bg-emerald-50 text-emerald-500 rounded-lg">
-                    <CalendarCheck className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold text-slate-900">Active</span>
-                </div>
-                <h4 className="text-xl font-bold text-slate-800">{stats.activeSchedules}</h4>
-              </div>
-
-              <div className="bg-white border border-slate-100 shadow-sm p-4 rounded-2xl hover:border-blue-200 transition-all hover:-translate-y-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="p-1.5 bg-rose-50 text-rose-500 rounded-lg">
-                    <Ban className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold text-slate-900">Inactive</span>
-                </div>
-                <h4 className="text-xl font-bold text-slate-800">{stats.cancelledSchedules}</h4>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Job Postings Card - Creative Pipeline */}
-        <div className="relative overflow-hidden bg-white p-8 rounded-3xl shadow-sm border border-border/50 flex flex-col group">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-amber-50 rounded-bl-full -z-10 transition-transform duration-700 group-hover:scale-110"></div>
-          
-          <div className="flex justify-between items-start mb-10">
-            <h3 className="text-2xl font-bold font-heading text-slate-800 flex items-center gap-3">
-              <div className="p-3 bg-amber-100 rounded-2xl text-amber-600 shadow-sm border border-amber-200/50">
-                <FileText className="w-6 h-6" />
-              </div>
-              Job Requirements
-            </h3>
-          </div>
-
-          <div className="flex-1 flex flex-col md:flex-row items-center justify-between gap-12">
-            <div className="w-full md:w-1/2 flex flex-col gap-7 z-10">
-              {/* Creative progress bars */}
-              <div className="space-y-3">
-                <div className="flex justify-between text-sm font-bold">
-                  <span className="text-slate-700 flex items-center gap-2"><FolderOpen className="w-5 h-5 text-emerald-500" /> Open</span>
-                  <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-lg">{stats.openJobs} ({stats.openPct}%)</span>
-                </div>
-                <div className="h-4 w-full bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                  <div className="h-full bg-gradient-to-r from-emerald-400 to-emerald-500 rounded-full relative" style={{ width: `${stats.openPct}%` }}>
-                    <div className="absolute inset-0 bg-white/20 w-full animate-[shimmer_2s_infinite]"></div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex justify-between text-sm font-bold">
-                  <span className="text-slate-700 flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-blue-500" /> Closed</span>
-                  <span className="text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg">{stats.closedJobs} ({stats.closedPct}%)</span>
-                </div>
-                <div className="h-4 w-full bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                  <div className="h-full bg-gradient-to-r from-blue-400 to-blue-500 rounded-full" style={{ width: `${stats.closedPct}%` }}></div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex justify-between text-sm font-bold">
-                  <span className="text-slate-700 flex items-center gap-2"><PauseCircle className="w-5 h-5 text-amber-500" /> On-Hold</span>
-                  <span className="text-amber-600 bg-amber-50 px-2 py-0.5 rounded-lg">{stats.holdJobs} ({stats.holdPct}%)</span>
-                </div>
-                <div className="h-4 w-full bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                  <div className="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full" style={{ width: `${stats.holdPct}%` }}></div>
-                </div>
-              </div>
-            </div>
-
-            <div className="w-full md:w-1/2 flex justify-center z-10">
-              <div className="bg-slate-50 border border-slate-100 rounded-3xl p-8 flex flex-col items-center justify-center shadow-sm w-full max-w-xs transition-colors hover:border-amber-200">
-                <div className="p-3 bg-amber-100 text-amber-600 rounded-2xl mb-4">
-                  <BriefcaseBusiness className="w-8 h-8" />
-                </div>
-                <span className="text-4xl font-bold text-slate-800">{stats.totalReqs}</span>
-                <span className="text-xs font-semibold text-slate-900 uppercase mt-2">Total Requirements Added</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bar Chart & Line Chart Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Profiles By Skill Bar Chart */}
-        <div className="bg-white p-8 rounded-3xl shadow-sm border border-border/50 lg:col-span-2 flex flex-col">
-          <h3 className="text-xl font-bold font-heading mb-8 text-foreground">
-            Profiles By Skill
-          </h3>
-          <div className="w-full min-h-[320px]">
-            <ResponsiveContainer width="100%" height={320}>
-              <BarChart data={profilesBySkillData} margin={{ top: 10, right: 10, left: 30, bottom: 30 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis 
-                  dataKey="skill" 
-                  axisLine={{ stroke: '#e2e8f0' }} 
-                  tickLine={false} 
-                  tick={{ fontSize: 12, fill: '#262626' }} 
-                  dy={10} 
-                  height={60}
-                >
-                  <Label value="Primary Skill" offset={0} position="insideBottom" fill="#262626" fontSize={14} fontWeight="medium" />
-                </XAxis>
-                <YAxis 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fontSize: 12, fill: '#262626' }} 
-                  width={80}
-                >
-                  <Label value="No Of Profiles" angle={-90} position="insideLeft" style={{ textAnchor: 'middle' }} fill="#262626" fontSize={14} fontWeight="medium" offset={-20} />
-                </YAxis>
-                <Tooltip 
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+          <div className="flex-1 flex flex-col md:flex-row items-center gap-8">
+            <div className="relative w-44 h-44 shrink-0">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="40" stroke="#f1f5f9" strokeWidth="8" fill="none" />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  stroke={ringColor}
+                  strokeWidth="8"
+                  fill="none"
+                  strokeDasharray="251.2"
+                  strokeDashoffset={251.2 - (251.2 * stats.pctUsed) / 100}
+                  strokeLinecap="round"
+                  className="transition-all duration-700 ease-out"
                 />
-                <Bar dataKey="profiles" fill="#3982EA" radius={[4, 4, 0, 0]} maxBarSize={60} />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-3xl font-bold text-slate-900">{stats.pctUsed}%</span>
+                <span className="text-xs font-semibold text-slate-900 mt-0.5">Used</span>
+              </div>
+            </div>
+            <dl className="w-full grid grid-cols-2 gap-3">
+              {[
+                { label: "Used", value: stats.used },
+                { label: "Left", value: stats.hasPlan ? stats.remaining : "—" },
+                { label: "Done or Booked", value: stats.doneOrBooked },
+                { label: "Cancelled or Missed", value: stats.cancelled },
+              ].map((r) => (
+                <div key={r.label} className="p-3 rounded-xl border border-slate-100 bg-slate-50/60">
+                  <dt className="text-xs font-semibold text-slate-900">{r.label}</dt>
+                  <dd className="text-xl font-bold text-slate-900 mt-0.5">{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* Jobs */}
+        <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+          <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <FileText className="w-5 h-5 text-amber-600" /> Your Jobs
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate(`${BASE}/postings`)}
+              className="min-h-7 py-1 px-3 text-xs rounded-xl font-bold bg-slate-100 text-slate-900 hover:bg-slate-200 transition-colors"
+            >
+              See All {stats.totalReqs} Jobs
+            </button>
+          </div>
+          {stats.totalReqs === 0 ? (
+            <p className="text-sm text-slate-900">No jobs posted yet. Your account manager adds jobs for you.</p>
+          ) : (
+            <div className="space-y-5">
+              {[
+                { label: "Open", n: stats.openJobs, p: stats.openPct, bar: "bg-emerald-500" },
+                { label: "On Hold", n: stats.holdJobs, p: stats.holdPct, bar: "bg-amber-500" },
+                { label: "Closed", n: stats.closedJobs, p: stats.closedPct, bar: "bg-blue-500" },
+              ].map((r) => (
+                <div key={r.label}>
+                  <div className="flex justify-between text-sm mb-1.5">
+                    <span className="font-bold text-slate-900">{r.label}</span>
+                    <span className="text-slate-900">
+                      <span className="font-bold">{r.n}</span> ({r.p}%)
+                    </span>
+                  </div>
+                  <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden" role="presentation">
+                    <div className={`h-full rounded-full ${r.bar}`} style={{ width: `${r.p}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2">
+          <h2 className="text-lg font-bold text-slate-900 mb-1">Candidates by Main Skill</h2>
+          <p className="text-sm text-slate-900 mb-4">The skills with the most candidates.</p>
+          {stats.profilesBySkillData.length === 0 ? (
+            <ChartEmpty text="No candidates yet." />
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={stats.profilesBySkillData} margin={{ top: 10, right: 10, left: -10, bottom: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="skill" axisLine={{ stroke: '#e2e8f0' }} tickLine={false} tick={{ fontSize: 12, fill: '#262626' }} interval={0} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#262626' }} allowDecimals={false} />
+                <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                <Bar dataKey="profiles" name="Candidates" fill="#3982EA" radius={[4, 4, 0, 0]} maxBarSize={56} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
-        </div>
+          )}
+        </section>
 
-        {/* Hiring Trends Line Chart */}
-        <div className="bg-white p-8 rounded-3xl shadow-sm border border-border/50 flex flex-col">
-          <h3 className="text-xl font-bold font-heading mb-8 flex items-center gap-2 text-foreground">
-            Hiring Trends
-          </h3>
-          <div className="w-full min-h-[320px]">
-            <ResponsiveContainer width="100%" height={320}>
-              <LineChart data={hiringTrendsData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+        <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+          <h2 className="text-lg font-bold text-slate-900 mb-1">Hires by Month</h2>
+          <p className="text-sm text-slate-900 mb-4">Selected candidates in the last 6 months.</p>
+          {!stats.anyHires ? (
+            <ChartEmpty text="No one has been selected in the last 6 months." />
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
+              <LineChart data={stats.hiresByMonth} margin={{ top: 10, right: 10, left: -20, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#262626' }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#262626' }} />
-                <Tooltip 
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                />
-                <Line type="monotone" dataKey="hires" stroke="#10b981" strokeWidth={4} dot={{ r: 5, fill: '#10b981', strokeWidth: 3, stroke: '#fff' }} activeDot={{ r: 7 }} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#262626' }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#262626' }} allowDecimals={false} />
+                <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                <Line type="monotone" dataKey="hires" name="Hires" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#fff' }} />
               </LineChart>
             </ResponsiveContainer>
-          </div>
-        </div>
+          )}
+        </section>
       </div>
     </div>
   );
 }
-
