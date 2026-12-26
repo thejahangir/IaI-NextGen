@@ -713,7 +713,7 @@ export default function VendorAllProfiles() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleReload}
-              className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-xl transition-all hover:bg-slate-200 shrink-0"
+              className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-brand-strong rounded-xl transition-all hover:bg-slate-200 shrink-0"
               title="Reload Data"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -732,7 +732,7 @@ export default function VendorAllProfiles() {
           <button
             onClick={() => setViewMode("card")}
             className={`p-2 rounded-lg flex items-center justify-center transition-all ${
-              viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"
+              viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"
             }`}
             title="Card View"
           >
@@ -741,7 +741,7 @@ export default function VendorAllProfiles() {
           <button
             onClick={() => setViewMode("grid")}
             className={`p-2 rounded-lg flex items-center justify-center transition-all ${
-              viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"
+              viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"
             }`}
             title="Grid View"
           >
@@ -1049,7 +1049,7 @@ export default function VendorAllProfiles() {
                     setSelectedProfile(null);
                     setActiveModal(null);
                   }}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1349,7 +1349,7 @@ export default function VendorAllProfiles() {
                 <button
                   type="button"
                   onClick={() => setIsSubmitOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] rounded-xl"
+                  className="p-2 text-slate-900 hover:text-brand-strong rounded-xl"
                 >
                   <X className="w-5 h-5" />
                 </button>

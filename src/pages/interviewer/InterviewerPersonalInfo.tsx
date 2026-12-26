@@ -265,7 +265,7 @@ export default function InterviewerPersonalInfo() {
       {/* Who you are, and what is still missing */}
       <section aria-label="Your details" className="bg-white rounded-3xl shadow-sm border border-border/50 p-5 md:p-6 flex flex-col lg:flex-row lg:items-center gap-5">
         <div className="flex items-center gap-4 min-w-0">
-          <div aria-hidden="true" className="w-14 h-14 rounded-full bg-[#0085F7] text-white text-lg font-bold flex items-center justify-center shrink-0">
+          <div aria-hidden="true" className="w-14 h-14 rounded-full bg-brand text-white text-lg font-bold flex items-center justify-center shrink-0">
             {(user?.name || user?.email || '?').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()}
           </div>
           <div className="min-w-0">
@@ -279,7 +279,7 @@ export default function InterviewerPersonalInfo() {
             <p className="text-xs text-slate-900">{doneCount} of {DETAILS.length}</p>
           </div>
           <div className="h-2 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Details complete">
-            <div className={cn('h-full rounded-full', percent === 100 ? 'bg-emerald-500' : 'bg-[#0085F7]')} style={{ width: `${percent}%` }} />
+            <div className={cn('h-full rounded-full', percent === 100 ? 'bg-emerald-500' : 'bg-brand')} style={{ width: `${percent}%` }} />
           </div>
           {percent < 100 ? (
             <div className="flex flex-wrap gap-2 pt-1">
@@ -346,7 +346,7 @@ export default function InterviewerPersonalInfo() {
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
                 placeholder="+91 8888 888888"
-                className="w-full px-4 h-[46px] bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all shadow-sm placeholder:text-slate-400"
+                className="w-full px-4 h-[46px] bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all shadow-sm placeholder:text-slate-400"
               />
             </div>
           </div>
@@ -367,7 +367,7 @@ export default function InterviewerPersonalInfo() {
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Enter your complete residential address..."
-                className="w-full p-4 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all shadow-sm placeholder:text-slate-400 resize-none flex-1 min-h-[180px]"
+                className="w-full p-4 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all shadow-sm placeholder:text-slate-400 resize-none flex-1 min-h-[180px]"
               />
             </div>
 
@@ -406,7 +406,7 @@ export default function InterviewerPersonalInfo() {
                         type="button"
                         onClick={handleExtractFromResume}
                         disabled={extractAI.loading}
-                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors shadow-sm"
+                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-brand hover:bg-brand/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors shadow-sm"
                       >
                         {extractAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
                         {extractAI.loading ? 'Reading the Resume...' : 'Fill from Resume'}
@@ -461,13 +461,13 @@ export default function InterviewerPersonalInfo() {
                   className={cn(
                     "flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-2xl cursor-pointer transition-all duration-200 group text-center flex-1 min-h-[180px]",
                     isDragging 
-                      ? "border-[#0085F7] bg-blue-50" 
+                      ? "border-brand bg-blue-50" 
                       : "border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-300"
                   )}
                 >
                   <div className={cn(
                     "w-14 h-14 rounded-full flex items-center justify-center mb-4 transition-colors",
-                    isDragging ? "bg-blue-100 text-[#0085F7]" : "bg-white text-slate-900 group-hover:text-slate-500 shadow-sm border border-slate-100"
+                    isDragging ? "bg-blue-100 text-brand-strong" : "bg-white text-slate-900 group-hover:text-slate-500 shadow-sm border border-slate-100"
                   )}>
                     <UploadCloud className="w-6 h-6" />
                   </div>
@@ -505,7 +505,7 @@ export default function InterviewerPersonalInfo() {
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all shadow-sm bg-[#0085F7] text-white hover:bg-[#0085F7]/90 shadow-[#0085F7]/20 disabled:opacity-70"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all shadow-sm bg-brand text-white hover:bg-brand/90 shadow-brand/20 disabled:opacity-70"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Save className="w-4 h-4" aria-hidden="true" />}
             {isSaving ? 'Saving...' : 'Save Changes'}

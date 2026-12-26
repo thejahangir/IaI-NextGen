@@ -174,7 +174,7 @@ export default function SuperAdminPrimarySkills() {
             <button
               type="button"
               onClick={() => setAiOpen(true)}
-              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
+              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-brand-strong hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
               Suggest Skills

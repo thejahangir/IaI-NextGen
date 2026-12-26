@@ -607,7 +607,7 @@ export default function SuperAdminRegisteredInterviewers() {
                             {item.verified === "No" && (
                               <button
                                 onClick={() => setChecking(item)}
-                                className="p-2 rounded-xl bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                                className="p-2 rounded-xl bg-blue-50 text-brand-strong hover:bg-brand hover:text-white transition-colors"
                                 title="Check Before Approving"
                                 aria-label={`Check ${item.name} before approving`}
                               >
@@ -715,7 +715,7 @@ export default function SuperAdminRegisteredInterviewers() {
                     <button
                       type="button"
                       onClick={() => setChecking(item)}
-                      className="min-h-7 py-1 px-3 text-xs w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
+                      className="min-h-7 py-1 px-3 text-xs w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                       Check Before Approving

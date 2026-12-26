@@ -545,7 +545,7 @@ export default function SuperAdminAddProfiles() {
           </button>
           <button 
             onClick={() => setShowSummaryModal(true)}
-            className="min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#0085F7]/10 text-[#0085F7] font-bold rounded-xl hover:bg-[#0085F7]/20 transition-all shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-brand/10 text-brand-strong font-bold rounded-xl hover:bg-brand/20 transition-all shrink-0"
           >
             <FileText className="w-4 h-4" />
             Summary
@@ -555,7 +555,7 @@ export default function SuperAdminAddProfiles() {
               setCandError("");
               setShowAddCandidateModal(true);
             }}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[42px] px-5 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all shrink-0"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[42px] px-5 bg-brand text-white text-sm font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-all shrink-0"
           >
             <Plus className="w-4 h-4 shrink-0" />
             Add Candidate
@@ -626,7 +626,7 @@ export default function SuperAdminAddProfiles() {
                       <button
                         type="button"
                         onClick={() => { setTriageProfile(item); setTriageOpen(true); }}
-                        className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                        className="p-1.5 rounded-lg bg-blue-50 text-brand-strong hover:bg-brand hover:text-white transition-colors"
                         title="Candidate Review"
                       >
                         <Sparkles className="w-4 h-4" />
@@ -694,8 +694,8 @@ export default function SuperAdminAddProfiles() {
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-[#00A94B]/10 rounded-lg">
-                    <User className="w-5 h-5 text-[#00A94B]" />
+                  <div className="p-2 bg-brand/10 rounded-lg">
+                    <User className="w-5 h-5 text-brand-strong" />
                   </div>
                   <h3 className="text-xl font-bold font-heading text-foreground">Add Candidate</h3>
                 </div>
@@ -931,7 +931,7 @@ export default function SuperAdminAddProfiles() {
             <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-5xl bg-white rounded-2xl shadow-2xl z-[101] border border-border/50 max-h-[90vh] flex flex-col">
               <div className="flex items-center justify-between p-6 border-b border-border/50 shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-[#0085F7]/10 rounded-lg"><FileText className="w-5 h-5 text-[#0085F7]" /></div>
+                  <div className="p-2 bg-brand/10 rounded-lg"><FileText className="w-5 h-5 text-brand-strong" /></div>
                   <h3 className="text-xl font-bold font-heading text-foreground">Candidate summary</h3>
                 </div>
                 <button onClick={() => setShowSummaryModal(false)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"><X className="w-5 h-5" /></button>
@@ -1001,7 +1001,7 @@ export default function SuperAdminAddProfiles() {
                   <h2 className="text-xl font-bold text-slate-800">Escalation Manager</h2>
                   <p className="text-sm font-medium text-slate-900 mt-0.5">Manage escalations</p>
                 </div>
-                <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setShowEscalationModal(false)} className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1009,13 +1009,13 @@ export default function SuperAdminAddProfiles() {
               <div className="px-6 flex gap-6 border-b border-slate-100">
                 <button
                   onClick={() => setEscalationTab("history")}
-                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors", escalationTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-900 hover:text-[#0085F7]")}
+                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors", escalationTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-900 hover:text-brand-strong")}
                 >
                   History
                 </button>
                 <button
                   onClick={() => setEscalationTab("add")}
-                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5", escalationTab === "add" ? "border-primary text-primary" : "border-transparent text-slate-900 hover:text-[#0085F7]")}
+                  className={cn("py-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5", escalationTab === "add" ? "border-primary text-primary" : "border-transparent text-slate-900 hover:text-brand-strong")}
                 >
                   <Plus className="w-4 h-4" /> Add Escalation
                 </button>

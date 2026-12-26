@@ -110,7 +110,7 @@ export default function CandidateViewedProfiles() {
         <div>
           <h1 className="text-3xl font-bold font-heading text-slate-800 flex items-center gap-3">
             Who Viewed Your Profile
-            <span className="px-3 py-1 bg-blue-100 text-[#0085F7] text-sm font-bold rounded-full">
+            <span className="px-3 py-1 bg-blue-100 text-brand-strong text-sm font-bold rounded-full">
               {profileViews.length} Views
             </span>
           </h1>
@@ -128,7 +128,7 @@ export default function CandidateViewedProfiles() {
               onClick={() => setInsightOpen(true)}
               className="min-h-9 py-1.5 px-4 text-sm bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold transition-colors inline-flex items-center gap-2"
             >
-              <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
               Views Summary
             </button>
           )}
@@ -145,8 +145,8 @@ export default function CandidateViewedProfiles() {
             className={cn(
               "p-2 rounded-lg transition-all",
               viewMode === 'grid' 
-                ? "bg-white text-[#0085F7] shadow-sm" 
-                : "text-slate-900 hover:text-[#0085F7]"
+                ? "bg-white text-brand-strong shadow-sm" 
+                : "text-slate-900 hover:text-brand-strong"
             )}
           >
             <ListIcon className="w-5 h-5" />
@@ -160,8 +160,8 @@ export default function CandidateViewedProfiles() {
             className={cn(
               "p-2 rounded-lg transition-all",
               viewMode === 'list' 
-                ? "bg-white text-[#0085F7] shadow-sm" 
-                : "text-slate-900 hover:text-[#0085F7]"
+                ? "bg-white text-brand-strong shadow-sm" 
+                : "text-slate-900 hover:text-brand-strong"
             )}
           >
             <LayoutGrid className="w-5 h-5" />
@@ -210,7 +210,7 @@ export default function CandidateViewedProfiles() {
                 <p className="text-sm text-slate-700 leading-relaxed">{insight.targetCompaniesTip}</p>
                 <Link
                   to="/dashboard/candidate/apply"
-                  className="inline-block mt-1 text-xs font-bold text-[#0085F7] hover:underline"
+                  className="inline-block mt-1 text-xs font-bold text-brand-strong hover:underline"
                 >
                   Browse Matching Open Jobs →
                 </Link>
@@ -262,7 +262,7 @@ export default function CandidateViewedProfiles() {
               },
             ].map(({ icon: Icon, title, text, to, action }) => (
               <li key={title} className="flex flex-col rounded-2xl border border-slate-200/70 bg-slate-50/60 p-5">
-                <span className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-[#0085F7] flex items-center justify-center" aria-hidden="true">
+                <span className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-brand-strong flex items-center justify-center" aria-hidden="true">
                   <Icon className="w-5 h-5" />
                 </span>
                 <p className="mt-3 font-bold text-slate-900">{title}</p>
@@ -297,7 +297,7 @@ export default function CandidateViewedProfiles() {
                           <Building2 className="w-5 h-5" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors">
+                          <h3 className="text-sm font-bold text-slate-800 group-hover:text-brand-strong transition-colors">
                             {view.company}
                           </h3>
                           <div className="flex items-center gap-1 mt-0.5 text-xs font-medium text-slate-900">
@@ -364,7 +364,7 @@ export default function CandidateViewedProfiles() {
                 
                 {/* Comment Header: Name & Time */}
                 <div className="flex items-center flex-wrap gap-2 mb-1.5">
-                  <h3 className="text-[15px] font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors leading-none">
+                  <h3 className="text-[15px] font-bold text-slate-800 group-hover:text-brand-strong transition-colors leading-none">
                     {view.company}
                   </h3>
                   <span className="text-slate-300 text-xs leading-none">•</span>

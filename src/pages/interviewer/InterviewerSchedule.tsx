@@ -66,7 +66,7 @@ const isWeekday = (date: string) => ![0, 6].includes(parseDay(date).getDay());
 const slotAt = (at: Date) => SLOTS.find((s) => at.getHours() === s.start)?.value;
 
 const tabClass = (on: boolean) =>
-  cn('min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all', on ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60' : 'text-slate-900 hover:text-[#0085F7]');
+  cn('min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all', on ? 'bg-white text-slate-900 shadow-sm border border-slate-200/60' : 'text-slate-900 hover:text-brand-strong');
 const smallSecondary = 'min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 rounded-xl font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 export default function InterviewerSchedule() {
@@ -307,7 +307,7 @@ export default function InterviewerSchedule() {
                   type="button"
                   aria-pressed={d === phoneDay}
                   onClick={() => setPickedDay(d)}
-                  className={cn('min-h-9 px-3 rounded-xl border text-xs font-bold shrink-0', d === phoneDay ? 'bg-[#0085F7] border-[#0085F7] text-white' : 'bg-white border-slate-200 text-slate-900', !canChange(d) && 'opacity-50')}
+                  className={cn('min-h-9 px-3 rounded-xl border text-xs font-bold shrink-0', d === phoneDay ? 'bg-brand border-brand text-white' : 'bg-white border-slate-200 text-slate-900', !canChange(d) && 'opacity-50')}
                 >
                   {parseDay(d).toLocaleDateString('en-IN', { weekday: 'short' })} {parseDay(d).getDate()}
                 </button>
@@ -355,14 +355,14 @@ export default function InterviewerSchedule() {
                           }
                         }}
                         className={cn(
-                          'h-11 rounded-xl border text-[11px] font-bold transition-colors flex flex-col items-center justify-center leading-tight outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40',
+                          'h-11 rounded-xl border text-[11px] font-bold transition-colors flex flex-col items-center justify-center leading-tight outline-none focus-visible:ring-3 focus-visible:ring-brand/40',
                           d !== phoneDay && 'hidden sm:flex',
                           booked ? 'bg-emerald-50 border-emerald-200 text-emerald-800 cursor-default'
-                            : free ? 'bg-[#0085F7] border-[#0085F7] text-white hover:bg-[#0085F7]/85'
-                            : open ? 'bg-slate-50 border-slate-200 text-slate-900 hover:bg-blue-50 hover:border-[#0085F7]/40'
+                            : free ? 'bg-brand border-brand text-white hover:bg-brand/85'
+                            : open ? 'bg-slate-50 border-slate-200 text-slate-900 hover:bg-blue-50 hover:border-brand/40'
                             : 'bg-slate-100/60 border-slate-100 text-slate-400 cursor-not-allowed',
                           !free && !booked && open && (waiting > 0 || suggested) && 'border-amber-400 border-2 bg-amber-50',
-                          isPainted && (drag.current?.mode === 'remove' ? 'opacity-50' : 'bg-blue-100 border-[#0085F7]'),
+                          isPainted && (drag.current?.mode === 'remove' ? 'opacity-50' : 'bg-blue-100 border-brand'),
                         )}
                       >
                         {booked ? 'Booked' : free ? 'Free' : waiting > 0 ? `${waiting} Waiting` : suggested ? 'Busy Time' : open ? <Plus className="w-3.5 h-3.5 opacity-60" aria-hidden="true" /> : ''}
@@ -374,7 +374,7 @@ export default function InterviewerSchedule() {
             </div>
 
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-900" aria-label="What the colours mean">
-              <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#0085F7]" aria-hidden="true" />Free</li>
+              <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-brand" aria-hidden="true" />Free</li>
               <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-300" aria-hidden="true" />Booked</li>
               <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-amber-50 border-2 border-amber-400" aria-hidden="true" />Candidates waiting at this time</li>
             </ul>
@@ -389,7 +389,7 @@ export default function InterviewerSchedule() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                  <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
                   Best times to add free time
                 </h3>
                 <p className="text-xs text-slate-900">
@@ -400,7 +400,7 @@ export default function InterviewerSchedule() {
                 type="button"
                 onClick={handleRecommendSlots}
                 disabled={demandAI.loading || requests.loading}
-                className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
+                className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
               >
                 {demandAI.loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
                 {demandAI.loading ? 'Looking...' : 'Show Busy Times'}
@@ -432,7 +432,7 @@ export default function InterviewerSchedule() {
                             onClick={() => void run(async () => { await addTimes([{ date: slot.date, timeSlot: slot.timeSlot }]); return 'Free time added.'; })}
                             className={cn(
                               'min-h-7 py-1 px-3 text-xs w-full inline-flex items-center justify-center gap-1.5 rounded-xl font-bold transition-colors',
-                              exists ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : 'bg-[#0085F7] hover:bg-[#0085F7]/90 text-white disabled:opacity-50',
+                              exists ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : 'bg-brand hover:bg-brand/90 text-white disabled:opacity-50',
                             )}
                           >
                             {exists ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> : <Plus className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -454,7 +454,7 @@ export default function InterviewerSchedule() {
           <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor="free-date" className="block text-xs font-bold text-slate-900 mb-1">Show one day</label>
-              <input id="free-date" type="date" value={searchDate} onChange={(e) => setSearchDate(e.target.value)} className="px-3 h-9 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]" />
+              <input id="free-date" type="date" value={searchDate} onChange={(e) => setSearchDate(e.target.value)} className="px-3 h-9 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
             </div>
             {searchDate && <button type="button" onClick={() => setSearchDate('')} className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-900 hover:bg-slate-50 rounded-xl font-bold">Show All Days</button>}
             <p className="text-sm text-slate-900 ml-auto">{listed.length} free {listed.length === 1 ? 'time' : 'times'} from today</p>
@@ -465,7 +465,7 @@ export default function InterviewerSchedule() {
               <CalendarDays className="mx-auto w-8 h-8 text-slate-300 mb-3" aria-hidden="true" />
               <p className="font-bold text-slate-900">{searchDate ? 'No free times on this day.' : 'You have no free times yet.'}</p>
               <p className="text-sm text-slate-900 mt-1">Candidates can only book times you mark as free.</p>
-              <button type="button" onClick={() => setActiveTab('add')} className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold">
+              <button type="button" onClick={() => setActiveTab('add')} className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold">
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 Add Free Times
               </button>

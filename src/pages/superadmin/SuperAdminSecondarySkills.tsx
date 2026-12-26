@@ -267,7 +267,7 @@ export default function SuperAdminSecondarySkills() {
             <button
               type="button"
               onClick={() => setAiSkillOpen(true)}
-              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-[#0085F7] hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
+              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-brand-strong hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
               Suggest Sub-Skills
@@ -785,7 +785,7 @@ export default function SuperAdminSecondarySkills() {
                     <button
                       type="button"
                       onClick={() => setAiTopicOpen(true)}
-                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
+                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       Suggest Topics

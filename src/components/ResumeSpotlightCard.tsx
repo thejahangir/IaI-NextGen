@@ -63,7 +63,7 @@ export default function ResumeSpotlightCard({
       <section aria-labelledby="my-resume-top" className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/70">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#0085F7] flex items-center justify-center border border-blue-100 shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-blue-50 text-brand-strong flex items-center justify-center border border-blue-100 shrink-0">
               <FileText className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
@@ -77,7 +77,7 @@ export default function ResumeSpotlightCard({
             <button
               type="button"
               onClick={onReloadProfile}
-              className="text-sm font-bold text-[#0085F7] hover:underline"
+              className="text-sm font-bold text-brand-strong hover:underline"
             >
               Try Again
             </button>
@@ -108,7 +108,7 @@ export default function ResumeSpotlightCard({
         className={cn(
           'relative overflow-hidden rounded-3xl bg-white p-5 sm:p-6 shadow-sm border transition-all',
           isDragging
-            ? 'border-2 border-dashed border-[#0085F7] bg-blue-50/40'
+            ? 'border-2 border-dashed border-brand bg-blue-50/40'
             : 'border-slate-200/70 hover:border-blue-200/80'
         )}
       >
@@ -117,7 +117,7 @@ export default function ResumeSpotlightCard({
         <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           {/* Left: File identity, freshness badge, and recruiter-visible highlights */}
           <div className="flex items-start gap-4 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 text-[#0085F7] flex items-center justify-center border border-blue-100 shrink-0 shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 text-brand-strong flex items-center justify-center border border-blue-100 shrink-0 shadow-sm">
               <FileText className="w-6 h-6" aria-hidden="true" />
             </div>
 
@@ -166,7 +166,7 @@ export default function ResumeSpotlightCard({
                   ))}
                   <Link
                     to="/dashboard/candidate/profile"
-                    className="ml-1 text-xs font-bold text-[#0085F7] hover:underline"
+                    className="ml-1 text-xs font-bold text-brand-strong hover:underline"
                   >
                     Edit Profile →
                   </Link>
@@ -181,7 +181,7 @@ export default function ResumeSpotlightCard({
               type="button"
               disabled={!!busy}
               onClick={() => inputRef.current?.click()}
-              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20 transition-all disabled:opacity-60"
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-brand hover:bg-brand/90 text-white shadow-sm shadow-brand/20 transition-all disabled:opacity-60"
             >
               <UploadCloud className="w-4 h-4" aria-hidden="true" />
               {resumeName ? 'Update Resume' : 'Upload Resume'}
@@ -205,7 +205,7 @@ export default function ResumeSpotlightCard({
               onClick={() => setCoachOpen(true)}
               className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 transition-colors"
             >
-              <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
               Improve My Resume
             </button>
 

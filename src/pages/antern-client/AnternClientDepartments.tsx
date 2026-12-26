@@ -227,7 +227,7 @@ export default function AnternClientDepartments() {
         <div className="flex items-center gap-3 w-full xl:w-auto justify-end shrink-0 border-t xl:border-t-0 xl:border-l border-slate-100 pt-4 xl:pt-0 xl:pl-5">
           <button 
             onClick={handleReload}
-            className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-2xl transition-all hover:bg-slate-200 shrink-0"
+            className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-brand-strong rounded-2xl transition-all hover:bg-slate-200 shrink-0"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
@@ -423,7 +423,7 @@ export default function AnternClientDepartments() {
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

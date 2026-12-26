@@ -375,7 +375,7 @@ export default function VendorRecruiterAllPostings() {
               setScopeFilter("all");
               void loadData();
             }}
-            className="w-9 h-9 shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors"
+            className="w-9 h-9 shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-xl flex justify-center items-center transition-colors"
             title="Reload Data"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -521,7 +521,7 @@ export default function VendorRecruiterAllPostings() {
                       setOutreachPosting(posting);
                       setOutreachOpen(true);
                     }}
-                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold border border-blue-100 transition-colors"
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold border border-blue-100 transition-colors"
                     title="Write a message to candidates about this job"
                   >
                     <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
@@ -641,7 +641,7 @@ export default function VendorRecruiterAllPostings() {
               <button
                 type="button"
                 onClick={() => setJdModalPosting(null)}
-                className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl"
+                className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -762,7 +762,7 @@ export default function VendorRecruiterAllPostings() {
                 </div>
                 <button
                   onClick={() => setIsStatusModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

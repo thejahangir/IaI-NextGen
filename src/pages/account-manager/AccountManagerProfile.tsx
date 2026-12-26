@@ -157,7 +157,7 @@ export default function AccountManagerProfile() {
               type="button"
               onClick={handleSave}
               disabled={saving || loading}
-              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm disabled:opacity-60 transition-all"
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-brand hover:bg-brand/90 text-white shadow-sm disabled:opacity-60 transition-all"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : savedNotice ? <CheckCircle2 className="w-4 h-4" /> : <Save className="w-4 h-4" />}
               {saving ? "Saving..." : savedNotice ? "Saved" : "Save Changes"}
@@ -233,7 +233,7 @@ export default function AccountManagerProfile() {
                   <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Assigned Accounts</label>
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {managedCompanies.map((name) => (
-                      <span key={name} className="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0085F7] text-xs font-bold border border-blue-100">
+                      <span key={name} className="px-2.5 py-1 rounded-lg bg-blue-50 text-brand-strong text-xs font-bold border border-blue-100">
                         {name}
                       </span>
                     ))}

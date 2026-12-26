@@ -40,7 +40,7 @@ export default function RatingBalanceCard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 id="rating-balance-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Scale className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <Scale className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             My rating balance
           </h2>
           <p className="text-xs text-slate-900 mt-0.5">Your average score for each skill, next to the average of other interviewers.</p>
@@ -50,7 +50,7 @@ export default function RatingBalanceCard() {
             type="button"
             onClick={explain}
             disabled={ai.loading}
-            className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+            className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-brand/40"
           >
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             {ai.loading ? 'Explaining...' : explanation ? 'Explain Again' : 'Explain Why'}

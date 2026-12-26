@@ -218,7 +218,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
           {/* Section: Basic Info */}
           <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-200/60">
             <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2 pb-4 border-b border-slate-100">
-              <User className="w-5 h-5 text-[#0085F7]" />
+              <User className="w-5 h-5 text-brand-strong" />
               Basic Information
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -249,7 +249,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                     name="mobile"
                     value={formData.mobile}
                     onChange={handleInputChange}
-                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                   />
                 </div>
               </div>
@@ -265,7 +265,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                     name="linkedin"
                     value={formData.linkedin}
                     onChange={handleInputChange}
-                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                   />
                 </div>
               </div>
@@ -281,7 +281,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                     name="github"
                     value={formData.github}
                     onChange={handleInputChange}
-                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                   />
                 </div>
               </div>
@@ -291,7 +291,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
           {/* Section: Professional Details */}
           <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-200/60">
             <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2 pb-4 border-b border-slate-100">
-              <Briefcase className="w-5 h-5 text-[#0085F7]" />
+              <Briefcase className="w-5 h-5 text-brand-strong" />
               Professional Details
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -344,7 +344,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                     value={formData.currentPay}
                     onChange={handleInputChange}
                     placeholder="e.g. 15,00,000 INR"
-                    className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
+                    className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                   />
                 </div>
               </div>
@@ -377,7 +377,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   value={formData.education}
                   onChange={handleInputChange}
                   placeholder="e.g. B.Tech, Computer Science"
-                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
+                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                 />
               </div>
             </div>
@@ -407,7 +407,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                       <button
                         type="button"
                         onClick={() => goToField(d.field)}
-                        className="w-full min-h-9 flex items-center justify-between gap-2 py-1.5 text-sm font-bold text-blue-600 hover:underline underline-offset-4 rounded outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+                        className="w-full min-h-9 flex items-center justify-between gap-2 py-1.5 text-sm font-bold text-blue-600 hover:underline underline-offset-4 rounded outline-none focus-visible:ring-3 focus-visible:ring-brand/40"
                       >
                         {d.label}
                         <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -439,7 +439,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   aria-label="Keep Profile Confidential"
                   onClick={toggleConfidential}
                   className={cn(
-                    "relative w-12 h-6 rounded-full transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40 shrink-0",
+                    "relative w-12 h-6 rounded-full transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-brand/40 shrink-0",
                     formData.isConfidential ? "bg-amber-500" : "bg-slate-300"
                   )}
                 >
@@ -455,7 +455,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
           {/* Resume Block */}
           <div id="field-resumeName" className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-blue-50 text-[#0085F7] rounded-xl flex items-center justify-center border border-blue-100 shrink-0">
+              <div className="w-12 h-12 bg-blue-50 text-brand-strong rounded-xl flex items-center justify-center border border-blue-100 shrink-0">
                 <FileText className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-slate-800">My Resume</h3>
@@ -474,9 +474,9 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
               type="button"
               aria-haspopup="dialog"
               onClick={() => setFillOpen(true)}
-              className="min-h-9 py-1.5 px-4 text-sm w-full mt-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+              className="min-h-9 py-1.5 px-4 text-sm w-full mt-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-brand/40"
             >
-              <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
               Fill Profile from Resume
             </button>
             <p role="status" className={addedCount ? "mt-3 text-sm text-emerald-700 font-medium" : "sr-only"}>
@@ -488,9 +488,9 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
               type="button"
               aria-haspopup="dialog"
               onClick={() => setBulletCoachOpen(true)}
-              className="min-h-9 py-1.5 px-4 text-sm w-full mt-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+              className="min-h-9 py-1.5 px-4 text-sm w-full mt-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-brand/40"
             >
-              <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
               Improve Resume Points
             </button>
             <ResumeBulletCoach open={bulletCoachOpen} onOpenChange={setBulletCoachOpen} profile={formData} />
@@ -533,7 +533,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
         <button 
           onClick={handleSave}
           disabled={isSaving}
-          className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 flex items-center gap-2"
+          className="min-h-9 py-1.5 px-4 text-sm bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-brand/20 flex items-center gap-2"
         >
           {isSaving ? (
             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

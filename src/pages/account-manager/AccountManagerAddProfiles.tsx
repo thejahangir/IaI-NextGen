@@ -516,7 +516,7 @@ export default function AccountManagerAddProfiles() {
                 setFilterRecruiter("");
                 setFilterJobCode("");
               }}
-              className="min-h-9 py-1.5 px-4 text-sm bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center font-bold transition-colors border border-slate-200" 
+              className="min-h-9 py-1.5 px-4 text-sm bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-xl flex justify-center items-center font-bold transition-colors border border-slate-200" 
             >
               Reset
             </button>
@@ -550,7 +550,7 @@ export default function AccountManagerAddProfiles() {
               onClick={() => setViewMode("card")}
               className={cn(
                 "p-1.5 rounded-lg transition-colors flex items-center justify-center",
-                viewMode === "card" ? "bg-white text-slate-800 shadow-sm" : "text-slate-900 hover:text-[#0085F7]"
+                viewMode === "card" ? "bg-white text-slate-800 shadow-sm" : "text-slate-900 hover:text-brand-strong"
               )}
               title="Card View"
             >
@@ -560,7 +560,7 @@ export default function AccountManagerAddProfiles() {
               onClick={() => setViewMode("grid")}
               className={cn(
                 "p-1.5 rounded-lg transition-colors flex items-center justify-center",
-                viewMode === "grid" ? "bg-white text-slate-800 shadow-sm" : "text-slate-900 hover:text-[#0085F7]"
+                viewMode === "grid" ? "bg-white text-slate-800 shadow-sm" : "text-slate-900 hover:text-brand-strong"
               )}
               title="List View"
             >
@@ -574,7 +574,7 @@ export default function AccountManagerAddProfiles() {
               setFilterJobCode("");
               loadData();
             }}
-            className="w-9 h-9 shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors border border-slate-200" 
+            className="w-9 h-9 shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-xl flex justify-center items-center transition-colors border border-slate-200" 
             title="Reload Data"
           >
             <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
@@ -798,7 +798,7 @@ export default function AccountManagerAddProfiles() {
                 </div>
                 <button 
                   onClick={closeModal}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -938,7 +938,7 @@ export default function AccountManagerAddProfiles() {
                 </div>
                 <button 
                   onClick={() => setIsAddModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1163,7 +1163,7 @@ export default function AccountManagerAddProfiles() {
                 </div>
                 <button 
                   onClick={() => setIsSummaryModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

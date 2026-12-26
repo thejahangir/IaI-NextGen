@@ -30,7 +30,7 @@ import { supabase, toLocalDateString } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { TodayListCard } from "../../components/HiringTeamAITools";
 
-const COLORS = ['#94a3b8', '#60a5fa', '#3b82f6', '#10b981'];
+const COLORS = ['#94a3b8', '#8DB4F2', '#3982EA', '#10b981'];
 
 export default function AnternRecruiterDashboard() {
   const [startDate, setStartDate] = useState("");
@@ -358,7 +358,7 @@ export default function AnternRecruiterDashboard() {
               <BarChart data={funnelData} layout="vertical" margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#f1f5f9" />
                 <XAxis type="number" hide />
-                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#0f172a', fontSize: 12, fontWeight: 600 }} width={100} />
+                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#262626', fontSize: 12, fontWeight: 600 }} width={100} />
                 <Tooltip 
                   cursor={{ fill: '#f8fafc' }}
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
@@ -389,8 +389,8 @@ export default function AnternRecruiterDashboard() {
               <AreaChart data={timelineData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorInterviews" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#3982EA" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#3982EA" stopOpacity={0}/>
                   </linearGradient>
                   <linearGradient id="colorProfiles" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3}/>
@@ -398,13 +398,13 @@ export default function AnternRecruiterDashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#0f172a', fontSize: 12 }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#0f172a', fontSize: 12 }} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#262626', fontSize: 12 }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#262626', fontSize: 12 }} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />
                 <Area type="monotone" dataKey="profiles" stroke="#8b5cf6" strokeWidth={3} fillOpacity={1} fill="url(#colorProfiles)" />
-                <Area type="monotone" dataKey="interviews" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorInterviews)" />
+                <Area type="monotone" dataKey="interviews" stroke="#3982EA" strokeWidth={3} fillOpacity={1} fill="url(#colorInterviews)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

@@ -43,7 +43,7 @@ export default function ResumeForm({ action, loading, onSubmit }: { action: stri
       }}
     >
       <div className="flex items-center gap-3 rounded-2xl border border-slate-200 p-4">
-        <FileText className="w-5 h-5 shrink-0 text-[#0085F7]" aria-hidden="true" />
+        <FileText className="w-5 h-5 shrink-0 text-brand-strong" aria-hidden="true" />
         <p className="min-w-0 flex-1 text-sm">
           <span className="block truncate font-bold">{name || 'No resume chosen'}</span>
           <span className="block text-slate-900">PDF or Word file, up to 5 MB</span>
@@ -70,7 +70,7 @@ export default function ResumeForm({ action, loading, onSubmit }: { action: stri
       <p role="alert" className={problem ? 'mt-2 text-sm text-red-600' : 'sr-only'}>{problem}</p>
 
       <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm">
-        <input type="checkbox" required className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-[#0085F7]', focusRing)} />
+        <input type="checkbox" required className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-brand', focusRing)} />
         <span>
           <span className="block font-bold">I agree to send my resume text out to be checked</span>
           <span className="mt-0.5 block text-slate-900 leading-relaxed">We first remove the email address, phone numbers and links we find. Everything else, such as your name and employers, is sent.</span>

@@ -193,7 +193,7 @@ export default function SuperAdminCity() {
         <button
           type="button"
           onClick={() => setAiOpen(true)}
-          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors shrink-0"
+          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           Suggest Tech Hubs
@@ -240,7 +240,7 @@ export default function SuperAdminCity() {
               setFormErrors({ countryId: "", name: "", description: "" });
               setShowAddModal(true);
             }}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-6 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm shadow-[#00A94B]/20 hover:bg-[#00A94B]/90 transition-all active:scale-95"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-6 bg-brand text-white text-sm font-bold rounded-xl shadow-sm shadow-brand/20 hover:bg-brand/90 transition-all active:scale-95"
           >
             <Plus className="w-4 h-4 shrink-0" />
             Add City
@@ -347,8 +347,8 @@ export default function SuperAdminCity() {
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-[#00A94B]/10 rounded-lg">
-                    <MapPin className="w-5 h-5 text-[#00A94B]" />
+                  <div className="p-2 bg-brand/10 rounded-lg">
+                    <MapPin className="w-5 h-5 text-brand-strong" />
                   </div>
                   <h3 className="text-xl font-bold font-heading text-foreground">Add City</h3>
                 </div>

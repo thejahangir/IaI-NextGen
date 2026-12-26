@@ -64,9 +64,9 @@ type ListName = 'all' | 'needs' | 'coming' | 'today' | 'week' | 'done';
 /** The section each interview is shown under when every interview is listed. */
 const GROUP: Record<Status, string> = { 'Needs feedback': 'Needs your feedback', 'Scheduled': 'Coming up', 'Completed': 'Done', 'Missed': 'Done', 'Cancelled': 'Done' };
 
-const smallPrimary = 'min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors';
+const smallPrimary = 'min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-colors';
 const smallSecondary = 'min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 rounded-xl font-bold transition-colors';
-const bigPrimary = 'min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm shadow-[#0085F7]/20 transition-colors';
+const bigPrimary = 'min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold shadow-sm shadow-brand/20 transition-colors';
 const bigSecondary = 'min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 rounded-xl font-bold transition-colors';
 
 /** The time now, updated every half minute, for the countdown. */
@@ -304,7 +304,7 @@ export default function InterviewerDashboard() {
         ))}
         {st === 'Scheduled' && (
           <button type="button" onClick={() => openGuide(interview)} className={smallSecondary}>
-            <Sparkles className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
+            <Sparkles className="w-3.5 h-3.5 text-brand-strong" aria-hidden="true" />
             Get Ready
           </button>
         )}
@@ -384,9 +384,9 @@ export default function InterviewerDashboard() {
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
         {/* Next interview */}
-        <section aria-labelledby="next-title" className="xl:col-span-3 bg-white rounded-2xl border border-border/50 shadow-sm p-5 border-l-4 border-l-[#0085F7]">
+        <section aria-labelledby="next-title" className="xl:col-span-3 bg-white rounded-2xl border border-border/50 shadow-sm p-5 border-l-4 border-l-brand">
           <h2 id="next-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <CalendarClock className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <CalendarClock className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             Next interview
           </h2>
           {loading ? (
@@ -418,7 +418,7 @@ export default function InterviewerDashboard() {
                   </button>
                 )}
                 <button type="button" onClick={() => openGuide(next)} className={bigSecondary}>
-                  <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                  <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
                   Interview Guide
                 </button>
                 <button type="button" onClick={() => openNotes(next)} className={bigSecondary}>
@@ -448,7 +448,7 @@ export default function InterviewerDashboard() {
         {/* To-do list */}
         <section aria-labelledby="todo-title" className="xl:col-span-2 bg-white rounded-2xl border border-border/50 shadow-sm p-5">
           <h2 id="todo-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <ListTodo className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <ListTodo className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             To do
           </h2>
           {loading ? (
@@ -489,14 +489,14 @@ export default function InterviewerDashboard() {
                 placeholder="Search candidate or skill..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 h-9 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
+                className="w-full pl-9 pr-4 h-9 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
               />
             </div>
             <button
               type="button"
               aria-expanded={moreFilters}
               onClick={() => setMoreFilters((o) => !o)}
-              className={cn(bigSecondary, (dateFrom || dateTo) && 'border-[#0085F7] text-[#0085F7]')}
+              className={cn(bigSecondary, (dateFrom || dateTo) && 'border-brand text-brand-strong')}
             >
               <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
               More Filters
@@ -530,11 +530,11 @@ export default function InterviewerDashboard() {
             <button
               type="button"
               onClick={reload}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-slate-50 border border-slate-200 text-slate-900 hover:text-[#0085F7] hover:bg-[#0085F7]/5 transition-colors"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-slate-50 border border-slate-200 text-slate-900 hover:text-brand-strong hover:bg-brand/5 transition-colors"
               title="Reload Data"
               aria-label="Reload Data"
             >
-              <RefreshCw className={cn("w-4 h-4", loading && "animate-spin text-[#0085F7]")} aria-hidden="true" />
+              <RefreshCw className={cn("w-4 h-4", loading && "animate-spin text-brand-strong")} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -551,7 +551,7 @@ export default function InterviewerDashboard() {
                 onClick={() => setList(l.id)}
                 className={cn(
                   'min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl border font-bold transition-colors',
-                  list === l.id ? 'bg-[#0085F7] border-[#0085F7] text-white' : 'bg-white border-slate-200 text-slate-900 hover:bg-slate-50',
+                  list === l.id ? 'bg-brand border-brand text-white' : 'bg-white border-slate-200 text-slate-900 hover:bg-slate-50',
                 )}
               >
                 {l.label}
@@ -565,11 +565,11 @@ export default function InterviewerDashboard() {
           <div className="flex flex-wrap items-end gap-3 pt-1">
             <div>
               <label htmlFor="date-from" className="block text-xs font-bold text-slate-900 mb-1">From</label>
-              <input id="date-from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="px-3 h-9 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]" />
+              <input id="date-from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="px-3 h-9 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
             </div>
             <div>
               <label htmlFor="date-to" className="block text-xs font-bold text-slate-900 mb-1">To</label>
-              <input id="date-to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="px-3 h-9 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]" />
+              <input id="date-to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="px-3 h-9 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
             </div>
             {(dateFrom || dateTo) && (
               <button type="button" onClick={() => { setDateFrom(''); setDateTo(''); }} className={bigSecondary}>Clear Dates</button>
@@ -580,7 +580,7 @@ export default function InterviewerDashboard() {
 
       {loadError && (
         <div role="alert" className="bg-white rounded-2xl border border-border/50 p-6 text-sm text-slate-900 shadow-sm">
-          {loadError} <button type="button" onClick={reload} className="font-bold text-[#0085F7] hover:underline">Try Again</button>
+          {loadError} <button type="button" onClick={reload} className="font-bold text-brand-strong hover:underline">Try Again</button>
         </div>
       )}
 
@@ -594,7 +594,7 @@ export default function InterviewerDashboard() {
             return (
               <React.Fragment key={interview.id}>
                 {showHeading && <h3 className="col-span-full text-sm font-bold text-slate-900 -mb-2">{group}</h3>}
-                <div className={cn("bg-white rounded-3xl p-5 shadow-sm border border-border/50 hover:shadow-md hover:border-[#0085F7]/20 transition-all flex flex-col group relative overflow-hidden", st === 'Needs feedback' && 'border-l-4 border-l-amber-400')}>
+                <div className={cn("bg-white rounded-3xl p-5 shadow-sm border border-border/50 hover:shadow-md hover:border-brand/20 transition-all flex flex-col group relative overflow-hidden", st === 'Needs feedback' && 'border-l-4 border-l-amber-400')}>
                   <div className="flex flex-wrap justify-between items-start gap-x-2 gap-y-3 mb-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <div aria-hidden="true" className="w-11 h-11 rounded-full bg-slate-500 text-white font-bold flex items-center justify-center shrink-0">{initials(interview.candidateName)}</div>
@@ -737,7 +737,7 @@ export default function InterviewerDashboard() {
                         onClick={() => setCurrentPage(pageNumber)}
                         className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold ring-1 ring-inset ring-slate-200 focus:z-20 focus:outline-offset-0 transition-colors ${
                           isCurrent 
-                            ? 'z-10 bg-[#0085F7] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0085F7]' 
+                            ? 'z-10 bg-brand text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand' 
                             : 'text-slate-700 hover:bg-slate-50'
                         }`}
                       >
@@ -813,7 +813,7 @@ export default function InterviewerDashboard() {
                 "px-6 py-4 flex items-center justify-between border-b",
                 statusOf(viewInterview) === 'Completed' ? "bg-emerald-50 border-emerald-100/50 text-emerald-700" :
                 ['Cancelled', 'Missed'].includes(statusOf(viewInterview)) ? "bg-rose-50 border-rose-100/50 text-rose-700" :
-                statusOf(viewInterview) === 'Scheduled' ? "bg-[#0085F7]/5 border-[#0085F7]/10 text-[#0085F7]" : "bg-amber-50 border-amber-100/50 text-amber-700"
+                statusOf(viewInterview) === 'Scheduled' ? "bg-brand/5 border-brand/10 text-brand-strong" : "bg-amber-50 border-amber-100/50 text-amber-700"
               )}>
                 <div className="flex items-center gap-2">
                   {statusOf(viewInterview) === 'Completed' ? (
@@ -873,7 +873,7 @@ export default function InterviewerDashboard() {
                         href={viewInterview.meetingLink}
                         target="_blank"
                         rel="noopener noreferrer" 
-                        className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm"
+                        className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-all shadow-sm"
                       >
                         <Video className="w-4 h-4" />
                         Join Call
@@ -893,7 +893,7 @@ export default function InterviewerDashboard() {
                     <legend className="text-xs font-bold text-slate-900">Write a message for:</legend>
                     <div className="mt-1.5 flex flex-wrap gap-2">
                       {([['keepOldTime', 'Keep the Old Time'], ['acceptNewTime', 'Accept New Time']] as const).map(([kind, label]) => (
-                        <label key={kind} className={cn('min-h-7 py-1 px-3 text-xs inline-flex items-center rounded-xl border font-bold cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-[#0085F7]/40', replyFor === kind ? 'bg-[#0085F7] border-[#0085F7] text-white' : 'bg-white border-slate-200 text-slate-900')}>
+                        <label key={kind} className={cn('min-h-7 py-1 px-3 text-xs inline-flex items-center rounded-xl border font-bold cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-brand/40', replyFor === kind ? 'bg-brand border-brand text-white' : 'bg-white border-slate-200 text-slate-900')}>
                           <input type="radio" name="reply-for" value={kind} checked={replyFor === kind} onChange={() => setReplyFor(kind)} className="sr-only" />
                           {label}
                         </label>
@@ -905,7 +905,7 @@ export default function InterviewerDashboard() {
                     {replyNote.trim() && <p className="mt-1 text-xs text-slate-900">Sent when you click "{replyFor === 'keepOldTime' ? 'Keep the Old Time' : 'Accept New Time'}".</p>}
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, true, replyFor === 'acceptNewTime' ? replyNote : ''))} className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors disabled:opacity-60">Accept New Time</button>
+                    <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, true, replyFor === 'acceptNewTime' ? replyNote : ''))} className="min-h-9 py-1.5 px-4 text-sm bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-colors disabled:opacity-60">Accept New Time</button>
                     <button type="button" disabled={working} onClick={() => act(() => answerNewTime(viewInterview.id, false, replyFor === 'keepOldTime' ? replyNote : ''))} className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-bold transition-colors disabled:opacity-60">Keep the Old Time</button>
                   </div>
                 </div>
@@ -927,7 +927,7 @@ export default function InterviewerDashboard() {
                   <button
                     type="button"
                     onClick={() => { setGuideFor(viewInterview); setViewId(null); setGuideOpen(true); }}
-                    className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-blue-50 border border-blue-100 text-[#0085F7] hover:bg-blue-100 rounded-xl font-bold transition-colors mr-auto"
+                    className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-blue-50 border border-blue-100 text-brand-strong hover:bg-blue-100 rounded-xl font-bold transition-colors mr-auto"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
                     Get Ready
@@ -955,7 +955,7 @@ export default function InterviewerDashboard() {
                 {['Needs feedback', 'Completed'].includes(statusOf(viewInterview)) && (
                   <button 
                     onClick={() => openFeedback(viewInterview)}
-                    className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shadow-sm"
+                    className="min-h-9 py-1.5 px-4 text-sm bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-colors shadow-sm"
                   >
                     {viewInterview.didWell ? 'Edit Feedback' : 'Write Feedback'}
                   </button>

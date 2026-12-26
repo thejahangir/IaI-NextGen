@@ -240,7 +240,7 @@ export function NotSelectedCard({ vendorId, recruiterName }: { vendorId: string 
               ))}
             </ul>
           )}
-          <dl><PointList title="What to change" className="text-[#0085F7]" points={result.changes} /></dl>
+          <dl><PointList title="What to change" className="text-brand-strong" points={result.changes} /></dl>
           <p className="text-xs text-slate-900">
             Based on {result.counted} {result.counted === 1 ? 'candidate' : 'candidates'} not selected
             {recruiterName && !result.onlyMine ? ' in the whole agency, because none of yours was marked not selected yet' : ''}.
@@ -312,7 +312,7 @@ export function RecruiterPick({ vendorId, jobId, recruiters, currentId, onPick }
     <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3 space-y-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-          <Users className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
+          <Users className="w-3.5 h-3.5 text-brand-strong" aria-hidden="true" />
           Who should work on this job
         </p>
         <AIChip loading={ai.loading} busyText="Comparing..." label={shown ? 'Suggest Again' : 'Suggest Recruiter'} onClick={() => void run()} />
@@ -423,7 +423,7 @@ export function AgencyReportCard({ vendorId, agency }: { vendorId: string | null
     const list = (head: string, items: string[]) => (items.length ? `<h2>${head}</h2><ul>${items.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : '');
     const rows = Object.keys(REPORT_LABELS).map((k) => `<tr><td>${REPORT_LABELS[k]}</td><td>${r.thisWeek[k] ?? '-'}</td><td>${r.lastWeek[k] ?? '-'}</td></tr>`).join('');
     w.document.write(
-      `<!doctype html><title>${escapeHtml(title)}</title><body style="font-family:system-ui,sans-serif;color:#0f172a;max-width:640px;margin:32px auto;line-height:1.5">` +
+      `<!doctype html><title>${escapeHtml(title)}</title><body style="font-family:system-ui,sans-serif;color:#262626;max-width:640px;margin:32px auto;line-height:1.5">` +
         `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(today())}</p><p><strong>${escapeHtml(r.headline)}</strong></p>` +
         `${list('What went well', r.wentWell)}${list('Problems', r.problems)}${list('To do this week', r.actions)}` +
         `<table cellpadding="6" style="border-collapse:collapse"><tr><th align="left">Number</th><th align="left">Last 7 days</th><th align="left">7 days before</th></tr>${rows}</table></body>`
@@ -445,7 +445,7 @@ export function AgencyReportCard({ vendorId, agency }: { vendorId: string | null
           <dl className="grid gap-4 md:grid-cols-3">
             <PointList title="What went well" className="text-emerald-700" points={report.wentWell} empty="Nothing to report." />
             <PointList title="Problems" className="text-rose-600" points={report.problems} empty="No problems." />
-            <PointList title="To do this week" className="text-[#0085F7]" points={report.actions} />
+            <PointList title="To do this week" className="text-brand-strong" points={report.actions} />
           </dl>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-slate-900">
@@ -784,7 +784,7 @@ export function PoolMatchPanel({ job, vendorId, onClose }: { job: JobForPool | n
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Looking through your candidates...
             </p>
           )}
@@ -902,7 +902,7 @@ export function PrepNotePanel({ candidate, onClose }: { candidate: CandidateForP
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Writing the message...
             </p>
           )}
@@ -911,7 +911,7 @@ export function PrepNotePanel({ candidate, onClose }: { candidate: CandidateForP
             <div className="space-y-3">
               <label htmlFor="prep-message" className="block text-xs font-bold text-slate-900">Message to the candidate</label>
               <textarea id="prep-message" rows={9} value={message} onChange={(e) => setMessage(e.target.value)} className={field} />
-              <dl><PointList title="Checklist" className="text-[#0085F7]" points={checklist} /></dl>
+              <dl><PointList title="Checklist" className="text-brand-strong" points={checklist} /></dl>
               <div className="flex flex-wrap gap-2">
                 <CopyButton text={[message, '', ...checklist.map((x) => `- ${x}`)].join('\n')} label="Copy Message" />
                 <button type="button" onClick={() => run(candidate)} className={smallPlain}>Write Again</button>
@@ -970,7 +970,7 @@ export function ResumeTips({ file, jobId, name }: { file: File | null; jobId: st
         disabled={!readable || !jobId || ai.loading}
         className="min-h-9 py-1.5 px-4 text-sm w-full inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 rounded-xl font-bold transition-colors disabled:opacity-50"
       >
-        {ai.loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <FilePen className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />}
+        {ai.loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <FilePen className="w-4 h-4 text-brand-strong" aria-hidden="true" />}
         {ai.loading ? 'Reading the Resume...' : 'Resume Tips Before Sending'}
       </button>
       {(!readable || !jobId) && !ai.error && <p className="text-xs text-slate-900">Choose a job and a resume (PDF or Word file) to get tips for this job.</p>}

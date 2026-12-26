@@ -285,7 +285,7 @@ export default function SuperAdminReleaseCandidates() {
                         <button
                           type="button"
                           onClick={() => { setTriageCandidate(item); setTriageOpen(true); }}
-                          className="p-2 text-[#0085F7] bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors"
+                          className="p-2 text-brand-strong bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors"
                           title="Release Check"
                         >
                           <Sparkles className="w-4 h-4" />

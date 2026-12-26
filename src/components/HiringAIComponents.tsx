@@ -64,7 +64,7 @@ export function PlainSearchBox({ skills, statuses, onApply }: {
         className="flex flex-col sm:flex-row gap-3"
       >
         <div className="relative flex-1">
-          <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+          <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-strong" aria-hidden="true" />
           <input
             type="search"
             aria-label="Search in plain English"
@@ -78,7 +78,7 @@ export function PlainSearchBox({ skills, statuses, onApply }: {
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="min-h-9 py-1.5 px-4 text-sm self-center inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] border border-blue-100 rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
+          className="min-h-9 py-1.5 px-4 text-sm self-center inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong border border-blue-100 rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
           {loading ? 'Searching...' : 'Smart Search'}
@@ -322,7 +322,7 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
         <ul className="space-y-2">
           {labelled.map((s) => (
             <li key={s.id} className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm">
-              <span className="w-7 h-7 rounded-full bg-blue-50 text-[#0085F7] font-bold flex items-center justify-center shrink-0">{s.label}</span>
+              <span className="w-7 h-7 rounded-full bg-blue-50 text-brand-strong font-bold flex items-center justify-center shrink-0">{s.label}</span>
               <span className="min-w-0">
                 <span className="block font-bold truncate">{s.name}</span>
                 <span className="block text-slate-900 truncate">{s.skill} · {s.experience} · {s.rating > 0 ? `${s.rating.toFixed(1)} of 5` : 'Not rated'}</span>
@@ -421,7 +421,7 @@ export function HiringSummary({ subject, title = 'Hiring decision summary' }: { 
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             {title}
           </p>
           <p className="text-xs text-slate-900 mt-0.5">
@@ -433,7 +433,7 @@ export function HiringSummary({ subject, title = 'Hiring decision summary' }: { 
             type="button"
             onClick={write}
             disabled={loading}
-            className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
+            className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             {loading ? 'Writing...' : result ? 'Write Again' : 'Write Summary'}

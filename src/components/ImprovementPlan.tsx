@@ -83,7 +83,7 @@ export default function ImprovementPlan({ open, onOpenChange, skills }: { open: 
               </button>
             </div>
             <div className="mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
-              <div className="h-full rounded-full bg-[#0085F7] transition-all motion-reduce:transition-none" style={{ width: `${total ? (plan.done.length / total) * 100 : 0}%` }} />
+              <div className="h-full rounded-full bg-brand transition-all motion-reduce:transition-none" style={{ width: `${total ? (plan.done.length / total) * 100 : 0}%` }} />
             </div>
 
             <ol className="mt-6 space-y-4">
@@ -97,7 +97,7 @@ export default function ImprovementPlan({ open, onOpenChange, skills }: { open: 
                       const done = plan.done.includes(id);
                       return (
                         <label key={id} className="flex cursor-pointer items-start gap-3 py-2 text-sm leading-relaxed">
-                          <input type="checkbox" checked={done} onChange={() => toggle(id)} className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-[#0085F7]', focusRing)} />
+                          <input type="checkbox" checked={done} onChange={() => toggle(id)} className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-brand', focusRing)} />
                           <span className={done ? 'text-slate-900 line-through' : 'text-slate-700'}>{task}</span>
                         </label>
                       );

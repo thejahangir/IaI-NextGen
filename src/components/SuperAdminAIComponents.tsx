@@ -71,7 +71,7 @@ export function AdminBriefingCard({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             {title}
           </h3>
           <p className="text-xs text-slate-900">{subtitle}</p>
@@ -80,7 +80,7 @@ export function AdminBriefingCard({
           type="button"
           onClick={runBriefing}
           disabled={ai.loading}
-          className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
+          className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60"
         >
           {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
           {ai.loading ? 'Analyzing...' : result ? 'Refresh Summary' : buttonLabel}
@@ -142,7 +142,7 @@ export function AdminBriefingCard({
                       <button
                         type="button"
                         onClick={() => onActionClick(act)}
-                        className="text-[#0085F7] hover:underline font-bold shrink-0 inline-flex items-center gap-0.5"
+                        className="text-brand-strong hover:underline font-bold shrink-0 inline-flex items-center gap-0.5"
                       >
                         Go <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </button>
@@ -221,7 +221,7 @@ export function AdminTriagePanel({
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={ai.loading}>
         {subjectLabel && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7]">Details being checked</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-brand-strong">Details being checked</p>
             <p className="text-sm font-bold text-slate-900 mt-1">{subjectLabel}</p>
           </div>
         )}
@@ -252,7 +252,7 @@ export function AdminTriagePanel({
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
+                <ShieldAlert className="w-3.5 h-3.5 text-brand-strong" aria-hidden="true" />
                 Suggested decision
               </p>
               <p className="text-sm font-semibold text-slate-800">{data.recommendation}</p>
@@ -269,7 +269,7 @@ export function AdminTriagePanel({
                     onApplyAction(data.recommendation);
                     onOpenChange(false);
                   }}
-                  className="min-h-9 py-1.5 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-brand hover:bg-brand/90 text-white shadow-sm shadow-brand/20"
                 >
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   {actionLabel}
@@ -329,7 +329,7 @@ export function AdminTaxonomyPanel({
     <SidePanel open={open} onOpenChange={onOpenChange} title={title} icon={Sparkles}>
       <div className="flex-1 overflow-y-auto p-6 space-y-5" aria-busy={ai.loading}>
         <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7]">Area</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-strong">Area</p>
           <p className="text-sm font-bold text-slate-900 mt-1">{contextLabel}</p>
         </div>
 
@@ -365,7 +365,7 @@ export function AdminTaxonomyPanel({
                         className={`min-h-7 py-1 px-3 text-xs rounded-xl font-bold transition-colors shrink-0 ${
                           isDone
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-[#0085F7] hover:bg-[#0085F7]/90 text-white'
+                            : 'bg-brand hover:bg-brand/90 text-white'
                         }`}
                       >
                         {isDone ? 'Added' : acceptLabel}

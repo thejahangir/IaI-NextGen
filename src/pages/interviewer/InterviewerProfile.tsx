@@ -235,7 +235,7 @@ export default function InterviewerProfile() {
               placeholder="Search by profile name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
+              className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
             />
           </div>
           
@@ -273,16 +273,16 @@ export default function InterviewerProfile() {
 
           <button 
             onClick={handleReload}
-            className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 hover:text-[#0085F7] hover:bg-[#0085F7]/5 transition-colors group shrink-0"
+            className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 hover:text-brand-strong hover:bg-brand/5 transition-colors group shrink-0"
             title="Reload Data"
           >
-            <RefreshCw className={cn("w-5 h-5", isReloading && "animate-spin text-[#0085F7]")} />
+            <RefreshCw className={cn("w-5 h-5", isReloading && "animate-spin text-brand-strong")} />
           </button>
 
           <button 
             type="button"
             onClick={() => openAdd()}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shadow-sm shadow-[#0085F7]/20 shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-colors shadow-sm shadow-brand/20 shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Profile
@@ -294,16 +294,16 @@ export default function InterviewerProfile() {
       {viewMode === 'cards' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {paginatedProfiles.map(profile => (
-            <div key={profile.id} className="bg-white rounded-3xl p-6 shadow-sm border border-border/50 hover:shadow-md hover:border-[#0085F7]/20 transition-all flex flex-col group relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-[#0085F7]/5 to-transparent rounded-bl-full" />
+            <div key={profile.id} className="bg-white rounded-3xl p-6 shadow-sm border border-border/50 hover:shadow-md hover:border-brand/20 transition-all flex flex-col group relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-brand/5 to-transparent rounded-bl-full" />
               
               <div className="flex justify-between items-start mb-6 relative z-10">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center shrink-0 border border-blue-100 mt-1 group-hover:bg-[#0085F7] group-hover:text-white transition-colors duration-300">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center shrink-0 border border-blue-100 mt-1 group-hover:bg-brand group-hover:text-white transition-colors duration-300">
                     <Briefcase className="w-5 h-5" />
                   </div>
                   <div className="flex flex-col justify-center mt-1">
-                    <h3 className="text-xl font-bold text-slate-800 leading-tight group-hover:text-[#0085F7] transition-colors line-clamp-1" title={profile.profileName}>{profile.profileName}</h3>
+                    <h3 className="text-xl font-bold text-slate-800 leading-tight group-hover:text-brand-strong transition-colors line-clamp-1" title={profile.profileName}>{profile.profileName}</h3>
                   </div>
                 </div>
               </div>
@@ -312,7 +312,7 @@ export default function InterviewerProfile() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
                     <p className="text-xs font-bold text-slate-900 shrink-0">Main skill:</p>
-                    <span className="text-sm font-semibold text-[#0085F7]">
+                    <span className="text-sm font-semibold text-brand-strong">
                       {profile.primarySkill}
                     </span>
                   </div>
@@ -338,7 +338,7 @@ export default function InterviewerProfile() {
                   <span className="text-xs font-bold">{profile.interviewsCount} Interviews</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => openEdit(profile)} className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 hover:bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-lg font-bold transition-colors">
+                  <button type="button" onClick={() => openEdit(profile)} className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 hover:bg-slate-100 text-slate-900 hover:text-brand-strong rounded-lg font-bold transition-colors">
                     <FileEdit className="w-3.5 h-3.5" />
                     Edit
                   </button>
@@ -363,7 +363,7 @@ export default function InterviewerProfile() {
                 <p className="text-slate-900 max-w-sm mt-1">{profiles.length === 0 ? 'Add the skills you can interview for. Candidates who booked them are shown to you.' : 'Try other words, or clear the search.'}</p>
               )}
               {!isReloading && profiles.length === 0 && (
-                <button type="button" onClick={() => openAdd()} className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm shadow-[#0085F7]/20">
+                <button type="button" onClick={() => openAdd()} className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold shadow-sm shadow-brand/20">
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   Add Your First Profile
                 </button>
@@ -389,11 +389,11 @@ export default function InterviewerProfile() {
                   <tr key={profile.id} className="hover:bg-slate-50/50 transition-colors group">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex flex-col">
-                        <span className="font-bold text-slate-800 text-base group-hover:text-[#0085F7] transition-colors">{profile.profileName}</span>
+                        <span className="font-bold text-slate-800 text-base group-hover:text-brand-strong transition-colors">{profile.profileName}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm font-semibold text-[#0085F7]">
+                      <span className="text-sm font-semibold text-brand-strong">
                         {profile.primarySkill}
                       </span>
                     </td>
@@ -416,7 +416,7 @@ export default function InterviewerProfile() {
                           type="button"
                           onClick={() => openEdit(profile)}
                           aria-label={`Edit ${profile.profileName}`}
-                          className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-lg transition-colors"
+                          className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-lg transition-colors"
                           title="Edit Profile"
                         >
                           <FileEdit className="w-4 h-4" />
@@ -484,7 +484,7 @@ export default function InterviewerProfile() {
                         onClick={() => setCurrentPage(pageNumber)}
                         className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold ring-1 ring-inset ring-slate-200 focus:z-20 focus:outline-offset-0 transition-colors ${
                           isCurrent 
-                            ? 'z-10 bg-[#0085F7] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0085F7]' 
+                            ? 'z-10 bg-brand text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand' 
                             : 'text-slate-700 hover:bg-slate-50'
                         }`}
                       >
@@ -537,7 +537,7 @@ export default function InterviewerProfile() {
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50 bg-slate-50/50 rounded-t-3xl">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#0085F7]/10 text-[#0085F7] flex items-center justify-center border border-[#0085F7]/20">
+                  <div className="w-10 h-10 rounded-xl bg-brand/10 text-brand-strong flex items-center justify-center border border-brand/20">
                     <Plus className="w-5 h-5" />
                   </div>
                   <div>
@@ -562,7 +562,7 @@ export default function InterviewerProfile() {
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
                       placeholder="e.g. Senior Frontend Engineer"
-                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all shadow-sm"
+                      className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all shadow-sm"
                     />
                   </div>
 
@@ -584,7 +584,7 @@ export default function InterviewerProfile() {
                   {formPrimarySkill && (
                     <div className="rounded-2xl bg-blue-50/70 border border-blue-100 p-4 space-y-2.5">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-xs font-bold text-[#0085F7]">
+                        <div className="flex items-center gap-2 text-xs font-bold text-brand-strong">
                           <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
                           Skill suggestions
                         </div>
@@ -592,7 +592,7 @@ export default function InterviewerProfile() {
                           type="button"
                           onClick={handleSuggestProfile}
                           disabled={suggestAI.loading}
-                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors"
+                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 bg-brand hover:bg-brand/90 disabled:opacity-60 text-white rounded-xl font-bold transition-colors"
                         >
                           {suggestAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
                           {suggestAI.loading ? 'Suggesting...' : 'Suggest Name & Complementary Skills'}
@@ -611,7 +611,7 @@ export default function InterviewerProfile() {
                 <div className="pt-6 border-t border-slate-100">
                   <div className="mb-4">
                     <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-[#0085F7]" />
+                      <Layers className="w-4 h-4 text-brand-strong" />
                       Other Skills
                     </h4>
                     <p className="text-xs text-slate-900 mt-1">Add up to 6 additional skills (optional)</p>
@@ -649,7 +649,7 @@ export default function InterviewerProfile() {
                 <button 
                   onClick={handleSaveProfile}
                   disabled={saving}
-                  className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-md shadow-[#0085F7]/20 disabled:opacity-60"
+                  className="min-h-9 py-1.5 px-4 text-sm bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-all shadow-md shadow-brand/20 disabled:opacity-60"
                 >
                   {saving ? 'Saving...' : 'Save Profile'}
                 </button>

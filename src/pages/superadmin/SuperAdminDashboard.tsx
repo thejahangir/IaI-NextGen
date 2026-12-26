@@ -479,7 +479,7 @@ export default function SuperAdminDashboard() {
               <button
                 onClick={handleReset}
                 disabled={loading}
-                className="h-10 px-4 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all active:scale-95 disabled:opacity-60"
+                className="h-10 px-4 bg-brand text-white text-sm font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-all active:scale-95 disabled:opacity-60"
               >
                 Reset
               </button>
@@ -518,7 +518,7 @@ export default function SuperAdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
             onClick={() => metric.href && navigate(metric.href)}
-            className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#0085F7]/30 transition-all duration-300 relative overflow-hidden group cursor-pointer"
+            className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-brand/30 transition-all duration-300 relative overflow-hidden group cursor-pointer"
           >
             <div className="flex justify-between items-start mb-4">
               <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:scale-110 transition-transform">
@@ -549,7 +549,7 @@ export default function SuperAdminDashboard() {
 
       <div className="grid lg:grid-cols-3 gap-6 mt-6">
         {/* Chart Section */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-border/50 shadow-sm p-6 hover:shadow-lg hover:border-[#0085F7]/30 transition-all duration-300">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-border/50 shadow-sm p-6 hover:shadow-lg hover:border-brand/30 transition-all duration-300">
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 className="text-lg font-bold font-heading">Interview Volume</h3>
@@ -559,10 +559,10 @@ export default function SuperAdminDashboard() {
             </div>
             <div className="flex items-center gap-4 text-xs font-semibold text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#00A94B]" /> Scheduled
+                <span className="w-2.5 h-2.5 rounded-full bg-brand-yellow" /> Scheduled
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0085F7]" /> Completed
+                <span className="w-2.5 h-2.5 rounded-full bg-brand" /> Completed
               </span>
             </div>
           </div>
@@ -571,12 +571,12 @@ export default function SuperAdminDashboard() {
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0085F7" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#0085F7" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#3982EA" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#3982EA" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorScheduled" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00A94B" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#00A94B" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#F8C448" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#F8C448" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
@@ -584,10 +584,10 @@ export default function SuperAdminDashboard() {
                   dataKey="name"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 12, fill: "#0f172a" }}
+                  tick={{ fontSize: 12, fill: "#262626" }}
                   dy={10}
                 />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#0f172a" }} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#262626" }} />
                 <Tooltip
                   contentStyle={{
                     borderRadius: "12px",
@@ -600,7 +600,7 @@ export default function SuperAdminDashboard() {
                   type="monotone"
                   name="Scheduled"
                   dataKey="scheduled"
-                  stroke="#00A94B"
+                  stroke="#F8C448"
                   strokeWidth={3}
                   fillOpacity={1}
                   fill="url(#colorScheduled)"
@@ -609,7 +609,7 @@ export default function SuperAdminDashboard() {
                   type="monotone"
                   name="Completed"
                   dataKey="completed"
-                  stroke="#0085F7"
+                  stroke="#3982EA"
                   strokeWidth={3}
                   fillOpacity={1}
                   fill="url(#colorCompleted)"
@@ -620,7 +620,7 @@ export default function SuperAdminDashboard() {
         </div>
 
         {/* Recent Activity */}
-        <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-6 flex flex-col hover:shadow-lg hover:border-[#0085F7]/30 transition-all duration-300">
+        <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-6 flex flex-col hover:shadow-lg hover:border-brand/30 transition-all duration-300">
           <div className="mb-6 flex justify-between items-center">
             <div>
               <h3 className="text-lg font-bold font-heading">Recent Activity</h3>

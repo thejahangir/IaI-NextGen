@@ -237,7 +237,7 @@ export function PickupScopePanel({
                     onOpenChange(false);
                     onConfirmPickup(request);
                   }}
-                  className="min-h-9 py-1.5 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20"
+                  className="min-h-9 py-1.5 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-brand hover:bg-brand/90 text-white shadow-sm shadow-brand/20"
                 >
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   Pick Up Interview

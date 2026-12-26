@@ -142,7 +142,7 @@ export default function IaIAssist() {
           ) : turns.length === 0 ? (
             <div className="max-w-2xl">
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 text-[#0085F7] flex items-center justify-center" aria-hidden="true">
+                <span className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-100 text-brand-strong flex items-center justify-center" aria-hidden="true">
                   <Bot className="w-5 h-5" />
                 </span>
                 <p className="font-bold text-slate-900">Hello{user?.name ? `, ${user.name.split(' ')[0]}` : ''}. What would you like to know?</p>
@@ -169,7 +169,7 @@ export default function IaIAssist() {
           )}
           {busy && (
             <p role="status" className="flex items-center gap-2 text-sm text-slate-900">
-              <Sparkles className="w-4 h-4 text-[#0085F7] animate-pulse" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-brand-strong animate-pulse" aria-hidden="true" />
               Looking it up...
             </p>
           )}
@@ -204,12 +204,12 @@ export default function IaIAssist() {
               onKeyDown={onKeyDown}
               disabled={!datasets}
               placeholder="Type your question, for example: how many interviews are booked next week?"
-              className="flex-1 resize-none max-h-40 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] disabled:opacity-60"
+              className="flex-1 resize-none max-h-40 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={!ready || !text.trim()}
-              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm shadow-[#0085F7]/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold shadow-sm shadow-brand/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
               Ask
@@ -229,7 +229,7 @@ function TurnView({ turn, datasets }: { turn: Turn; datasets: Dataset[]; key?: n
     <div className="space-y-3">
       <div className="flex justify-end">
         <div className="flex items-start gap-2 max-w-[85%]">
-          <p className="rounded-2xl rounded-tr-md bg-[#0085F7] text-white px-4 py-2.5 text-sm whitespace-pre-line">{turn.question}</p>
+          <p className="rounded-2xl rounded-tr-md bg-brand text-white px-4 py-2.5 text-sm whitespace-pre-line">{turn.question}</p>
           <span className="w-8 h-8 shrink-0 rounded-full bg-slate-100 text-slate-900 flex items-center justify-center" aria-hidden="true">
             <User className="w-4 h-4" />
           </span>
@@ -237,7 +237,7 @@ function TurnView({ turn, datasets }: { turn: Turn; datasets: Dataset[]; key?: n
       </div>
       {(turn.answer !== undefined || turn.error) && (
         <div className="flex items-start gap-2">
-          <span className="w-8 h-8 shrink-0 rounded-full bg-blue-50 border border-blue-100 text-[#0085F7] flex items-center justify-center" aria-hidden="true">
+          <span className="w-8 h-8 shrink-0 rounded-full bg-blue-50 border border-blue-100 text-brand-strong flex items-center justify-center" aria-hidden="true">
             <Bot className="w-4 h-4" />
           </span>
           <div className="min-w-0 flex-1 space-y-3">
@@ -284,7 +284,7 @@ function ResultView({ result, datasets }: { result: QueryResult; datasets: Datas
             <li key={g.label} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm">
               <span className="truncate text-slate-900" title={g.label}>{g.label}</span>
               <span className="h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
-                <span className="block h-full rounded-full bg-[#0085F7]" style={{ width: `${(g.count / top) * 100}%` }} />
+                <span className="block h-full rounded-full bg-brand" style={{ width: `${(g.count / top) * 100}%` }} />
               </span>
               <span className="font-bold text-slate-900 tabular-nums">{g.count}</span>
             </li>

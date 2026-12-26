@@ -722,7 +722,7 @@ export default function SuperAdminClientEscalation() {
                         type="button"
                         onClick={runEscalationAI}
                         disabled={triageAI.loading}
-                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
+                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors disabled:opacity-60"
                       >
                         {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                         {triageAI.loading ? "Drafting..." : "Check and Draft Reply"}
@@ -734,11 +734,11 @@ export default function SuperAdminClientEscalation() {
                     {triageResult && !triageAI.error && (
                       <div className="rounded-2xl bg-blue-50/70 border border-blue-100 p-3.5 space-y-2 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-[#0085F7]">Suggested Severity: {triageResult.severitySuggestion}</span>
+                          <span className="font-bold text-brand-strong">Suggested Severity: {triageResult.severitySuggestion}</span>
                           <button
                             type="button"
                             onClick={() => setUpdateForm((prev) => ({ ...prev, comments: triageResult.clientReplyDraft }))}
-                            className="min-h-7 py-1 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
+                            className="min-h-7 py-1 px-3 text-xs rounded-lg bg-brand text-white font-bold hover:bg-brand/90"
                           >
                             Use Draft
                           </button>
