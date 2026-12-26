@@ -25,6 +25,7 @@ import {
   UserCircle,
   Lightbulb
 } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
@@ -49,6 +50,7 @@ const navItems: NavItem[] = [
   { title: "Apply Jobs", href: "/dashboard/candidate/apply", icon: Briefcase },
   { title: "Viewed Profiles", href: "/dashboard/candidate/viewed", icon: Eye },
   { title: "Interview Tips", href: "/dashboard/candidate/interview-tips", icon: Lightbulb },
+  { title: "IaI Assist", href: "/dashboard/candidate/assist", icon: MessagesSquare },
 ];
 
 export default function CandidateLayout() {

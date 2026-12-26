@@ -18,6 +18,7 @@ import {
   FileText,
   CalendarPlus
 } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
@@ -47,6 +48,7 @@ const navItems: NavItem[] = [
   { title: "Personal Info", href: "/dashboard/interviewer/personal-info", icon: FileText },
   { title: "Schedule", href: "/dashboard/interviewer/schedule", icon: Calendar },
   { title: "Pickup Schedule", href: "/dashboard/interviewer/pickup-schedule", icon: CalendarPlus },
+  { title: "IaI Assist", href: "/dashboard/interviewer/assist", icon: MessagesSquare },
 ];
 
 export default function InterviewerLayout() {

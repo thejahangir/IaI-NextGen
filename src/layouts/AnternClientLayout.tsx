@@ -23,6 +23,7 @@ import {
   KeyRound,
   Pencil
 } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
@@ -59,6 +60,7 @@ const navItems: NavItem[] = [
   { title: "Company Profile", href: "/dashboard/antern-client/profile", icon: UserCircle },
   { title: "All Profiles", href: "/dashboard/antern-client/all-profiles", icon: Users },
   { title: "Domain", href: "/dashboard/antern-client/domain", icon: Globe },
+  { title: "IaI Assist", href: "/dashboard/antern-client/assist", icon: MessagesSquare },
 ];
 
 export default function AnternClientLayout() {

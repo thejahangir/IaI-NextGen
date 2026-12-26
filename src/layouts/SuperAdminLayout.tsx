@@ -29,6 +29,7 @@ import {
   UserPlus,
   UserMinus
 } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
@@ -101,6 +102,7 @@ const navItems: NavItem[] = [
   },
   { title: "Todays Follow-ups", href: "/dashboard/superadmin/follow-ups", icon: CalendarCheck },
   { title: "City", href: "/dashboard/superadmin/city", icon: MapPin },
+  { title: "IaI Assist", href: "/dashboard/superadmin/assist", icon: MessagesSquare },
 ];
 
 type NotificationItem = {

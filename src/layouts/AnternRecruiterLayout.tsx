@@ -23,6 +23,7 @@ import {
   KeyRound,
   Pencil
 } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
@@ -56,6 +57,7 @@ const navItems: NavItem[] = [
   { title: "Designation", href: "/dashboard/antern-recruiter/designation", icon: Briefcase },
   { title: "All Profiles", href: "/dashboard/antern-recruiter/all-profiles", icon: Users },
   { title: "Domain", href: "/dashboard/antern-recruiter/domain", icon: Globe },
+  { title: "IaI Assist", href: "/dashboard/antern-recruiter/assist", icon: MessagesSquare },
 ];
 
 export default function AnternRecruiterLayout() {
