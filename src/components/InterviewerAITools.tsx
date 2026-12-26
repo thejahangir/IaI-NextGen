@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarRange, CheckCircle2, Hand, Loader2, NotebookPen, Sparkles, TrendingUp, UserSearch } from 'lucide-react';
+import { CalendarRange, CheckCircle2, Hand, Loader2, NotebookPen, Sparkles, TrendingUp, UserSearch, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { callAI, useAI } from '../lib/ai';
 import { endOf, isUpcoming, timeText, type AssignedInterview, type InterviewRequest } from '../lib/interviews';
@@ -528,15 +528,15 @@ export function monthStats(interviews: AssignedInterview[], today = new Date()) 
 const hoursText = (h: number | null) => (h === null ? '–' : h < 1 ? 'Under 1 hour' : h < 48 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`);
 
 /** Dashboard card: this month's numbers, with an AI review. */
-export function MonthReviewCard({ interviews, loading }: { interviews: AssignedInterview[]; loading: boolean }) {
+export function MonthReviewCard({ interviews, loading, onPick }: { interviews: AssignedInterview[]; loading: boolean; onPick?: (list: 'done' | 'needs') => void }) {
   const [review, setReview] = useState<MonthReview | null>(null);
   const ai = useAI(MONTH_FALLBACK);
   const stats = monthStats(interviews);
   const tiles = [
-    { label: 'Interviews done', value: String(stats.done), hint: `${stats.lastMonthDone} last month` },
+    { label: 'Interviews done', value: String(stats.done), hint: `${stats.lastMonthDone} last month`, pick: 'done' as const },
     { label: 'Average score you gave', value: stats.averageScore === null ? '–' : `${stats.averageScore.toFixed(1)} / 5`, hint: 'All skills' },
     { label: 'Time to send feedback', value: hoursText(stats.feedbackHours), hint: 'After the interview ends' },
-    { label: 'Waiting for feedback', value: String(stats.waitingFeedback), hint: `${stats.missed} did not join` },
+    { label: 'Waiting for feedback', value: String(stats.waitingFeedback), hint: `${stats.missed} did not join`, pick: 'needs' as const },
   ];
 
   const reviewMonth = () =>
@@ -563,13 +563,24 @@ export function MonthReviewCard({ interviews, loading }: { interviews: AssignedI
         )}
       </div>
       <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {tiles.map((t) => (
-          <div key={t.label} className="rounded-xl bg-slate-50 border border-slate-100 p-3">
-            <dt className="text-xs text-slate-900">{t.label}</dt>
-            <dd className="text-lg font-bold text-slate-900 mt-0.5">{loading ? '…' : t.value}</dd>
-            <dd className="text-xs text-slate-900">{t.hint}</dd>
-          </div>
-        ))}
+        {tiles.map((t) => {
+          const pick = 'pick' in t ? t.pick : undefined;
+          return (
+            <div key={t.label} className="relative rounded-xl bg-slate-50 border border-slate-100 p-3 has-[button:hover]:border-[#0085F7]/40 has-[button:hover]:bg-blue-50/40 transition-colors">
+              <dt className="text-xs text-slate-900">
+                {onPick && pick ? (
+                  // The whole tile is the button's click area.
+                  <button type="button" onClick={() => onPick(pick)} className="text-left after:absolute after:inset-0 after:rounded-xl outline-none focus-visible:after:ring-3 focus-visible:after:ring-[#0085F7]/40">
+                    {t.label}
+                    <span className="sr-only">: show these interviews</span>
+                  </button>
+                ) : t.label}
+              </dt>
+              <dd className="text-lg font-bold text-slate-900 mt-0.5">{loading ? '…' : t.value}</dd>
+              <dd className="text-xs text-slate-900">{t.hint}{onPick && pick && <span className="ml-1 font-bold text-blue-600">Show</span>}</dd>
+            </div>
+          );
+        })}
       </dl>
       {ai.error && <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5">{ai.error}</p>}
       {review && !ai.error && !ai.loading && (
@@ -603,7 +614,7 @@ export function skillDemand(requests: InterviewRequest[], mySkills: string[]) {
 }
 
 /** Profile card: skills candidates are waiting for that the interviewer could add. */
-export function SkillDemandCard({ requests, loading, mySkills }: { requests: InterviewRequest[]; loading: boolean; mySkills: string[] }) {
+export function SkillDemandCard({ requests, loading, mySkills, onAdd }: { requests: InterviewRequest[]; loading: boolean; mySkills: string[]; onAdd?: (skill: string) => void }) {
   const [result, setResult] = useState<DemandResult | null>(null);
   const ai = useAI(DEMAND_FALLBACK);
   const demand = skillDemand(requests, mySkills);
@@ -638,8 +649,14 @@ export function SkillDemandCard({ requests, loading, mySkills }: { requests: Int
       ) : (
         <ul className="flex flex-wrap gap-2">
           {demand.slice(0, 10).map((d) => (
-            <li key={d.skill} className="px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900">
-              {d.skill} <span className="font-medium">• {d.waiting} waiting</span>
+            <li key={d.skill} className="inline-flex items-center gap-2 pl-3 pr-1 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900">
+              <span>{d.skill} <span className="font-medium">({d.waiting} waiting)</span></span>
+              {onAdd ? (
+                <button type="button" onClick={() => onAdd(d.skill)} aria-label={`Add ${d.skill} as a new profile`} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-full bg-[#0085F7] hover:bg-[#0085F7]/90 text-white font-bold transition-colors">
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  Add
+                </button>
+              ) : <span className="pr-2" />}
             </li>
           ))}
         </ul>
@@ -656,7 +673,7 @@ export function SkillDemandCard({ requests, loading, mySkills }: { requests: Int
               </li>
             ))}
           </ul>
-          <p className="text-xs text-slate-900">Add a skill with "Add Profile" above, or as a second skill in a profile you have.</p>
+          <p className="text-xs text-slate-900">Use "Add" next to a skill above, or add it as a second skill in a profile you have.</p>
         </div>
       )}
     </section>

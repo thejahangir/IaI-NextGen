@@ -10,7 +10,9 @@ import {
   CheckCircle2,
   Save,
   Loader2,
-  Sparkles
+  Sparkles,
+  Undo2,
+  Mail
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SearchableSelect } from '../../components/SearchableSelect';
@@ -36,6 +38,10 @@ export default function InterviewerPersonalInfo() {
   const [experience, setExperience] = useState('');
   const [mobile, setMobile] = useState('');
   const [address, setAddress] = useState('');
+  const [resumeName, setResumeName] = useState('');
+  // What is saved, to tell what changed.
+  const [saved, setSaved] = useState({ city: '', experience: '', mobile: '', address: '', resumeName: '' });
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
     fetchLookupOptions().then((lookups) => {
@@ -44,15 +50,18 @@ export default function InterviewerPersonalInfo() {
     if (!user?.id) return;
     supabase
       .from('interviewer_profiles')
-      .select('city, experience, mobile, address')
+      .select('city, experience, mobile, address, resume_name')
       .eq('id', user.id)
       .maybeSingle()
       .then(({ data }) => {
         if (data) {
-          setCity(data.city || '');
-          setExperience(data.experience || '');
-          setMobile(data.mobile || '');
-          setAddress(data.address || '');
+          const now = { city: data.city || '', experience: data.experience || '', mobile: data.mobile || '', address: data.address || '', resumeName: data.resume_name || '' };
+          setCity(now.city);
+          setExperience(now.experience);
+          setMobile(now.mobile);
+          setAddress(now.address);
+          setResumeName(now.resumeName);
+          setSaved(now);
         }
       });
   }, [user?.id]);
@@ -163,8 +172,61 @@ export default function InterviewerPersonalInfo() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
+  const current = { city, experience, mobile, address, resumeName: selectedFile?.name ?? resumeName };
+  const unsaved = (Object.keys(saved) as (keyof typeof saved)[]).some((k) => current[k] !== saved[k]);
+
+  // The details that make the profile complete, with where to find each.
+  const DETAILS = [
+    { key: 'city', label: 'Add Your City', target: 'field-city', done: Boolean(city) },
+    { key: 'experience', label: 'Add Your Experience', target: 'field-experience', done: Boolean(experience) },
+    { key: 'mobile', label: 'Add Your Mobile Number', target: 'field-mobile', done: Boolean(mobile.trim()) },
+    { key: 'address', label: 'Add Your Address', target: 'field-address', done: Boolean(address.trim()) },
+    { key: 'resume', label: 'Add Your Resume', target: 'field-resume', done: Boolean(current.resumeName) },
+  ];
+  const doneCount = DETAILS.filter((d) => d.done).length;
+  const percent = Math.round((doneCount / DETAILS.length) * 100);
+  const goToField = (id: string) => {
+    const el = document.getElementById(id);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (el?.querySelector('input:not([type=file]), textarea, button, [tabindex]') as HTMLElement | null)?.focus({ preventScroll: true });
+  };
+
+  // Warns before leaving with unsaved changes.
+  useEffect(() => {
+    if (!unsaved) return;
+    const onLeave = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement).closest('a[href]');
+      if (!link || link.getAttribute('target') === '_blank') return;
+      if (!window.confirm('You have changes that are not saved. Leave this page without saving?')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', onLeave);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onLeave);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [unsaved]);
+
+  const undoChanges = () => {
+    setCity(saved.city);
+    setExperience(saved.experience);
+    setMobile(saved.mobile);
+    setAddress(saved.address);
+    setResumeName(saved.resumeName);
+    removeFile();
+    setSaveError('');
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
+    setSaveError('');
     try {
       if (user?.id) {
         const { error } = await supabase.from('interviewer_profiles').upsert({
@@ -173,11 +235,16 @@ export default function InterviewerPersonalInfo() {
           experience,
           mobile,
           address,
-          resume_name: selectedFile?.name || null,
+          resume_name: current.resumeName || null,
           updated_at: new Date().toISOString(),
         });
-        if (error) return;
+        if (error) {
+          setSaveError('Could not save your details. Check your connection and try again.');
+          return;
+        }
       }
+      setSaved(current);
+      setResumeName(current.resumeName);
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
     } finally {
@@ -195,6 +262,39 @@ export default function InterviewerPersonalInfo() {
         </p>
       </div>
 
+      {/* Who you are, and what is still missing */}
+      <section aria-label="Your details" className="bg-white rounded-3xl shadow-sm border border-border/50 p-5 md:p-6 flex flex-col lg:flex-row lg:items-center gap-5">
+        <div className="flex items-center gap-4 min-w-0">
+          <div aria-hidden="true" className="w-14 h-14 rounded-full bg-[#0085F7] text-white text-lg font-bold flex items-center justify-center shrink-0">
+            {(user?.name || user?.email || '?').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="text-lg font-bold text-slate-900 truncate">{user?.name || 'Interviewer'}</p>
+            {user?.email && <p className="text-sm text-slate-900 flex items-center gap-1.5 truncate"><Mail className="w-4 h-4 shrink-0" aria-hidden="true" />{user.email}</p>}
+          </div>
+        </div>
+        <div className="lg:ml-auto lg:max-w-xl w-full space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-bold text-slate-900">Your details are {percent}% complete</p>
+            <p className="text-xs text-slate-900">{doneCount} of {DETAILS.length}</p>
+          </div>
+          <div className="h-2 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Details complete">
+            <div className={cn('h-full rounded-full', percent === 100 ? 'bg-emerald-500' : 'bg-[#0085F7]')} style={{ width: `${percent}%` }} />
+          </div>
+          {percent < 100 ? (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {DETAILS.filter((d) => !d.done).map((d) => (
+                <button key={d.key} type="button" onClick={() => goToField(d.target)} className="min-h-7 py-1 px-3 text-xs rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-100 text-blue-700 font-bold transition-colors">
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-900 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" />Everything is filled in.</p>
+          )}
+        </div>
+      </section>
+
       {/* Main Form Card */}
       <div className="bg-white rounded-3xl shadow-sm border border-border/50 overflow-hidden">
         
@@ -205,7 +305,7 @@ export default function InterviewerPersonalInfo() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* City Dropdown */}
-            <div className="space-y-2">
+            <div id="field-city" className="space-y-2 scroll-mt-24">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-slate-900" />
                 City
@@ -220,7 +320,7 @@ export default function InterviewerPersonalInfo() {
             </div>
 
             {/* Experience Dropdown */}
-            <div className="space-y-2">
+            <div id="field-experience" className="space-y-2 scroll-mt-24">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
                 <Briefcase className="w-4 h-4 text-slate-900" />
                 Total Experience
@@ -235,12 +335,13 @@ export default function InterviewerPersonalInfo() {
             </div>
 
             {/* Mobile Number */}
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
+            <div id="field-mobile" className="space-y-2 scroll-mt-24">
+              <label htmlFor="mobile-input" className="text-sm font-bold text-slate-700 flex items-center gap-2">
                 <Phone className="w-4 h-4 text-slate-900" />
                 Mobile Number
               </label>
               <input 
+                id="mobile-input"
                 type="tel" 
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
@@ -256,12 +357,13 @@ export default function InterviewerPersonalInfo() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* Address Textarea */}
-            <div className="space-y-3 flex flex-col h-full">
-              <label className="text-sm font-bold text-slate-700 flex items-center gap-2 shrink-0">
+            <div id="field-address" className="space-y-3 flex flex-col h-full scroll-mt-24">
+              <label htmlFor="address-input" className="text-sm font-bold text-slate-700 flex items-center gap-2 shrink-0">
                 <Home className="w-4 h-4 text-slate-900" />
                 Full Address
               </label>
               <textarea 
+                id="address-input"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Enter your complete residential address..."
@@ -270,7 +372,7 @@ export default function InterviewerPersonalInfo() {
             </div>
 
             {/* Resume Upload Dropzone */}
-            <div className="space-y-3 flex flex-col h-full">
+            <div id="field-resume" className="space-y-3 flex flex-col h-full scroll-mt-24">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2 shrink-0">
                 <FileText className="w-4 h-4 text-slate-900" />
                 Professional Resume
@@ -352,6 +454,10 @@ export default function InterviewerPersonalInfo() {
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={resumeName ? `Resume: ${resumeName}. Choose another file` : 'Upload your resume'}
                   className={cn(
                     "flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-2xl cursor-pointer transition-all duration-200 group text-center flex-1 min-h-[180px]",
                     isDragging 
@@ -365,7 +471,8 @@ export default function InterviewerPersonalInfo() {
                   )}>
                     <UploadCloud className="w-6 h-6" />
                   </div>
-                  <h4 className="text-sm font-bold text-slate-700 mb-1">Click to upload or drag and drop</h4>
+                  {resumeName && <p className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-1.5"><FileText className="w-4 h-4" aria-hidden="true" />{resumeName}</p>}
+                  <h4 className="text-sm font-bold text-slate-700 mb-1">{resumeName ? 'Click to choose another file, or drag and drop' : 'Click to upload or drag and drop'}</h4>
                   <p className="text-xs text-slate-900">PDF or Word file, up to 5 MB</p>
                 </div>
               )}
@@ -373,33 +480,39 @@ export default function InterviewerPersonalInfo() {
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="bg-slate-50/80 p-6 border-t border-border/50 flex justify-end gap-4">
-          <button className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors shadow-sm">
-            Cancel
-          </button>
-          
+        {/* Save bar: it floats at the bottom of the screen while there are unsaved changes */}
+        <div
+          className={cn(
+            'bg-slate-50/80 p-6 border-t border-border/50 flex flex-wrap items-center justify-end gap-3',
+            unsaved && 'fixed bottom-4 inset-x-4 sm:left-auto sm:right-6 sm:max-w-xl z-40 rounded-2xl bg-white border border-amber-200 shadow-lg p-3 sm:px-5',
+          )}
+        >
+          {unsaved && (
+            <p className="mr-auto text-sm font-bold text-amber-800 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
+              You have changes that are not saved
+            </p>
+          )}
+          {saveError && <p role="alert" className="text-sm font-medium text-red-600">{saveError}</p>}
+          <p role="status" className={isSaved && !unsaved ? 'mr-auto text-sm font-medium text-emerald-700' : 'sr-only'}>{isSaved && !unsaved && 'Your details are saved.'}</p>
+          {unsaved && (
+            <button type="button" onClick={undoChanges} className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors flex items-center gap-2">
+              <Undo2 className="w-4 h-4" aria-hidden="true" />
+              Undo Changes
+            </button>
+          )}
           <button 
+            type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className={cn(
-              "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all shadow-sm",
-              isSaved 
-                ? "bg-emerald-500 text-white hover:bg-emerald-600" 
-                : "bg-[#0085F7] text-white hover:bg-[#0085F7]/90 shadow-[#0085F7]/20 disabled:opacity-70"
-            )}
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all shadow-sm bg-[#0085F7] text-white hover:bg-[#0085F7]/90 shadow-[#0085F7]/20 disabled:opacity-70"
           >
-            {isSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : isSaved ? (
-              <CheckCircle2 className="w-4 h-4" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            {isSaving ? 'Saving...' : isSaved ? 'Saved!' : 'Save Changes'}
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Save className="w-4 h-4" aria-hidden="true" />}
+            {isSaving ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </div>
+      {unsaved && <div className="h-20" aria-hidden="true" />}
     </div>
   );
 }
