@@ -86,7 +86,7 @@ export default function JobMatchCoach({
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
         {job && (
           <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
+            <p className="text-sm font-bold text-blue-600 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               How ready you are for this job
             </p>
@@ -101,7 +101,7 @@ export default function JobMatchCoach({
         {result && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold uppercase tracking-wider text-slate-900">How well you match</h4>
+              <h4 className="text-sm font-bold text-slate-900">How well you match</h4>
               <button type="button" onClick={analyze} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Refresh

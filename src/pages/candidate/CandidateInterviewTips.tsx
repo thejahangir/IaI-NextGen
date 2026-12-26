@@ -24,32 +24,16 @@ import InterviewTipsCoach from '../../components/InterviewTipsCoach';
 
 export default function CandidateInterviewTips() {
   return (
-    <div className="w-full space-y-12 pb-12 animate-in fade-in duration-500">
-      
-      {/* Navigation */}
-      <div className="px-4 sm:px-6 lg:px-8 pt-4">
-        <Link to="/dashboard/candidate" className="inline-flex items-center text-sm font-medium text-slate-900 hover:text-[#0085F7] transition-colors group">
-          <ChevronLeft className="w-4 h-4 mr-1 group-hover:-translate-x-1 transition-transform" />
-          Back to Dashboard
-        </Link>
-      </div>
-
-      {/* Fluid Clean Hero Header */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 border-b border-slate-200/60 pb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-100 rounded-full text-xs font-bold uppercase tracking-wider mb-4 text-[#0085F7]">
-          <Sparkles className="w-4 h-4" />
-          Comprehensive Guide
-        </div>
-        <h1 className="text-3xl md:text-4xl font-bold font-heading mb-4 text-slate-900 tracking-tight">
-          Master Your Interviews.
-        </h1>
-        <p className="text-base md:text-lg text-slate-900 leading-relaxed max-w-3xl">
-          A full guide to every step of getting hired. It brings together expert advice and proven ways to answer, to help you get offers from top-tier companies.
+    <div className="w-full space-y-8 pb-12">
+      {/* Same page header as the other candidate pages */}
+      <div>
+        <h1 className="text-3xl font-bold font-heading text-slate-800">Interview Tips</h1>
+        <p className="text-slate-900 mt-2 max-w-3xl">
+          Simple advice for every step of an interview: how to introduce yourself, answer questions, ask your own and follow up.
         </p>
       </div>
 
-      {/* Main Content Area - Fluid */}
-      <div className="w-full px-4 sm:px-6 lg:px-8">
+      <div className="w-full">
         
         {/* Detailed Content Sections */}
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-12 items-start">

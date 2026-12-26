@@ -12,7 +12,8 @@ import {
   AlertCircle,
   Check,
   Sparkles,
-  X
+  X,
+  ArrowUpDown
 } from 'lucide-react';
 import ResumeCheck from '../../components/ResumeCheck';
 import JobMatchCoach from '../../components/JobMatchCoach';
@@ -54,6 +55,40 @@ function JobSkills({ match }: { match: JobMatch }) {
 const matchText = ({ shared, job }: JobMatch) =>
   shared.length === 0 ? 'None of these skills are in your profile yet' : `You match ${shared.length} of ${job.skills.length} skills`;
 
+/** How well the candidate's skills cover the job's skills, in three plain levels. */
+function matchLevel({ shared, job }: JobMatch) {
+  const share = job.skills.length ? shared.length / job.skills.length : 0;
+  if (share >= 0.75) return { text: 'Strong match', bars: 3, className: 'text-emerald-700 bg-emerald-50 border-emerald-200', bar: 'bg-emerald-600' };
+  if (share >= 0.4) return { text: 'Good match', bars: 2, className: 'text-blue-700 bg-blue-50 border-blue-200', bar: 'bg-[#0085F7]' };
+  return { text: 'Low match', bars: 1, className: 'text-slate-900 bg-slate-50 border-slate-200', bar: 'bg-slate-500' };
+}
+
+function MatchMeter({ match }: { match: JobMatch }) {
+  const level = matchLevel(match);
+  return (
+    <span className={cn('inline-flex items-center gap-2 rounded-full border px-2.5 py-0.5 text-xs font-bold', level.className)}>
+      <span className="flex items-end gap-0.5" aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={cn('w-1 rounded-sm', n === 1 ? 'h-1.5' : n === 2 ? 'h-2.5' : 'h-3.5', n <= level.bars ? level.bar : 'bg-slate-200')} />
+        ))}
+      </span>
+      {level.text}
+    </span>
+  );
+}
+
+type SortBy = 'match' | 'newest' | 'pay';
+const SORTS: { value: SortBy; label: string }[] = [
+  { value: 'match', label: 'Best Match' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'pay', label: 'Highest Pay' },
+];
+
+/** "6-8 Years" from the profile, as the experience filter writes it. */
+const experienceFilter = (experience: string) => (experience.startsWith('12+') ? '12-50' : experience.replace(/\s*Years?$/i, ''));
+
+const linkButton = 'inline-flex items-center gap-1.5 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+
 export default function CandidateApplyJobs() {
   const { user } = useAuth();
   // The dashboard links straight to the Applied Jobs tab.
@@ -77,7 +112,21 @@ export default function CandidateApplyJobs() {
   const [payOpen, setPayOpen] = useState(false);
   const [filters, setFilters] = useState<JobFilters>(NO_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
-  const matches = rankJobs(filterJobs(jobs, filters), skills);
+  const [sortBy, setSortBy] = useState<SortBy>('match');
+  const ranked = rankJobs(filterJobs(jobs, filters), skills);
+  const matches =
+    sortBy === 'newest' ? [...ranked].sort((a, b) => b.job.postingStDate.localeCompare(a.job.postingStDate))
+    : sortBy === 'pay' ? [...ranked].sort((a, b) => b.job.highestPay - a.job.highestPay)
+    : ranked;
+  // One-tap filters: remote work, the cities with the most jobs, and the candidate's own experience.
+  const topCities = [...jobs.reduce((m, j) => (j.city && j.workMode !== 'Remote' ? m.set(j.city, (m.get(j.city) ?? 0) + 1) : m), new Map<string, number>())]
+    .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([city]) => city);
+  const myExperience = profile?.experience ? experienceFilter(profile.experience) : '';
+  const quickFilters: { label: string; field: keyof JobFilters; value: string }[] = [
+    { label: 'Remote', field: 'workMode', value: 'Remote' },
+    ...topCities.map((city) => ({ label: city, field: 'city' as const, value: city })),
+    ...(EXPERIENCE_CHOICES.includes(myExperience) ? [{ label: 'Fits My Experience', field: 'experience' as const, value: myExperience }] : []),
+  ];
   const filterCount = [filters.city, filters.experience, filters.jobType, filters.workMode].filter(Boolean).length;
   const filterFields: { field: keyof JobFilters; label: string; options: { value: string; label: string }[] }[] = [
     { field: 'city', label: 'Location', options: [...new Set<string>(jobs.map(j => j.city).filter(Boolean))].sort().map(value => ({ value, label: value })) },
@@ -182,7 +231,7 @@ export default function CandidateApplyJobs() {
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
           
           {/* Search & Filter Bar */}
-          <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex flex-col md:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-900" />
               <input
@@ -194,22 +243,58 @@ export default function CandidateApplyJobs() {
                 className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all shadow-sm"
               />
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+            <label className="relative inline-flex items-center">
+              <span className="sr-only">Sort By</span>
+              <ArrowUpDown className="absolute left-3 w-4 h-4 text-slate-900 pointer-events-none" aria-hidden="true" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortBy)}
+                className="min-h-9 py-1.5 pl-9 pr-3 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 font-bold hover:bg-slate-50 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+              >
+                {SORTS.map((s) => <option key={s.value} value={s.value}>Sort: {s.label}</option>)}
+              </select>
+            </label>
             <button
               type="button"
               aria-expanded={showFilters}
               onClick={() => setShowFilters(!showFilters)}
-              className="min-h-9 py-1.5 px-4 text-sm shrink-0 self-center bg-white border border-slate-200 rounded-2xl text-slate-700 font-bold hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 shadow-sm">
+              className="min-h-9 py-1.5 px-4 text-sm shrink-0 bg-white border border-slate-200 rounded-xl text-slate-700 font-bold hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 shadow-sm">
               <Filter className="w-4 h-4" />
               Filters{filterCount > 0 && ` (${filterCount})`}
             </button>
             <button
               type="button"
               onClick={() => setPayOpen(true)}
-              className="min-h-9 py-1.5 px-4 text-sm shrink-0 self-center bg-blue-50 border border-blue-100 rounded-2xl text-[#0085F7] font-bold hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
+              className="min-h-9 py-1.5 px-4 text-sm shrink-0 bg-blue-50 border border-blue-100 rounded-xl text-[#0085F7] font-bold hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
               <IndianRupee className="w-4 h-4" aria-hidden="true" />
               Pay Check
             </button>
+            </div>
           </div>
+
+          {quickFilters.length > 0 && (
+            <div role="group" aria-label="Quick filters" className="flex flex-wrap gap-2">
+              {quickFilters.map((q) => {
+                const on = filters[q.field] === q.value;
+                return (
+                  <button
+                    key={`${q.field}-${q.value}`}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setFilters((f) => ({ ...f, [q.field]: on ? '' : q.value }))}
+                    className={cn(
+                      'min-h-7 py-1 px-3 text-xs rounded-xl font-bold border inline-flex items-center gap-1 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40',
+                      on ? 'bg-[#0085F7] text-white border-[#0085F7]' : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50'
+                    )}
+                  >
+                    {on && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                    {q.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {showFilters && (
             <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -232,7 +317,7 @@ export default function CandidateApplyJobs() {
 
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
             <p role="status" className="text-slate-900">
-              {loading ? 'Loading jobs...' : error ? '' : `${matches.length} ${matches.length === 1 ? 'job' : 'jobs'}${profile && skills.length === 0 ? '. Add your skills in My Profile to see the best matches first' : ', best match for your skills first'}`}
+              {loading ? 'Loading jobs...' : error ? '' : `${matches.length} ${matches.length === 1 ? 'job' : 'jobs'}${profile && skills.length === 0 ? '. Add your skills in My Profile to see the best matches first' : sortBy === 'match' ? ', best match for your skills first' : sortBy === 'newest' ? ', newest first' : ', highest pay first'}`}
             </p>
             {(filterCount > 0 || filters.search) && (
               <button type="button" onClick={() => setFilters(NO_FILTERS)} className="inline-flex items-center gap-1 rounded font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
@@ -265,7 +350,12 @@ export default function CandidateApplyJobs() {
                   {/* Job Details */}
                   <div className="space-y-4 flex-1">
                     <div>
-                      <h3 className="text-xl font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors">{job.jobTitle}</h3>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <h3 className="text-xl font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors">{job.jobTitle}</h3>
+                        {application && (
+                          <span className={cn("px-2.5 py-0.5 rounded-full text-xs font-bold border", APPLICATION_BADGE[application.status])}>{application.status}</span>
+                        )}
+                      </div>
                       <div className="flex items-center gap-2 mt-1 text-slate-900">
                         <Building2 className="w-4 h-4" />
                         <span className="font-medium">{job.company}</span>
@@ -291,79 +381,90 @@ export default function CandidateApplyJobs() {
                     </div>
 
                     <div className="pt-2">
-                      <p className={cn("mb-2 text-sm font-bold", match.shared.length > 0 ? "text-slate-800" : "text-slate-900")}>{matchText({ job, ...match })}</p>
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <MatchMeter match={{ job, ...match }} />
+                        <p className={cn("text-sm font-bold", match.shared.length > 0 ? "text-slate-800" : "text-slate-900")}>{matchText({ job, ...match })}</p>
+                      </div>
                       <JobSkills match={{ job, ...match }} />
                     </div>
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      aria-label={`View details of ${job.jobTitle} at ${job.company}`}
-                      onClick={() => {
-                        setDetailsMatch({ job, ...match });
-                        setDetailsOpen(true);
-                      }}
-                      className="rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
-                    >
-                      View Details
-                    </button>
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label={`View details of ${job.jobTitle} at ${job.company}`}
+                        onClick={() => {
+                          setDetailsMatch({ job, ...match });
+                          setDetailsOpen(true);
+                        }}
+                        className={linkButton}
+                      >
+                        View Details
+                      </button>
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          setCheckJob(job);
+                          setCheckOpen(true);
+                        }}
+                        className={linkButton}
+                      >
+                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                        Check My Resume
+                      </button>
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          setMatchJob(job);
+                          setMatchOpen(true);
+                        }}
+                        className={linkButton}
+                      >
+                        <Sparkles className="w-4 h-4" aria-hidden="true" />
+                        Explain Job Match
+                      </button>
+                    </div>
                   </div>
 
                   {/* Job Actions */}
-                  <div className="flex flex-col justify-between items-start lg:items-end border-t lg:border-t-0 lg:border-l border-slate-100 pt-4 lg:pt-0 lg:pl-6 shrink-0 min-w-[160px]">
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-slate-900 mb-4 lg:mb-0">
+                  <div className="flex flex-col justify-between items-start lg:items-end gap-3 border-t lg:border-t-0 lg:border-l border-slate-100 pt-4 lg:pt-0 lg:pl-6 shrink-0 min-w-[160px]">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-slate-900">
                       <Clock className="w-3.5 h-3.5" />
                       {postedText(job)}
                     </div>
-                    <div className="w-full lg:w-48 space-y-3">
-                    {application && (
-                      <p className={cn("px-4 py-2 rounded-xl text-sm font-bold border text-center", APPLICATION_BADGE[application.status])}>{application.status}</p>
-                    )}
-                    {(!application || canWithdraw(application.status)) && (
+                    <div className="w-full lg:w-48 space-y-2">
+                    {application ? (
+                      <>
+                        <p className="text-sm text-slate-900 lg:text-right">Applied on {dateText(application.appliedAt)}</p>
+                        {canWithdraw(application.status) && (
+                          <button
+                            type="button"
+                            disabled={applications.loading}
+                            onClick={() => {
+                              setSentMessage('');
+                              setConfirmWithdraw(application);
+                            }}
+                            className="block lg:ml-auto rounded text-sm font-bold text-red-600 hover:underline underline-offset-4 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-red-300"
+                          >
+                            Withdraw Application
+                          </button>
+                        )}
+                      </>
+                    ) : (
                       <button
                         type="button"
                         disabled={applications.loading}
                         onClick={() => {
                           setSentMessage('');
-                          if (application) setConfirmWithdraw(application);
-                          else {
-                            setNote('');
-                            setConfirmApplyJob(job);
-                          }
+                          setNote('');
+                          setConfirmApplyJob(job);
                         }}
-                        className={cn(
-                          "min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold transition-all shadow-sm disabled:opacity-60",
-                          application
-                            ? "bg-red-50 hover:bg-red-100 text-red-600 border border-red-100"
-                            : "bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20"
-                        )}
+                        className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold transition-all shadow-sm disabled:opacity-60 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20"
                       >
-                        {application ? "Withdraw Application" : "Apply Now"}
+                        Apply Now
                       </button>
                     )}
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        setCheckJob(job);
-                        setCheckOpen(true);
-                      }}
-                      className="min-h-9 py-1.5 px-4 text-sm w-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
-                    >
-                      <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                      Check My Resume
-                    </button>
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        setMatchJob(job);
-                        setMatchOpen(true);
-                      }}
-                      className="min-h-9 py-1.5 px-4 text-sm w-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold transition-colors inline-flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
-                    >
-                      <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
-                      Explain Job Match
-                    </button>
                     </div>
                   </div>
 

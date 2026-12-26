@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "../lib/auth";
 import { ArrowRight, UserPlus, Mail, Lock, User } from "lucide-react";
+import { ThemeToggle } from "../components/ThemeToggle";
 
 export default function Register() {
   const { user, register } = useAuth();
@@ -55,7 +56,10 @@ export default function Register() {
   if (user) return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="min-h-screen w-full flex bg-background">
+    <div className="min-h-screen w-full flex bg-background relative">
+      <div className="fixed top-4 right-4 z-50">
+        <ThemeToggle className="bg-white/80 border border-border/60 shadow-sm backdrop-blur-md" />
+      </div>
       
       {/* Left Column - Image & Branding */}
       <div className="hidden lg:flex w-1/2 relative bg-primary/5 items-center justify-center overflow-hidden">

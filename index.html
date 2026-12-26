@@ -1,36 +1,65 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Primary Meta Tags -->
-    <title>IamInterviewed - Transforming Tech Recruitment</title>
-    <link rel="icon" type="image/png" href="/src/assets/ing/ico.png" />
-    <meta name="title" content="IamInterviewed - Transforming Tech Recruitment" />
-    <meta name="description" content="A comprehensive platform connecting tech talent with top companies. Streamline your hiring process with AI-driven insights, scheduling, and profile management." />
-    <meta name="keywords" content="recruitment, tech talent, tech hiring, interview scheduling, IT jobs, talent acquisition" />
-    <meta name="author" content="IamInterviewed" />
 
-    <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://iaminterviewed.com/" />
-    <meta property="og:title" content="IamInterviewed - Transforming Tech Recruitment" />
-    <meta property="og:description" content="A comprehensive platform connecting tech talent with top companies. Streamline your hiring process with AI-driven insights, scheduling, and profile management." />
-    <meta property="og:image" content="https://iaminterviewed.com/og-image.jpg" />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Twitter / X -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://iaminterviewed.com/" />
-    <meta property="twitter:title" content="IamInterviewed - Transforming Tech Recruitment" />
-    <meta property="twitter:description" content="A comprehensive platform connecting tech talent with top companies. Streamline your hiring process with AI-driven insights, scheduling, and profile management." />
-    <meta property="twitter:image" content="https://iaminterviewed.com/twitter-image.jpg" />
+  <!-- Primary Meta Tags -->
+  <title>IamInterviewed - Transforming Tech Recruitment</title>
+  <link rel="icon" type="image/png" href="/src/assets/ing/ico.png" />
+  <meta name="title" content="IamInterviewed - Transforming Tech Recruitment" />
+  <meta name="description"
+    content="A comprehensive platform connecting tech talent with top companies. Streamline your hiring process with AI-driven insights, scheduling, and profile management." />
+  <meta name="keywords"
+    content="recruitment, tech talent, tech hiring, interview scheduling, IT jobs, talent acquisition" />
+  <meta name="author" content="IamInterviewed" />
 
-    <link rel="stylesheet" href="./src/index.css">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://iaminterviewed.com/" />
+  <meta property="og:title" content="IamInterviewed - Transforming Tech Recruitment" />
+  <meta property="og:description"
+    content="A comprehensive platform connecting tech talent with top companies. Streamline your hiring process with AI-driven insights, scheduling, and profile management." />
+  <meta property="og:image" content="https://iaminterviewed.com/og-image.jpg" />
+
+  <!-- Twitter / X -->
+  <meta property="twitter:card" content="summary_large_image" />
+  <meta property="twitter:url" content="https://iaminterviewed.com/" />
+  <meta property="twitter:title" content="IamInterviewed - Transforming Tech Recruitment" />
+  <meta property="twitter:description"
+    content="A comprehensive platform connecting tech talent with top companies. Streamline your hiring process with AI-driven insights, scheduling, and profile management." />
+  <meta property="twitter:image" content="https://iaminterviewed.com/twitter-image.jpg" />
+
+  <link rel="stylesheet" href="./src/index.css">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("iai-theme") === "dark") {
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
+        }
+      } catch (e) { }
+    })();
+  </script>
+  <!--Start of Tawk.to Script-->
+  <script type="text/javascript">
+    var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();
+    (function () {
+      var s1 = document.createElement("script"), s0 = document.getElementsByTagName("script")[0];
+      s1.async = true;
+      s1.src = 'https://embed.tawk.to/6b3000cc8331e403d2e676fe/1kapo67qn';
+      s1.charset = 'UTF-8';
+      s1.setAttribute('crossorigin', '*');
+      s0.parentNode.insertBefore(s1, s0);
+    })();
+  </script>
+  <!--End of Tawk.to Script-->
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>
-
