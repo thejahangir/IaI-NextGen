@@ -123,9 +123,9 @@ export function ScheduleAIAssistantBar({
     <div className="rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50/60 via-white to-indigo-50/40 p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#0085F7] flex items-center gap-1.5">
+          <p className="text-sm font-bold text-[#0085F7] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            Quick help
+            Not sure which skills to pick?
           </p>
           <p className="text-sm font-medium text-slate-900 mt-0.5">
             Get the skills that will help you most, or the skills a specific open job needs.
@@ -221,7 +221,7 @@ export function ScheduleAIAssistantBar({
       {recommendation && !activeLoading && mode !== 'none' && (
         <div className="rounded-xl bg-white border border-emerald-200/80 p-4 space-y-3 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+            <p className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               {mode === 'role' ? 'Role-Targeted Stack Ready' : 'Optimal Stack Recommendation'}
             </p>
@@ -299,7 +299,7 @@ export function ScopeBlueprintPanel({
     <SidePanel open={open} onOpenChange={onOpenChange} title="What the 60-minute interview covers" icon={Layers}>
       <div className="flex-1 overflow-y-auto p-6 space-y-6" aria-busy={loading}>
         <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-600">Chosen skills</p>
+          <p className="text-sm font-bold text-blue-600">Chosen skills</p>
           <p className="text-base font-bold text-slate-800 mt-1">{primarySkill}</p>
           {secondarySkills.filter(Boolean).length > 0 && (
             <p className="text-xs text-slate-900 mt-1">+ {secondarySkills.filter(Boolean).join(', ')}</p>
@@ -312,7 +312,7 @@ export function ScopeBlueprintPanel({
         {data && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">Time Allocation</h4>
+              <h4 className="text-sm font-bold text-slate-900">Time Allocation</h4>
               <button type="button" onClick={load} className={textButton}>
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Refresh
@@ -332,7 +332,7 @@ export function ScopeBlueprintPanel({
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">Topics likely to come up</h4>
+              <h4 className="text-sm font-bold text-slate-900">Topics likely to come up</h4>
               <ul className="space-y-2 text-sm text-slate-700">
                 {data.sampleTopics.map((topic, idx) => (
                   <li key={idx} className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100">
@@ -344,7 +344,7 @@ export function ScopeBlueprintPanel({
             </div>
 
             <div className="rounded-2xl bg-emerald-50/60 border border-emerald-100 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Tip</p>
+              <p className="text-sm font-bold text-emerald-700 mb-1">Tip</p>
               <p className="text-sm text-slate-700 leading-relaxed">{data.tip}</p>
             </div>
 

@@ -22,9 +22,11 @@ import {
   Calendar,
   Briefcase,
   Eye,
-  UserCircle
+  UserCircle,
+  Lightbulb
 } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
 
 type SubNavItem = {
@@ -46,6 +48,7 @@ const navItems: NavItem[] = [
   { title: "Schedule Interview", href: "/dashboard/candidate/schedule", icon: Calendar },
   { title: "Apply Jobs", href: "/dashboard/candidate/apply", icon: Briefcase },
   { title: "Viewed Profiles", href: "/dashboard/candidate/viewed", icon: Eye },
+  { title: "Interview Tips", href: "/dashboard/candidate/interview-tips", icon: Lightbulb },
 ];
 
 export default function CandidateLayout() {
@@ -243,18 +246,16 @@ export default function CandidateLayout() {
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Topbar */}
         <header className="relative h-16 bg-white border-b border-border/50 flex items-center justify-between px-4 sm:px-6 z-40 shrink-0">
-          {/* Mobile Centered Logo */}
-          <div className="absolute left-1/2 -translate-x-1/2 lg:hidden flex items-center pointer-events-none">
-            <img src={logo} alt="IAmInterviewed" className="h-7 w-auto" />
-          </div>
-
-          <div className="flex items-center gap-4">
+          {/* On a phone the logo sits next to the menu button, so it never runs under the icons on the right */}
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <button 
-              className="lg:hidden p-2 rounded-xl hover:bg-secondary text-muted-foreground"
+              className="lg:hidden p-2 rounded-xl hover:bg-secondary text-muted-foreground shrink-0"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open Menu"
             >
               <Menu className="w-5 h-5" />
             </button>
+            <img src={logo} alt="IAmInterviewed" className="lg:hidden h-6 sm:h-7 w-auto min-w-0 max-w-[150px] sm:max-w-none object-contain object-left" />
             <button 
               className="hidden lg:flex p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
               onClick={() => setDesktopSidebarCollapsed(!desktopSidebarCollapsed)}
@@ -265,7 +266,8 @@ export default function CandidateLayout() {
             <h1 className="text-xl font-bold font-heading hidden lg:block">Candidate Workspace</h1>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
             <button 
               onClick={() => setNotificationsOpen(true)}
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"

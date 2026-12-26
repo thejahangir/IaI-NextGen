@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { Menu, X, ChevronRight, Building2, Laptop, GraduationCap, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ThemeToggle } from "./ThemeToggle";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -83,6 +84,7 @@ const Navbar = () => {
               <div className="h-6 w-px bg-border/40 mx-2" />
 
               <div className="flex items-center gap-2">
+                <ThemeToggle />
                 <Button onClick={() => navigate('/login')} className="min-h-9 py-1.5 px-4 text-sm bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl font-black tracking-tight group">
                   Login
                   <ChevronRight className="ml-1.5 w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -91,7 +93,8 @@ const Navbar = () => {
             </div>
 
             {/* Mobile menu button */}
-            <div className="md:hidden flex items-center">
+            <div className="md:hidden flex items-center gap-2">
+              <ThemeToggle />
               <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="w-9 h-9 inline-flex items-center justify-center rounded-xl text-foreground hover:bg-primary/5 transition-colors"

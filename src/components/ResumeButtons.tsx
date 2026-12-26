@@ -30,7 +30,7 @@ export default function ResumeButtons({ profile, onChange }: ResumeButtonsProps)
     }
   };
 
-  const button = 'flex-1 py-3 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 border disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+  const button = 'flex-1 min-h-9 py-1.5 px-4 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 border disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
 
   return (
     <>
@@ -38,7 +38,7 @@ export default function ResumeButtons({ profile, onChange }: ResumeButtonsProps)
         {busy === 'upload' ? 'Uploading your resume...' : resumeName ? `${resumeName}, updated ${formatRelativeTime(resumeUpdatedAt ?? '').toLowerCase()}` : 'No resume yet. Add a PDF or Word file, up to 5 MB.'}
       </p>
       <div className="mt-4 flex gap-3">
-        <button type="button" disabled={!!busy} onClick={() => input.current?.click()} className={`${button} bg-blue-50 hover:bg-blue-100 text-blue-600 border-blue-100`}>
+        <button type="button" disabled={!!busy} onClick={() => input.current?.click()} className={`${button} bg-[#0085F7] hover:bg-[#0085F7]/90 text-white border-[#0085F7]`}>
           <UploadCloud className="w-4 h-4" aria-hidden="true" />
           {resumeName ? 'Update' : 'Upload'}
         </button>

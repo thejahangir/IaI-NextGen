@@ -41,6 +41,7 @@ const planSkills = (skills: SkillFeedback[]): PrepSkill[] =>
     .map(({ name, score, workOn }) => ({ name, score, workOn: workOn.slice(0, 300) }));
 
 const APPLICATION_STAGE: Record<string, number> = { 'Applied': 1, 'In Review': 2, 'Interview Scheduled': 3, 'Selected': 4, 'Not Selected': 4 };
+const STAGE_NAMES = ['Applied', 'In review', 'Interview', 'Decision'];
 
 // Same card, button and heading styles as the other candidate pages.
 const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
@@ -66,7 +67,17 @@ const countdownText = (at: Date, now: number) => {
   return `Starts ${dayText(at).replace('Tomorrow', 'tomorrow')}`;
 };
 
-const whenText = (i: MyInterview) => `${dayText(i.at)}, ${timeText(i.at)}${i.interviewer ? ` with ${i.interviewer}` : ''}`;
+/** Midnight belongs to the night before, so 00:00 on the 28th reads "Tonight" on the 27th, not "Tomorrow, 12:00 am". */
+const slotText = (at: Date) => {
+  if (at.getHours() !== 0 || at.getMinutes() !== 0) return `${dayText(at)}, ${timeText(at)}`;
+  const night = dayText(new Date(at.getTime() - 60_000));
+  return `${night === 'Today' ? 'Tonight' : night === 'Tomorrow' ? 'Tomorrow night' : `${night} night`}, 12:00 midnight`;
+};
+
+const whenText = (i: MyInterview) => `${slotText(i.at)}${i.interviewer ? ` with ${i.interviewer}` : ''}`;
+
+/** An interview this close goes to the top of the page. */
+const isSoon = (i: MyInterview) => i.at.getTime() - Date.now() < 36 * 3_600_000;
 
 const listText = (items: string[]) =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
@@ -120,6 +131,16 @@ export default function CandidateDashboard() {
   const topMatchJob = rankJobs(newJobs.length > 0 ? newJobs : openJobs.jobs, mySkills(profile))[0]?.job;
   // Nothing is said about interviews until they are loaded, so nobody is asked to book a first one by mistake.
   const loaded = interviews.items.length > 0 || (!interviews.loading && !interviews.error);
+  const resumeCard = (
+    <ResumeSpotlightCard
+      profile={profile}
+      profileError={profileError}
+      onReloadProfile={reloadProfile}
+      onChange={(resume) => profile && setProfile({ ...profile, ...resume })}
+    />
+  );
+  // On the day of an interview it comes first, above the resume.
+  const interviewFirst = upcoming.length > 0 && isSoon(upcoming[0]);
 
   return (
     <div className="w-full space-y-8 text-slate-800">
@@ -128,12 +149,7 @@ export default function CandidateDashboard() {
         <p className="text-slate-900 mt-2">Your next interview, skills and applications in one place.</p>
       </div>
 
-      <ResumeSpotlightCard
-        profile={profile}
-        profileError={profileError}
-        onReloadProfile={reloadProfile}
-        onChange={(resume) => profile && setProfile({ ...profile, ...resume })}
-      />
+      {!interviewFirst && resumeCard}
 
       {!loaded ? (
         <section className={cn(card, 'p-6 md:p-8')}>
@@ -145,6 +161,7 @@ export default function CandidateDashboard() {
       ) : (
         <BookInterview first={past.length === 0} />
       )}
+      {interviewFirst && resumeCard}
       <ToDo
         profile={profile}
         weakest={weakest && weakest.score < 5 ? weakest : null}
@@ -277,6 +294,10 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
               </label>
             ))}
           </div>
+          <Link to="/dashboard/candidate/interview-tips" className={cn(textLink, 'mt-2')}>
+            <Lightbulb className="w-4 h-4" aria-hidden="true" />
+            Read Interview Tips
+          </Link>
         </fieldset>
       </section>
       <InterviewPrep open={prepOpen} onOpenChange={setPrepOpen} interviewId={interview.id} skills={prepSkills(interview, skills)} />
@@ -306,7 +327,16 @@ interface ToDoItem {
   to?: string;
   onClick?: () => void;
   isAI?: boolean;
+  /** How soon it should be done: sets the colour and the small label. */
+  level: Urgency;
 }
+
+type Urgency = 'now' | 'week' | 'later';
+const URGENCY: Record<Urgency, { text: string; bar: string; label: string }> = {
+  now: { text: 'Do Today', bar: 'bg-red-500', label: 'text-red-700' },
+  week: { text: 'This Week', bar: 'bg-amber-400', label: 'text-amber-700' },
+  later: { text: 'When You Can', bar: 'bg-[#0085F7]', label: 'text-blue-700' },
+};
 
 interface StepPlan {
   /** The ids of the options, so a plan is not shown for options that changed. */
@@ -372,43 +402,50 @@ function ToDo({
     upcoming && daysToInterview !== null && daysToInterview <= 7 && {
       id: 'prepare',
       title: `Prepare for ${listText(upcoming.skills.slice(0, 2))}`,
-      detail: `Your interview is ${dayText(upcoming.at).replace('Today', 'today').replace('Tomorrow', 'tomorrow')}. Practise or read your quick revision notes.`,
+      detail: `Your interview is ${slotText(upcoming.at).split(',')[0].replace(/^T/, 't')}. Practise or read your quick revision notes.`,
+      level: daysToInterview <= 1 ? 'now' : 'week',
       onClick: () => document.getElementById('next-interview')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
     },
     strength < 100 && {
       id: 'profile',
       title: 'Finish your profile',
       detail: `${strength}% done`,
+      level: 'week',
       to: '/dashboard/candidate/profile',
     },
     weakest && {
       id: 'improve',
       title: `Improve ${weakest.name}`,
       detail: `Your lowest score, ${weakest.score} of 5. Book another interview.`,
+      level: 'later',
       to: '/dashboard/candidate/schedule',
     },
     interviewsLoaded && !upcoming && !weakest && {
       id: 'book',
       title: pastCount === 0 ? 'Book your first interview' : 'Book your next interview',
       detail: 'A rating helps recruiters trust your skills.',
+      level: 'week',
       to: '/dashboard/candidate/schedule',
     },
     waiting && {
       id: 'follow-up',
       title: `Check on ${waiting.job.jobTitle}`,
       detail: `${waiting.status} for ${daysSince(waiting.appliedAt)} days at ${waiting.job.company}.`,
+      level: 'week',
       to: '/dashboard/candidate/apply?tab=applied',
     },
     viewer && {
       id: 'viewer',
       title: `Apply to ${viewer.company}`,
       detail: `They viewed your profile ${viewer.viewedAt} and are hiring.`,
+      level: 'week',
       to: '/dashboard/candidate/apply',
     },
     gap && gap[1] >= 2 && {
       id: 'skill-gap',
       title: `Add ${gap[0]} if you know it`,
       detail: `${gap[1]} open jobs ask for it.`,
+      level: 'later',
       to: '/dashboard/candidate/profile',
     },
     topJob && onCheckTopJob && {
@@ -417,6 +454,7 @@ function ToDo({
       detail: `See how well you match the job at ${topJob.company} before you apply.`,
       onClick: () => onCheckTopJob(topJob),
       isAI: true,
+      level: 'later',
     },
   ];
   const options = rawItems.filter((item): item is ToDoItem => Boolean(item));
@@ -492,8 +530,9 @@ function ToDo({
         {items.map((item) => {
           const content = (
             <>
-              <span className={cn('w-1.5 self-stretch shrink-0 rounded-full', item.isAI ? 'bg-[#0085F7]' : 'bg-amber-400')} aria-hidden="true" />
+              <span className={cn('w-1.5 self-stretch shrink-0 rounded-full', URGENCY[item.level].bar)} aria-hidden="true" />
               <span className="min-w-0 flex-1">
+                <span className={cn('block text-xs font-bold', URGENCY[item.level].label)}>{URGENCY[item.level].text}</span>
                 <span className="flex items-center gap-1.5 font-bold">
                   {item.isAI && <Sparkles className="w-4 h-4 shrink-0 text-[#0085F7]" aria-hidden="true" />}
                   <span className="min-w-0 sm:truncate">{item.title}</span>
@@ -670,6 +709,12 @@ function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; 
             <Calendar className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
             My interviews
           </h2>
+          <Link to="/dashboard/candidate/schedule" className={cn(secondaryButton, 'min-h-7 py-1 px-3 text-xs')}>
+            <Calendar className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            {upcoming.length + past.length > 0 ? 'Book Another Interview' : 'Book an Interview'}
+          </Link>
+        </div>
+        <div className="mt-4">
           <Tabs.List aria-labelledby="my-interviews" className="flex p-1 bg-slate-100/80 rounded-xl border border-slate-200/60">
             <Tabs.Tab value="upcoming" className={tab}>Upcoming</Tabs.Tab>
             <Tabs.Tab value="completed" className={tab}>Completed</Tabs.Tab>
@@ -682,9 +727,11 @@ function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; 
               {upcoming.map((i, n) => (
                 // The next interview has these actions at the top of the page.
                 <InterviewRow key={i.id} interview={i} actions={n > 0 && <InterviewActions interview={i} canChange={i.at.getTime() > Date.now()} onChanged={onChanged} />}>
-                  {i.meetingLink ? (
+                  {n === 0 ? (
+                    <span className="rounded-full bg-blue-50 border border-blue-100 px-2.5 py-0.5 text-xs font-bold text-[#0085F7]">Next</span>
+                  ) : i.meetingLink ? (
                     <a href={i.meetingLink} target="_blank" rel="noreferrer" className={cn(textLink, 'min-h-10')} aria-label={`Meeting link for ${dayText(i.at)}, ${timeText(i.at)}`}>
-                      Meeting Link
+                      Join Meeting
                     </a>
                   ) : (
                     <span className="text-sm text-slate-900">Finding an interviewer</span>
@@ -695,7 +742,6 @@ function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; 
           ) : (
             <p className="py-4 text-slate-900">No interviews booked.</p>
           )}
-          <Link to="/dashboard/candidate/schedule" className={cn(textLink, 'mt-3 min-h-10')}>{upcoming.length + past.length > 0 ? 'Book Another Interview' : 'Book an Interview'}</Link>
         </Tabs.Panel>
 
         <Tabs.Panel value="completed" className="mt-3 outline-none">
@@ -771,14 +817,15 @@ function Applications({ items, loading, error, reload, onCompare }: ReturnType<t
               <li key={id}>
                 <p className="font-bold">{job.jobTitle}</p>
                 <p className="text-sm text-slate-900">{job.company}</p>
-                <div className="mt-2 flex items-center gap-3">
-                  <span className="flex flex-1 gap-1" aria-hidden="true">
-                    {[1, 2, 3, 4].map((s) => (
-                      <span key={s} className={cn('h-1.5 flex-1 rounded-full', s > stage ? 'bg-slate-100' : closed ? 'bg-slate-300' : 'bg-[#0085F7]')} />
-                    ))}
-                  </span>
-                  <span className={cn('text-sm', closed ? 'text-slate-900' : 'font-bold')}>{status[0] + status.slice(1).toLowerCase()}</span>
-                </div>
+                <p className={cn('mt-1 text-sm', closed ? 'text-slate-900' : 'font-bold text-[#0085F7]')}>{status[0] + status.slice(1).toLowerCase()}</p>
+                <ol className="mt-2 grid grid-cols-4 gap-1" aria-label={`Step ${stage} of 4`}>
+                  {STAGE_NAMES.map((name, n) => (
+                    <li key={name} className="min-w-0">
+                      <span className={cn('block h-1.5 rounded-full', n + 1 > stage ? 'bg-slate-100' : closed ? 'bg-slate-300' : 'bg-[#0085F7]')} aria-hidden="true" />
+                      <span className={cn('mt-1 block truncate text-xs text-slate-900', n + 1 === stage && 'font-bold')}>{name}</span>
+                    </li>
+                  ))}
+                </ol>
               </li>
             );
           })}

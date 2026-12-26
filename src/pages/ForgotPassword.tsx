@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import PasswordForm from "../components/PasswordForm";
 import { linkExpired, useAuth } from "../lib/auth";
 import { ArrowRight, KeyRound, Mail } from "lucide-react";
+import { ThemeToggle } from "../components/ThemeToggle";
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -46,7 +47,10 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-background">
+    <div className="min-h-screen w-full flex bg-background relative">
+      <div className="fixed top-4 right-4 z-50">
+        <ThemeToggle className="bg-white/80 border border-border/60 shadow-sm backdrop-blur-md" />
+      </div>
       
       {/* Left Column - Image & Branding */}
       <div className="hidden lg:flex w-1/2 relative bg-primary/5 items-center justify-center overflow-hidden">

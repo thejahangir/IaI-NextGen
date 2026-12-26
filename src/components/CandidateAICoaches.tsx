@@ -70,7 +70,7 @@ export function CramSheetPanel({
         {data && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
+              <p className="text-sm font-bold text-amber-600 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 Quick Review Before You Join
               </p>
@@ -157,7 +157,7 @@ export function ScorecardDebriefPanel({
         {data && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
+              <span className="text-sm font-bold text-blue-600 flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5" aria-hidden="true" />
                 Why You Got These Scores
               </span>
@@ -176,11 +176,11 @@ export function ScorecardDebriefPanel({
                 <div key={idx} className="rounded-2xl border border-slate-200 p-4 space-y-2.5 bg-white">
                   <h4 className="font-bold text-slate-800">{item.skill}</h4>
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-700">What was missing</p>
+                    <p className="text-sm font-bold text-amber-700">What was missing</p>
                     <p className="text-sm text-slate-900 leading-relaxed mt-0.5">{item.expectationGap}</p>
                   </div>
                   <div className="pt-2 border-t border-slate-100">
-                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">5-minute practice</p>
+                    <p className="text-sm font-bold text-emerald-700">5-minute practice</p>
                     <p className="text-sm text-slate-700 leading-relaxed mt-0.5">{item.fiveMinuteDrill}</p>
                   </div>
                 </div>
@@ -254,7 +254,7 @@ export function SkillRoiPanel({
         {data && !loading && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+              <span className="text-sm font-bold text-emerald-700 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 Jobs asking for it
               </span>
@@ -301,20 +301,19 @@ export function SkillRoiTriggerCard({
   onOpen: () => void;
 }) {
   return (
-    <section className={cn('bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-sm border border-slate-700')}>
-      <div className="flex items-center gap-2 text-blue-300 text-xs font-bold uppercase tracking-wider">
-        <Compass className="w-4 h-4" aria-hidden="true" />
-        Career help
-      </div>
-      <h2 className="text-lg font-bold mt-2">Which skill unlocks the most jobs?</h2>
-      <p className="text-sm text-slate-300 mt-1.5 leading-relaxed">
+    <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 border-l-4 border-l-[#0085F7]">
+      <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+        <Compass className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+        Which skill opens the most jobs?
+      </h2>
+      <p className="text-sm text-slate-900 mt-1.5 leading-relaxed">
         This compares your skills with {jobsCount} open {jobsCount === 1 ? 'role' : 'roles'} to find the skills that would open the most jobs for you.
       </p>
       <button
         type="button"
         disabled={jobsCount === 0}
         onClick={onOpen}
-        className={cn(aiButton, 'w-full mt-4 bg-white hover:bg-blue-50 text-slate-900 border-0')}
+        className={cn(aiButton, 'w-full mt-4')}
       >
         <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
         Find My Next Skill

@@ -24,6 +24,7 @@ import {
   Pencil
 } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
 import { supabase } from "../../lib/supabase";
 import {
@@ -351,7 +352,8 @@ export default function AnternRecruiterLayout() {
             <h1 className="text-xl font-bold font-heading hidden lg:block truncate max-w-[260px]">{workspaceName}</h1>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
             <button 
               onClick={() => setNotificationsOpen(true)}
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"

@@ -7,13 +7,17 @@ import {
   LayoutGrid,
   List as ListIcon,
   Sparkles,
-  RefreshCw
+  RefreshCw,
+  UserCircle,
+  Calendar,
+  Briefcase,
+  ShieldAlert
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { callAI, useAI } from '../../lib/ai';
 import { mySkills } from '../../lib/candidateSkills';
-import { useProfile } from '../../lib/profile';
+import { profileStrength, useProfile } from '../../lib/profile';
 import { PanelError, PanelLoading, PointList, secondaryButton, textButton } from '../../components/panelParts';
 import SidePanel from '../../components/SidePanel';
 import { cn } from '@/lib/utils';
@@ -40,6 +44,7 @@ export default function CandidateViewedProfiles() {
   const { user } = useAuth();
   const { profile } = useProfile();
   const [profileViews, setProfileViews] = useState<any[]>([]);
+  const [viewsLoading, setViewsLoading] = useState(true);
   const [viewMode, setViewMode] = React.useState<'grid' | 'list'>('grid');
   const [insightOpen, setInsightOpen] = useState(false);
   const [insight, setInsight] = useState<ViewInsightData | null>(null);
@@ -81,6 +86,7 @@ export default function CandidateViewedProfiles() {
         query = query.or(`candidate_account_id.eq.${user.id},candidate_account_id.is.null`);
       }
       const { data } = await query;
+      setViewsLoading(false);
       setProfileViews(
         (data ?? []).map((v: any, idx: number) => ({
           id: v.id,
@@ -127,9 +133,14 @@ export default function CandidateViewedProfiles() {
             </button>
           )}
 
-        {/* View Toggle */}
+        {/* View Toggle: only when there is something to show */}
+        {profileViews.length > 0 && (
         <div className="flex p-1 bg-slate-100 rounded-xl border border-slate-200/60">
           <button
+            type="button"
+            aria-label="Show as a table"
+            title="Show as a table"
+            aria-pressed={viewMode === 'grid'}
             onClick={() => setViewMode('grid')}
             className={cn(
               "p-2 rounded-lg transition-all",
@@ -141,6 +152,10 @@ export default function CandidateViewedProfiles() {
             <ListIcon className="w-5 h-5" />
           </button>
           <button
+            type="button"
+            aria-label="Show as cards"
+            title="Show as cards"
+            aria-pressed={viewMode === 'list'}
             onClick={() => setViewMode('list')}
             className={cn(
               "p-2 rounded-lg transition-all",
@@ -152,6 +167,7 @@ export default function CandidateViewedProfiles() {
             <LayoutGrid className="w-5 h-5" />
           </button>
         </div>
+        )}
         </div>
       </div>
 
@@ -163,7 +179,7 @@ export default function CandidateViewedProfiles() {
           {insight && !aiLoading && (
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                <span className="text-sm font-bold text-blue-600">
                   Recruiter Interest Pattern
                 </span>
                 <button type="button" onClick={analyzeViews} className={textButton}>
@@ -190,7 +206,7 @@ export default function CandidateViewedProfiles() {
               </dl>
 
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">Follow-up tip</h4>
+                <h4 className="text-sm font-bold text-slate-900">Follow-up tip</h4>
                 <p className="text-sm text-slate-700 leading-relaxed">{insight.targetCompaniesTip}</p>
                 <Link
                   to="/dashboard/candidate/apply"
@@ -209,10 +225,54 @@ export default function CandidateViewedProfiles() {
       </SidePanel>
 
       {/* Main Layout Area */}
-      {profileViews.length === 0 ? (
-        <div className="bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-200">
-          <p className="font-bold text-slate-800">Nobody has viewed your profile yet</p>
-          <p className="mt-1 text-sm text-slate-900">Apply for jobs so that recruiters can see your profile.</p>
+      {viewsLoading ? (
+        <div role="status" className="bg-white rounded-3xl p-8 text-center shadow-sm border border-slate-200/60 text-slate-900">Loading who viewed your profile...</div>
+      ) : profileViews.length === 0 ? (
+        <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-200/60">
+          <h2 className="text-xl font-bold text-slate-800">Nobody has viewed your profile yet</h2>
+          <p className="mt-1 text-slate-900">Companies look at profiles that are complete, rated and active. These three steps help the most:</p>
+          {profile?.isConfidential && (
+            <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-slate-900">
+              <ShieldAlert className="w-5 h-5 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>Your profile is set to confidential, so only companies you apply to can see it. You can change this in My Profile.</span>
+            </p>
+          )}
+          <ul className="mt-6 grid gap-4 md:grid-cols-3">
+            {[
+              {
+                icon: UserCircle,
+                title: 'Complete your profile',
+                text: profile ? `Your profile is ${profileStrength(profile)}% complete. Add the missing details and your resume.` : 'Add your details and your resume.',
+                to: '/dashboard/candidate/profile',
+                action: 'Go to My Profile',
+              },
+              {
+                icon: Calendar,
+                title: 'Get a skill rating',
+                text: 'Companies trust a rating from an expert interviewer. Book a 60-minute interview.',
+                to: '/dashboard/candidate/schedule',
+                action: 'Book Interview',
+              },
+              {
+                icon: Briefcase,
+                title: 'Apply to jobs',
+                text: 'Companies you apply to see your profile and often look at it soon after.',
+                to: '/dashboard/candidate/apply',
+                action: 'Find Jobs',
+              },
+            ].map(({ icon: Icon, title, text, to, action }) => (
+              <li key={title} className="flex flex-col rounded-2xl border border-slate-200/70 bg-slate-50/60 p-5">
+                <span className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-[#0085F7] flex items-center justify-center" aria-hidden="true">
+                  <Icon className="w-5 h-5" />
+                </span>
+                <p className="mt-3 font-bold text-slate-900">{title}</p>
+                <p className="mt-1 text-sm text-slate-900 flex-1">{text}</p>
+                <Link to={to} className="mt-4 self-start min-h-9 py-1.5 px-4 text-sm inline-flex items-center bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors">
+                  {action}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : viewMode === 'grid' ? (
         /* ================= DATA GRID (TABLE) VIEW ================= */
@@ -220,7 +280,7 @@ export default function CandidateViewedProfiles() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-900 uppercase tracking-wider">
+                <tr className="bg-slate-50 border-b border-slate-200 text-sm font-bold text-slate-900">
                   <th className="px-6 py-4">Company</th>
                   <th className="px-6 py-4">Designation</th>
                   <th className="px-6 py-4">Job Code</th>

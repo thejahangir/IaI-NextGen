@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { landingPath, useAuth, type UserRole } from "../lib/auth";
 import { ArrowRight, ShieldCheck, Mail, Lock } from "lucide-react";
+import { ThemeToggle } from "../components/ThemeToggle";
 
 // Made by supabase/demo_accounts.sql. The password is not kept in the code.
 const DEMO_EMAILS: Record<UserRole, string> = {
@@ -71,7 +72,10 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen w-full flex bg-background">
+    <div className="min-h-screen w-full flex bg-background relative">
+      <div className="fixed top-4 right-4 z-50">
+        <ThemeToggle className="bg-white/80 border border-border/60 shadow-sm backdrop-blur-md" />
+      </div>
       
       {/* Left Column - Image & Branding */}
       <div className="hidden lg:flex w-1/2 relative bg-primary/5 items-center justify-center overflow-hidden">

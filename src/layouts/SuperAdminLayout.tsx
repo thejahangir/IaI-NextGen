@@ -30,6 +30,7 @@ import {
   UserMinus
 } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { motion, AnimatePresence } from "motion/react";
 import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLogRow } from "../../lib/supabase";
 import { markPortalNotificationRead, useReadMarks } from "../lib/portalData";
@@ -370,7 +371,8 @@ export default function SuperAdminLayout() {
             <h1 className="text-xl font-bold font-heading hidden lg:block">SuperAdmin Workspace</h1>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
             <button 
               onClick={() => setNotificationsOpen(true)}
               className="p-2 rounded-xl hover:bg-secondary text-muted-foreground relative transition-colors"

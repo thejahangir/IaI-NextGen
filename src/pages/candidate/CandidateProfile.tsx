@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   User, 
   Mail, 
@@ -13,8 +13,12 @@ import {
   Check,
   FileText,
   Lightbulb,
-  Sparkles
+  Sparkles,
+  ChevronRight,
+  Undo2
 } from 'lucide-react';
+import SkillTagsInput from '../../components/SkillTagsInput';
+import { useInterviewSkills } from '../../lib/interviews';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import ProfileFromResume, { type ProfileChange, type ResumeDetails } from '../../components/ProfileFromResume';
 import ResumeBulletCoach from '../../components/ResumeBulletCoach';
@@ -52,6 +56,31 @@ const withValue = (options: Option[], value: string) =>
 /** Last ten digits, so the same number with other spacing or no +91 counts as equal. */
 const digits = (phone: string) => phone.replace(/\D/g, '').slice(-10);
 
+/** Each detail that counts towards Profile Strength, and where it is on the page. */
+const DETAILS: { field: keyof Profile; label: string }[] = [
+  { field: 'resumeName', label: 'Add Your Resume' },
+  { field: 'designation', label: 'Add Your Designation' },
+  { field: 'experience', label: 'Add Your Experience' },
+  { field: 'primarySkill', label: 'Add Your Primary Skill' },
+  { field: 'skills', label: 'Add Your Skills' },
+  { field: 'city', label: 'Add Your Current City' },
+  { field: 'noticePeriod', label: 'Add Your Notice Period' },
+  { field: 'currentPay', label: 'Add Your Current Pay' },
+  { field: 'education', label: 'Add Your Education' },
+  { field: 'mobile', label: 'Add Your Mobile Number' },
+  { field: 'linkedin', label: 'Add Your LinkedIn Profile' },
+  { field: 'github', label: 'Add Your GitHub Link' },
+];
+
+/** Scrolls to a field and puts the cursor in it. */
+const goToField = (field: string) => {
+  const box = document.getElementById(`field-${field}`);
+  if (!box) return;
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const target = box.querySelector<HTMLElement>('input:not([readonly]), button');
+  window.setTimeout(() => target?.focus({ preventScroll: true }), 300);
+};
+
 const experienceRange = (years: number) =>
   years < 3 ? '0-2 Years' : years < 6 ? '3-5 Years' : years < 9 ? '6-8 Years' : years <= 12 ? '9-12 Years' : '12+ Years';
 
@@ -87,6 +116,34 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
   const [fillOpen, setFillOpen] = useState(false);
   const [bulletCoachOpen, setBulletCoachOpen] = useState(false);
   const [addedCount, setAddedCount] = useState(0);
+  const skillCatalog = useInterviewSkills();
+  const missing = DETAILS.filter((d) => !String(formData[d.field] ?? '').trim());
+  // Changes that are not saved yet. The resume is saved the moment it is uploaded, so it does not count.
+  const unsaved = Object.keys(formData).some((k) => k !== 'resumeName' && k !== 'resumeUpdatedAt' && formData[k as keyof Profile] !== saved[k as keyof Profile]);
+
+  // Warns before the page is closed or reloaded with unsaved changes.
+  useEffect(() => {
+    if (!unsaved) return;
+    const onLeave = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    // Links inside the app (the menu, the logo) ask first too.
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement).closest('a[href]');
+      if (!link || link.getAttribute('target') === '_blank') return;
+      if (!window.confirm('You have changes that are not saved. Leave this page without saving?')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', onLeave);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onLeave);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [unsaved]);
 
   // Matches what AI found in the resume to this form. Email stays as it is, because it is the login.
   const toChanges = (found: ResumeDetails): ProfileChange[] => {
@@ -180,13 +237,14 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 ml-1">Mobile Number</label>
+              <div id="field-mobile" className="space-y-2">
+                <label htmlFor="profile-mobile" className="text-sm font-bold text-slate-700 ml-1">Mobile Number</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Phone className="h-4 w-4 text-slate-900" />
                   </div>
                   <input
+                    id="profile-mobile"
                     type="tel"
                     name="mobile"
                     value={formData.mobile}
@@ -195,13 +253,14 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 ml-1">LinkedIn Profile</label>
+              <div id="field-linkedin" className="space-y-2">
+                <label htmlFor="profile-linkedin" className="text-sm font-bold text-slate-700 ml-1">LinkedIn Profile</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Linkedin className="h-4 w-4 text-slate-900" />
                   </div>
                   <input
+                    id="profile-linkedin"
                     type="text"
                     name="linkedin"
                     value={formData.linkedin}
@@ -210,13 +269,14 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 ml-1">GitHub Portfolio</label>
+              <div id="field-github" className="space-y-2">
+                <label htmlFor="profile-github" className="text-sm font-bold text-slate-700 ml-1">GitHub Portfolio</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Github className="h-4 w-4 text-slate-900" />
                   </div>
                   <input
+                    id="profile-github"
                     type="text"
                     name="github"
                     value={formData.github}
@@ -235,7 +295,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
               Professional Details
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
+              <div id="field-designation" className="space-y-2">
                 <label className="text-sm font-bold text-slate-700 ml-1">Designation</label>
                 <SearchableSelect
                   options={withValue(designationOptions, formData.designation)}
@@ -244,7 +304,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   placeholder="Select Designation"
                 />
               </div>
-              <div className="space-y-2">
+              <div id="field-experience" className="space-y-2">
                 <label className="text-sm font-bold text-slate-700 ml-1">Experience</label>
                 <SearchableSelect
                   options={withValue(experienceOptions, formData.experience)}
@@ -253,7 +313,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   placeholder="Select Experience"
                 />
               </div>
-              <div className="space-y-2">
+              <div id="field-primarySkill" className="space-y-2">
                 <label className="text-sm font-bold text-slate-700 ml-1">Primary Skill</label>
                 <SearchableSelect
                   options={withValue(primarySkillOptions, formData.primarySkill)}
@@ -262,7 +322,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   placeholder="Select Primary Skill"
                 />
               </div>
-              <div className="space-y-2">
+              <div id="field-city" className="space-y-2">
                 <label className="text-sm font-bold text-slate-700 ml-1">Current City</label>
                 <SearchableSelect
                   options={withValue(cityOptions, formData.city)}
@@ -271,13 +331,14 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   placeholder="Search City..."
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700 ml-1">Current Pay</label>
+              <div id="field-currentPay" className="space-y-2">
+                <label htmlFor="profile-currentPay" className="text-sm font-bold text-slate-700 ml-1">Current Pay</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <span className="text-slate-900 text-sm font-medium">₹</span>
                   </div>
                   <input
+                    id="profile-currentPay"
                     type="text"
                     name="currentPay"
                     value={formData.currentPay}
@@ -287,7 +348,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   />
                 </div>
               </div>
-              <div className="space-y-2">
+              <div id="field-noticePeriod" className="space-y-2">
                 <label className="text-sm font-bold text-slate-700 ml-1">Notice Period</label>
                 <SearchableSelect
                   options={withValue(noticePeriodOptions, formData.noticePeriod)}
@@ -296,23 +357,29 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   placeholder="Select Notice Period"
                 />
               </div>
-              {[
-                { name: 'skills', label: 'Skills', hint: 'e.g. React.js, TypeScript, Node.js' },
-                { name: 'education', label: 'Education', hint: 'e.g. B.Tech, Computer Science' },
-              ].map(({ name, label, hint }) => (
-                <div key={name} className="space-y-2 md:col-span-2">
-                  <label htmlFor={`profile-${name}`} className="text-sm font-bold text-slate-700 ml-1">{label}</label>
-                  <input
-                    id={`profile-${name}`}
-                    type="text"
-                    name={name}
-                    value={formData[name as 'skills' | 'education']}
-                    onChange={handleInputChange}
-                    placeholder={hint}
-                    className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
-                  />
-                </div>
-              ))}
+              <div id="field-skills" className="space-y-2 md:col-span-2">
+                <label htmlFor="profile-skills" className="text-sm font-bold text-slate-700 ml-1">Skills</label>
+                <SkillTagsInput
+                  id="profile-skills"
+                  value={formData.skills}
+                  onChange={handleSelectChange('skills')}
+                  suggestions={skillCatalog.items}
+                  placeholder="Type a skill, for example React.js, then press Enter"
+                />
+                <p className="text-xs text-slate-900 ml-1">Press Enter or a comma after each skill. Tap the cross to remove one.</p>
+              </div>
+              <div id="field-education" className="space-y-2 md:col-span-2">
+                <label htmlFor="profile-education" className="text-sm font-bold text-slate-700 ml-1">Education</label>
+                <input
+                  id="profile-education"
+                  type="text"
+                  name="education"
+                  value={formData.education}
+                  onChange={handleInputChange}
+                  placeholder="e.g. B.Tech, Computer Science"
+                  className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -329,25 +396,42 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
             <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-4">
               <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${strength}%` }} />
             </div>
-            <p className="text-sm text-slate-900 leading-relaxed">
-              {strength === 100 ? 'Your profile is complete. Keep your resume up to date.' : 'Fill in the empty details and add your resume to reach 100%. Recruiters see them when you apply.'}
-            </p>
+            {missing.length === 0 ? (
+              <p className="text-sm text-slate-900 leading-relaxed">Your profile is complete. Keep your resume up to date.</p>
+            ) : (
+              <>
+                <p className="text-sm text-slate-900 leading-relaxed">Recruiters see these details when you apply. Still missing:</p>
+                <ul className="mt-2 divide-y divide-slate-100">
+                  {missing.map((d) => (
+                    <li key={d.field}>
+                      <button
+                        type="button"
+                        onClick={() => goToField(d.field)}
+                        className="w-full min-h-9 flex items-center justify-between gap-2 py-1.5 text-sm font-bold text-blue-600 hover:underline underline-offset-4 rounded outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+                      >
+                        {d.label}
+                        <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
 
           {/* Privacy Settings */}
-          <div className="bg-slate-800 rounded-3xl p-6 shadow-md relative overflow-hidden text-white border border-slate-700">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 blur-3xl rounded-full pointer-events-none" />
-            <div className="relative z-10">
+          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 border-l-4 border-l-amber-400">
+            <div>
               <div className="flex items-center gap-3 mb-4">
-                <ShieldAlert className="w-6 h-6 text-amber-400" />
-                <h3 className="text-lg font-bold">Privacy Settings</h3>
+                <ShieldAlert className="w-6 h-6 text-amber-500" />
+                <h3 className="text-lg font-bold text-slate-800">Privacy Settings</h3>
               </div>
-              <p className="text-sm text-slate-300 mb-6 leading-relaxed">
+              <p className="text-sm text-slate-900 mb-6 leading-relaxed">
                 When enabled, your profile details will be hidden from public searches and recruiters. Only companies you apply to will see your information.
               </p>
               
-              <div className="flex items-center justify-between p-4 bg-slate-900/50 rounded-2xl border border-slate-700/50">
-                <span className="font-semibold text-sm">Keep Profile Confidential</span>
+              <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-200/70">
+                <span className="font-semibold text-sm text-slate-900">Keep Profile Confidential</span>
                 <button 
                   type="button"
                   role="switch"
@@ -355,8 +439,8 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
                   aria-label="Keep Profile Confidential"
                   onClick={toggleConfidential}
                   className={cn(
-                    "relative w-12 h-6 rounded-full transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-white/60 shrink-0",
-                    formData.isConfidential ? "bg-amber-500" : "bg-slate-600"
+                    "relative w-12 h-6 rounded-full transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40 shrink-0",
+                    formData.isConfidential ? "bg-amber-500" : "bg-slate-300"
                   )}
                 >
                   <div className={cn(
@@ -369,7 +453,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
           </div>
 
           {/* Resume Block */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60">
+          <div id="field-resumeName" className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-blue-50 text-[#0085F7] rounded-xl flex items-center justify-center border border-blue-100 shrink-0">
                 <FileText className="w-6 h-6" />
@@ -404,25 +488,48 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
               type="button"
               aria-haspopup="dialog"
               onClick={() => setBulletCoachOpen(true)}
-              className="min-h-9 py-1.5 px-4 text-sm w-full mt-3 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+              className="min-h-9 py-1.5 px-4 text-sm w-full mt-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors flex items-center justify-center gap-2 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
             >
               <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
               Improve Resume Points
             </button>
             <ResumeBulletCoach open={bulletCoachOpen} onOpenChange={setBulletCoachOpen} profile={formData} />
 
-            <p className="text-xs text-slate-900 mt-5 text-center w-full">
-              PDF or Word file, up to 5 MB
-            </p>
           </div>
           
         </div>
       </div>
 
-      {/* Page-level Action */}
-      <div className="flex flex-wrap items-center justify-end gap-4 pt-8">
+      {/* Save bar: it floats at the bottom of the screen while there are unsaved changes */}
+      {unsaved && <div className="h-20" aria-hidden="true" />}
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-end gap-3 mt-8',
+          unsaved && 'fixed bottom-4 inset-x-4 sm:left-auto sm:right-6 sm:max-w-xl mt-0 z-40 rounded-2xl bg-white border border-amber-200 shadow-lg p-3 sm:px-5 animate-in fade-in slide-in-from-bottom-2 duration-200'
+        )}
+      >
+        {unsaved && (
+          <p className="mr-auto text-sm font-bold text-amber-800 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
+            You have changes that are not saved
+          </p>
+        )}
         {saveError && <p role="alert" className="text-sm font-medium text-red-600">{saveError}</p>}
-        <p role="status" className={savedNow ? "text-sm font-medium text-emerald-700" : "sr-only"}>{savedNow && 'Your profile is saved.'}</p>
+        <p role="status" className={savedNow && !unsaved ? "text-sm font-medium text-emerald-700" : "sr-only"}>{savedNow && !unsaved && 'Your profile is saved.'}</p>
+        {unsaved && (
+          <button
+            type="button"
+            onClick={() => {
+              setFormData({ ...saved, resumeName: formData.resumeName, resumeUpdatedAt: formData.resumeUpdatedAt });
+              setAddedCount(0);
+              setSaveError('');
+            }}
+            className="min-h-9 py-1.5 px-4 text-sm bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors flex items-center gap-2"
+          >
+            <Undo2 className="w-4 h-4" aria-hidden="true" />
+            Undo Changes
+          </button>
+        )}
         <button 
           onClick={handleSave}
           disabled={isSaving}
@@ -432,7 +539,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
           ) : (
             <>
-              <Save className="w-5 h-5" />
+              <Save className="w-4 h-4" />
               Save Changes
             </>
           )}
