@@ -1,12 +1,12 @@
 // Shared styles and small parts for the content of a SidePanel.
 
-export const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+export const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-brand/40';
 const button = `inline-flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 rounded-xl text-sm font-bold transition-colors disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:cursor-not-allowed ${focusRing}`;
-export const primaryButton = `${button} bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20`;
+export const primaryButton = `${button} bg-brand hover:bg-brand/90 text-white shadow-sm shadow-brand/20`;
 export const secondaryButton = `${button} bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 disabled:text-slate-300 disabled:hover:bg-white`;
 export const aiButton = `${button} bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-100`;
 export const textButton = `inline-flex items-center gap-1.5 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 aria-disabled:text-slate-400 aria-disabled:no-underline ${focusRing}`;
-export const field = 'block w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm leading-relaxed text-slate-700 outline-none transition-all focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]';
+export const field = 'block w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm leading-relaxed text-slate-700 outline-none transition-all focus:ring-2 focus:ring-brand/20 focus:border-brand';
 
 /** Says what the AI is doing. Keep it mounted, so screen readers announce the change. */
 export function PanelLoading({ show, text }: { show: boolean; text: string }) {

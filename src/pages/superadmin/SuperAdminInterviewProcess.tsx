@@ -131,7 +131,7 @@ export default function SuperAdminInterviewProcess() {
           <button
             type="button"
             onClick={() => setAiOpen(true)}
-            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors"
           >
             <Sparkles className="w-4 h-4" />
             Suggest Rounds

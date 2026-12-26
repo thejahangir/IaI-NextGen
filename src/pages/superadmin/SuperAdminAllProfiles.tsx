@@ -289,7 +289,7 @@ export default function SuperAdminAllProfiles() {
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full xl:w-auto justify-end border-t xl:border-t-0 xl:border-l border-border/50 pt-3 xl:pt-0 xl:pl-3">
           <button 
             onClick={handleExportToExcel}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[42px] px-5 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all shrink-0"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-[42px] px-5 bg-brand text-white text-sm font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-all shrink-0"
           >
             <FileSpreadsheet className="w-4 h-4 shrink-0" />
             Export to Excel
@@ -356,7 +356,7 @@ export default function SuperAdminAllProfiles() {
                       <button
                         type="button"
                         onClick={() => { setTriageProfile(item); setTriageOpen(true); }}
-                        className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                        className="p-1.5 rounded-lg bg-blue-50 text-brand-strong hover:bg-brand hover:text-white transition-colors"
                         title="Candidate Summary"
                       >
                         <Sparkles className="w-4 h-4" />

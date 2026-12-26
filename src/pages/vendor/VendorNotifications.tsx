@@ -189,7 +189,7 @@ export default function VendorNotifications() {
                         e.stopPropagation();
                         setReplyTo({ id: n.id, kind: n.actionType, text: n.description });
                       }}
-                      className="min-h-7 py-1 px-3 text-xs mt-2 inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors"
+                      className="min-h-7 py-1 px-3 text-xs mt-2 inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors"
                     >
                       <MessageSquareReply className="w-3.5 h-3.5" aria-hidden="true" />
                       Write a Reply

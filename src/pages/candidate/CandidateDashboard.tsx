@@ -44,10 +44,10 @@ const APPLICATION_STAGE: Record<string, number> = { 'Applied': 1, 'In Review': 2
 const STAGE_NAMES = ['Applied', 'In review', 'Interview', 'Decision'];
 
 // Same card, button and heading styles as the other candidate pages.
-const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-brand/40';
 const card = 'bg-white rounded-3xl shadow-sm border border-slate-200/60';
 const heading = 'text-xl font-bold text-slate-800 flex items-center gap-2';
-const primaryButton = `inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20 ${focusRing}`;
+const primaryButton = `inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-9 py-1.5 px-4 text-sm bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-brand/20 ${focusRing}`;
 const secondaryButton = `inline-flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 text-sm bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold transition-colors ${focusRing}`;
 const textLink = `inline-flex items-center gap-1 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 ${focusRing}`;
 
@@ -263,7 +263,7 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
               onClick={() => setPrepOpen(true)}
               className={cn(secondaryButton, 'w-full sm:w-auto')}
             >
-              <Lightbulb className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+              <Lightbulb className="w-5 h-5 text-brand-strong" aria-hidden="true" />
               Practise Questions
             </button>
             <button
@@ -288,7 +288,7 @@ function NextInterview({ interview, skills, designation, onChanged }: { key?: st
                   type="checkbox"
                   checked={checked.includes(item)}
                   onChange={() => setChecked((all) => (all.includes(item) ? all.filter((i) => i !== item) : [...all, item]))}
-                  className={cn('w-5 h-5 shrink-0 rounded accent-[#0085F7]', focusRing)}
+                  className={cn('w-5 h-5 shrink-0 rounded accent-brand', focusRing)}
                 />
                 {item}
               </label>
@@ -335,7 +335,7 @@ type Urgency = 'now' | 'week' | 'later';
 const URGENCY: Record<Urgency, { text: string; bar: string; label: string }> = {
   now: { text: 'Do Today', bar: 'bg-red-500', label: 'text-red-700' },
   week: { text: 'This Week', bar: 'bg-amber-400', label: 'text-amber-700' },
-  later: { text: 'When You Can', bar: 'bg-[#0085F7]', label: 'text-blue-700' },
+  later: { text: 'When You Can', bar: 'bg-brand', label: 'text-blue-700' },
 };
 
 interface StepPlan {
@@ -499,7 +499,7 @@ function ToDo({
     <section aria-labelledby="todo">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="todo" className={heading}>
-          <ListTodo className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+          <ListTodo className="w-5 h-5 text-brand-strong" aria-hidden="true" />
           My next steps
         </h2>
         {current ? (
@@ -534,7 +534,7 @@ function ToDo({
               <span className="min-w-0 flex-1">
                 <span className={cn('block text-xs font-bold', URGENCY[item.level].label)}>{URGENCY[item.level].text}</span>
                 <span className="flex items-center gap-1.5 font-bold">
-                  {item.isAI && <Sparkles className="w-4 h-4 shrink-0 text-[#0085F7]" aria-hidden="true" />}
+                  {item.isAI && <Sparkles className="w-4 h-4 shrink-0 text-brand-strong" aria-hidden="true" />}
                   <span className="min-w-0 sm:truncate">{item.title}</span>
                 </span>
                 <span className="block text-sm text-slate-900">{item.detail}</span>
@@ -621,7 +621,7 @@ function NoRating() {
   return (
     <section aria-labelledby="my-skills" className={cn(card, 'p-6 md:p-8')}>
       <h2 id="my-skills" className={heading}>
-        <Award className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+        <Award className="w-5 h-5 text-brand-strong" aria-hidden="true" />
         My skills and Rating
       </h2>
       <p className="mt-3 text-slate-900">Your rating and feedback for each skill appear here after your first interview.</p>
@@ -641,7 +641,7 @@ function MySkills({ skills, history, onExplainRating }: { skills: SkillFeedback[
     <section aria-labelledby="my-skills" className={cn(card, 'p-6 md:p-8')}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="my-skills" className={heading}>
-          <Award className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+          <Award className="w-5 h-5 text-brand-strong" aria-hidden="true" />
           My skills and Rating
         </h2>
         <div className="flex flex-wrap items-center gap-4">
@@ -699,18 +699,18 @@ function result(i: MyInterview): { text: string; icon: LucideIcon; className: st
 }
 
 function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; past: MyInterview[]; onChanged: () => void }) {
-  const tab = cn('px-6 py-2 rounded-lg text-sm font-bold text-slate-900 transition-all hover:text-[#0085F7] data-[active]:bg-white data-[active]:text-[#0085F7] data-[active]:shadow-sm', focusRing);
+  const tab = cn('px-6 py-2 rounded-lg text-sm font-bold text-slate-900 transition-all hover:text-brand-strong data-[active]:bg-white data-[active]:text-brand-strong data-[active]:shadow-sm', focusRing);
 
   return (
     <section aria-labelledby="my-interviews" className={cn(card, 'p-6 md:p-8')}>
       <Tabs.Root defaultValue={upcoming.length === 0 && past.length > 0 ? 'completed' : 'upcoming'}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="my-interviews" className={heading}>
-            <Calendar className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+            <Calendar className="w-5 h-5 text-brand-strong" aria-hidden="true" />
             My interviews
           </h2>
           <Link to="/dashboard/candidate/schedule" className={cn(secondaryButton, 'min-h-7 py-1 px-3 text-xs')}>
-            <Calendar className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <Calendar className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             {upcoming.length + past.length > 0 ? 'Book Another Interview' : 'Book an Interview'}
           </Link>
         </div>
@@ -728,7 +728,7 @@ function MyInterviews({ upcoming, past, onChanged }: { upcoming: MyInterview[]; 
                 // The next interview has these actions at the top of the page.
                 <InterviewRow key={i.id} interview={i} actions={n > 0 && <InterviewActions interview={i} canChange={i.at.getTime() > Date.now()} onChanged={onChanged} />}>
                   {n === 0 ? (
-                    <span className="rounded-full bg-blue-50 border border-blue-100 px-2.5 py-0.5 text-xs font-bold text-[#0085F7]">Next</span>
+                    <span className="rounded-full bg-blue-50 border border-blue-100 px-2.5 py-0.5 text-xs font-bold text-brand-strong">Next</span>
                   ) : i.meetingLink ? (
                     <a href={i.meetingLink} target="_blank" rel="noreferrer" className={cn(textLink, 'min-h-10')} aria-label={`Meeting link for ${dayText(i.at)}, ${timeText(i.at)}`}>
                       Join Meeting
@@ -788,7 +788,7 @@ function SideSection({ title, icon: Icon, to, linkText, children }: { title: str
     <section className={cn(card, 'p-6')}>
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-          <Icon className="w-5 h-5 text-[#0085F7]" aria-hidden="true" />
+          <Icon className="w-5 h-5 text-brand-strong" aria-hidden="true" />
           {title}
         </h2>
         {to && <Link to={to} className={textLink}>{linkText}</Link>}
@@ -817,11 +817,11 @@ function Applications({ items, loading, error, reload, onCompare }: ReturnType<t
               <li key={id}>
                 <p className="font-bold">{job.jobTitle}</p>
                 <p className="text-sm text-slate-900">{job.company}</p>
-                <p className={cn('mt-1 text-sm', closed ? 'text-slate-900' : 'font-bold text-[#0085F7]')}>{status[0] + status.slice(1).toLowerCase()}</p>
+                <p className={cn('mt-1 text-sm', closed ? 'text-slate-900' : 'font-bold text-brand-strong')}>{status[0] + status.slice(1).toLowerCase()}</p>
                 <ol className="mt-2 grid grid-cols-4 gap-1" aria-label={`Step ${stage} of 4`}>
                   {STAGE_NAMES.map((name, n) => (
                     <li key={name} className="min-w-0">
-                      <span className={cn('block h-1.5 rounded-full', n + 1 > stage ? 'bg-slate-100' : closed ? 'bg-slate-300' : 'bg-[#0085F7]')} aria-hidden="true" />
+                      <span className={cn('block h-1.5 rounded-full', n + 1 > stage ? 'bg-slate-100' : closed ? 'bg-slate-300' : 'bg-brand')} aria-hidden="true" />
                       <span className={cn('mt-1 block truncate text-xs text-slate-900', n + 1 === stage && 'font-bold')}>{name}</span>
                     </li>
                   ))}

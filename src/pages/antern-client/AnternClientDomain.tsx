@@ -381,7 +381,7 @@ export default function AnternClientDomain() {
                 </h2>
                 <button 
                   onClick={() => setIsAddModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -499,7 +499,7 @@ export default function AnternClientDomain() {
                 </h2>
                 <button 
                   onClick={() => setIsEditModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

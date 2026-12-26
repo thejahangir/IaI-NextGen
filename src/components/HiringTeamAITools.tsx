@@ -20,7 +20,7 @@ import { AIChip, alertBox, card, CardHead, clip, CopyButton, interviewerSkills, 
 const LOAD_FAILED = 'The data could not be loaded. Check your connection and try again.';
 const DAY_MS = 86_400_000;
 const lower = (s: string) => s.trim().toLowerCase();
-const fieldBox = 'block w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]';
+const fieldBox = 'block w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand';
 const okBox = 'text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-2.5';
 const average = (list: number[]) => (list.length ? Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10 : null);
 const daysSince = (iso: string, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(iso)) / DAY_MS));
@@ -341,7 +341,7 @@ export function SlowHiringCard() {
                   </div>
                   {s.department && <p className="text-xs text-slate-900 mt-0.5">{s.department}</p>}
                   <p className="text-xs text-slate-900 mt-1">{s.problem}</p>
-                  <p className="text-xs text-[#0085F7] font-bold mt-1">Fix: {s.fix}</p>
+                  <p className="text-xs text-brand-strong font-bold mt-1">Fix: {s.fix}</p>
                 </li>
               ))}
             </ul>
@@ -632,7 +632,7 @@ export function ClientReportCard() {
     if (!w) return;
     const list = (title: string, items: string[]) => (items.length ? `<h2>${title}</h2><ul>${items.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : '');
     w.document.write(
-      `<!doctype html><title>Hiring report</title><body style="font-family:system-ui,sans-serif;color:#0f172a;max-width:640px;margin:32px auto;line-height:1.5">` +
+      `<!doctype html><title>Hiring report</title><body style="font-family:system-ui,sans-serif;color:#262626;max-width:640px;margin:32px auto;line-height:1.5">` +
         `<h1>Hiring report</h1><p>${escapeHtml(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>` +
         `<p><strong>${escapeHtml(r.headline)}</strong></p>${list('What went well', r.wentWell)}${list('Problems', r.problems)}${list('To do this week', r.actions)}` +
         list('Best candidates waiting for a decision', r.waiting.map((x) => `${x.name}, ${x.job}: ${x.rating} of 5, waiting ${x.days} days`)) +
@@ -655,7 +655,7 @@ export function ClientReportCard() {
           <dl className="grid gap-4 md:grid-cols-3">
             <PointList title="What went well" className="text-emerald-700" points={report.wentWell} empty="Nothing to report." />
             <PointList title="Problems" className="text-rose-600" points={report.problems} empty="No problems." />
-            <PointList title="To do this week" className="text-[#0085F7]" points={report.actions} />
+            <PointList title="To do this week" className="text-brand-strong" points={report.actions} />
           </dl>
           {report.waiting.length > 0 && (
             <div className="space-y-2">
@@ -816,7 +816,7 @@ export function TodayListCard() {
                     <p className="text-xs text-slate-900 mt-0.5">
                       <span className="font-bold text-amber-700">{KIND_LABEL[o.kind]}</span>, {o.daysWaiting} {o.daysWaiting === 1 ? 'day' : 'days'}. {o.why}
                     </p>
-                    <p className="text-xs text-[#0085F7] font-bold mt-1">Next: {o.step}</p>
+                    <p className="text-xs text-brand-strong font-bold mt-1">Next: {o.step}</p>
                   </div>
                   <Link to={`/dashboard/antern-recruiter/postings/${encodeURIComponent(o.code)}/profiles`} className={smallPlain}>
                     Open Job
@@ -913,7 +913,7 @@ export function RoundPlanPanel({ job, onClose, onSaved }: { job: PostedJob | nul
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Planning the rounds...
             </p>
           )}
@@ -1080,7 +1080,7 @@ export function CandidateQuestionsPanel({ candidate, onClose }: { candidate: Can
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Reading the resume and earlier feedback...
             </p>
           )}
@@ -1193,7 +1193,7 @@ export function ScheduleSuggest({ skill, round, slots, onPick }: { skill: string
     <div className="rounded-xl border border-blue-100 bg-blue-50/30 p-3 space-y-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-          <CalendarCheck className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
+          <CalendarCheck className="w-3.5 h-3.5 text-brand-strong" aria-hidden="true" />
           Free interviewers with {skill || 'this skill'} in the next 7 days
         </p>
         <AIChip loading={ai.loading} busyText="Looking..." label={result ? 'Suggest Again' : 'Suggest Interviewer and Time'} onClick={() => void run()} disabled={!skill} />
@@ -1407,7 +1407,7 @@ export function AgencyBriefPanel({ job, onClose }: { job: PostedJob | null; onCl
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Writing the brief...
             </p>
           )}

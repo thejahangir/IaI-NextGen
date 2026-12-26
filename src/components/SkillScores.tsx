@@ -51,7 +51,7 @@ export default function SkillScores({ skills, selected, onSelect, panelId }: Ski
             onClick={() => onSelect(s.name)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              'block w-full rounded-xl px-4 py-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40',
+              'block w-full rounded-xl px-4 py-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-brand/40',
               active ? 'bg-blue-50' : 'hover:bg-slate-50'
             )}
           >
@@ -63,7 +63,7 @@ export default function SkillScores({ skills, selected, onSelect, panelId }: Ski
               <span className="shrink-0 text-slate-900"><span className="font-bold text-slate-800">{s.score}</span> / 5</span>
             </span>
             <span className={cn('mt-2 block h-2 overflow-hidden rounded-full', active ? 'bg-blue-100' : 'bg-slate-100')} aria-hidden="true">
-              <span className="block h-full rounded-full bg-[#0085F7]" style={{ width: `${s.score * 20}%` }} />
+              <span className="block h-full rounded-full bg-brand" style={{ width: `${s.score * 20}%` }} />
             </span>
           </button>
         );

@@ -177,7 +177,7 @@ const Hero = () => {
               transition={{ delay: 1.2 }}
               className="absolute -top-6 -right-6 bg-accent p-4 rounded-2xl shadow-xl shadow-accent/20 z-20"
             >
-              <p className="text-sm font-medium text-white">+82% Faster Placement</p>
+              <p className="text-sm font-bold text-accent-foreground">+82% Faster Placement</p>
             </motion.div>
 
             {/* Decorative Shapes */}

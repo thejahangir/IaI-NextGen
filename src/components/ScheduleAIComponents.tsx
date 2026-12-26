@@ -123,7 +123,7 @@ export function ScheduleAIAssistantBar({
     <div className="rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50/60 via-white to-indigo-50/40 p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-[#0085F7] flex items-center gap-1.5">
+          <p className="text-sm font-bold text-brand-strong flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             Not sure which skills to pick?
           </p>
@@ -137,7 +137,7 @@ export function ScheduleAIAssistantBar({
             type="button"
             disabled={activeLoading || availableSkills.length < 4}
             onClick={runRecommend}
-            className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-[#0085F7] hover:bg-[#0085F7]/90 text-white font-bold shadow-sm shadow-[#0085F7]/20 transition-colors disabled:opacity-50"
+            className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand/90 text-white font-bold shadow-sm shadow-brand/20 transition-colors disabled:opacity-50"
           >
             <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
             Suggest the Best Skills
@@ -239,7 +239,7 @@ export function ScheduleAIAssistantBar({
           </div>
           <p className="text-sm text-slate-900 leading-relaxed">{recommendation.rationale}</p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="px-3 py-1 rounded-lg bg-[#0085F7] text-white text-xs font-bold">
+            <span className="px-3 py-1 rounded-lg bg-brand text-white text-xs font-bold">
               Main skill: {recommendation.primarySkill}
             </span>
             {recommendation.secondarySkills.map((sk) => (
@@ -336,7 +336,7 @@ export function ScopeBlueprintPanel({
               <ul className="space-y-2 text-sm text-slate-700">
                 {data.sampleTopics.map((topic, idx) => (
                   <li key={idx} className="flex items-start gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100">
-                    <Compass className="w-4 h-4 text-[#0085F7] shrink-0 mt-0.5" aria-hidden="true" />
+                    <Compass className="w-4 h-4 text-brand-strong shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{topic}</span>
                   </li>
                 ))}
@@ -396,7 +396,7 @@ export function BookedPrepRoadmap({
     <section className="w-full max-w-2xl bg-white rounded-3xl border border-blue-200/70 shadow-sm p-6 sm:p-8 text-left space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0085F7] flex items-center justify-center border border-blue-100 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-brand-strong flex items-center justify-center border border-blue-100 shrink-0">
             <CalendarClock className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>

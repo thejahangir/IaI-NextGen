@@ -154,7 +154,7 @@ export default function InterviewPrep({ open, onOpenChange, interviewId, skills 
             </div>
             <div className="mt-3 flex gap-1" aria-hidden="true">
               {questions.map((_, i) => (
-                <span key={i} className={cn('h-1.5 flex-1 rounded-full', i <= index ? 'bg-[#0085F7]' : 'bg-slate-100')} />
+                <span key={i} className={cn('h-1.5 flex-1 rounded-full', i <= index ? 'bg-brand' : 'bg-slate-100')} />
               ))}
             </div>
 

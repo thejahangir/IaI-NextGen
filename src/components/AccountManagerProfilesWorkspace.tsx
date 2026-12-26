@@ -771,14 +771,14 @@ export default function AccountManagerProfilesWorkspace({
             <div className="flex bg-slate-100 p-1 rounded-xl">
               <button
                 onClick={() => setViewMode("card")}
-                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
+                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
                 title="Card View"
               >
                 <LayoutGrid className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setViewMode("grid")}
-                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
+                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
                 title="Grid View"
               >
                 <List className="w-5 h-5" />
@@ -862,7 +862,7 @@ export default function AccountManagerProfilesWorkspace({
                                 checked={compareIds.includes(prof.id)}
                                 disabled={!compareIds.includes(prof.id) && compareIds.length >= 4}
                                 onChange={() => toggleCompare(prof.id)}
-                                className="w-4 h-4 rounded accent-[#0085F7]"
+                                className="w-4 h-4 rounded accent-brand"
                               />
                               Compare
                             </label>
@@ -1014,7 +1014,7 @@ export default function AccountManagerProfilesWorkspace({
                           checked={compareIds.includes(prof.id)}
                           disabled={!compareIds.includes(prof.id) && compareIds.length >= 4}
                           onChange={() => toggleCompare(prof.id)}
-                          className="w-3.5 h-3.5 rounded accent-[#0085F7]"
+                          className="w-3.5 h-3.5 rounded accent-brand"
                         />
                         Compare
                       </label>
@@ -1024,7 +1024,7 @@ export default function AccountManagerProfilesWorkspace({
                     <button onClick={() => openFeedbackModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-amber-500 hover:bg-amber-50 transition-all" title="Feedback Report"><Star className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openScheduleModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-teal-600 hover:bg-teal-50 transition-all" title="Schedule / Reschedule"><CalendarClock className="w-3.5 h-3.5" /></button>
                     <button onClick={() => openStatusModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-indigo-500 hover:bg-indigo-50 transition-all" title="Update Status"><FileEdit className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openHistoryModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 transition-all" title="View History"><History className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => openHistoryModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-brand-strong hover:bg-slate-100 transition-all" title="View History"><History className="w-3.5 h-3.5" /></button>
                   </div>
                 </div>
               </motion.div>
@@ -1167,7 +1167,7 @@ export default function AccountManagerProfilesWorkspace({
                     {selectedScheduleProfile.name} • {selectedScheduleProfile.primarySkill}
                   </p>
                 </div>
-                <button onClick={() => setIsScheduleModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setIsScheduleModalOpen(false)} className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1363,7 +1363,7 @@ export default function AccountManagerProfilesWorkspace({
                     {selectedStatusProfile.name} • {selectedStatusProfile.primarySkill}
                   </p>
                 </div>
-                <button onClick={() => setIsStatusModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setIsStatusModalOpen(false)} className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1485,7 +1485,7 @@ export default function AccountManagerProfilesWorkspace({
             >
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <h2 className="text-xl font-bold text-slate-800">Profile Details</h2>
-                <button onClick={() => setIsViewModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setIsViewModalOpen(false)} className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1559,7 +1559,7 @@ export default function AccountManagerProfilesWorkspace({
                     {selectedHistoryProfile.name} • {selectedHistoryProfile.companyName}
                   </p>
                 </div>
-                <button onClick={() => setIsHistoryModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors">
+                <button onClick={() => setIsHistoryModalOpen(false)} className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1685,7 +1685,7 @@ export default function AccountManagerProfilesWorkspace({
 
                     <button
                       onClick={() => handleDownloadScorecard(selectedFeedbackProfile)}
-                      className="p-2 rounded-xl text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 transition-colors"
+                      className="p-2 rounded-xl text-slate-900 hover:text-brand-strong hover:bg-slate-100 transition-colors"
                       title="Download score summary"
                     >
                       <Download className="w-5 h-5" />
@@ -1703,7 +1703,7 @@ export default function AccountManagerProfilesWorkspace({
                     </button>
                     <button
                       onClick={() => setIsFeedbackModalOpen(false)}
-                      className="p-2 rounded-xl text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 transition-colors"
+                      className="p-2 rounded-xl text-slate-900 hover:text-brand-strong hover:bg-slate-100 transition-colors"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -1740,7 +1740,7 @@ export default function AccountManagerProfilesWorkspace({
                               cy="50"
                               r="42"
                               fill="none"
-                              stroke={pct >= 70 ? "#10b981" : pct >= 50 ? "#f59e0b" : "#ef4444"}
+                              stroke={pct >= 70 ? "#10b981" : pct >= 50 ? "#F8C448" : "#ef4444"}
                               strokeWidth="8"
                               strokeDasharray={circumference}
                               strokeDashoffset={dashOffset}

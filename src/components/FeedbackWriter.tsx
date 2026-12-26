@@ -184,9 +184,9 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
                   type="button"
                   onClick={() => goTo(i)}
                   aria-current={step === i ? 'step' : undefined}
-                  className="w-full text-left rounded outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+                  className="w-full text-left rounded outline-none focus-visible:ring-3 focus-visible:ring-brand/40"
                 >
-                  <span className={cn('block h-1.5 rounded-full', i <= step ? 'bg-[#0085F7]' : 'bg-slate-200')} aria-hidden="true" />
+                  <span className={cn('block h-1.5 rounded-full', i <= step ? 'bg-brand' : 'bg-slate-200')} aria-hidden="true" />
                   <span className={cn('mt-1.5 block text-xs text-slate-900', step === i && 'font-bold')}>
                     {i + 1}. {name}
                   </span>
@@ -270,7 +270,7 @@ export default function FeedbackWriter({ open, onOpenChange, interview, onSave }
                   onClick={checkCalibration}
                   className={cn(secondaryButton, 'w-full')}
                 >
-                  <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                  <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
                   {calAI.loading ? 'Checking Scores...' : 'Check Scores Match Feedback'}
                 </button>
                 <PanelError error={calAI.error} />
@@ -332,7 +332,7 @@ function ScoreInput({ skill, score, onChange }: { key?: string; skill: string; s
       <legend className="text-sm text-slate-900"><span className="font-bold">{skill}</span>{score ? `: ${SCORE_WORDS[score]}` : ''}</legend>
       <div className="mt-1.5 grid grid-cols-5 gap-2">
         {[1, 2, 3, 4, 5].map((n) => (
-          <label key={n} className={cn('relative flex h-11 cursor-pointer items-center justify-center rounded-xl border text-sm font-bold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-[#0085F7]/40', score === n ? 'border-[#0085F7] bg-[#0085F7] text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100')}>
+          <label key={n} className={cn('relative flex h-11 cursor-pointer items-center justify-center rounded-xl border text-sm font-bold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-brand/40', score === n ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100')}>
             <input type="radio" name={`score-${skill}`} value={n} checked={score === n} onChange={() => onChange(n)} aria-label={`${skill}: ${n} of 5, ${SCORE_WORDS[n]}`} className="absolute inset-0 cursor-pointer opacity-0" />
             {n}
           </label>

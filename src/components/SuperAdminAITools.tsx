@@ -12,9 +12,9 @@ import SidePanel from './SidePanel';
 
 export const card = 'bg-white rounded-2xl border border-border/50 shadow-sm p-5 space-y-4';
 const smallAIButton =
-  'min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+  'min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-brand/40';
 export const smallPrimary =
-  'min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60';
+  'min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60';
 export const smallPlain =
   'min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 rounded-xl font-bold transition-colors shrink-0';
 export const alertBox = 'text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5';
@@ -33,7 +33,7 @@ export function CardHead({ id, icon: Icon, title, note, children }: { id: string
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
         <h3 id={id} className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <Icon className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+          <Icon className="w-4 h-4 text-brand-strong" aria-hidden="true" />
           {title}
         </h3>
         <p className="text-xs text-slate-900 mt-0.5">{note}</p>
@@ -224,7 +224,7 @@ export function InterviewerCheckPanel({ person, onClose, onApproved }: { person:
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Checking the profile...
             </p>
           )}
@@ -243,7 +243,7 @@ export function InterviewerCheckPanel({ person, onClose, onApproved }: { person:
               <dl className="space-y-3">
               <PointList title="Looks good" className="text-emerald-700" points={result.goodPoints} empty="Nothing stands out yet." />
               <PointList title="Missing or unclear" className="text-amber-700" points={result.doubts} empty="Nothing missing." />
-              <PointList title="Ask them" className="text-[#0085F7]" points={result.questions} empty="No questions needed." />
+              <PointList title="Ask them" className="text-brand-strong" points={result.questions} empty="No questions needed." />
               </dl>
               <p className="text-xs text-slate-900">Only a suggestion. Their name and contact details were not sent. You decide.</p>
             </>
@@ -387,7 +387,7 @@ export function MatchInterviewerPanel({ interview, onClose, onAssigned }: { inte
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Looking at skills, free times and busy weeks...
             </p>
           )}
@@ -845,12 +845,12 @@ export function AnnouncementCard({ onSent }: { onSent: () => void }) {
           {GROUPS.map((g) => {
             const on = groups.includes(g.label);
             return (
-              <label key={g.label} className={cn('min-h-7 py-1 px-3 text-xs inline-flex items-center gap-2 rounded-xl border font-bold cursor-pointer', on ? 'bg-blue-50 border-blue-200 text-[#0085F7]' : 'bg-white border-slate-200 text-slate-900')}>
+              <label key={g.label} className={cn('min-h-7 py-1 px-3 text-xs inline-flex items-center gap-2 rounded-xl border font-bold cursor-pointer', on ? 'bg-blue-50 border-blue-200 text-brand-strong' : 'bg-white border-slate-200 text-slate-900')}>
                 <input
                   type="checkbox"
                   checked={on}
                   onChange={() => setGroups(on ? groups.filter((x) => x !== g.label) : [...groups, g.label])}
-                  className="accent-[#0085F7]"
+                  className="accent-brand"
                 />
                 {g.label}
               </label>
@@ -1002,7 +1002,7 @@ export function WeeklyReportCard() {
     if (!w) return;
     const list = (title: string, items: string[]) => (items.length ? `<h2>${title}</h2><ul>${items.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : '');
     w.document.write(
-      `<!doctype html><title>Weekly report</title><body style="font-family:system-ui,sans-serif;color:#0f172a;max-width:640px;margin:32px auto;line-height:1.5">` +
+      `<!doctype html><title>Weekly report</title><body style="font-family:system-ui,sans-serif;color:#262626;max-width:640px;margin:32px auto;line-height:1.5">` +
         `<h1>Weekly report</h1><p>${escapeHtml(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>` +
         `<p><strong>${escapeHtml(r.headline)}</strong></p>${list('Went up', r.wentUp)}${list('Went down', r.wentDown)}${list('To do this week', r.actions)}</body>`
     );
@@ -1023,7 +1023,7 @@ export function WeeklyReportCard() {
           <dl className="grid gap-4 md:grid-cols-3">
             <PointList title="Went up" className="text-emerald-700" points={report.wentUp} empty="Nothing went up." />
             <PointList title="Went down" className="text-rose-600" points={report.wentDown} empty="Nothing went down." />
-            <PointList title="To do this week" className="text-[#0085F7]" points={report.actions} />
+            <PointList title="To do this week" className="text-brand-strong" points={report.actions} />
           </dl>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-slate-900">

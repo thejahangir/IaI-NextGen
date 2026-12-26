@@ -385,7 +385,7 @@ export default function AnternClientAllPostings() {
               setFilterStatus("");
               void loadPostings();
             }}
-            className="w-[42px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors" 
+            className="w-[42px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-xl flex justify-center items-center transition-colors" 
             title="Reload Data"
           >
             <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
@@ -656,7 +656,7 @@ export default function AnternClientAllPostings() {
                 </div>
                 <button 
                   onClick={closeModal}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -670,7 +670,7 @@ export default function AnternClientAllPostings() {
                     "py-4 text-sm font-bold border-b-2 transition-colors",
                     activeTab === "history" 
                       ? "border-primary text-primary" 
-                      : "border-transparent text-slate-900 hover:text-[#0085F7]"
+                      : "border-transparent text-slate-900 hover:text-brand-strong"
                   )}
                 >
                   History
@@ -681,7 +681,7 @@ export default function AnternClientAllPostings() {
                     "py-4 text-sm font-bold border-b-2 transition-colors flex items-center gap-1.5",
                     activeTab === "add" 
                       ? "border-primary text-primary" 
-                      : "border-transparent text-slate-900 hover:text-[#0085F7]"
+                      : "border-transparent text-slate-900 hover:text-brand-strong"
                   )}
                 >
                   <Plus className="w-4 h-4" /> Add Escalation
@@ -853,7 +853,7 @@ export default function AnternClientAllPostings() {
                 </div>
                 <button 
                   onClick={() => setIsStatusModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

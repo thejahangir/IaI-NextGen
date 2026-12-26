@@ -9,7 +9,7 @@ import SidePanel from './SidePanel';
 const dayText = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const slotText = (at: Date) => `${timeText(at)} - ${timeText(endOf(at))}`;
 const smallAIButton =
-  'min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+  'min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-brand/40';
 
 /** The candidate's name is not needed by the AI, so it is taken out of free text first. */
 export const withoutName = (notes: string, name: string) => {
@@ -71,7 +71,7 @@ export function CandidateBrief({ interview }: { interview: AssignedInterview }) 
     <section aria-labelledby="brief-title" className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h4 id="brief-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <UserSearch className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+          <UserSearch className="w-4 h-4 text-brand-strong" aria-hidden="true" />
           Candidate in 30 seconds
         </h4>
         {hasProfile && (
@@ -304,7 +304,7 @@ export function HireSuggestion({
   return (
     <div className="space-y-3">
       <button type="button" aria-disabled={ai.loading} onClick={suggest} className={cn(secondaryButton, 'w-full')}>
-        <Sparkles className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+        <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
         {ai.loading ? 'Thinking...' : 'Suggest Final Result'}
       </button>
       <PanelError error={ai.error} />
@@ -372,7 +372,7 @@ export function WeekPlanCard({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 id="week-plan-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <CalendarRange className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <CalendarRange className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             Plan my week
           </h2>
           <p className="text-xs text-slate-900 mt-0.5">
@@ -401,7 +401,7 @@ export function WeekPlanCard({
                     <p className="text-xs text-slate-900 mt-0.5">{request!.skills.join(', ')}{request!.experience ? ` • ${request!.experience}` : ''}</p>
                     <p className="text-xs text-slate-900 mt-1">{reason}</p>
                   </div>
-                  <button type="button" onClick={() => onPickUp(request!)} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shrink-0">
+                  <button type="button" onClick={() => onPickUp(request!)} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-colors shrink-0">
                     <Hand className="w-3.5 h-3.5" aria-hidden="true" />
                     Pick Up
                   </button>
@@ -469,7 +469,7 @@ export function CandidateNoteField({
         maxLength={300}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (optional), such as a work trip"
-        className="block w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]"
+        className="block w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
       />
       <textarea
         id={id}
@@ -479,7 +479,7 @@ export function CandidateNoteField({
         readOnly={ai.loading}
         onChange={(e) => onChange(e.target.value)}
         placeholder="The candidate sees this with their interview."
-        className="block w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]"
+        className="block w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
       />
       <div className="flex items-center justify-between gap-2">
         <button type="button" onClick={write} disabled={ai.loading} className={smallAIButton}>
@@ -550,7 +550,7 @@ export function MonthReviewCard({ interviews, loading, onPick }: { interviews: A
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 id="month-review-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <TrendingUp className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             How I'm doing in {stats.month}
           </h2>
           <p className="text-xs text-slate-900 mt-0.5">Your numbers for this month, from your own interviews.</p>
@@ -566,11 +566,11 @@ export function MonthReviewCard({ interviews, loading, onPick }: { interviews: A
         {tiles.map((t) => {
           const pick = 'pick' in t ? t.pick : undefined;
           return (
-            <div key={t.label} className="relative rounded-xl bg-slate-50 border border-slate-100 p-3 has-[button:hover]:border-[#0085F7]/40 has-[button:hover]:bg-blue-50/40 transition-colors">
+            <div key={t.label} className="relative rounded-xl bg-slate-50 border border-slate-100 p-3 has-[button:hover]:border-brand/40 has-[button:hover]:bg-blue-50/40 transition-colors">
               <dt className="text-xs text-slate-900">
                 {onPick && pick ? (
                   // The whole tile is the button's click area.
-                  <button type="button" onClick={() => onPick(pick)} className="text-left after:absolute after:inset-0 after:rounded-xl outline-none focus-visible:after:ring-3 focus-visible:after:ring-[#0085F7]/40">
+                  <button type="button" onClick={() => onPick(pick)} className="text-left after:absolute after:inset-0 after:rounded-xl outline-none focus-visible:after:ring-3 focus-visible:after:ring-brand/40">
                     {t.label}
                     <span className="sr-only">: show these interviews</span>
                   </button>
@@ -630,7 +630,7 @@ export function SkillDemandCard({ requests, loading, mySkills, onAdd }: { reques
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 id="skill-demand-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <TrendingUp className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             Skills in demand
           </h2>
           <p className="text-xs text-slate-900 mt-0.5">Skills that waiting candidates booked and that your profiles do not cover yet.</p>
@@ -652,7 +652,7 @@ export function SkillDemandCard({ requests, loading, mySkills, onAdd }: { reques
             <li key={d.skill} className="inline-flex items-center gap-2 pl-3 pr-1 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900">
               <span>{d.skill} <span className="font-medium">({d.waiting} waiting)</span></span>
               {onAdd ? (
-                <button type="button" onClick={() => onAdd(d.skill)} aria-label={`Add ${d.skill} as a new profile`} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-full bg-[#0085F7] hover:bg-[#0085F7]/90 text-white font-bold transition-colors">
+                <button type="button" onClick={() => onAdd(d.skill)} aria-label={`Add ${d.skill} as a new profile`} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-full bg-brand hover:bg-brand/90 text-white font-bold transition-colors">
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   Add
                 </button>

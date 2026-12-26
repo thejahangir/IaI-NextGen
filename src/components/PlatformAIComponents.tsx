@@ -8,7 +8,7 @@ import { useList } from '../lib/jobs';
 import { focusRing } from './panelParts';
 
 const card = 'bg-white rounded-2xl border border-blue-100 shadow-sm p-5 space-y-4';
-const aiChip = 'inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60';
+const aiChip = 'inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60';
 
 // ---- Data clean-up finder ----
 
@@ -91,7 +91,7 @@ export function DataCleanupCard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 id="cleanup-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Wrench className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+            <Wrench className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             Data clean-up
           </h3>
           <p className="text-xs text-slate-900 mt-0.5">Records that need a look. At most 50 of each kind are listed.</p>
@@ -138,7 +138,7 @@ export function DataCleanupCard() {
                 {open && (
                   <div className="pb-3">
                     {info.link && (
-                      <button type="button" onClick={() => navigate(info.link!.to)} className="mb-1 text-xs font-bold text-[#0085F7] hover:underline">
+                      <button type="button" onClick={() => navigate(info.link!.to)} className="mb-1 text-xs font-bold text-brand-strong hover:underline">
                         {info.link.label}
                       </button>
                     )}
@@ -198,7 +198,7 @@ export function AskPlatformCard() {
     <section aria-labelledby="ask-title" className={card}>
       <div>
         <h3 id="ask-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <MessageCircleQuestion className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+          <MessageCircleQuestion className="w-4 h-4 text-brand-strong" aria-hidden="true" />
           Ask about the platform
         </h3>
         <p className="text-xs text-slate-900 mt-0.5">Answers come from today's counts and averages only, never from names or contact details.</p>

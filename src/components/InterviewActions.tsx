@@ -7,7 +7,7 @@ import { cancelInterview, dayLabel, endOf, requestNewTime, timeText, useOpenTime
 import { PanelError, PanelLoading } from './panelParts';
 import SidePanel from './SidePanel';
 
-const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-brand/40';
 const textButton = `inline-flex min-h-10 items-center gap-1.5 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 ${focusRing}`;
 const button = `flex-1 inline-flex items-center justify-center px-5 py-3 rounded-xl text-sm font-bold transition-colors ${focusRing}`;
 
@@ -172,7 +172,7 @@ function RescheduleForm({ interview, onSent }: { interview: MyInterview; onSent:
                   setChosenDate(e.target.value);
                   setSlot('');
                 }}
-                className="mt-2 w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-700 outline-none transition-all focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]"
+                className="mt-2 w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-sm font-medium text-slate-700 outline-none transition-all focus:ring-2 focus:ring-brand/20 focus:border-brand"
               >
                 {freeDays.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
               </select>
@@ -181,7 +181,7 @@ function RescheduleForm({ interview, onSent }: { interview: MyInterview; onSent:
               <legend className="text-sm font-bold text-slate-700">New time (India time)</legend>
               <div className="mt-2 space-y-2">
                 {openTimes.items.filter((t) => t.date === date).map(({ value, label }) => (
-                  <label key={value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 text-sm font-medium transition-colors hover:bg-slate-50 has-checked:border-[#0085F7] has-checked:bg-blue-50">
+                  <label key={value} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 text-sm font-medium transition-colors hover:bg-slate-50 has-checked:border-brand has-checked:bg-blue-50">
                     <input
                       type="radio"
                       name="new-slot"
@@ -189,7 +189,7 @@ function RescheduleForm({ interview, onSent }: { interview: MyInterview; onSent:
                       value={value}
                       checked={slot === value}
                       onChange={() => setSlot(value)}
-                      className={cn('h-4 w-4 shrink-0 rounded-full accent-[#0085F7]', focusRing)}
+                      className={cn('h-4 w-4 shrink-0 rounded-full accent-brand', focusRing)}
                     />
                     {label}
                   </label>
@@ -202,7 +202,7 @@ function RescheduleForm({ interview, onSent }: { interview: MyInterview; onSent:
       </div>
       <div className="flex gap-3 border-t border-slate-200/60 bg-slate-50 p-4 shrink-0">
         <Dialog.Close className={cn(button, 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200')}>Cancel</Dialog.Close>
-        <button type="submit" disabled={freeDays.length === 0} className={cn(button, 'disabled:opacity-50 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-sm shadow-[#0085F7]/20')}>{sending ? 'Sending...' : interview.interviewer ? 'Send Request' : 'Change Time'}</button>
+        <button type="submit" disabled={freeDays.length === 0} className={cn(button, 'disabled:opacity-50 bg-brand hover:bg-brand/90 text-white shadow-sm shadow-brand/20')}>{sending ? 'Sending...' : interview.interviewer ? 'Send Request' : 'Change Time'}</button>
       </div>
     </form>
   );

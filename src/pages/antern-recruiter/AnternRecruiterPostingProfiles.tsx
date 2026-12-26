@@ -783,7 +783,7 @@ export default function AnternRecruiterPostingProfiles() {
                               resumeUrl: p.resumeUrl,
                             })
                           }
-                          className="p-1.5 text-[#0085F7] bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                          className="p-1.5 text-brand-strong bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
                           title="Questions for This Candidate"
                         >
                           <MessageSquare className="w-4 h-4" />
@@ -957,7 +957,7 @@ export default function AnternRecruiterPostingProfiles() {
                   <h2 className="text-xl font-bold text-slate-800">{isRescheduling ? "Schedule / Reschedule Interview" : "Interview Details"}</h2>
                   <p className="text-sm font-bold text-slate-900 mt-0.5">{selectedScheduleProfile.name}</p>
                 </div>
-                <button onClick={() => setScheduleModalOpen(false)} className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
+                <button onClick={() => setScheduleModalOpen(false)} className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl"><X className="w-5 h-5" /></button>
               </div>
 
               <div className="p-6">

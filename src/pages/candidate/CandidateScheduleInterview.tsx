@@ -189,12 +189,12 @@ export default function CandidateScheduleInterview() {
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-900">Main skill</span>
-              <span className="font-bold text-[#0085F7]">{formData.primarySkill}</span>
+              <span className="font-bold text-brand-strong">{formData.primarySkill}</span>
             </div>
           </div>
 
           <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link to="/dashboard/candidate" className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors">
+            <Link to="/dashboard/candidate" className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-colors">
               Go to Dashboard
             </Link>
             <button
@@ -226,7 +226,7 @@ export default function CandidateScheduleInterview() {
     <div className="w-full space-y-8 pb-10">
       {/* Page header */}
       <div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#0085F7] border border-blue-100 text-sm font-bold">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-brand-strong border border-blue-100 text-sm font-bold">
           <Video className="w-4 h-4" aria-hidden="true" />
           60-minute live video interview
         </span>
@@ -244,13 +244,13 @@ export default function CandidateScheduleInterview() {
               aria-current={current ? 'step' : undefined}
               className={cn(
                 'flex items-center gap-3 rounded-2xl border px-4 py-3 bg-white transition-colors',
-                step.done ? 'border-emerald-200 bg-emerald-50/60' : current ? 'border-[#0085F7] ring-2 ring-[#0085F7]/15' : 'border-slate-200/70'
+                step.done ? 'border-emerald-200 bg-emerald-50/60' : current ? 'border-brand ring-2 ring-brand/15' : 'border-slate-200/70'
               )}
             >
               <span
                 className={cn(
                   'w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-sm font-bold',
-                  step.done ? 'bg-emerald-600 text-white' : current ? 'bg-[#0085F7] text-white' : 'bg-slate-100 text-slate-900'
+                  step.done ? 'bg-emerald-600 text-white' : current ? 'bg-brand text-white' : 'bg-slate-100 text-slate-900'
                 )}
                 aria-hidden="true"
               >
@@ -273,7 +273,7 @@ export default function CandidateScheduleInterview() {
           <section className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/70 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 bg-blue-50 text-[#0085F7] rounded-2xl flex items-center justify-center border border-blue-100 shrink-0">
+                <div className="w-11 h-11 bg-blue-50 text-brand-strong rounded-2xl flex items-center justify-center border border-blue-100 shrink-0">
                   <Calendar className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
@@ -338,7 +338,7 @@ export default function CandidateScheduleInterview() {
                     className={cn(
                       'flex flex-col items-center justify-center rounded-2xl p-3 border text-center transition-all',
                       active
-                        ? 'bg-[#0085F7] text-white border-[#0085F7] shadow-sm shadow-[#0085F7]/25'
+                        ? 'bg-brand text-white border-brand shadow-sm shadow-brand/25'
                         : 'bg-slate-50/70 hover:bg-blue-50/50 text-slate-700 border-slate-200/80 hover:border-blue-200'
                     )}
                   >
@@ -355,7 +355,7 @@ export default function CandidateScheduleInterview() {
             {slots.length > 0 && (
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <p className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                <Clock className="w-4 h-4 text-brand-strong" aria-hidden="true" />
                 Free times on {formatReadableDate(date)} <span className="text-red-500">*</span>
               </p>
 
@@ -371,18 +371,18 @@ export default function CandidateScheduleInterview() {
                       className={cn(
                         'flex items-center justify-between rounded-2xl px-4 py-3.5 border text-left transition-all',
                         active
-                          ? 'bg-blue-50/80 border-[#0085F7] text-[#0085F7] ring-2 ring-[#0085F7]/20'
+                          ? 'bg-blue-50/80 border-brand text-brand-strong ring-2 ring-brand/20'
                           : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
                       )}
                     >
                       <span className="flex items-center gap-2.5 text-sm font-bold">
-                        <Clock className={cn('w-4 h-4', active ? 'text-[#0085F7]' : 'text-slate-900')} aria-hidden="true" />
+                        <Clock className={cn('w-4 h-4', active ? 'text-brand-strong' : 'text-slate-900')} aria-hidden="true" />
                         {slot.label}
                       </span>
                       <span
                         className={cn(
                           'w-5 h-5 rounded-full border flex items-center justify-center transition-colors',
-                          active ? 'bg-[#0085F7] border-[#0085F7] text-white' : 'border-slate-300'
+                          active ? 'bg-brand border-brand text-white' : 'border-slate-300'
                         )}
                       >
                         {active && <Check className="w-3 h-3" aria-hidden="true" />}
@@ -415,7 +415,7 @@ export default function CandidateScheduleInterview() {
                     onClick={handleFillFromProfile}
                     className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 font-bold transition-colors"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-[#0085F7]" aria-hidden="true" />
+                    <Sparkles className="w-3.5 h-3.5 text-brand-strong" aria-hidden="true" />
                     Fill From My Profile
                   </button>
                 )}
@@ -458,10 +458,10 @@ export default function CandidateScheduleInterview() {
 
             {/* What is chosen so far */}
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className={cn('rounded-2xl border p-4', isPrimaryReady ? 'border-[#0085F7]/40 bg-blue-50/60' : 'border-slate-200/70 bg-slate-50/80')}>
+              <div className={cn('rounded-2xl border p-4', isPrimaryReady ? 'border-brand/40 bg-blue-50/60' : 'border-slate-200/70 bg-slate-50/80')}>
                 <p className="text-sm font-bold text-slate-900">Main skill <span className="text-red-500">*</span></p>
                 <p className="mt-0.5 text-xs text-slate-900">Gets most of the interview time. We match your interviewer to it.</p>
-                <p className={cn('mt-2 font-bold', isPrimaryReady ? 'text-[#0085F7]' : 'text-slate-900')}>{formData.primarySkill || 'Not chosen yet'}</p>
+                <p className={cn('mt-2 font-bold', isPrimaryReady ? 'text-brand-strong' : 'text-slate-900')}>{formData.primarySkill || 'Not chosen yet'}</p>
               </div>
               <div className={cn('rounded-2xl border p-4', isSecondaryReady ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200/70 bg-slate-50/80')}>
                 <p className="text-sm font-bold text-slate-900">Other skills <span className="text-red-500">*</span></p>
@@ -489,7 +489,7 @@ export default function CandidateScheduleInterview() {
                             'min-h-9 py-1.5 px-3.5 text-sm inline-flex items-center gap-1.5 font-bold border transition-colors',
                             isOther ? 'rounded-l-xl' : 'rounded-xl',
                             isMain
-                              ? 'bg-[#0085F7] text-white border-[#0085F7]'
+                              ? 'bg-brand text-white border-brand'
                               : isOther
                                 ? 'bg-blue-50 text-blue-700 border-blue-200'
                                 : 'bg-white hover:bg-slate-50 text-slate-900 border-slate-200'
@@ -556,7 +556,7 @@ export default function CandidateScheduleInterview() {
               </div>
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-slate-900">Main skill</dt>
-                <dd className={cn('font-bold text-right', formData.primarySkill ? 'text-[#0085F7]' : 'text-slate-900')}>
+                <dd className={cn('font-bold text-right', formData.primarySkill ? 'text-brand-strong' : 'text-slate-900')}>
                   {formData.primarySkill || 'Not chosen'}
                 </dd>
               </div>
@@ -582,7 +582,7 @@ export default function CandidateScheduleInterview() {
                 onClick={() => setScopeOpen(true)}
                 className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 font-bold transition-colors flex items-center justify-center gap-2"
               >
-                <Layers className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                <Layers className="w-4 h-4 text-brand-strong" aria-hidden="true" />
                 See What the 60-Minute Interview Covers
               </button>
             )}
@@ -596,7 +596,7 @@ export default function CandidateScheduleInterview() {
                     onChange={(e) => setFormData((prev) => ({ ...prev, agreed: e.target.checked }))}
                     className="peer sr-only"
                   />
-                  <div className="w-5 h-5 border-2 border-slate-300 rounded-[6px] peer-checked:bg-[#0085F7] peer-checked:border-[#0085F7] peer-focus-visible:ring-2 peer-focus-visible:ring-[#0085F7]/40 transition-all group-hover:border-[#0085F7]" />
+                  <div className="w-5 h-5 border-2 border-slate-300 rounded-[6px] peer-checked:bg-brand peer-checked:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 transition-all group-hover:border-brand" />
                   <CheckCircle2 className="w-3.5 h-3.5 text-white absolute pointer-events-none opacity-0 peer-checked:opacity-100 transition-opacity" />
                 </div>
                 <span className="text-sm text-slate-900 leading-relaxed">
@@ -617,7 +617,7 @@ export default function CandidateScheduleInterview() {
                 <ul id="interview-rules" className="ml-8 space-y-1.5 rounded-xl bg-slate-50 border border-slate-200/70 p-3 text-sm text-slate-900">
                   {RULES.map((rule) => (
                     <li key={rule} className="flex gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#0085F7] mt-2 shrink-0" aria-hidden="true" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand mt-2 shrink-0" aria-hidden="true" />
                       {rule}
                     </li>
                   ))}
@@ -653,7 +653,7 @@ export default function CandidateScheduleInterview() {
               className={cn(
                 'min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold transition-all shadow-sm flex items-center justify-center gap-2',
                 isFormValid
-                  ? 'bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20'
+                  ? 'bg-brand hover:bg-brand/90 text-white shadow-brand/20'
                   : 'bg-slate-100 text-slate-900 cursor-not-allowed'
               )}
             >

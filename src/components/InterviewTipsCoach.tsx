@@ -95,7 +95,7 @@ export default function InterviewTipsCoach() {
     <section className="rounded-3xl border border-blue-200/70 bg-gradient-to-br from-blue-50/70 via-white to-indigo-50/50 p-6 md:p-8 shadow-sm space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-[#0085F7] text-xs font-bold uppercase tracking-wider">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-brand-strong text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             Coach
           </span>
@@ -113,7 +113,7 @@ export default function InterviewTipsCoach() {
             onClick={() => setTab('pitch')}
             className={cn(
               'min-h-9 py-1.5 px-4 text-sm rounded-lg font-bold transition-all inline-flex items-center gap-2',
-              tab === 'pitch' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-900 hover:text-[#0085F7]'
+              tab === 'pitch' ? 'bg-white text-brand-strong shadow-sm' : 'text-slate-900 hover:text-brand-strong'
             )}
           >
             <Mic className="w-4 h-4" />
@@ -124,7 +124,7 @@ export default function InterviewTipsCoach() {
             onClick={() => setTab('star')}
             className={cn(
               'min-h-9 py-1.5 px-4 text-sm rounded-lg font-bold transition-all inline-flex items-center gap-2',
-              tab === 'star' ? 'bg-white text-[#0085F7] shadow-sm' : 'text-slate-900 hover:text-[#0085F7]'
+              tab === 'star' ? 'bg-white text-brand-strong shadow-sm' : 'text-slate-900 hover:text-brand-strong'
             )}
           >
             <Target className="w-4 h-4" />

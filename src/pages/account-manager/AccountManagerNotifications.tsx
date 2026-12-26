@@ -75,11 +75,11 @@ export default function AccountManagerNotifications() {
   const getIcon = (type: string) => {
     switch (type) {
       case "success":
-        return <CheckCircle2 className="w-5 h-5 text-[#00A94B]" />;
+        return <CheckCircle2 className="w-5 h-5 text-emerald-600" />;
       case "alert":
         return <AlertTriangle className="w-5 h-5 text-destructive" />;
       default:
-        return <Bell className="w-5 h-5 text-[#0085F7]" />;
+        return <Bell className="w-5 h-5 text-brand-strong" />;
     }
   };
 
@@ -92,7 +92,7 @@ export default function AccountManagerNotifications() {
         </div>
         <button
           onClick={markAllRead}
-          className="min-h-9 py-1.5 px-4 text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors shrink-0"
+          className="min-h-9 py-1.5 px-4 text-sm font-bold text-brand-strong bg-brand/10 hover:bg-brand/20 rounded-xl transition-colors shrink-0"
         >
           Mark All as Read
         </button>
@@ -146,7 +146,7 @@ export default function AccountManagerNotifications() {
                 </div>
                 {!notif.read && (
                   <div className="shrink-0 flex items-center justify-center">
-                    <div className="w-2.5 h-2.5 rounded-full bg-[#0085F7]" title="Unread" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-brand" title="Unread" />
                   </div>
                 )}
               </div>

@@ -164,7 +164,7 @@ export function CompareJobsPanel({ open, onOpenChange, applications, facts, curr
                       type="checkbox"
                       checked={picked.includes(a.id)}
                       onChange={() => toggle(a.id)}
-                      className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-[#0085F7]', focusRing)}
+                      className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-brand', focusRing)}
                     />
                     <span className="min-w-0 text-sm">
                       <span className="block font-bold">{a.job.jobTitle}</span>

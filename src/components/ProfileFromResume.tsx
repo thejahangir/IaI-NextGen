@@ -77,7 +77,7 @@ export default function ProfileFromResume({ open, onOpenChange, toChanges, onApp
                         type="checkbox"
                         checked={!skipped.includes(c.field)}
                         onChange={() => setSkipped((all) => (all.includes(c.field) ? all.filter((f) => f !== c.field) : [...all, c.field]))}
-                        className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-[#0085F7]', focusRing)}
+                        className={cn('mt-0.5 w-5 h-5 shrink-0 rounded accent-brand', focusRing)}
                       />
                       <span className="min-w-0 text-sm break-words">
                         <span className="block text-slate-900">{c.label}</span>

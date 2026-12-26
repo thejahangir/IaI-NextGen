@@ -324,7 +324,7 @@ export default function SuperAdminAddIAIUser() {
           </button>
           <button 
             onClick={handleReload}
-            className="w-9 h-9 flex items-center justify-center bg-secondary text-muted-foreground hover:text-[#00A94B] rounded-2xl transition-all hover:bg-[#00A94B]/10 shrink-0 active:scale-95"
+            className="w-9 h-9 flex items-center justify-center bg-secondary text-muted-foreground hover:text-brand-strong rounded-2xl transition-all hover:bg-brand/10 shrink-0 active:scale-95"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
@@ -332,7 +332,7 @@ export default function SuperAdminAddIAIUser() {
           <div className="w-px h-8 bg-border/50 mx-1 hidden sm:block" />
           <button 
             onClick={() => setShowAddModal(true)}
-            className="flex items-center justify-center gap-2 h-[48px] px-6 bg-[#00A94B] text-white text-sm font-bold rounded-2xl shadow-lg shadow-[#00A94B]/20 hover:bg-[#00A94B]/90 transition-all active:scale-95 flex-1 sm:flex-none"
+            className="flex items-center justify-center gap-2 h-[48px] px-6 bg-brand text-white text-sm font-bold rounded-2xl shadow-lg shadow-brand/20 hover:bg-brand/90 transition-all active:scale-95 flex-1 sm:flex-none"
           >
             <Plus className="w-5 h-5" />
             Add User

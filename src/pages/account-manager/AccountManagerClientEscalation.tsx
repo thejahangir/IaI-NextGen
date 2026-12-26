@@ -153,7 +153,7 @@ export default function AccountManagerClientEscalation() {
             onClick={() => setViewMode("card")}
             className={cn(
               "p-2 rounded-lg transition-colors flex items-center justify-center",
-              viewMode === "card" ? "bg-slate-100 text-slate-800" : "text-slate-900 hover:text-[#0085F7] hover:bg-slate-50"
+              viewMode === "card" ? "bg-slate-100 text-slate-800" : "text-slate-900 hover:text-brand-strong hover:bg-slate-50"
             )}
             title="Card View"
           >
@@ -163,7 +163,7 @@ export default function AccountManagerClientEscalation() {
             onClick={() => setViewMode("grid")}
             className={cn(
               "p-2 rounded-lg transition-colors flex items-center justify-center",
-              viewMode === "grid" ? "bg-slate-100 text-slate-800" : "text-slate-900 hover:text-[#0085F7] hover:bg-slate-50"
+              viewMode === "grid" ? "bg-slate-100 text-slate-800" : "text-slate-900 hover:text-brand-strong hover:bg-slate-50"
             )}
             title="List View"
           >
@@ -223,7 +223,7 @@ export default function AccountManagerClientEscalation() {
               setFilterStatus("");
               void loadEscalations();
             }}
-            className="w-[42px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-xl flex justify-center items-center transition-colors" 
+            className="w-[42px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-xl flex justify-center items-center transition-colors" 
             title="Reload Data"
           >
             <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
@@ -423,7 +423,7 @@ export default function AccountManagerClientEscalation() {
                 </div>
                 <button 
                   onClick={closeModal}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -509,7 +509,7 @@ export default function AccountManagerClientEscalation() {
                           type="button"
                           onClick={runTriageAI}
                           disabled={triageAI.loading}
-                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold transition-colors disabled:opacity-60"
+                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors disabled:opacity-60"
                         >
                           {triageAI.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                           {triageAI.loading ? "Drafting..." : "Check and Reply to Client"}
@@ -519,11 +519,11 @@ export default function AccountManagerClientEscalation() {
                       {triageResult && !triageAI.error && (
                         <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3.5 space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-[#0085F7]">Suggested Severity: {triageResult.severitySuggestion}</span>
+                            <span className="font-bold text-brand-strong">Suggested Severity: {triageResult.severitySuggestion}</span>
                             <button
                               type="button"
                               onClick={() => setEditComments(triageResult.clientReplyDraft)}
-                              className="min-h-7 py-1 px-3 text-xs rounded-lg bg-[#0085F7] text-white font-bold hover:bg-[#0085F7]/90"
+                              className="min-h-7 py-1 px-3 text-xs rounded-lg bg-brand text-white font-bold hover:bg-brand/90"
                             >
                               Use Draft
                             </button>

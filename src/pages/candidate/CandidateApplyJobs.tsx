@@ -59,7 +59,7 @@ const matchText = ({ shared, job }: JobMatch) =>
 function matchLevel({ shared, job }: JobMatch) {
   const share = job.skills.length ? shared.length / job.skills.length : 0;
   if (share >= 0.75) return { text: 'Strong match', bars: 3, className: 'text-emerald-700 bg-emerald-50 border-emerald-200', bar: 'bg-emerald-600' };
-  if (share >= 0.4) return { text: 'Good match', bars: 2, className: 'text-blue-700 bg-blue-50 border-blue-200', bar: 'bg-[#0085F7]' };
+  if (share >= 0.4) return { text: 'Good match', bars: 2, className: 'text-blue-700 bg-blue-50 border-blue-200', bar: 'bg-brand' };
   return { text: 'Low match', bars: 1, className: 'text-slate-900 bg-slate-50 border-slate-200', bar: 'bg-slate-500' };
 }
 
@@ -87,7 +87,7 @@ const SORTS: { value: SortBy; label: string }[] = [
 /** "6-8 Years" from the profile, as the experience filter writes it. */
 const experienceFilter = (experience: string) => (experience.startsWith('12+') ? '12-50' : experience.replace(/\s*Years?$/i, ''));
 
-const linkButton = 'inline-flex items-center gap-1.5 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40';
+const linkButton = 'inline-flex items-center gap-1.5 rounded text-sm font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-brand/40';
 
 export default function CandidateApplyJobs() {
   const { user } = useAuth();
@@ -198,8 +198,8 @@ export default function CandidateApplyJobs() {
             className={cn(
               "min-h-9 py-1.5 px-4 text-sm rounded-lg font-bold transition-all",
               activeTab === 'available' 
-                ? "bg-white text-[#0085F7] shadow-sm" 
-                : "text-slate-900 hover:text-[#0085F7]"
+                ? "bg-white text-brand-strong shadow-sm" 
+                : "text-slate-900 hover:text-brand-strong"
             )}
           >
             New Jobs
@@ -209,8 +209,8 @@ export default function CandidateApplyJobs() {
             className={cn(
               "min-h-9 py-1.5 px-4 text-sm rounded-lg font-bold transition-all",
               activeTab === 'applied' 
-                ? "bg-white text-[#0085F7] shadow-sm" 
-                : "text-slate-900 hover:text-[#0085F7]"
+                ? "bg-white text-brand-strong shadow-sm" 
+                : "text-slate-900 hover:text-brand-strong"
             )}
           >
             Applied Jobs{applications.items.length > 0 && ` (${applications.items.length})`}
@@ -240,7 +240,7 @@ export default function CandidateApplyJobs() {
                 placeholder="Search by job title, skill, or company..."
                 value={filters.search}
                 onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
-                className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all shadow-sm"
+                className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all shadow-sm"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -250,7 +250,7 @@ export default function CandidateApplyJobs() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortBy)}
-                className="min-h-9 py-1.5 pl-9 pr-3 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 font-bold hover:bg-slate-50 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40"
+                className="min-h-9 py-1.5 pl-9 pr-3 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 font-bold hover:bg-slate-50 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-brand/40"
               >
                 {SORTS.map((s) => <option key={s.value} value={s.value}>Sort: {s.label}</option>)}
               </select>
@@ -266,7 +266,7 @@ export default function CandidateApplyJobs() {
             <button
               type="button"
               onClick={() => setPayOpen(true)}
-              className="min-h-9 py-1.5 px-4 text-sm shrink-0 bg-blue-50 border border-blue-100 rounded-xl text-[#0085F7] font-bold hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
+              className="min-h-9 py-1.5 px-4 text-sm shrink-0 bg-blue-50 border border-blue-100 rounded-xl text-brand-strong font-bold hover:bg-blue-100 transition-colors flex items-center justify-center gap-2 shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-brand/40">
               <IndianRupee className="w-4 h-4" aria-hidden="true" />
               Pay Check
             </button>
@@ -284,8 +284,8 @@ export default function CandidateApplyJobs() {
                     aria-pressed={on}
                     onClick={() => setFilters((f) => ({ ...f, [q.field]: on ? '' : q.value }))}
                     className={cn(
-                      'min-h-7 py-1 px-3 text-xs rounded-xl font-bold border inline-flex items-center gap-1 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40',
-                      on ? 'bg-[#0085F7] text-white border-[#0085F7]' : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50'
+                      'min-h-7 py-1 px-3 text-xs rounded-xl font-bold border inline-flex items-center gap-1 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-brand/40',
+                      on ? 'bg-brand text-white border-brand' : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-50'
                     )}
                   >
                     {on && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -305,7 +305,7 @@ export default function CandidateApplyJobs() {
                     id={`filter-${field}`}
                     value={filters[field]}
                     onChange={(e) => setFilters(f => ({ ...f, [field]: e.target.value }))}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all text-slate-700 font-medium"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all text-slate-700 font-medium"
                   >
                     <option value="">Any</option>
                     {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -320,7 +320,7 @@ export default function CandidateApplyJobs() {
               {loading ? 'Loading jobs...' : error ? '' : `${matches.length} ${matches.length === 1 ? 'job' : 'jobs'}${profile && skills.length === 0 ? '. Add your skills in My Profile to see the best matches first' : sortBy === 'match' ? ', best match for your skills first' : sortBy === 'newest' ? ', newest first' : ', highest pay first'}`}
             </p>
             {(filterCount > 0 || filters.search) && (
-              <button type="button" onClick={() => setFilters(NO_FILTERS)} className="inline-flex items-center gap-1 rounded font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-[#0085F7]/40">
+              <button type="button" onClick={() => setFilters(NO_FILTERS)} className="inline-flex items-center gap-1 rounded font-bold text-blue-600 hover:underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-brand/40">
                 <X className="w-4 h-4" aria-hidden="true" />
                 Clear Search and Filters
               </button>
@@ -351,7 +351,7 @@ export default function CandidateApplyJobs() {
                   <div className="space-y-4 flex-1">
                     <div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <h3 className="text-xl font-bold text-slate-800 group-hover:text-[#0085F7] transition-colors">{job.jobTitle}</h3>
+                        <h3 className="text-xl font-bold text-slate-800 group-hover:text-brand-strong transition-colors">{job.jobTitle}</h3>
                         {application && (
                           <span className={cn("px-2.5 py-0.5 rounded-full text-xs font-bold border", APPLICATION_BADGE[application.status])}>{application.status}</span>
                         )}
@@ -460,7 +460,7 @@ export default function CandidateApplyJobs() {
                           setNote('');
                           setConfirmApplyJob(job);
                         }}
-                        className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold transition-all shadow-sm disabled:opacity-60 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white shadow-[#0085F7]/20"
+                        className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold transition-all shadow-sm disabled:opacity-60 bg-brand hover:bg-brand/90 text-white shadow-brand/20"
                       >
                         Apply Now
                       </button>
@@ -585,7 +585,7 @@ export default function CandidateApplyJobs() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-3xl p-6 md:p-8 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200 animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-blue-50 text-[#0085F7] rounded-full flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 bg-blue-50 text-brand-strong rounded-full flex items-center justify-center shrink-0">
                 <Briefcase className="w-5 h-5" />
               </div>
               <h3 className="text-xl font-bold text-slate-800">Confirm Application</h3>
@@ -619,7 +619,7 @@ export default function CandidateApplyJobs() {
                     }
                   }, applied);
                 }}
-                className="min-h-9 py-1.5 px-4 text-sm flex-1 disabled:opacity-60 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                className="min-h-9 py-1.5 px-4 text-sm flex-1 disabled:opacity-60 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-brand/20"
               >
                 {sending ? 'Sending...' : 'Confirm'}
               </button>

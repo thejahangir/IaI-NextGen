@@ -13,7 +13,7 @@ const LOAD_FAILED = 'The data could not be loaded. Check your connection and try
 const DAY_MS = 86_400_000;
 const lower = (s: string) => s.trim().toLowerCase();
 const daysBetween = (a: string | Date, b: string | Date = new Date()) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / DAY_MS);
-const fieldBox = 'block w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7]';
+const fieldBox = 'block w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand';
 
 interface Score { skill: string; score: number }
 
@@ -170,7 +170,7 @@ export function ClientsNeedMeCard() {
                 <li key={p.name} className="rounded-xl border border-slate-200 p-3">
                   <p className="font-bold text-slate-900">{i + 1}. {p.name}</p>
                   <p className="text-xs text-slate-900 mt-0.5">{p.reason}</p>
-                  <p className="text-xs text-[#0085F7] font-bold mt-1">Next: {p.nextStep}</p>
+                  <p className="text-xs text-brand-strong font-bold mt-1">Next: {p.nextStep}</p>
                 </li>
               ))}
             </ol>
@@ -251,7 +251,7 @@ export function JobsAtRiskCard() {
                   <p className="font-bold text-slate-900">{job.code} • {job.title}</p>
                   {company && <p className="text-xs text-slate-900">{company}</p>}
                   <p className="text-xs text-slate-900 mt-1">{problem}</p>
-                  <p className="text-xs text-[#0085F7] font-bold mt-1">Fix: {fix}</p>
+                  <p className="text-xs text-brand-strong font-bold mt-1">Fix: {fix}</p>
                 </li>
               ))}
             </ul>
@@ -384,7 +384,7 @@ export function FindCandidatesPanel({ posting, onClose }: { posting: PostingRef 
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Looking at skills, experience and past interviews...
             </p>
           )}
@@ -493,7 +493,7 @@ export function ClientUpdatePanel({ posting, onClose }: { posting: PostingRef | 
           </div>
           {ai.loading && (
             <p role="status" className="flex items-center gap-2 text-slate-900">
-              <Loader2 className="w-4 h-4 animate-spin text-[#0085F7]" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-brand-strong" aria-hidden="true" />
               Writing the update...
             </p>
           )}
@@ -715,7 +715,7 @@ export function WhyNotSelectedCard() {
                   <li key={g.gap} className="rounded-xl border border-rose-100 bg-rose-50/40 p-3">
                     <p className="font-bold text-slate-900">{g.gap}</p>
                     <p className="text-xs text-slate-900">{g.howMany} of {result.count} candidates</p>
-                    <p className="text-xs text-[#0085F7] font-bold mt-1">Look for: {g.lookFor}</p>
+                    <p className="text-xs text-brand-strong font-bold mt-1">Look for: {g.lookFor}</p>
                   </li>
                 ))}
               </ul>

@@ -47,60 +47,85 @@
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
 
-    --color-brand-blue: #0085F7;
-    --color-brand-green: #00A94B;
-    --color-brand-black: #000000;
+    /* Brand colours, from the logo: blue #3982EA, yellow #F8C448, ink #262626. */
+    --color-brand: #3982EA;
+    --color-brand-strong: var(--brand-strong); /* blue for small text: darker in light mode, lighter in dark mode */
+    --color-brand-yellow: #F8C448;
+    --color-brand-ink: #262626;
+    --color-brand-blue: #3982EA;
+    --color-brand-black: #262626;
 
-    --color-slate-950: #000000;
-    --color-slate-900: #050505;
-    --color-slate-800: #111111;
-    --color-slate-700: #222222;
+    /* Blue shades made from the brand blue, so every blue on screen is the brand blue. */
+    --color-blue-50: #EEF4FD;
+    --color-blue-100: #DCE8FB;
+    --color-blue-200: #BAD1F7;
+    --color-blue-300: #8DB4F2;
+    --color-blue-400: #5E95EE;
+    --color-blue-500: #3982EA;
+    --color-blue-600: #2B6CD4;
+    --color-blue-700: #2457AB;
+    --color-blue-800: #204A8C;
+    --color-blue-900: #1E3F72;
+    --color-blue-950: #142849;
+
+    /* The brand yellow for stars and highlights. */
+    --color-amber-300: #FAD47A;
+    --color-amber-400: #F8C448;
+    --color-amber-500: #EDB021;
+
+    /* Text is the brand ink. */
+    --color-slate-950: #171717;
+    --color-slate-900: #262626;
+    --color-slate-800: #2E2E2E;
+    --color-slate-700: #3D3D3D;
 }
 
 :root {
     --background: oklch(0.99 0.005 240);
-    --foreground: #000000;
+    --brand-strong: #2B6CD4;
+    --foreground: #262626;
     --card: rgba(255, 255, 255, 0.6);
-    --card-foreground: #000000;
+    --card-foreground: #262626;
     --popover: oklch(1 0 0);
-    --popover-foreground: #000000;
-    --primary: #0085F7;
+    --popover-foreground: #262626;
+    --primary: #3982EA;
     --primary-foreground: #ffffff;
     --secondary: oklch(0.96 0.01 240);
-    --secondary-foreground: #000000;
+    --secondary-foreground: #262626;
     --muted: oklch(0.96 0.01 240);
-    --muted-foreground: #0f172a; /* slate-900: body text is near black for easy reading */
-    --accent: #00A94B;
-    --accent-foreground: #ffffff;
-    --success: #00A94B;
-    --info: #0085F7;
+    --muted-foreground: #262626; /* brand ink: body text is near black for easy reading */
+    --accent: #F8C448;
+    --accent-foreground: #262626;
+    --success: #059669;
+    --info: #3982EA;
     --destructive: oklch(0.55 0.22 25);
     --border: oklch(0.9 0.01 240);
     --input: oklch(0.9 0.01 240);
-    --ring: hsl(215 90% 45%);
+    --ring: #3982EA;
     --radius: 0.5rem;
 }
 
 .dark {
     color-scheme: dark;
-    --background: #090e1a;
-    --foreground: #f1f5f9;
-    --card: #111827;
-    --card-foreground: #f8fafc;
-    --popover: #111827;
-    --popover-foreground: #f8fafc;
-    --primary: #0085F7;
+    --brand-strong: #7AAAF0;
+    --background: #121212;
+    --foreground: #f5f5f5;
+    --card: #1c1c1c;
+    --card-foreground: #fafafa;
+    --popover: #1c1c1c;
+    --popover-foreground: #fafafa;
+    --primary: #3982EA;
     --primary-foreground: #ffffff;
-    --secondary: #1e293b;
-    --secondary-foreground: #f1f5f9;
-    --muted: #1e293b;
-    --muted-foreground: #94a3b8;
-    --accent: #00A94B;
-    --accent-foreground: #ffffff;
+    --secondary: #262626;
+    --secondary-foreground: #f5f5f5;
+    --muted: #262626;
+    --muted-foreground: #a3a3a3;
+    --accent: #F8C448;
+    --accent-foreground: #262626;
     --destructive: oklch(0.62 0.22 25);
-    --border: #1e293b;
-    --input: #1e293b;
-    --ring: hsl(215 90% 55%);
+    --border: #2e2e2e;
+    --input: #2e2e2e;
+    --ring: #5E95EE;
 }
 
 @layer base {
@@ -113,19 +138,19 @@
   body {
     @apply text-foreground antialiased min-h-screen;
     background:
-        radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
-        radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.1) 0%, transparent 40%),
-        radial-gradient(circle at 100% 100%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
-        radial-gradient(circle at 0% 100%, rgba(245, 158, 11, 0.1) 0%, transparent 40%),
+        radial-gradient(circle at 0% 0%, rgba(57, 130, 234, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 100% 0%, rgba(248, 196, 72, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 100% 100%, rgba(57, 130, 234, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 0% 100%, rgba(248, 196, 72, 0.12) 0%, transparent 40%),
         #FAFBFE;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
   .dark body {
     background:
-        radial-gradient(circle at 0% 0%, rgba(0, 133, 247, 0.15) 0%, transparent 42%),
-        radial-gradient(circle at 100% 0%, rgba(0, 169, 75, 0.09) 0%, transparent 40%),
-        radial-gradient(circle at 100% 100%, rgba(59, 130, 246, 0.1) 0%, transparent 42%),
-        #090e1a;
+        radial-gradient(circle at 0% 0%, rgba(57, 130, 234, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 100% 0%, rgba(248, 196, 72, 0.07) 0%, transparent 40%),
+        radial-gradient(circle at 100% 100%, rgba(57, 130, 234, 0.1) 0%, transparent 42%),
+        #121212;
   }
   html {
     @apply font-sans;
@@ -170,28 +195,28 @@
 /* ============================================================================
    Dark Mode: Base Surfaces (Cards, Sidebars, Inputs, Modals, Tables, Overlays)
    ============================================================================ */
-.dark .bg-white { background-color: #111827; }
-.dark .bg-white\/95 { background-color: rgba(17, 24, 39, 0.96); }
-.dark .bg-white\/90 { background-color: rgba(17, 24, 39, 0.92); }
-.dark .bg-white\/80 { background-color: rgba(17, 24, 39, 0.86); }
-.dark .bg-white\/70 { background-color: rgba(17, 24, 39, 0.78); }
-.dark .bg-white\/60 { background-color: rgba(17, 24, 39, 0.74); }
-.dark .bg-white\/50 { background-color: rgba(17, 24, 39, 0.64); }
-.dark .bg-white\/40 { background-color: rgba(17, 24, 39, 0.54); }
+.dark .bg-white { background-color: #1c1c1c; }
+.dark .bg-white\/95 { background-color: rgba(28, 28, 28, 0.96); }
+.dark .bg-white\/90 { background-color: rgba(28, 28, 28, 0.92); }
+.dark .bg-white\/80 { background-color: rgba(28, 28, 28, 0.86); }
+.dark .bg-white\/70 { background-color: rgba(28, 28, 28, 0.78); }
+.dark .bg-white\/60 { background-color: rgba(28, 28, 28, 0.74); }
+.dark .bg-white\/50 { background-color: rgba(28, 28, 28, 0.64); }
+.dark .bg-white\/40 { background-color: rgba(28, 28, 28, 0.54); }
 
-.dark .bg-slate-50 { background-color: #0f172a; }
-.dark .bg-slate-50\/40 { background-color: rgba(15, 23, 42, 0.45); }
-.dark .bg-slate-50\/50 { background-color: rgba(15, 23, 42, 0.58); }
-.dark .bg-slate-50\/60 { background-color: rgba(15, 23, 42, 0.66); }
-.dark .bg-slate-50\/70 { background-color: rgba(15, 23, 42, 0.74); }
-.dark .bg-slate-50\/80 { background-color: rgba(15, 23, 42, 0.84); }
-.dark .bg-slate-100 { background-color: #1e293b; }
-.dark .bg-slate-100\/50 { background-color: rgba(30, 41, 59, 0.55); }
-.dark .bg-slate-100\/80 { background-color: rgba(30, 41, 59, 0.84); }
-.dark .bg-slate-200 { background-color: #334155; }
-.dark .bg-slate-300 { background-color: #475569; }
-.dark .bg-gray-50 { background-color: #0f172a; }
-.dark .bg-gray-100 { background-color: #1e293b; }
+.dark .bg-slate-50 { background-color: #171717; }
+.dark .bg-slate-50\/40 { background-color: rgba(23, 23, 23, 0.45); }
+.dark .bg-slate-50\/50 { background-color: rgba(23, 23, 23, 0.58); }
+.dark .bg-slate-50\/60 { background-color: rgba(23, 23, 23, 0.66); }
+.dark .bg-slate-50\/70 { background-color: rgba(23, 23, 23, 0.74); }
+.dark .bg-slate-50\/80 { background-color: rgba(23, 23, 23, 0.84); }
+.dark .bg-slate-100 { background-color: #262626; }
+.dark .bg-slate-100\/50 { background-color: rgba(38, 38, 38, 0.55); }
+.dark .bg-slate-100\/80 { background-color: rgba(38, 38, 38, 0.84); }
+.dark .bg-slate-200 { background-color: #3a3a3a; }
+.dark .bg-slate-300 { background-color: #4a4a4a; }
+.dark .bg-gray-50 { background-color: #171717; }
+.dark .bg-gray-100 { background-color: #262626; }
 
 /* Dark Mode Pastel Status & Callout Tints */
 .dark .bg-blue-50,
@@ -201,10 +226,10 @@
 .dark .bg-blue-50\/60,
 .dark .bg-blue-50\/70,
 .dark .bg-blue-50\/80,
-.dark .bg-sky-50 { background-color: rgba(59, 130, 246, 0.14); }
+.dark .bg-sky-50 { background-color: rgba(57, 130, 234, 0.14); }
 .dark .bg-blue-100,
 .dark .bg-blue-100\/50,
-.dark .bg-blue-100\/80 { background-color: rgba(59, 130, 246, 0.22); }
+.dark .bg-blue-100\/80 { background-color: rgba(57, 130, 234, 0.22); }
 
 .dark .bg-emerald-50,
 .dark .bg-emerald-50\/50,
@@ -219,8 +244,8 @@
 .dark .bg-amber-50\/40,
 .dark .bg-amber-50\/50,
 .dark .bg-amber-50\/70,
-.dark .bg-orange-50 { background-color: rgba(245, 158, 11, 0.14); }
-.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.22); }
+.dark .bg-orange-50 { background-color: rgba(248, 196, 72, 0.14); }
+.dark .bg-amber-100 { background-color: rgba(248, 196, 72, 0.22); }
 
 .dark .bg-rose-50,
 .dark .bg-rose-50\/40,
@@ -244,8 +269,8 @@
 .dark .from-blue-50,
 .dark .from-blue-50\/60,
 .dark .from-blue-50\/70 {
-  --tw-gradient-from: rgba(23, 37, 84, 0.72);
-  --tw-gradient-to: rgba(23, 37, 84, 0);
+  --tw-gradient-from: rgba(30, 63, 114, 0.72);
+  --tw-gradient-to: rgba(30, 63, 114, 0);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
 .dark .from-red-50,
@@ -255,17 +280,17 @@
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
 .dark .from-slate-50\/50 {
-  --tw-gradient-from: rgba(15, 23, 42, 0.72);
-  --tw-gradient-to: rgba(15, 23, 42, 0);
+  --tw-gradient-from: rgba(23, 23, 23, 0.72);
+  --tw-gradient-to: rgba(23, 23, 23, 0);
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
 }
 .dark .via-white {
-  --tw-gradient-via: rgba(17, 24, 39, 0.94);
+  --tw-gradient-via: rgba(28, 28, 28, 0.94);
   --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-via-stops);
 }
 .dark .to-white {
-  --tw-gradient-to: #111827;
+  --tw-gradient-to: #1c1c1c;
 }
 .dark .to-indigo-50,
 .dark .to-indigo-50\/40,
@@ -279,33 +304,33 @@
 /* ============================================================================
    Dark Mode: Hover / Focus / Active / Checked State Backgrounds
    ============================================================================ */
-.dark .data-\[active\]\:bg-white[data-active] { background-color: #1e293b; }
-.dark .data-\[highlighted\]\:bg-slate-100[data-highlighted] { background-color: #1e293b; }
-.dark .focus\:bg-white:focus { background-color: #1e293b; }
-.dark .focus-within\:bg-white:focus-within { background-color: #1e293b; }
-.dark .disabled\:bg-slate-100:disabled { background-color: #1e293b; }
-.dark .disabled\:hover\:bg-white:disabled:hover { background-color: #111827; }
+.dark .data-\[active\]\:bg-white[data-active] { background-color: #262626; }
+.dark .data-\[highlighted\]\:bg-slate-100[data-highlighted] { background-color: #262626; }
+.dark .focus\:bg-white:focus { background-color: #262626; }
+.dark .focus-within\:bg-white:focus-within { background-color: #262626; }
+.dark .disabled\:bg-slate-100:disabled { background-color: #262626; }
+.dark .disabled\:hover\:bg-white:disabled:hover { background-color: #1c1c1c; }
 .dark .has-checked\:bg-blue-50:has(:checked),
-.dark .has-checked\:bg-blue-50\/50:has(:checked) { background-color: rgba(30, 58, 138, 0.28); }
+.dark .has-checked\:bg-blue-50\/50:has(:checked) { background-color: rgba(36, 87, 171, 0.28); }
 
-.dark .hover\:bg-white:hover { background-color: #1e293b; }
-.dark .hover\:bg-white\/50:hover { background-color: rgba(30, 41, 59, 0.65); }
-.dark .hover\:bg-white\/90:hover { background-color: #1e293b; }
-.dark .hover\:bg-slate-50:hover { background-color: #1e293b; }
-.dark .hover\:bg-slate-50\/50:hover { background-color: rgba(30, 41, 59, 0.6); }
-.dark .hover\:bg-slate-50\/60:hover { background-color: rgba(30, 41, 59, 0.68); }
-.dark .hover\:bg-slate-50\/70:hover { background-color: rgba(30, 41, 59, 0.76); }
-.dark .hover\:bg-slate-100:hover { background-color: #273549; }
-.dark .hover\:bg-slate-200:hover { background-color: #334155; }
+.dark .hover\:bg-white:hover { background-color: #262626; }
+.dark .hover\:bg-white\/50:hover { background-color: rgba(38, 38, 38, 0.65); }
+.dark .hover\:bg-white\/90:hover { background-color: #262626; }
+.dark .hover\:bg-slate-50:hover { background-color: #262626; }
+.dark .hover\:bg-slate-50\/50:hover { background-color: rgba(38, 38, 38, 0.6); }
+.dark .hover\:bg-slate-50\/60:hover { background-color: rgba(38, 38, 38, 0.68); }
+.dark .hover\:bg-slate-50\/70:hover { background-color: rgba(38, 38, 38, 0.76); }
+.dark .hover\:bg-slate-100:hover { background-color: #2e2e2e; }
+.dark .hover\:bg-slate-200:hover { background-color: #3a3a3a; }
 .dark .hover\:bg-blue-50:hover,
 .dark .hover\:bg-blue-50\/50:hover,
-.dark .hover\:bg-blue-100:hover { background-color: rgba(59, 130, 246, 0.26); }
+.dark .hover\:bg-blue-100:hover { background-color: rgba(57, 130, 234, 0.26); }
 .dark .hover\:bg-emerald-50:hover,
 .dark .hover\:bg-emerald-100:hover,
 .dark .hover\:bg-emerald-200:hover,
 .dark .hover\:bg-teal-50:hover { background-color: rgba(16, 185, 129, 0.26); }
 .dark .hover\:bg-amber-50:hover,
-.dark .hover\:bg-amber-100:hover { background-color: rgba(245, 158, 11, 0.26); }
+.dark .hover\:bg-amber-100:hover { background-color: rgba(248, 196, 72, 0.26); }
 .dark .hover\:bg-rose-50:hover,
 .dark .hover\:bg-rose-100:hover,
 .dark .hover\:bg-red-50:hover,
@@ -318,27 +343,27 @@
 /* ============================================================================
    Dark Mode: Text & Accent Contrast
    ============================================================================ */
-.dark .text-black { color: #f8fafc; }
-.dark .text-slate-900, .dark .text-gray-900 { color: #f8fafc; }
-.dark .text-slate-800, .dark .text-gray-800 { color: #f1f5f9; }
-.dark .text-slate-700, .dark .text-gray-700 { color: #e2e8f0; }
-.dark .text-slate-600, .dark .text-gray-600 { color: #cbd5e1; }
-.dark .text-slate-500, .dark .text-gray-500 { color: #94a3b8; }
-.dark .text-slate-400, .dark .text-gray-400 { color: #94a3b8; }
-.dark .text-primary { color: #389bff; }
-.dark .hover\:text-slate-800:hover { color: #f8fafc; }
-.dark .hover\:text-slate-700:hover { color: #f1f5f9; }
-.dark .hover\:text-slate-600:hover { color: #e2e8f0; }
+.dark .text-black { color: #fafafa; }
+.dark .text-slate-900, .dark .text-gray-900 { color: #fafafa; }
+.dark .text-slate-800, .dark .text-gray-800 { color: #f5f5f5; }
+.dark .text-slate-700, .dark .text-gray-700 { color: #e5e5e5; }
+.dark .text-slate-600, .dark .text-gray-600 { color: #d4d4d4; }
+.dark .text-slate-500, .dark .text-gray-500 { color: #a3a3a3; }
+.dark .text-slate-400, .dark .text-gray-400 { color: #a3a3a3; }
+.dark .text-primary { color: var(--brand-strong); }
+.dark .hover\:text-slate-800:hover { color: #fafafa; }
+.dark .hover\:text-slate-700:hover { color: #f5f5f5; }
+.dark .hover\:text-slate-600:hover { color: #e5e5e5; }
 
-.dark .text-blue-600 { color: #60a5fa; }
-.dark .text-blue-700, .dark .text-blue-800 { color: #93c5fd; }
+.dark .text-blue-600 { color: #7AAAF0; }
+.dark .text-blue-700, .dark .text-blue-800 { color: #A9C8F5; }
 .dark .text-emerald-600, .dark .text-teal-600 { color: #34d399; }
 .dark .text-emerald-700,
 .dark .text-emerald-800,
 .dark .text-emerald-900,
 .dark .text-green-700 { color: #6ee7b7; }
-.dark .text-amber-600, .dark .text-orange-600 { color: #fbbf24; }
-.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: #fcd34d; }
+.dark .text-amber-600, .dark .text-orange-600 { color: #F8C448; }
+.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: #FAD47A; }
 .dark .text-rose-600, .dark .text-red-600, .dark .text-pink-600 { color: #fb7185; }
 .dark .text-rose-700, .dark .text-rose-800, .dark .text-rose-900, .dark .text-red-700, .dark .text-pink-700 { color: #fda4af; }
 .dark .text-indigo-600, .dark .text-purple-600 { color: #a5b4fc; }
@@ -350,23 +375,23 @@
    ============================================================================ */
 .dark .border-slate-50,
 .dark .border-slate-100,
-.dark .border-gray-100 { border-color: #1e293b; }
+.dark .border-gray-100 { border-color: #262626; }
 .dark .border-slate-200,
 .dark .border-slate-200\/60,
 .dark .border-slate-200\/70,
 .dark .border-slate-200\/80,
-.dark .border-gray-200 { border-color: #293548; }
-.dark .border-slate-300 { border-color: #334155; }
-.dark .border-white { border-color: #111827; }
+.dark .border-gray-200 { border-color: #333333; }
+.dark .border-slate-300 { border-color: #3a3a3a; }
+.dark .border-white { border-color: #1c1c1c; }
 .dark .border-white\/40,
-.dark .border-white\/50 { border-color: rgba(148, 163, 184, 0.22); }
+.dark .border-white\/50 { border-color: rgba(163, 163, 163, 0.22); }
 .dark .divide-slate-50 > :not(:last-child),
 .dark .divide-slate-100 > :not(:last-child),
-.dark .divide-slate-200 > :not(:last-child) { border-color: #1e293b; }
+.dark .divide-slate-200 > :not(:last-child) { border-color: #262626; }
 
 .dark .border-blue-100,
 .dark .border-blue-200,
-.dark .border-blue-200\/70 { border-color: rgba(59, 130, 246, 0.32); }
+.dark .border-blue-200\/70 { border-color: rgba(57, 130, 234, 0.32); }
 .dark .border-emerald-100,
 .dark .border-emerald-100\/50,
 .dark .border-emerald-200,
@@ -377,7 +402,7 @@
 .dark .border-amber-100\/50,
 .dark .border-amber-200,
 .dark .border-amber-200\/50,
-.dark .border-amber-200\/70 { border-color: rgba(245, 158, 11, 0.32); }
+.dark .border-amber-200\/70 { border-color: rgba(248, 196, 72, 0.32); }
 .dark .border-rose-100,
 .dark .border-rose-100\/50,
 .dark .border-rose-200,
@@ -389,10 +414,10 @@
 .dark .border-purple-200 { border-color: rgba(99, 102, 241, 0.32); }
 
 .dark .hover\:border-slate-200:hover,
-.dark .hover\:border-slate-300:hover { border-color: #334155; }
+.dark .hover\:border-slate-300:hover { border-color: #3a3a3a; }
 .dark .hover\:border-blue-200:hover,
-.dark .hover\:border-blue-200\/80:hover { border-color: rgba(59, 130, 246, 0.45); }
-.dark .hover\:border-amber-200:hover { border-color: rgba(245, 158, 11, 0.45); }
+.dark .hover\:border-blue-200\/80:hover { border-color: rgba(57, 130, 234, 0.45); }
+.dark .hover\:border-amber-200:hover { border-color: rgba(248, 196, 72, 0.45); }
 .dark .hover\:border-rose-100:hover,
 .dark .hover\:border-rose-300:hover { border-color: rgba(244, 63, 94, 0.45); }
 
@@ -401,31 +426,36 @@
    ============================================================================ */
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: #64748b;
+  color: #8a8a8a;
 }
 
 .dark option,
 .dark optgroup {
-  background-color: #111827;
-  color: #f1f5f9;
+  background-color: #1c1c1c;
+  color: #f5f5f5;
 }
 
 .dark .recharts-default-tooltip,
 .dark .recharts-tooltip-wrapper .recharts-default-tooltip {
-  background-color: #111827 !important;
-  border-color: #334155 !important;
-  color: #f1f5f9 !important;
+  background-color: #1c1c1c !important;
+  border-color: #3a3a3a !important;
+  color: #f5f5f5 !important;
 }
 
 .dark .recharts-tooltip-label,
 .dark .recharts-tooltip-item {
-  color: #f1f5f9 !important;
+  color: #f5f5f5 !important;
 }
 
 .dark .recharts-cartesian-grid line {
-  stroke: #1e293b !important;
+  stroke: #262626 !important;
 }
 
 .dark .recharts-cartesian-axis-tick-value tspan {
-  fill: #94a3b8;
+  fill: #a3a3a3;
 }
+
+/* ============================================================================
+   Brand blue as text: the darker shade in light mode, so small text is easy to read
+   ============================================================================ */
+.text-primary, .hover\:text-primary:hover, .group:hover .group-hover\:text-primary { color: var(--brand-strong); }

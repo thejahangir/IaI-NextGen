@@ -247,7 +247,7 @@ export default function SuperAdminRegisteredCandidates() {
           <div className="flex items-end gap-2 w-full sm:w-auto mt-5 sm:mt-0">
             <button 
               onClick={handleReset}
-              className="flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all active:scale-95"
+              className="flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 bg-brand text-white text-sm font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-all active:scale-95"
             >
               <RotateCcw className="w-4 h-4" />
               Reset
@@ -322,7 +322,7 @@ export default function SuperAdminRegisteredCandidates() {
                       <button
                         type="button"
                         onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
-                        className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                        className="p-1.5 rounded-lg bg-blue-50 text-brand-strong hover:bg-brand hover:text-white transition-colors"
                         title="Readiness check"
                       >
                         <Sparkles className="w-4 h-4" />
@@ -402,7 +402,7 @@ export default function SuperAdminRegisteredCandidates() {
                   <button
                     type="button"
                     onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
-                    className="flex-1 flex items-center justify-center py-2 text-[#0085F7] hover:bg-blue-50 rounded-xl transition-all"
+                    className="flex-1 flex items-center justify-center py-2 text-brand-strong hover:bg-blue-50 rounded-xl transition-all"
                     title="Readiness check"
                   >
                     <Sparkles className="w-4 h-4" />

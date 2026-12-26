@@ -45,7 +45,7 @@ export default function CandidateInterviewTips() {
             {/* Section 1 */}
             <section className="space-y-6">
               <div className="flex items-center gap-4 border-b border-slate-200 pb-4">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#0085F7] flex items-center justify-center">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-brand-strong flex items-center justify-center">
                   <Target className="w-6 h-6" />
                 </div>
                 <h2 className="text-3xl font-bold text-slate-900 font-heading">1. The "Tell Me About Yourself" Formula</h2>
@@ -80,19 +80,19 @@ export default function CandidateInterviewTips() {
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
                   <div className="bg-white border border-slate-200 p-6 rounded-2xl">
-                    <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><MessageCircle className="w-5 h-5 text-[#0085F7]" /> The Day-to-Day</h4>
+                    <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><MessageCircle className="w-5 h-5 text-brand-strong" /> The Day-to-Day</h4>
                     <p className="text-sm">"What does a typical day look like for someone in this role?" or "What are the most immediate projects I'd be working on?"</p>
                   </div>
                   <div className="bg-white border border-slate-200 p-6 rounded-2xl">
-                    <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><MessageCircle className="w-5 h-5 text-[#0085F7]" /> Success Metrics</h4>
+                    <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><MessageCircle className="w-5 h-5 text-brand-strong" /> Success Metrics</h4>
                     <p className="text-sm">"How is success measured in this role?" or "What would you expect me to have accomplished in my first 90 days?"</p>
                   </div>
                   <div className="bg-white border border-slate-200 p-6 rounded-2xl">
-                    <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><MessageCircle className="w-5 h-5 text-[#0085F7]" /> Company Culture</h4>
+                    <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><MessageCircle className="w-5 h-5 text-brand-strong" /> Company Culture</h4>
                     <p className="text-sm">"How does the team handle conflict?" or "What is your favorite part about working here, and what is the biggest challenge?"</p>
                   </div>
                   <div className="bg-white border border-slate-200 p-6 rounded-2xl">
-                    <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><MessageCircle className="w-5 h-5 text-[#0085F7]" /> Future Growth</h4>
+                    <h4 className="font-bold text-slate-900 mb-3 flex items-center gap-2"><MessageCircle className="w-5 h-5 text-brand-strong" /> Future Growth</h4>
                     <p className="text-sm">"Where do you see the company/team going in the next 1-3 years?" This shows you are thinking long-term.</p>
                   </div>
                 </div>
@@ -115,15 +115,15 @@ export default function CandidateInterviewTips() {
                   <h4 className="font-bold text-slate-900 text-xl mb-6">Common Questions to Prepare For:</h4>
                   <ul className="space-y-4">
                     <li className="flex gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#0085F7] mt-2.5 shrink-0" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-brand mt-2.5 shrink-0" />
                       <span><strong>"Tell me about a time you had a conflict with a coworker."</strong><br/>Focus on your empathy and communication. Show how you reached a compromise without escalating unnecessarily.</span>
                     </li>
                     <li className="flex gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#0085F7] mt-2.5 shrink-0" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-brand mt-2.5 shrink-0" />
                       <span><strong>"Describe a time you failed or made a major mistake."</strong><br/>Take extreme ownership. Do not blame others. The crucial part of this answer is what you learned and how you changed your processes afterward.</span>
                     </li>
                     <li className="flex gap-3">
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#0085F7] mt-2.5 shrink-0" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-brand mt-2.5 shrink-0" />
                       <span><strong>"Give an example of a time you had to work under a tight deadline."</strong><br/>Highlight your prioritization skills, how you managed stakeholder expectations, and how you delivered the MVP on time.</span>
                     </li>
                   </ul>
@@ -172,7 +172,7 @@ export default function CandidateInterviewTips() {
             {/* Quick Links Card */}
             <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
               <h3 className="font-bold text-slate-900 text-lg mb-4 flex items-center gap-2">
-                <Library className="w-5 h-5 text-[#0085F7]" /> Essential Platforms
+                <Library className="w-5 h-5 text-brand-strong" /> Essential Platforms
               </h3>
               <div className="space-y-3">
                 <a href="#" className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-colors group">
@@ -180,21 +180,21 @@ export default function CandidateInterviewTips() {
                     <div className="w-8 h-8 rounded-lg bg-green-50 text-green-600 flex items-center justify-center"><Library className="w-4 h-4"/></div>
                     <span className="font-medium text-slate-700">Glassdoor</span>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-[#0085F7]" />
+                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-brand-strong" />
                 </a>
                 <a href="#" className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-colors group">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><Users className="w-4 h-4"/></div>
                     <span className="font-medium text-slate-700">LinkedIn Learning</span>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-[#0085F7]" />
+                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-brand-strong" />
                 </a>
                 <a href="#" className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-colors group">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><FileText className="w-4 h-4"/></div>
                     <span className="font-medium text-slate-700">Harvard Business Review</span>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-[#0085F7]" />
+                  <ExternalLink className="w-4 h-4 text-slate-900 group-hover:text-brand-strong" />
                 </a>
               </div>
             </div>
@@ -207,7 +207,7 @@ export default function CandidateInterviewTips() {
                 <p className="text-slate-300 text-sm mb-6">
                   Book a 1-on-1 session with an industry professional for mock interviews and resume reviews.
                 </p>
-                <button className="min-h-9 py-1.5 px-4 text-sm w-full bg-[#0085F7] hover:bg-blue-600 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-900/20">
+                <button className="min-h-9 py-1.5 px-4 text-sm w-full bg-brand hover:bg-blue-600 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-900/20">
                   Schedule a Session
                 </button>
               </div>

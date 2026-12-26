@@ -211,7 +211,7 @@ export default function SuperAdminLayout() {
         <div className={cn("h-16 flex items-center px-6 border-b border-border/50", desktopSidebarCollapsed && !sidebarOpen ? "justify-center px-0" : "justify-between lg:justify-start")}>
           <Link to="/" className="flex items-center gap-2 overflow-hidden whitespace-nowrap">
             {desktopSidebarCollapsed && !sidebarOpen ? (
-              <div className="w-8 h-8 bg-[#0085F7]/20 rounded-xl flex items-center justify-center font-bold text-[#0085F7] font-heading">
+              <div className="w-8 h-8 bg-brand/20 rounded-xl flex items-center justify-center font-bold text-brand-strong font-heading">
                 IA
               </div>
             ) : (
@@ -246,7 +246,7 @@ export default function SuperAdminLayout() {
                     className={cn(
                       "w-full flex items-center py-2.5 rounded-xl text-sm font-semibold transition-colors group",
                       isCollapsed ? "justify-center px-0" : "justify-between px-3",
-                      "hover:bg-[#0085F7]/10 hover:text-[#0085F7] text-muted-foreground"
+                      "hover:bg-brand/10 hover:text-brand-strong text-muted-foreground"
                     )}
                   >
                     <div className={cn("flex items-center", isCollapsed ? "justify-center" : "gap-3")}>
@@ -264,11 +264,11 @@ export default function SuperAdminLayout() {
                       "w-full flex items-center py-2.5 rounded-xl text-sm font-semibold transition-colors group",
                       isCollapsed ? "justify-center px-0" : "justify-start px-3 gap-3",
                       isActive 
-                        ? "bg-[#0085F7] text-white shadow-md shadow-[#0085F7]/20" 
-                        : "hover:bg-[#0085F7]/10 hover:text-[#0085F7] text-muted-foreground"
+                        ? "bg-brand text-white shadow-md shadow-brand/20" 
+                        : "hover:bg-brand/10 hover:text-brand-strong text-muted-foreground"
                     )}
                   >
-                    <item.icon className={cn("w-5 h-5 shrink-0", !isActive && "group-hover:scale-110 transition-transform")} />
+                    <item.icon className={cn("w-5 h-5 shrink-0", isActive ? "text-brand-yellow" : "group-hover:scale-110 transition-transform")} />
                     {!isCollapsed && <span>{item.title}</span>}
                   </Link>
                 )}
@@ -294,8 +294,8 @@ export default function SuperAdminLayout() {
                               className={cn(
                                 "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors group",
                                 isSubActive
-                                  ? "text-[#00A94B] font-bold bg-[#00A94B]/10"
-                                  : "text-muted-foreground hover:text-[#00A94B] hover:bg-[#00A94B]/5"
+                                  ? "text-brand-strong font-bold bg-brand/10"
+                                  : "text-muted-foreground hover:text-brand-strong hover:bg-brand/5"
                               )}
                             >
                               <subItem.icon className={cn("w-4 h-4 shrink-0", !isSubActive && "group-hover:scale-110 transition-transform")} />
@@ -326,8 +326,8 @@ export default function SuperAdminLayout() {
                               className={cn(
                                 "flex items-center gap-3 px-4 py-2 text-sm font-medium transition-colors group/subitem",
                                 isSubActive
-                                  ? "text-[#00A94B] font-bold border-l-2 border-[#00A94B] bg-[#00A94B]/5"
-                                  : "text-muted-foreground hover:bg-secondary hover:text-[#00A94B] border-l-2 border-transparent"
+                                  ? "text-brand-strong font-bold border-l-2 border-brand bg-brand/5"
+                                  : "text-muted-foreground hover:bg-secondary hover:text-brand-strong border-l-2 border-transparent"
                               )}
                             >
                               <subItem.icon className={cn("w-4 h-4 shrink-0", !isSubActive && "group-hover/subitem:scale-110 transition-transform")} />
@@ -558,7 +558,7 @@ export default function SuperAdminLayout() {
                 <Link 
                   to="/dashboard/superadmin/notifications"
                   onClick={() => setNotificationsOpen(false)}
-                  className="w-full min-h-9 py-1.5 items-center flex justify-center text-sm font-bold text-[#0085F7] bg-[#0085F7]/10 hover:bg-[#0085F7]/20 rounded-xl transition-colors"
+                  className="w-full min-h-9 py-1.5 items-center flex justify-center text-sm font-bold text-brand-strong bg-brand/10 hover:bg-brand/20 rounded-xl transition-colors"
                 >
                   Show All
                 </Link>

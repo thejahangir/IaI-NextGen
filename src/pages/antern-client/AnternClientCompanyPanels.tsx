@@ -290,14 +290,14 @@ export default function AnternClientCompanyPanels() {
           <div className="flex bg-slate-100 p-1 rounded-xl">
             <button
               onClick={() => setViewMode("card")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
+              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
               title="Card View"
             >
               <LayoutGrid className="w-5 h-5" />
             </button>
             <button
               onClick={() => setViewMode("grid")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-[#0085F7]"}`}
+              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
               title="List View"
             >
               <List className="w-5 h-5" />
@@ -305,7 +305,7 @@ export default function AnternClientCompanyPanels() {
           </div>
           <button 
             onClick={handleReset}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-slate-100 text-slate-900 hover:text-[#0085F7] font-bold rounded-2xl hover:bg-slate-200 transition-all shrink-0"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-slate-100 text-slate-900 hover:text-brand-strong font-bold rounded-2xl hover:bg-slate-200 transition-all shrink-0"
             title="Reset Filters"
           >
             <RotateCcw className="w-4 h-4" />
@@ -313,7 +313,7 @@ export default function AnternClientCompanyPanels() {
           </button>
           <button 
             onClick={handleReload}
-            className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-2xl transition-all hover:bg-slate-200 shrink-0"
+            className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-brand-strong rounded-2xl transition-all hover:bg-slate-200 shrink-0"
             title="Reload Data"
           >
             <RefreshCw className="w-4 h-4" />
@@ -608,7 +608,7 @@ export default function AnternClientCompanyPanels() {
                     setIsAddModalOpen(false);
                     setIsViewModalOpen(false);
                   }}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

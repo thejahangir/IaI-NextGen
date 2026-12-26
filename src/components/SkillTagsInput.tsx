@@ -59,7 +59,7 @@ export default function SkillTagsInput({ id, value, onChange, suggestions, place
 
   return (
     <div className="relative">
-      <div className="flex flex-wrap items-center gap-2 w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus-within:ring-2 focus-within:ring-[#0085F7]/20 focus-within:border-[#0085F7] transition-all">
+      <div className="flex flex-wrap items-center gap-2 w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus-within:ring-2 focus-within:ring-brand/20 focus-within:border-brand transition-all">
         {tags.map((tag) => (
           <span key={tag} className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-100 pl-2.5 pr-1 py-0.5 text-sm font-bold text-blue-700">
             {tag}
@@ -68,7 +68,7 @@ export default function SkillTagsInput({ id, value, onChange, suggestions, place
               onClick={() => remove(tag)}
               aria-label={`Remove ${tag}`}
               title={`Remove ${tag}`}
-              className="w-5 h-5 inline-flex items-center justify-center rounded-md hover:bg-blue-100 outline-none focus-visible:ring-2 focus-visible:ring-[#0085F7]/40"
+              className="w-5 h-5 inline-flex items-center justify-center rounded-md hover:bg-blue-100 outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

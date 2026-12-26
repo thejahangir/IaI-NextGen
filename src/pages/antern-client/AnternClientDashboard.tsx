@@ -253,7 +253,7 @@ export default function AnternClientDashboard() {
                     cx="50" 
                     cy="50" 
                     r="40" 
-                    stroke="#3b82f6" 
+                    stroke="#3982EA" 
                     strokeWidth="6" 
                     fill="none" 
                     strokeDasharray="251.2" 
@@ -390,25 +390,25 @@ export default function AnternClientDashboard() {
                   dataKey="skill" 
                   axisLine={{ stroke: '#e2e8f0' }} 
                   tickLine={false} 
-                  tick={{ fontSize: 12, fill: '#0f172a' }} 
+                  tick={{ fontSize: 12, fill: '#262626' }} 
                   dy={10} 
                   height={60}
                 >
-                  <Label value="Primary Skill" offset={0} position="insideBottom" fill="#0f172a" fontSize={14} fontWeight="medium" />
+                  <Label value="Primary Skill" offset={0} position="insideBottom" fill="#262626" fontSize={14} fontWeight="medium" />
                 </XAxis>
                 <YAxis 
                   axisLine={false} 
                   tickLine={false} 
-                  tick={{ fontSize: 12, fill: '#0f172a' }} 
+                  tick={{ fontSize: 12, fill: '#262626' }} 
                   width={80}
                 >
-                  <Label value="No Of Profiles" angle={-90} position="insideLeft" style={{ textAnchor: 'middle' }} fill="#0f172a" fontSize={14} fontWeight="medium" offset={-20} />
+                  <Label value="No Of Profiles" angle={-90} position="insideLeft" style={{ textAnchor: 'middle' }} fill="#262626" fontSize={14} fontWeight="medium" offset={-20} />
                 </YAxis>
                 <Tooltip 
                   cursor={{ fill: '#f8fafc' }}
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />
-                <Bar dataKey="profiles" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={60} />
+                <Bar dataKey="profiles" fill="#3982EA" radius={[4, 4, 0, 0]} maxBarSize={60} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -423,8 +423,8 @@ export default function AnternClientDashboard() {
             <ResponsiveContainer width="100%" height={320}>
               <LineChart data={hiringTrendsData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#0f172a' }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#0f172a' }} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#262626' }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#262626' }} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />

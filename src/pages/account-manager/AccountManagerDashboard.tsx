@@ -278,7 +278,7 @@ export default function AccountManagerDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
             onClick={() => navigate(metric.href)}
-            className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#0085F7]/30 transition-all duration-300 relative overflow-hidden group cursor-pointer"
+            className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-brand/30 transition-all duration-300 relative overflow-hidden group cursor-pointer"
           >
             <div className="flex justify-between items-start mb-4">
               <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:scale-110 transition-transform">
@@ -305,7 +305,7 @@ export default function AccountManagerDashboard() {
 
       <div className="grid lg:grid-cols-2 gap-6 mt-6">
         {/* Escalations Chart Section */}
-        <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-6 hover:shadow-lg hover:border-[#0085F7]/30 transition-all duration-300">
+        <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-6 hover:shadow-lg hover:border-brand/30 transition-all duration-300">
           <div className="mb-6">
             <h3 className="text-lg font-bold font-heading flex items-center gap-2">
               <AlertOctagon className="w-5 h-5 text-rose-500" />
@@ -327,8 +327,8 @@ export default function AccountManagerDashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#0f172a" }} dy={10} />
-                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#0f172a" }} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#262626" }} dy={10} />
+                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#262626" }} />
                 <Tooltip
                   contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)" }}
                   cursor={{ stroke: "#e5e7eb", strokeWidth: 2, strokeDasharray: "5 5" }}
@@ -342,7 +342,7 @@ export default function AccountManagerDashboard() {
         </div>
 
         {/* Company Profiles Chart */}
-        <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-6 hover:shadow-lg hover:border-[#0085F7]/30 transition-all duration-300">
+        <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-6 hover:shadow-lg hover:border-brand/30 transition-all duration-300">
           <div className="mb-6">
             <h3 className="text-lg font-bold font-heading flex items-center gap-2">
               <Briefcase className="w-5 h-5 text-primary" />
@@ -354,13 +354,13 @@ export default function AccountManagerDashboard() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={companyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
-                <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#0f172a" }} />
-                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#0f172a" }} width={100} />
+                <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#262626" }} />
+                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#262626" }} width={100} />
                 <Tooltip
                   cursor={{ fill: "#f3f4f6" }}
                   contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)" }}
                 />
-                <Bar dataKey="profiles" name="Profiles Added" fill="#0085F7" radius={[0, 6, 6, 0]} barSize={24} />
+                <Bar dataKey="profiles" name="Profiles Added" fill="#3982EA" radius={[0, 6, 6, 0]} barSize={24} />
               </BarChart>
             </ResponsiveContainer>
           </div>

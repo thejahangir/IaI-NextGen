@@ -123,7 +123,7 @@ export default function InterviewerPickupSchedule() {
               "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all",
               viewMode === 'cards' 
                 ? "bg-white text-slate-800 shadow-sm border border-slate-200/60" 
-                : "text-slate-900 hover:text-[#0085F7]"
+                : "text-slate-900 hover:text-brand-strong"
             )}
           >
             <LayoutGrid className="w-4 h-4" />
@@ -137,7 +137,7 @@ export default function InterviewerPickupSchedule() {
               "min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl font-bold transition-all",
               viewMode === 'grid' 
                 ? "bg-white text-slate-800 shadow-sm border border-slate-200/60" 
-                : "text-slate-900 hover:text-[#0085F7]"
+                : "text-slate-900 hover:text-brand-strong"
             )}
           >
             <List className="w-4 h-4" />
@@ -161,7 +161,7 @@ export default function InterviewerPickupSchedule() {
         <div className="bg-white rounded-3xl border border-border/50 p-12 text-center shadow-sm">
           <CalendarCheck className="mx-auto w-8 h-8 text-slate-300 mb-3" aria-hidden="true" />
           <p role={requests.error ? 'alert' : 'status'} className="font-medium text-slate-900">{requests.error || (requests.loading ? 'Loading interviews...' : 'No interviews need an interviewer right now.')}</p>
-          <button type="button" onClick={requests.reload} className="mt-3 text-sm font-bold text-[#0085F7] hover:underline underline-offset-4">{requests.error ? 'Try Again' : 'Check Again'}</button>
+          <button type="button" onClick={requests.reload} className="mt-3 text-sm font-bold text-brand-strong hover:underline underline-offset-4">{requests.error ? 'Try Again' : 'Check Again'}</button>
         </div>
       )}
 
@@ -175,10 +175,10 @@ export default function InterviewerPickupSchedule() {
                 <h2 id={`group-${group}`} className="text-sm font-bold text-slate-900 mb-3">{group} <span className="font-medium">({inGroup.length})</span></h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
                   {inGroup.map(interview => (
-                    <div key={interview.id} className={cn("bg-white rounded-3xl p-5 shadow-sm border border-border/50 hover:shadow-md hover:border-[#0085F7]/20 transition-all flex flex-col", clashWith(interview) && 'border-l-4 border-l-rose-400')}>
+                    <div key={interview.id} className={cn("bg-white rounded-3xl p-5 shadow-sm border border-border/50 hover:shadow-md hover:border-brand/20 transition-all flex flex-col", clashWith(interview) && 'border-l-4 border-l-rose-400')}>
                       <div className="space-y-2">
                         <p className="flex items-center gap-2 font-bold text-slate-900">
-                          <CalendarDays className="w-4 h-4 text-[#0085F7]" aria-hidden="true" />
+                          <CalendarDays className="w-4 h-4 text-brand-strong" aria-hidden="true" />
                           {dateText(interview.at)}
                         </p>
                         <p className="flex items-center gap-2 text-sm text-slate-900">
@@ -205,7 +205,7 @@ export default function InterviewerPickupSchedule() {
                         <button
                           type="button"
                           onClick={() => pickUp(interview)}
-                          className="min-h-9 py-1.5 px-4 text-sm flex-1 min-w-[10rem] inline-flex justify-center items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shadow-sm shadow-[#0085F7]/20"
+                          className="min-h-9 py-1.5 px-4 text-sm flex-1 min-w-[10rem] inline-flex justify-center items-center gap-2 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-colors shadow-sm shadow-brand/20"
                         >
                           <Hand className="w-4 h-4" aria-hidden="true" />
                           Pick Up Interview
@@ -213,7 +213,7 @@ export default function InterviewerPickupSchedule() {
                         <button
                           type="button"
                           onClick={() => openScope(interview)}
-                          className="min-h-9 py-1.5 px-4 text-sm inline-flex justify-center items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors"
+                          className="min-h-9 py-1.5 px-4 text-sm inline-flex justify-center items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors"
                           title="Check what this interview covers and if it fits you"
                         >
                           <Sparkles className="w-4 h-4" aria-hidden="true" />
@@ -308,14 +308,14 @@ export default function InterviewerPickupSchedule() {
                         <button
                           type="button"
                           onClick={() => openScope(interview)}
-                          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-[#0085F7] rounded-xl font-bold transition-colors"
+                          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors"
                         >
                           <Sparkles className="w-4 h-4" aria-hidden="true" />
                           Quick Check
                         </button>
                         <button 
                           onClick={() => pickUp(interview)}
-                          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-1.5 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-[#0085F7]/20"
+                          className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-1.5 bg-brand hover:bg-brand/90 text-white rounded-xl font-bold transition-all shadow-sm shadow-brand/20"
                         >
                           <Hand className="w-4 h-4" />
                           Pick Up

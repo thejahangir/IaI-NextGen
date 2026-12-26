@@ -386,7 +386,7 @@ export default function SuperAdminInterviews() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <button 
                 onClick={handleReset}
-                className="flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 bg-[#00A94B] text-white text-sm font-bold rounded-xl shadow-sm hover:bg-[#00A94B]/90 transition-all active:scale-95"
+                className="flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 bg-brand text-white text-sm font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-all active:scale-95"
               >
                 <RotateCcw className="w-4 h-4" />
                 Reset
@@ -478,7 +478,7 @@ export default function SuperAdminInterviews() {
                       {item.rawStatus === "scheduled" && !item.interviewerId && (
                         <button
                           onClick={() => setMatching({ id: item.id, scheduledAt: item.scheduledAt, primarySkill: item.primarySkill })}
-                          className="p-1.5 rounded-lg bg-blue-50 text-[#0085F7] hover:bg-[#0085F7] hover:text-white transition-colors"
+                          className="p-1.5 rounded-lg bg-blue-50 text-brand-strong hover:bg-brand hover:text-white transition-colors"
                           title="Find a Matching Interviewer"
                           aria-label={`Find a matching interviewer for ${item.shortId}`}
                         >
@@ -721,7 +721,7 @@ export default function SuperAdminInterviews() {
                   <div className="col-span-1 sm:col-span-2 md:col-span-3 pt-4 border-t border-border/50">
                     <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Meeting Link</p>
                     {selectedInterview.meetingLink ? (
-                      <a href={selectedInterview.meetingLink} target="_blank" rel="noreferrer" className="text-sm font-medium text-[#0085F7] hover:underline flex items-center gap-2">
+                      <a href={selectedInterview.meetingLink} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand-strong hover:underline flex items-center gap-2">
                         <Video className="w-4 h-4" />
                         {selectedInterview.meetingLink}
                       </a>

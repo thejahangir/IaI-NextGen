@@ -426,14 +426,14 @@ export default function VendorRecruiterDashboard() {
                   dataKey="name"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 12, fill: "#0f172a", fontWeight: 600 }}
+                  tick={{ fontSize: 12, fill: "#262626", fontWeight: 600 }}
                   dy={10}
                 />
                 <YAxis
                   allowDecimals={false}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 12, fill: "#0f172a", fontWeight: 600 }}
+                  tick={{ fontSize: 12, fill: "#262626", fontWeight: 600 }}
                 />
                 <Tooltip
                   contentStyle={{
@@ -443,7 +443,7 @@ export default function VendorRecruiterDashboard() {
                   }}
                   cursor={{ fill: "#f8fafc" }}
                 />
-                <Bar dataKey="submissions" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Profiles Submitted" barSize={20} />
+                <Bar dataKey="submissions" fill="#3982EA" radius={[4, 4, 0, 0]} name="Profiles Submitted" barSize={20} />
                 <Bar dataKey="interviews" fill="#10b981" radius={[4, 4, 0, 0]} name="Interviews Scheduled" barSize={20} />
               </BarChart>
             </ResponsiveContainer>
@@ -561,7 +561,7 @@ export default function VendorRecruiterDashboard() {
                 </div>
                 <button
                   onClick={() => setIsTaskModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-[#0085F7] hover:bg-slate-100 rounded-xl transition-colors"
+                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

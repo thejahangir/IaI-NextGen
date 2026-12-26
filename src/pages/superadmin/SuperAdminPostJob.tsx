@@ -651,7 +651,7 @@ export default function SuperAdminPostJob() {
                   <button
                     type="button"
                     onClick={() => setAiVendorOpen(true)}
-                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0085F7] font-bold shrink-0"
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold shrink-0"
                   >
                     <Sparkles className="w-4 h-4" />
                     Match Vendors
