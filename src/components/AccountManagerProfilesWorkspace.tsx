@@ -49,7 +49,7 @@ import {
 import { SearchableSelect } from "./SearchableSelect";
 import { MoreMenu } from "./MoreMenu";
 import { HelperGroup } from "./AccountManagerAITools";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AdminBriefingCard, AdminTriagePanel } from "./SuperAdminAIComponents";
 import { PanelMemberSelect } from "./HiringTeamAITools";
 import {
@@ -167,7 +167,9 @@ export default function AccountManagerProfilesWorkspace({
   const [isSaving, setIsSaving] = useState(false);
   const [bannerMessage, setBannerMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams] = useSearchParams();
+  // A link such as ?q=JC-1001 opens the list already searched, for example "See Candidates" on a job.
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("q") || "");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [filterSkill, setFilterSkill] = useState("");
@@ -432,6 +434,15 @@ export default function AccountManagerProfilesWorkspace({
     setStatusUpdateData({ status: prof.status || "", nextFollowUp: "", comments: "" });
     setIsStatusModalOpen(true);
   };
+
+  /** Client's quick decision: opens the status form already filled, so they can add a reason and save. */
+  const openDecision = (prof: any, label: "Selected" | "Client Rejected") => {
+    setSelectedStatusProfile(prof);
+    setIsConfirmingStatusUpdate(false);
+    setStatusUpdateData({ status: label, nextFollowUp: "", comments: "" });
+    setIsStatusModalOpen(true);
+  };
+  const isDecided = (status: string) => /select|offer|hired|reject/i.test(status || "");
 
   const openHistoryModal = async (prof: any) => {
     setSelectedHistoryProfile(prof);
@@ -836,6 +847,9 @@ export default function AccountManagerProfilesWorkspace({
       <ExtraFilterChips filters={extraFilters} onChange={setExtraFilters} />
 
       {/* Grid / Table View Content */}
+      {isClient && compareIds.length === 0 && profiles.length > 1 && (
+        <p className="text-sm text-slate-900 -mb-2">Tick <span className="font-bold">Compare</span> on 2 to 4 candidates to see them side by side.</p>
+      )}
       {viewMode === "grid" ? (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
           <div className="overflow-x-auto min-h-[360px]">
@@ -903,6 +917,16 @@ export default function AccountManagerProfilesWorkspace({
                               />
                               Compare
                             </label>
+                          )}
+                          {isClient && !isDecided(prof.status) && (
+                            <>
+                              <button onClick={() => openDecision(prof, "Selected")} className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-all" title="Select" aria-label={`Select ${prof.name}`}>
+                                <ThumbsUp className="w-4 h-4" />
+                              </button>
+                              <button onClick={() => openDecision(prof, "Client Rejected")} className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-all" title="Reject" aria-label={`Reject ${prof.name}`}>
+                                <ThumbsDown className="w-4 h-4" />
+                              </button>
+                            </>
                           )}
                           <button
                             onClick={() => { setTriageProfile(prof); setTriageOpen(true); }}
@@ -1040,7 +1064,17 @@ export default function AccountManagerProfilesWorkspace({
                   )}
                 </div>
 
-                <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                {isClient && !isDecided(prof.status) && (
+                  <div className="mt-auto pt-3 flex gap-2">
+                    <button type="button" onClick={() => openDecision(prof, "Selected")} aria-label={`Select ${prof.name}`} className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1 rounded-xl font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100 transition-colors">
+                      <ThumbsUp className="w-3.5 h-3.5" aria-hidden="true" /> Select
+                    </button>
+                    <button type="button" onClick={() => openDecision(prof, "Client Rejected")} aria-label={`Reject ${prof.name}`} className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1 rounded-xl font-bold bg-rose-50 text-rose-700 border border-rose-100 hover:bg-rose-100 transition-colors">
+                      <ThumbsDown className="w-3.5 h-3.5" aria-hidden="true" /> Reject
+                    </button>
+                  </div>
+                )}
+                <div className={`${isClient && !isDecided(prof.status) ? "mt-3" : "mt-auto"} pt-3 border-t border-slate-100 flex items-center justify-between gap-2`}>
                   <div className="flex items-center gap-1.5" aria-label={prof.rating > 0 ? `Rated ${prof.rating.toFixed(1)} out of 5` : "Not rated yet"}>
                     {renderStars(prof.rating)}
                     {prof.rating > 0 && <span className="text-xs font-bold text-slate-900">{prof.rating.toFixed(1)}</span>}
@@ -1094,7 +1128,7 @@ export default function AccountManagerProfilesWorkspace({
         <div className="sticky bottom-4 z-40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-blue-100 shadow-lg">
           <p className="text-sm text-slate-700">
             <span className="font-bold">{compareProfiles.length} chosen:</span> {compareProfiles.map((p: any) => p.name).join(", ")}
-            {compareProfiles.length < 2 && <span className="text-slate-900"> · Choose at least 2 to compare.</span>}
+            {compareProfiles.length < 2 && <span className="text-slate-900"> Tick one more candidate to compare.</span>}
           </p>
           <div className="flex gap-2 shrink-0">
             <button type="button" onClick={() => setCompareIds([])} className="min-h-9 py-1.5 px-4 text-sm bg-slate-100 text-slate-900 font-bold rounded-xl hover:bg-slate-200 transition-all">
@@ -1410,7 +1444,7 @@ export default function AccountManagerProfilesWorkspace({
             >
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-800">Update Status</h2>
+                  <h2 className="text-xl font-bold text-slate-800">{isClient && statusUpdateData.status === "Selected" ? "Select Candidate" : isClient && statusUpdateData.status === "Client Rejected" ? "Reject Candidate" : "Update Status"}</h2>
                   <p className="text-sm font-bold text-slate-900 mt-0.5">
                     {selectedStatusProfile.name} • {selectedStatusProfile.primarySkill}
                   </p>

@@ -1,762 +1,120 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { 
-  Search, 
-  Plus, 
-  Trash2, 
-  Eye, 
-  X, 
-  ChevronLeft, 
-  ChevronRight,
-  RefreshCw,
-  LayoutGrid,
-  List,
-  Mail,
-  Phone,
-  Store,
-  Copy,
-  CheckCircle2,
-  CalendarDays,
-  AlertCircle
-} from "lucide-react";
+import { Mail, Phone, CalendarRange, Building2 } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
-import { useAuth } from "../../lib/auth";
-import { resolveClientCompany } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { AgencyScoreCard } from "../../components/HiringTeamAITools";
+import ClientPeoplePage, { type PersonItem, type Chip } from "../../components/ClientPeoplePage";
+
+const DAY = 86400000;
+const today = () => {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+};
+const dayOf = (s: string) => (s ? new Date(`${s}T00:00:00`).getTime() : NaN);
+const niceDate = (s: string) =>
+  s ? new Date(`${s}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+
+/** Contract state, from the start and end dates. */
+function contractChip(d: PersonItem): Chip | null {
+  const start = dayOf(d.startDate);
+  const end = dayOf(d.endDate);
+  const t = today();
+  if (Number.isNaN(end)) return null;
+  if (end < t) return { text: "Contract Ended", tone: "rose" };
+  if (!Number.isNaN(start) && start > t) return { text: "Starts Soon", tone: "slate" };
+  if (end - t <= 30 * DAY) return { text: "Ends Soon", tone: "amber" };
+  return { text: "Active", tone: "green" };
+}
+
+/** Candidates each vendor has sent, and how many were selected. */
+async function countCandidates(items: PersonItem[]) {
+  const { data, error } = await supabase.from("candidates").select("vendor_id, status").not("vendor_id", "is", null);
+  if (error) throw error;
+  const sent: Record<string, number> = {};
+  const picked: Record<string, number> = {};
+  for (const c of data ?? []) {
+    if (!c.vendor_id) continue;
+    sent[c.vendor_id] = (sent[c.vendor_id] ?? 0) + 1;
+    if (c.status === "hired") picked[c.vendor_id] = (picked[c.vendor_id] ?? 0) + 1;
+  }
+  const out: Record<string, string> = {};
+  for (const d of items) {
+    const s = sent[d.id] ?? 0;
+    out[d.id] = s === 0 ? "No candidates sent yet" : `${s} sent, ${picked[d.id] ?? 0} selected`;
+  }
+  return out;
+}
 
 export default function AnternClientVendors() {
-  const { user } = useAuth();
-  const [vendors, setVendors] = useState<any[]>([]);
-  const [clientCompanyId, setClientCompanyId] = useState<string | null>(null);
-  const [companyName, setCompanyName] = useState("Client Organization");
-  const [isLoading, setIsLoading] = useState(true);
-  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [viewMode, setViewMode] = useState<"card" | "grid">("card");
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 12;
-
-  // Modals
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false);
-  
-  // Form State
-  const [formData, setFormData] = useState({
-    id: "",
-    name: "",
-    email: "",
-    mobile: "",
-    startDate: "",
-    endDate: ""
-  });
-  
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-
-  const loadVendors = async () => {
-    setIsLoading(true);
-    try {
-      const [ctx, res] = await Promise.all([
-        resolveClientCompany(user?.id),
-        supabase
-          .from("vendors")
-          .select("id, name, email, phone, contract_start, contract_end")
-          .order("created_at", { ascending: false }),
-      ]);
-      if (res.error) throw res.error;
-      setClientCompanyId(ctx.companyId);
-      if (ctx.companyName) setCompanyName(ctx.companyName);
-      setVendors((res.data ?? []).map((v: any) => ({
+  return (
+    <ClientPeoplePage
+      title="Vendors"
+      intro="The hiring agencies that send you candidates."
+      singular="Vendor"
+      pluralWord="vendors"
+      icon={Building2}
+      table="vendors"
+      columns="id, name, email, phone, contract_start, contract_end, created_at"
+      fromRow={(v) => ({
         id: v.id,
-        name: v.name,
-        email: v.email,
+        name: v.name || "",
+        email: v.email || "",
         mobile: v.phone || "",
         startDate: v.contract_start || "",
         endDate: v.contract_end || "",
-      })));
-    } catch (err: any) {
-      setBanner({ type: "error", text: err?.message || "Failed to load vendors." });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadVendors();
-  }, [user?.id]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
-
-  const filteredVendors = vendors.filter(v => {
-    const term = searchTerm.toLowerCase();
-    return v.name.toLowerCase().includes(term) || v.email.toLowerCase().includes(term);
-  });
-
-  const totalPages = Math.ceil(filteredVendors.length / itemsPerPage);
-  const paginatedVendors = filteredVendors.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-
-  const handleReload = () => {
-    setSearchTerm("");
-    void loadVendors();
-  };
-
-  const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this vendor?")) {
-      const { error } = await supabase.from("vendors").delete().eq("id", id);
-      if (error) return;
-      setVendors(vendors.filter(v => v.id !== id));
-      setBanner({ type: "success", text: "Vendor removed." });
-    }
-  };
-
-  const handleCopyMobile = (vendorId: string, mobile: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(mobile);
-    setCopiedId(vendorId);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
-
-  const openViewModal = (vendor: any) => {
-    setFormData(vendor);
-    setFormErrors({});
-    setIsEditMode(true);
-    setIsModalOpen(true);
-  };
-
-  const openAddModal = () => {
-    setFormData({
-      id: "",
-      name: "",
-      email: "",
-      mobile: "",
-      startDate: "",
-      endDate: ""
-    });
-    setFormErrors({});
-    setIsEditMode(false);
-    setIsModalOpen(true);
-  };
-
-  const validateForm = () => {
-    const errors: Record<string, string> = {};
-    if (!formData.name.trim()) errors.name = "Name is required";
-    if (!formData.email.trim()) errors.email = "Email is required";
-    else if (!/^\S+@\S+\.\S+$/.test(formData.email)) errors.email = "Invalid email format";
-    if (!formData.mobile.trim()) errors.mobile = "Mobile is required";
-    if (!formData.startDate) errors.startDate = "Start Date is required";
-    if (!formData.endDate) errors.endDate = "End Date is required";
-    
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateForm()) return;
-    
-    const payload = {
-      company_id: clientCompanyId,
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.mobile.trim(),
-      contract_start: formData.startDate || null,
-      contract_end: formData.endDate || null,
-    };
-
-    if (isEditMode && formData.id) {
-      const { error } = await supabase.from("vendors").update(payload).eq("id", formData.id);
-      if (error) return;
-      setBanner({ type: "success", text: `Updated vendor ${formData.name.trim()}.` });
-    } else {
-      const { error } = await supabase.from("vendors").insert(payload);
-      if (error) return;
-      setBanner({ type: "success", text: `Added vendor ${formData.name.trim()}.` });
-    }
-    await loadVendors();
-    setIsModalOpen(false);
-  };
-
-  return (
-    <div className="w-full space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
-        <div>
-          <motion.h1 
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-2xl font-bold font-heading text-foreground"
-          >
-            Vendors
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-slate-900 mt-2 font-medium"
-          >
-            Manage and track third-party vendors and partners
-          </motion.p>
-        </div>
-      </div>
-
-      {banner && (
-        <div
-          className={`px-4 py-3 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
-            banner.type === "success"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-              : "bg-rose-50 border-rose-200 text-rose-700"
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            {banner.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-            {banner.text}
-          </span>
-          <button onClick={() => setBanner(null)} className="p-1 hover:opacity-70"><X className="w-4 h-4" /></button>
-        </div>
+      })}
+      toRow={(d, companyId) => ({
+        company_id: companyId,
+        name: d.name.trim(),
+        email: d.email.trim(),
+        phone: d.mobile.trim(),
+        contract_start: d.startDate || null,
+        contract_end: d.endDate || null,
+      })}
+      fields={[
+        { key: "name", label: "Agency Name", required: true, placeholder: "For example: TalentBridge" },
+        { key: "email", label: "Email", type: "email", required: true, placeholder: "contact@agency.com" },
+        { key: "mobile", label: "Mobile", type: "tel", required: true, placeholder: "+91 98765 43210" },
+        { key: "startDate", label: "Contract Start", type: "date", required: true },
+        { key: "endDate", label: "Contract End", type: "date", required: true },
+      ]}
+      validate={(d) => (d.startDate && d.endDate && d.endDate < d.startDate ? { endDate: "The end date must be after the start date." } : {})}
+      nameKey="name"
+      searchKeys={["name", "email"]}
+      searchHint="Search by agency name or email"
+      lines={(d) => [
+        { icon: Mail, text: d.email },
+        { icon: Phone, text: d.mobile },
+        { icon: CalendarRange, text: d.startDate || d.endDate ? `${niceDate(d.startDate) || "?"} to ${niceDate(d.endDate) || "?"}` : "" },
+      ]}
+      tableCols={[
+        { label: "Email", value: (d) => d.email },
+        { label: "Mobile", value: (d) => d.mobile },
+        { label: "Contract End", value: (d) => niceDate(d.endDate) },
+      ]}
+      chip={contractChip}
+      loadStats={countCandidates}
+      helpers={(items, companyName, loading) => (
+        <>
+          <AdminBriefingCard
+            title="Summary of your vendors"
+            subtitle="A short summary of your vendors, contracts ending soon and the skills they cover"
+            scope="antern_client_vendors"
+            summaryData={{
+              companyName,
+              totalVendors: items.length,
+              loading,
+              expiringWithin30Days: items
+                .filter((v) => {
+                  const diff = (dayOf(v.endDate) - today()) / DAY;
+                  return diff >= 0 && diff <= 30;
+                })
+                .map((v) => ({ name: v.name, endDate: v.endDate })),
+              expiredContracts: items.filter((v) => dayOf(v.endDate) < today()).map((v) => v.name),
+            }}
+          />
+          <AgencyScoreCard />
+        </>
       )}
-
-      <AdminBriefingCard
-        title="Summary of your vendors"
-        subtitle="A short summary of your vendors, contracts ending soon and the skills they cover"
-        scope="antern_client_vendors"
-        summaryData={{
-          companyName,
-          totalVendors: vendors.length,
-          loading: isLoading,
-          expiringWithin30Days: vendors
-            .filter((v) => {
-              if (!v.endDate) return false;
-              const diffDays = (new Date(v.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-              return diffDays >= 0 && diffDays <= 30;
-            })
-            .map((v) => ({ name: v.name, endDate: v.endDate })),
-          expiredContracts: vendors
-            .filter((v) => v.endDate && new Date(v.endDate).getTime() < Date.now())
-            .map((v) => v.name),
-        }}
-      />
-      <AgencyScoreCard />
-
-      {/* Toolbar / Filter Panel */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col xl:flex-row gap-4 xl:items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"
-      >
-        <div className="flex flex-col sm:flex-row gap-4 w-full xl:w-auto flex-1">
-          <div className="relative w-full sm:max-w-md shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
-            <input 
-              type="text"
-              placeholder="Search by vendor name or email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-11 pr-4 py-2 w-full bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 w-full xl:w-auto justify-end shrink-0 border-t xl:border-t-0 xl:border-l border-slate-100 pt-4 xl:pt-0 xl:pl-5">
-          <div className="flex bg-slate-100 p-1 rounded-xl">
-            <button
-              onClick={() => setViewMode("card")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
-              title="Card View"
-            >
-              <LayoutGrid className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
-              title="Grid View"
-            >
-              <List className="w-5 h-5" />
-            </button>
-          </div>
-          <button 
-            onClick={handleReload}
-            className="w-9 h-9 flex items-center justify-center bg-slate-100 text-slate-900 hover:text-brand-strong rounded-xl transition-all hover:bg-slate-200 shrink-0"
-            title="Reload Data"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-          <div className="w-px h-8 bg-slate-200 mx-1 hidden sm:block" />
-          <button 
-            onClick={openAddModal}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all flex-1 sm:flex-none"
-          >
-            <Plus className="w-5 h-5" />
-            Add Vendor
-          </button>
-        </div>
-      </motion.div>
-
-      {/* Grid / Table View Content */}
-      {viewMode === "grid" ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative z-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-900 font-bold border-b border-slate-200">
-                <tr>
-                  <th className="px-6 py-4">Vendor Name</th>
-                  <th className="px-6 py-4">Vendor Email</th>
-                  <th className="px-6 py-4">Vendor Mobile</th>
-                  <th className="px-6 py-4">Start Date</th>
-                  <th className="px-6 py-4">End Date</th>
-                  <th className="px-6 py-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                <AnimatePresence>
-                  {paginatedVendors.map((vendor, index) => (
-                    <motion.tr 
-                      key={vendor.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ delay: index * 0.03 }}
-                      className="hover:bg-slate-50/50 transition-colors group"
-                    >
-                      <td className="px-6 py-4 font-bold text-slate-800 max-w-[200px] truncate" title={vendor.name}>
-                        {vendor.name}
-                      </td>
-                      <td className="px-6 py-4 font-medium text-slate-900">
-                        {vendor.email}
-                      </td>
-                      <td className="px-6 py-4 font-medium text-slate-900">
-                        <div 
-                          className="flex items-center gap-2 group/copy cursor-pointer w-fit px-2 py-1 -ml-2 rounded-lg hover:bg-slate-100 transition-colors"
-                          onClick={(e) => handleCopyMobile(vendor.id, vendor.mobile, e)}
-                          title="Copy Mobile Number"
-                        >
-                          <span className="group-hover/copy:text-primary transition-colors">{vendor.mobile}</span>
-                          {copiedId === vendor.id ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5 opacity-0 group-hover/copy:opacity-100 transition-opacity text-slate-900 group-hover/copy:text-primary" />
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 font-medium text-slate-900">
-                        {vendor.startDate}
-                      </td>
-                      <td className="px-6 py-4 font-medium text-slate-900">
-                        {vendor.endDate}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => openViewModal(vendor)}
-                            className="p-1.5 rounded-lg text-blue-500 bg-blue-50 hover:bg-blue-100 transition-all"
-                            title="View / Edit"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(vendor.id)}
-                            className="p-1.5 rounded-lg text-rose-500 bg-rose-50 hover:bg-rose-100 transition-all"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  ))}
-                  {filteredVendors.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="px-6 py-8 text-center text-slate-900">
-                        No vendors found matching your search.
-                      </td>
-                    </tr>
-                  )}
-                </AnimatePresence>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 relative z-0">
-          <AnimatePresence>
-            {paginatedVendors.map((vendor, index) => (
-              <motion.div
-                key={vendor.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ delay: index * 0.05 }}
-                className="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow p-6 flex flex-col relative overflow-hidden"
-              >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-bl-full -z-10"></div>
-                
-                <div className="flex justify-between items-start mb-5">
-                  <div className="min-w-0 pr-4 flex-1">
-                    <h3 className="text-xl font-bold text-slate-800 truncate" title={vendor.name}>
-                      {vendor.name}
-                    </h3>
-                    <div 
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-900 mt-2 cursor-pointer group/copy hover:bg-slate-200 transition-colors"
-                      onClick={(e) => handleCopyMobile(vendor.id, vendor.mobile, e)}
-                      title="Copy Mobile"
-                    >
-                      <Phone className="w-3 h-3 text-slate-900" />
-                      {vendor.mobile}
-                      {copiedId === vendor.id ? (
-                        <CheckCircle2 className="w-3 h-3 text-green-500 ml-1" />
-                      ) : (
-                        <Copy className="w-3 h-3 opacity-0 group-hover/copy:opacity-100 transition-opacity ml-1 text-slate-900 group-hover/copy:text-slate-600" />
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      onClick={() => openViewModal(vendor)}
-                      className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 transition-all"
-                      title="View / Edit"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(vendor.id)}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition-all"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-3 mt-auto">
-                  <div className="flex items-center gap-3 text-sm text-slate-900 font-medium">
-                    <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                      <Mail className="w-4 h-4 text-slate-900" />
-                    </div>
-                    <span className="truncate">{vendor.email}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 mt-3">
-                    <div className="flex flex-col gap-1 text-xs font-medium text-slate-900">
-                      <span className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5"/> Start Date</span>
-                      <span className="text-slate-800 font-bold text-sm">{vendor.startDate}</span>
-                    </div>
-                    <div className="flex flex-col gap-1 text-xs font-medium text-slate-900 border-l border-slate-100 pl-3">
-                      <span className="flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5"/> End Date</span>
-                      <span className="text-slate-800 font-bold text-sm">{vendor.endDate}</span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-            {filteredVendors.length === 0 && (
-              <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-slate-100">
-                <p>No vendors found matching your search.</p>
-              </div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-
-      {/* Pagination Controls */}
-      {totalPages > 1 && filteredVendors.length > 0 && (
-        <motion.div 
-          layout
-          className="flex items-center justify-between bg-white px-4 py-3 sm:px-6 rounded-2xl border border-slate-200 shadow-sm mt-4 relative z-0"
-        >
-          <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm text-slate-900">
-                Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, filteredVendors.length)}</span> of{' '}
-                <span className="font-medium text-slate-900">{filteredVendors.length}</span> results
-              </p>
-            </div>
-            <div>
-              <nav className="isolate inline-flex -space-x-px rounded-xl shadow-sm" aria-label="Pagination">
-                <button
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="relative inline-flex items-center rounded-l-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
-                >
-                  <span className="sr-only">Previous</span>
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                
-                {[...Array(totalPages)].map((_, idx) => {
-                  const pageNumber = idx + 1;
-                  const isCurrent = pageNumber === currentPage;
-                  
-                  if (
-                    pageNumber === 1 || 
-                    pageNumber === totalPages || 
-                    (pageNumber >= currentPage - 1 && pageNumber <= currentPage + 1)
-                  ) {
-                    return (
-                      <button
-                        key={pageNumber}
-                        onClick={() => setCurrentPage(pageNumber)}
-                        className={`relative inline-flex items-center px-4 py-2 text-sm font-semibold ring-1 ring-inset ring-slate-200 focus:z-20 focus:outline-offset-0 transition-colors ${
-                          isCurrent 
-                            ? 'z-10 bg-primary text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary' 
-                            : 'text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {pageNumber}
-                      </button>
-                    );
-                  } else if (
-                    pageNumber === currentPage - 2 || 
-                    pageNumber === currentPage + 2
-                  ) {
-                    return (
-                      <span key={pageNumber} className="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-900 ring-1 ring-inset ring-slate-200 focus:outline-offset-0">
-                        ...
-                      </span>
-                    );
-                  }
-                  return null;
-                })}
-
-                <button
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="relative inline-flex items-center rounded-r-xl px-2 py-2 text-slate-900 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 focus:z-20 focus:outline-offset-0 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
-                >
-                  <span className="sr-only">Next</span>
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </nav>
-            </div>
-          </div>
-          
-          <div className="flex flex-1 justify-between sm:hidden items-center">
-            <button
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              className="relative inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <span className="text-sm font-medium text-slate-900">
-              {currentPage} / {totalPages}
-            </span>
-            <button
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              className="relative inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Add / Edit Modal */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsModalOpen(false)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-            />
-            
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-            >
-              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-800">
-                    {isEditMode ? "View / Edit Vendor" : "Add Vendor"}
-                  </h2>
-                  <p className="text-sm font-medium text-slate-900 mt-0.5">
-                    {isEditMode ? `Managing Vendor ID: ${formData.id}` : "Register a new vendor or partner"}
-                  </p>
-                </div>
-                <button 
-                  onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="p-6 overflow-y-auto">
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="block text-sm font-bold text-slate-700">Vendor Name</label>
-                        <AnimatePresence>
-                          {formErrors.name && (
-                            <motion.span 
-                              initial={{ opacity: 0, x: 10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              exit={{ opacity: 0, x: 10 }}
-                              className="text-[11px] text-rose-500 font-medium"
-                            >
-                              {formErrors.name}
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <input 
-                        type="text"
-                        value={formData.name}
-                        onChange={(e) => {
-                          setFormData({ ...formData, name: e.target.value });
-                          setFormErrors({ ...formErrors, name: "" });
-                        }}
-                        placeholder="Company Name"
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="block text-sm font-bold text-slate-700">Vendor Email</label>
-                        <AnimatePresence>
-                          {formErrors.email && (
-                            <motion.span 
-                              initial={{ opacity: 0, x: 10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              exit={{ opacity: 0, x: 10 }}
-                              className="text-[11px] text-rose-500 font-medium"
-                            >
-                              {formErrors.email}
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <input 
-                        type="email"
-                        value={formData.email}
-                        onChange={(e) => {
-                          setFormData({ ...formData, email: e.target.value });
-                          setFormErrors({ ...formErrors, email: "" });
-                        }}
-                        placeholder="contact@vendor.com"
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="block text-sm font-bold text-slate-700">Vendor Mobile</label>
-                        <AnimatePresence>
-                          {formErrors.mobile && (
-                            <motion.span 
-                              initial={{ opacity: 0, x: 10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              exit={{ opacity: 0, x: 10 }}
-                              className="text-[11px] text-rose-500 font-medium"
-                            >
-                              {formErrors.mobile}
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <input 
-                        type="tel"
-                        value={formData.mobile}
-                        onChange={(e) => {
-                          setFormData({ ...formData, mobile: e.target.value });
-                          setFormErrors({ ...formErrors, mobile: "" });
-                        }}
-                        placeholder="+91 9999999999"
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="block text-sm font-bold text-slate-700">Start Date</label>
-                        <AnimatePresence>
-                          {formErrors.startDate && (
-                            <motion.span 
-                              initial={{ opacity: 0, x: 10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              exit={{ opacity: 0, x: 10 }}
-                              className="text-[11px] text-rose-500 font-medium"
-                            >
-                              {formErrors.startDate}
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <input 
-                        type="date"
-                        value={formData.startDate}
-                        onChange={(e) => {
-                          setFormData({ ...formData, startDate: e.target.value });
-                          setFormErrors({ ...formErrors, startDate: "" });
-                        }}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                      />
-                    </div>
-                    
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <label className="block text-sm font-bold text-slate-700">End Date</label>
-                        <AnimatePresence>
-                          {formErrors.endDate && (
-                            <motion.span 
-                              initial={{ opacity: 0, x: 10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              exit={{ opacity: 0, x: 10 }}
-                              className="text-[11px] text-rose-500 font-medium"
-                            >
-                              {formErrors.endDate}
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                      </div>
-                      <input 
-                        type="date"
-                        value={formData.endDate}
-                        onChange={(e) => {
-                          setFormData({ ...formData, endDate: e.target.value });
-                          setFormErrors({ ...formErrors, endDate: "" });
-                        }}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-4 h-[42px] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-4 flex gap-3 mt-8 border-t border-slate-100">
-                    <button 
-                      type="button"
-                      onClick={() => setIsModalOpen(false)}
-                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors"
-                    >
-                      Cancel
-                    </button>
-                    <button 
-                      type="submit"
-                      className="min-h-9 py-1.5 px-4 text-sm flex-1 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors shadow-sm shadow-primary/20"
-                    >
-                      {isEditMode ? "Update Vendor" : "Save Vendor"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-    </div>
+    />
   );
 }
-
