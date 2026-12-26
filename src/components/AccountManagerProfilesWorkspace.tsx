@@ -33,6 +33,9 @@ import {
   Loader2,
   AlertCircle,
   Building2,
+  SlidersHorizontal,
+  UserPlus,
+  Inbox,
 } from "lucide-react";
 import { supabase, toLocalDateString, unwrapRel } from "@/lib/supabase";
 import {
@@ -44,6 +47,9 @@ import {
   updateCandidateStatusInDb,
 } from "../lib/portalData";
 import { SearchableSelect } from "./SearchableSelect";
+import { MoreMenu } from "./MoreMenu";
+import { HelperGroup } from "./AccountManagerAITools";
+import { Link } from "react-router-dom";
 import { AdminBriefingCard, AdminTriagePanel } from "./SuperAdminAIComponents";
 import { PanelMemberSelect } from "./HiringTeamAITools";
 import {
@@ -106,6 +112,38 @@ const mapLabelToCandidateDbStatus = (label: string): string => {
   return "In Progress";
 };
 
+/** Shown when the list is empty: a next step, not just "nothing found". */
+function EmptyProfiles({ loading, hasAny, onClear, addHref }: { loading: boolean; hasAny: boolean; onClear: () => void; addHref: string }) {
+  if (loading) {
+    return (
+      <div className="py-12 flex items-center justify-center gap-2 text-sm text-slate-900 bg-white rounded-2xl border border-slate-200">
+        <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading candidates...
+      </div>
+    );
+  }
+  return (
+    <div className="py-10 px-6 text-center bg-white rounded-2xl border border-slate-200">
+      <Inbox className="w-9 h-9 mx-auto text-slate-400" aria-hidden="true" />
+      <p className="mt-3 font-bold text-slate-900">{hasAny ? "No candidates match these filters" : "No candidates yet"}</p>
+      <p className="text-sm text-slate-900 mt-1">
+        {hasAny ? "Try fewer filters, or clear them to see everyone." : addHref ? "Add a candidate, or bring one in from a resume, and they will show here." : "Candidates will show here once they are added."}
+      </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {hasAny && (
+          <button type="button" onClick={onClear} className="min-h-9 py-1.5 px-4 text-sm font-bold rounded-xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 transition-colors">
+            Clear Filters
+          </button>
+        )}
+        {addHref && (
+          <Link to={addHref} className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 font-bold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+            <UserPlus className="w-4 h-4" aria-hidden="true" /> Add Candidate
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export interface AccountManagerProfilesWorkspaceProps {
   mode: "all" | "rating";
   actorName?: string;
@@ -139,6 +177,7 @@ export default function AccountManagerProfilesWorkspace({
   const [compareOpen, setCompareOpen] = useState(false);
 
   const [viewMode, setViewMode] = useState<"card" | "grid">("card");
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Pagination
@@ -619,6 +658,8 @@ export default function AccountManagerProfilesWorkspace({
     return Number((rated.reduce((s, p) => s + p.rating, 0) / rated.length).toFixed(2));
   }, [filteredProfiles]);
 
+  const moreFilterCount = [startDate, endDate, filterSkill].filter(Boolean).length + (isRated && mode !== "rating" ? 1 : 0);
+
   const pageTitle = mode === "rating" ? "View Ratings & Feedback" : "All Profiles";
   const pageSubtitle =
     mode === "rating"
@@ -666,7 +707,7 @@ export default function AccountManagerProfilesWorkspace({
         </div>
       )}
 
-      {/* AI summary Card */}
+      <HelperGroup>
       <AdminBriefingCard
         title={mode === "rating" ? "Summary of interview results" : "Summary of candidates and their status"}
         subtitle="A short summary of interview scores, shortlisted candidates and what to follow up first"
@@ -689,111 +730,107 @@ export default function AccountManagerProfilesWorkspace({
       />
 
       {extra}
+      </HelperGroup>
 
-      {/* Toolbar / Filter Panel */}
+      {/* Toolbar: one search box, the rest under More Filters */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"
+        className="flex flex-col gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm relative z-20"
       >
-        {!isClient && (
-          <PlainSearchBox
-            skills={skillsList}
-            statuses={statusOptions}
-            onApply={(f) => {
-              setSearchTerm(f.search);
-              setFilterSkill(f.skill);
-              setStartDate(f.from);
-              setEndDate(f.to);
-              setIsRated(f.ratedOnly || mode === "rating");
-              setExtraFilters({ status: f.status, minRating: f.minRating, minExperience: f.minExperience });
-            }}
-          />
-        )}
-        <div className="flex flex-col lg:flex-row gap-4 lg:items-center">
-          <div className="relative w-full lg:w-64 shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-900" />
-            <input
-              type="text"
-              placeholder="Search name, company, job..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-11 pr-4 py-2 w-full bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
-            />
+        <PlainSearchBox
+          smart={!isClient}
+          query={searchTerm}
+          onQueryChange={setSearchTerm}
+          skills={skillsList}
+          statuses={statusOptions}
+          onApply={(f) => {
+            setSearchTerm(f.search);
+            setFilterSkill(f.skill);
+            setStartDate(f.from);
+            setEndDate(f.to);
+            setIsRated(f.ratedOnly || mode === "rating");
+            setExtraFilters({ status: f.status, minRating: f.minRating, minExperience: f.minExperience });
+            if (f.skill || f.from || f.to) setShowMoreFilters(true);
+          }}
+        >
+          <button
+            type="button"
+            aria-expanded={showMoreFilters}
+            onClick={() => setShowMoreFilters((v) => !v)}
+            className={`min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl font-bold border transition-colors shrink-0 ${showMoreFilters ? "bg-blue-50 border-blue-100 text-brand-strong" : "bg-white border-slate-200 text-slate-900 hover:bg-slate-50"}`}
+          >
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            More Filters
+            {moreFilterCount > 0 && <span className="text-xs px-1.5 rounded-md bg-primary text-primary-foreground">{moreFilterCount}</span>}
+          </button>
+          <div className="flex bg-slate-100 p-1 rounded-xl shrink-0" role="group" aria-label="View">
+            <button
+              type="button"
+              onClick={() => setViewMode("card")}
+              aria-pressed={viewMode === "card"}
+              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
+              title="Card View"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              aria-pressed={viewMode === "grid"}
+              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
+              title="List View"
+            >
+              <List className="w-4 h-4" />
+            </button>
           </div>
+          <button
+            type="button"
+            onClick={handleReload}
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-900 font-bold rounded-xl hover:bg-slate-200 transition-all shrink-0"
+            title="Clear filters and reload"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+            Reset
+          </button>
+        </PlainSearchBox>
 
-          <div className="flex flex-col sm:flex-row gap-4 flex-1">
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary h-[42px]"
-              title="Start Date"
-            />
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-xl px-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary h-[42px]"
-              title="End Date"
-            />
-
-            <div className="w-full sm:w-48 relative z-50">
+        {showMoreFilters && (
+          <div className="flex flex-wrap items-end gap-3 pt-3 border-t border-slate-100">
+            <label className="flex flex-col gap-1 text-xs font-bold text-slate-900">
+              From
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-40 bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary h-[42px]"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-bold text-slate-900">
+              To
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-40 bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary h-[42px]"
+              />
+            </label>
+            <div className="flex flex-col gap-1 text-xs font-bold text-slate-900 w-full sm:w-52">
+              Primary Skill
               <SearchableSelect
                 value={filterSkill}
                 onChange={setFilterSkill}
-                options={[
-                  { value: "", label: "All Primary Skills" },
-                  ...skillsList.map((s) => ({ value: s, label: s })),
-                ]}
+                options={[{ value: "", label: "All Primary Skills" }, ...skillsList.map((sk) => ({ value: sk, label: sk }))]}
                 placeholder="Primary Skill"
                 className="h-[42px]"
               />
             </div>
-
-            <label className="flex items-center gap-2 cursor-pointer group h-[42px] px-2">
-              <div className="relative flex items-center justify-center">
-                <input
-                  type="checkbox"
-                  checked={isRated}
-                  onChange={(e) => setIsRated(e.target.checked)}
-                  className="peer sr-only"
-                />
-                <div className="w-5 h-5 border-2 border-slate-300 rounded text-primary flex items-center justify-center transition-colors peer-checked:bg-primary peer-checked:border-primary">
-                  {isRated && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
-                </div>
-              </div>
-              <span className="text-sm font-semibold text-slate-700 group-hover:text-primary transition-colors">Rated</span>
+            <label className="flex items-center gap-2 cursor-pointer h-[42px] px-2">
+              <input type="checkbox" checked={isRated} onChange={(e) => setIsRated(e.target.checked)} className="w-4 h-4 accent-[var(--color-brand)]" />
+              <span className="text-sm font-semibold text-slate-900">Rated Only</span>
             </label>
           </div>
-
-          <div className="flex items-center gap-3 shrink-0 border-t lg:border-t-0 lg:border-l border-slate-100 pt-4 lg:pt-0 lg:pl-5">
-            <div className="flex bg-slate-100 p-1 rounded-xl">
-              <button
-                onClick={() => setViewMode("card")}
-                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "card" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
-                title="Card View"
-              >
-                <LayoutGrid className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => setViewMode("grid")}
-                className={`p-2 rounded-lg flex items-center justify-center transition-all ${viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-900 hover:text-brand-strong"}`}
-                title="Grid View"
-              >
-                <List className="w-5 h-5" />
-              </button>
-            </div>
-            <button
-              onClick={handleReload}
-              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-slate-100 text-slate-900 font-bold rounded-xl hover:bg-slate-200 transition-all"
-              title="Reset Filters & Reload"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-              <span className="hidden xl:inline">Reset</span>
-            </button>
-          </div>
-        </div>
+        )}
       </motion.div>
 
       <ExtraFilterChips filters={extraFilters} onChange={setExtraFilters} />
@@ -898,8 +935,14 @@ export default function AccountManagerProfilesWorkspace({
                   ))}
                   {filteredProfiles.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-6 py-10 text-center text-slate-900">
-                        {isLoading ? "Loading candidate profiles..." : "No profiles found matching your search."}
+                      <td colSpan={6} className="p-4">
+                        <EmptyProfiles
+                  loading={isLoading}
+                  hasAny={profiles.length > 0}
+                  onClear={handleReload}
+                  addHref={scopePrefix === "account_manager" ? "/dashboard/account-manager/company/add-profiles" : ""}
+                  
+                />
                       </td>
                     </tr>
                   )}
@@ -997,16 +1040,12 @@ export default function AccountManagerProfilesWorkspace({
                   )}
                 </div>
 
-                <div className="mt-auto pt-2 border-t border-slate-100 flex items-center justify-between">
-                  {prof.rating > 0 ? (
-                    <div className="flex items-center gap-1 text-rose-500 text-[11px] font-bold">
-                      <Star className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
-                      {prof.rating.toFixed(1)}
-                    </div>
-                  ) : (
-                    <span className="text-[10px] font-semibold text-slate-900">Unrated</span>
-                  )}
-                  <div className="flex items-center gap-0.5">
+                <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5" aria-label={prof.rating > 0 ? `Rated ${prof.rating.toFixed(1)} out of 5` : "Not rated yet"}>
+                    {renderStars(prof.rating)}
+                    {prof.rating > 0 && <span className="text-xs font-bold text-slate-900">{prof.rating.toFixed(1)}</span>}
+                  </div>
+                  <div className="flex items-center gap-1.5">
                     {isClient && (
                       <label className="inline-flex items-center gap-1 px-1.5 text-[11px] font-bold text-slate-900 cursor-pointer" title="Choose up to 4 candidates to compare">
                         <input
@@ -1019,19 +1058,32 @@ export default function AccountManagerProfilesWorkspace({
                         Compare
                       </label>
                     )}
-                    <button onClick={() => { setTriageProfile(prof); setTriageOpen(true); }} className="p-1.5 rounded-md text-purple-500 hover:bg-purple-50 transition-all" title="Candidate check"><Sparkles className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openViewModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-blue-500 hover:bg-blue-50 transition-all" title="View Details"><Eye className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openFeedbackModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-amber-500 hover:bg-amber-50 transition-all" title="Feedback Report"><Star className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openScheduleModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-teal-600 hover:bg-teal-50 transition-all" title="Schedule / Reschedule"><CalendarClock className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openStatusModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-indigo-500 hover:bg-indigo-50 transition-all" title="Update Status"><FileEdit className="w-3.5 h-3.5" /></button>
-                    <button onClick={() => openHistoryModal(prof)} className="p-1.5 rounded-md text-slate-900 hover:text-brand-strong hover:bg-slate-100 transition-all" title="View History"><History className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => openViewModal(prof)} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-xl font-bold bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors">
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Details
+                    </button>
+                    <MoreMenu
+                      small
+                      items={[
+                        { label: "Candidate Check", icon: Sparkles, onClick: () => { setTriageProfile(prof); setTriageOpen(true); } },
+                        { label: "Feedback Report", icon: Star, onClick: () => openFeedbackModal(prof) },
+                        { label: "Schedule or Move", icon: CalendarClock, onClick: () => openScheduleModal(prof) },
+                        { label: "Update Status", icon: FileEdit, onClick: () => openStatusModal(prof) },
+                        { label: "History", icon: History, onClick: () => openHistoryModal(prof) },
+                      ]}
+                    />
                   </div>
                 </div>
               </motion.div>
             ))}
             {filteredProfiles.length === 0 && (
-              <div className="col-span-full py-12 text-center text-slate-900 bg-white rounded-3xl border border-slate-100">
-                <p>{isLoading ? "Loading candidate profiles..." : "No profiles found matching your search."}</p>
+              <div className="col-span-full">
+                <EmptyProfiles
+                  loading={isLoading}
+                  hasAny={profiles.length > 0}
+                  onClear={handleReload}
+                  addHref={scopePrefix === "account_manager" ? "/dashboard/account-manager/company/add-profiles" : ""}
+                  
+                />
               </div>
             )}
           </AnimatePresence>

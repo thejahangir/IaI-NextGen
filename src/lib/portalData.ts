@@ -331,6 +331,8 @@ export interface PostingWithMetrics {
     related: number;
     applied: number;
     shortlisted: number;
+    /** Applications marked Selected or Hired. */
+    selected: number;
   };
 }
 
@@ -358,6 +360,7 @@ export async function fetchPostingsWithMetrics(): Promise<PostingWithMetrics[]> 
     const shortlisted = jobApps.filter((a) =>
       ['Interview Scheduled', 'Selected'].includes(a.status)
     ).length;
+    const selected = jobApps.filter((a) => ['Selected', 'Hired'].includes(a.status)).length;
     const primarySkill = row.skills?.[0] ?? '';
     const related = cands.filter((c: any) => {
       const skl = unwrapRel<{ name: string }>(c.skill);
@@ -389,7 +392,7 @@ export async function fetchPostingsWithMetrics(): Promise<PostingWithMetrics[]> 
       description: row.description ?? '',
       status: statusMapped,
       rawStatus: row.status,
-      metrics: { related, applied, shortlisted },
+      metrics: { related, applied, shortlisted, selected },
     };
   });
 }
@@ -587,6 +590,8 @@ export interface EscalationRecord {
   interviewId: string;
   escalatedBy: string;
   escalatedDate: string;
+  /** When it was raised, as a full time. */
+  escalatedAt: string;
 }
 
 const ESC_LABEL: Record<EscalationStatus, EscalationRecord['status']> = {
@@ -627,6 +632,7 @@ export async function fetchEscalationsList(): Promise<EscalationRecord[]> {
       interviewId: row.interview_id ?? '',
       escalatedBy: assignee?.full_name ?? 'Account Manager',
       escalatedDate: row.created_at ? row.created_at.slice(0, 10) : '',
+      escalatedAt: row.created_at ?? '',
     };
   });
 }

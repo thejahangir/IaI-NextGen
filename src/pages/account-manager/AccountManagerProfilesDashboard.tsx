@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion } from "motion/react";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
-import { WhyNotSelectedCard } from "../../components/AccountManagerAITools";
+import { HelperGroup, WhyNotSelectedCard } from "../../components/AccountManagerAITools";
 import { Search, RotateCcw, FileText, CalendarCheck, Star, Building2, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
@@ -19,6 +19,7 @@ export default function AccountManagerProfilesDashboard() {
   const [localRecruiterFilters, setLocalRecruiterFilters] = useState<Record<string, string>>({});
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [showQuiet, setShowQuiet] = useState(false);
 
   const loadPipeline = async (from = dateFrom, to = dateTo) => {
     if (!supabase) {
@@ -104,8 +105,17 @@ export default function AccountManagerProfilesDashboard() {
         profilesScheduled: activeRecruiters.reduce((s, r) => s + r.scheduled, 0),
         profilesRated: activeRecruiters.reduce((s, r) => s + r.rated, 0),
       };
-    }).filter((x): x is NonNullable<typeof x> => Boolean(x));
+    })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      // Busiest first, so the companies with work are at the top.
+      .sort((a, b) => b.profilesReceived + b.profilesScheduled - (a.profilesReceived + a.profilesScheduled) || a.companyName.localeCompare(b.companyName));
   }, [data, filterCompany, filterRecruiter, localRecruiterFilters]);
+
+  const isQuiet = (x: { profilesReceived: number; profilesScheduled: number; profilesRated: number }) => x.profilesReceived + x.profilesScheduled + x.profilesRated === 0;
+  const quietCount = filteredData.filter(isQuiet).length;
+  // A chosen company always shows, even with no profiles.
+  const shownData = showQuiet || filterCompany ? filteredData : filteredData.filter((x) => !isQuiet(x));
+  const maxReceived = Math.max(1, ...filteredData.map((x) => x.profilesReceived));
 
   // KPI Calculations based on filtered data
   const stats = useMemo(() => {
@@ -142,7 +152,7 @@ export default function AccountManagerProfilesDashboard() {
         <p className="text-muted-foreground mt-1">Overview of candidate profiles across companies.</p>
       </div>
 
-      {/* Summary of client candidates */}
+      <HelperGroup>
       <AdminBriefingCard
         title="Summary of client candidates"
         subtitle="A short summary of new profiles, ratings and how many get selected"
@@ -160,6 +170,7 @@ export default function AccountManagerProfilesDashboard() {
       />
 
       <WhyNotSelectedCard />
+      </HelperGroup>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -175,7 +186,7 @@ export default function AccountManagerProfilesDashboard() {
               <FileText className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Total Received</p>
+              <p className="text-xs font-bold text-slate-900 mb-0.5">Total Received</p>
               <h3 className="text-2xl font-black text-foreground">{stats.received}</h3>
             </div>
           </div>
@@ -193,7 +204,7 @@ export default function AccountManagerProfilesDashboard() {
               <CalendarCheck className="w-5 h-5 text-purple-600" />
             </div>
             <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Profiles Scheduled</p>
+              <p className="text-xs font-bold text-slate-900 mb-0.5">Profiles Scheduled</p>
               <h3 className="text-2xl font-black text-foreground">{stats.scheduled}</h3>
             </div>
           </div>
@@ -211,7 +222,7 @@ export default function AccountManagerProfilesDashboard() {
               <Star className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Profiles Rated</p>
+              <p className="text-xs font-bold text-slate-900 mb-0.5">Profiles Rated</p>
               <h3 className="text-2xl font-black text-foreground">{stats.rated}</h3>
             </div>
           </div>
@@ -279,7 +290,7 @@ export default function AccountManagerProfilesDashboard() {
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground font-medium">Loading numbers...</p>
           </div>
-        ) : filteredData.map((item, index) => {
+        ) : shownData.map((item, index) => {
           const scheduledPercent = calculatePercentage(item.profilesScheduled, item.profilesReceived);
           const ratedPercent = calculatePercentage(item.profilesRated, item.profilesScheduled);
 
@@ -336,19 +347,21 @@ export default function AccountManagerProfilesDashboard() {
                 {/* Received */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600 uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600">
                       <FileText className="w-3.5 h-3.5" />
                       Received
                     </div>
                     <span className="text-sm font-black text-foreground">{item.profilesReceived}</span>
                   </div>
-                  <div className="h-2 w-full bg-blue-500 rounded-full overflow-hidden" />
+                  <div className="h-2 w-full bg-blue-100 rounded-full overflow-hidden" title="Compared with the busiest company">
+                    <div className="h-full bg-blue-500 rounded-full transition-all duration-1000 ease-out" style={{ width: `${calculatePercentage(item.profilesReceived, maxReceived)}%` }} />
+                  </div>
                 </div>
 
                 {/* Scheduled */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-purple-600 uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-purple-600">
                       <CalendarCheck className="w-3.5 h-3.5" />
                       Scheduled
                     </div>
@@ -368,7 +381,7 @@ export default function AccountManagerProfilesDashboard() {
                 {/* Rated */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600">
                       <Star className="w-3.5 h-3.5" />
                       Rated
                     </div>
@@ -390,13 +403,26 @@ export default function AccountManagerProfilesDashboard() {
           );
         })}
 
-        {filteredData.length === 0 && (
-          <div className="bg-white p-12 rounded-3xl border border-dashed border-border flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
-              <Building2 className="w-8 h-8 text-muted-foreground" />
+        {!loading && shownData.length === 0 && (
+          <div className="bg-white p-10 rounded-2xl border border-dashed border-border flex flex-col items-center justify-center text-center">
+            <div className="w-14 h-14 bg-secondary rounded-2xl flex items-center justify-center mb-3">
+              <Building2 className="w-7 h-7 text-slate-900" />
             </div>
-            <h3 className="text-lg font-bold text-foreground">No data found</h3>
-            <p className="text-muted-foreground mt-1 max-w-sm">There are no profiles matching your search criteria.</p>
+            <h3 className="text-lg font-bold text-foreground">{!filteredData.length ? "No companies match" : dateFrom || dateTo ? "No profiles in these dates" : "No profiles yet"}</h3>
+            <p className="text-slate-900 mt-1 max-w-sm">{!filteredData.length ? "Try another company or recruiter, or press Reset." : dateFrom || dateTo ? "None of the companies got profiles, interviews or ratings in this time. Try wider dates." : "No company has profiles, interviews or ratings yet. They show here as soon as candidates are added."}</p>
+          </div>
+        )}
+
+        {!loading && !filterCompany && quietCount > 0 && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              aria-expanded={showQuiet}
+              onClick={() => setShowQuiet((v) => !v)}
+              className="min-h-9 py-1.5 px-4 text-sm font-bold rounded-xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 transition-colors"
+            >
+              {showQuiet ? "Hide Companies With No Profiles" : `Show All ${filteredData.length} Companies`}
+            </button>
           </div>
         )}
       </motion.div>

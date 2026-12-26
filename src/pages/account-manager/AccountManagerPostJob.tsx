@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Plus, RotateCw, Edit, Users, AlertCircle, Briefcase, User, Eye, X, Calendar, MoreVertical, Trash2, Copy, Check, Sparkles, Loader2 } from "lucide-react";
+import { Search, RotateCcw, Plus, RotateCw, Edit, Users, AlertCircle, Briefcase, User, Eye, X, Calendar, MoreVertical, Trash2, Copy, Check, Sparkles, Loader2, ChevronDown, Inbox } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ApplicantsPanel from "../../components/ApplicantsPanel";
 import JobFormModal from "../../components/JobFormModal";
@@ -85,12 +85,17 @@ function JobActionMenu({ item, onView, onEdit, onAddVendor, onEscalation, onInte
 
   return (
     <>
-      <button 
+      <button
         ref={buttonRef}
+        type="button"
         onClick={toggleMenu}
-        className="p-2 text-muted-foreground hover:bg-secondary hover:text-foreground rounded-lg transition-colors"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-label={`More actions for ${item.jobCode}`}
+        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 font-bold rounded-xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 transition-colors"
       >
-        <MoreVertical className="w-5 h-5" />
+        More
+        <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
       
       {isOpen && typeof document !== 'undefined' && createPortal(
@@ -106,9 +111,6 @@ function JobActionMenu({ item, onView, onEdit, onAddVendor, onEscalation, onInte
           >
             <button onClick={() => { setIsOpen(false); onView(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
               <Eye className="w-4 h-4 text-primary" /> View Job
-            </button>
-            <button onClick={() => { setIsOpen(false); onEdit(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
-              <Edit className="w-4 h-4 text-primary" /> Edit Job
             </button>
 
             <button onClick={() => { setIsOpen(false); onAddVendor(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
@@ -306,6 +308,23 @@ export default function AccountManagerPostJob() {
     void loadJobEscalations(job);
   };
 
+  const emptyJobs = loading ? (
+    "Loading jobs..."
+  ) : error ? (
+    <span role="alert" className="text-red-600">{error}</span>
+  ) : (
+    <div className="py-4">
+      <Inbox className="w-8 h-8 mx-auto text-slate-400" aria-hidden="true" />
+      <p className="mt-2 font-bold text-slate-900">{jobs.length ? "No jobs match these filters" : "No jobs yet"}</p>
+      <p className="text-sm text-slate-900 mt-1">{jobs.length ? "Try another company or recruiter, or press Reset." : "Add the first job for one of your clients."}</p>
+      {jobs.length === 0 && (
+        <button type="button" onClick={handleAddJob} className="mt-3 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors">
+          <Plus className="w-4 h-4" aria-hidden="true" /> Add Job
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-6 relative">
       <div>
@@ -397,11 +416,11 @@ export default function AccountManagerPostJob() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
+        className="hidden md:block bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left whitespace-nowrap">
-            <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+            <thead className="text-xs text-slate-900 bg-secondary/50 border-b border-border/50">
               <tr>
                 <th className="px-6 py-4 font-bold">Job Code</th>
                 <th className="px-6 py-4 font-bold">Job Title</th>
@@ -444,6 +463,9 @@ export default function AccountManagerPostJob() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-center gap-2">
+                      <button type="button" onClick={() => handleEditJob(item)} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 font-bold rounded-xl bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors">
+                        <Edit className="w-3.5 h-3.5" aria-hidden="true" /> Edit
+                      </button>
                       <JobActionMenu 
                         item={item} 
                         onView={(job) => { setSelectedJob(job); setShowViewModal(true); }} 
@@ -458,8 +480,8 @@ export default function AccountManagerPostJob() {
               ))}
               {(data.length === 0 || error) && (
                 <tr>
-                  <td colSpan={8} className="px-6 py-8 text-center text-muted-foreground whitespace-normal">
-                    {loading ? "Loading jobs..." : error ? <span role="alert" className="text-red-600">{error}</span> : "No jobs found."}
+                  <td colSpan={8} className="px-6 py-8 text-center text-slate-900 whitespace-normal">
+                    {emptyJobs}
                   </td>
                 </tr>
               )}
@@ -467,6 +489,48 @@ export default function AccountManagerPostJob() {
           </table>
         </div>
       </motion.div>
+
+      {/* On a phone each job is a card */}
+      <ul className="md:hidden space-y-3" aria-label="Jobs">
+        {data.map((item) => (
+          <li key={item.id} className="bg-white rounded-2xl border border-border/50 shadow-sm p-4 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900 leading-tight">{item.jobTitle}</p>
+                <p className="text-xs text-slate-900 mt-0.5">{item.jobCode} • {item.company}</p>
+              </div>
+              <span className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${getStatusBadgeClasses(statusText(item))}`}>{statusText(item)}</span>
+            </div>
+            <p className="text-xs text-slate-900">{item.jobType} • {item.primarySkill}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setApplicantsJob(item);
+                  setOpenings((n) => n + 1);
+                  setApplicantsOpen(true);
+                }}
+                className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 font-bold text-brand-strong bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors"
+              >
+                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                {counts.error ? "Applicants" : `${counts.items.find((c) => c.jobId === item.id)?.count ?? (counts.loading ? "..." : 0)} Applicants`}
+              </button>
+              <button type="button" onClick={() => handleEditJob(item)} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 font-bold rounded-xl bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors">
+                <Edit className="w-3.5 h-3.5" aria-hidden="true" /> Edit
+              </button>
+              <JobActionMenu
+                item={item}
+                onView={(job) => { setSelectedJob(job); setShowViewModal(true); }}
+                onEdit={(job) => handleEditJob(job)}
+                onAddVendor={(job) => void handleAddVendor(job)}
+                onEscalation={(job) => handleEscalation(job)}
+                onInterviewProcess={() => navigate("/dashboard/account-manager/company/add-profiles")}
+              />
+            </div>
+          </li>
+        ))}
+        {(data.length === 0 || error) && <li className="bg-white rounded-2xl border border-border/50 p-6 text-center text-sm">{emptyJobs}</li>}
+      </ul>
 
       {/* View Details Modal */}
       <AnimatePresence>
@@ -660,7 +724,7 @@ export default function AccountManagerPostJob() {
 
                 <div className="border border-border/50 rounded-xl overflow-hidden bg-white">
                   <table className="w-full text-sm text-left">
-                    <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+                    <thead className="text-xs text-slate-900 bg-secondary/50 border-b border-border/50">
                       <tr>
                         <th className="px-6 py-4 font-bold">Vendor Name</th>
                         <th className="px-6 py-4 font-bold">Email ID</th>
@@ -873,7 +937,7 @@ export default function AccountManagerPostJob() {
                 <div className="bg-white border border-border/50 rounded-xl overflow-hidden shadow-sm">
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left whitespace-nowrap">
-                      <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+                      <thead className="text-xs text-slate-900 bg-secondary/50 border-b border-border/50">
                         <tr>
                           <th className="px-6 py-4 font-bold">Follow Up Dt</th>
                           <th className="px-6 py-4 font-bold">Status</th>

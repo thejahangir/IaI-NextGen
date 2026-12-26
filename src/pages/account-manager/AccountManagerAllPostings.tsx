@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { 
@@ -24,19 +25,50 @@ import {
   Sparkles,
   Loader2,
   UserPlus,
-  Mail
+  Mail,
+  ArrowRight,
+  Inbox,
 } from "lucide-react";
+import { MoreMenu } from "../../components/MoreMenu";
 import { cn } from "@/lib/utils";
 import { fetchPostingsWithMetrics, fetchEscalationsList, fetchLookupOptions, appendAuditHistory } from "../../lib/portalData";
 import { supabase } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
-import { ClientUpdatePanel, FindCandidatesPanel, JobsAtRiskCard, type PostingRef } from "../../components/AccountManagerAITools";
+import { ClientUpdatePanel, FindCandidatesPanel, HelperGroup, JobsAtRiskCard, type PostingRef } from "../../components/AccountManagerAITools";
 
 const STATUS_COLORS = {
   "Open": "bg-emerald-50 text-emerald-600 border-emerald-200",
   "On-Hold": "bg-amber-50 text-amber-600 border-amber-200",
   "Closed": "bg-slate-100 text-slate-900 border-slate-200",
 };
+
+/** A small three-step line: candidates sent, interviewed and selected for one job. */
+function JobProgress({ sent, interviewed, selected }: { sent: number; interviewed: number; selected: number }) {
+  const steps = [
+    { label: "Sent", n: sent },
+    { label: "Interviewed", n: interviewed },
+    { label: "Selected", n: selected },
+  ];
+  const top = Math.max(sent, 1);
+  return (
+    <div className="grid grid-cols-3 gap-2" aria-label={`${sent} sent, ${interviewed} interviewed, ${selected} selected`}>
+      {steps.map((st, i) => (
+        <div key={st.label}>
+          <div className="flex items-baseline justify-between gap-1">
+            <span className="text-[11px] font-semibold text-slate-900">{st.label}</span>
+            <span className="text-sm font-bold text-slate-900">{st.n}</span>
+          </div>
+          <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className={cn("h-full rounded-full", i === 0 ? "bg-primary" : i === 1 ? "bg-brand-yellow" : "bg-emerald-500")}
+              style={{ width: `${Math.min(100, Math.round((st.n / top) * 100))}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function AccountManagerAllPostings() {
   const [postings, setPostings] = useState<any[]>([]);
@@ -53,6 +85,14 @@ export default function AccountManagerAllPostings() {
   const [filterSkill, setFilterSkill] = useState("");
   const [filterJobCode, setFilterJobCode] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  // Set by the company links on My Profile.
+  const [params, setParams] = useSearchParams();
+  const filterCompany = params.get("company") ?? "";
+  const clearCompany = () => {
+    const next = new URLSearchParams(params);
+    next.delete("company");
+    setParams(next, { replace: true });
+  };
   
   // Status Update Modal state
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
@@ -121,7 +161,7 @@ export default function AccountManagerAllPostings() {
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterSkill, filterJobCode, filterStatus]);
+  }, [searchTerm, filterSkill, filterJobCode, filterStatus, filterCompany]);
   
   // Modal state
   const [selectedPosting, setSelectedPosting] = useState<any>(null);
@@ -204,7 +244,8 @@ export default function AccountManagerAllPostings() {
     const matchSkill = filterSkill ? p.skills.includes(filterSkill) : true;
     const matchJobCode = filterJobCode ? p.id === filterJobCode : true;
     const matchStatus = filterStatus ? p.status === filterStatus : true;
-    return matchSearch && matchSkill && matchJobCode && matchStatus;
+    const matchCompany = filterCompany ? p.companyName === filterCompany : true;
+    return matchSearch && matchSkill && matchJobCode && matchStatus && matchCompany;
   });
 
   // Extract unique skills and job codes for dropdowns
@@ -225,6 +266,7 @@ export default function AccountManagerAllPostings() {
         </div>
       </div>
 
+      <HelperGroup>
       <AdminBriefingCard
         title="Summary of job postings"
         subtitle="Find stuck job openings, skills that are hard to fill, and jobs that need action."
@@ -240,6 +282,7 @@ export default function AccountManagerAllPostings() {
       />
 
       <JobsAtRiskCard />
+      </HelperGroup>
 
       {/* Filter Panel */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-4 items-center">
@@ -280,39 +323,78 @@ export default function AccountManagerAllPostings() {
           />
         </div>
 
-        <div className="relative w-full sm:w-36 shrink-0">
-          <SearchableSelect
-            value={filterStatus}
-            onChange={setFilterStatus}
-            placeholder="Status"
-            options={[
-              { value: "", label: "All Statuses" },
-              { value: "Open", label: "Open" },
-              { value: "On-Hold", label: "On-Hold" },
-              { value: "Closed", label: "Closed" }
-            ]}
-            className="h-[42px]"
-          />
-        </div>
-
         <div className="flex gap-2 w-full sm:w-auto shrink-0 ml-auto">
-          <button 
-            onClick={() => {
-              setSearchTerm("");
-              setFilterSkill("");
-              setFilterJobCode("");
-              setFilterStatus("");
-            }}
-            className="w-[42px] shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-xl flex justify-center items-center transition-colors" 
-            title="Reload Data"
+          {(searchTerm || filterSkill || filterJobCode || filterStatus || filterCompany) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setFilterSkill("");
+                setFilterJobCode("");
+                setFilterStatus("");
+                clearCompany();
+              }}
+              className="min-h-9 py-1.5 px-4 text-sm font-bold rounded-xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 transition-colors"
+            >
+              Clear Filters
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void loadPostings()}
+            className="w-9 h-9 shrink-0 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-brand-strong rounded-xl flex justify-center items-center transition-colors"
+            title="Reload"
+            aria-label="Reload"
           >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-          <button className="min-h-9 py-1.5 px-4 text-sm bg-primary text-white font-bold rounded-xl flex justify-center items-center shadow-sm hover:bg-primary/90 transition-colors">
-            Search
+            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
           </button>
         </div>
       </div>
+
+      {/* Status tabs with counts */}
+      <div className="flex flex-wrap items-center gap-2">
+        {filterCompany && (
+          <button
+            type="button"
+            onClick={clearCompany}
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl font-bold bg-blue-50 border border-blue-100 text-brand-strong hover:bg-blue-100 transition-colors"
+          >
+            Company: {filterCompany}
+            <X className="w-4 h-4" aria-hidden="true" />
+            <span className="sr-only">Remove This Filter</span>
+          </button>
+        )}
+        <div role="tablist" aria-label="Job Status" className="flex flex-wrap items-center gap-2">
+        {(["", "Open", "On-Hold", "Closed"] as const).map((st) => {
+          const n = postings.filter((p) => (!st || p.status === st) && (!filterCompany || p.companyName === filterCompany)).length;
+          const on = filterStatus === st;
+          return (
+            <button
+              key={st || "all"}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setFilterStatus(st)}
+              className={cn(
+                "min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold border transition-colors inline-flex items-center gap-2",
+                on ? "bg-primary text-primary-foreground border-primary" : "bg-white text-slate-900 border-slate-200 hover:border-primary/50"
+              )}
+            >
+              {st === "" ? "All" : st === "On-Hold" ? "On Hold" : st}
+              <span className={cn("text-xs px-1.5 rounded-md", on ? "bg-white/20" : "bg-slate-100")}>{n}</span>
+            </button>
+          );
+        })}
+        </div>
+      </div>
+
+      {!loading && filteredPostings.length === 0 && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center">
+          <Inbox className="w-9 h-9 mx-auto text-slate-400" aria-hidden="true" />
+          <p className="mt-3 font-bold text-slate-900">{postings.length === 0 ? "No jobs yet" : "No jobs match these filters"}</p>
+          <p className="text-sm text-slate-900 mt-1">{postings.length === 0 ? "Jobs posted for your clients will show here." : "Try another status or clear the filters."}</p>
+        </div>
+      )}
 
       {/* Postings Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -323,127 +405,109 @@ export default function AccountManagerAllPostings() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.05 }}
-              className="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+              className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col"
             >
-              {/* Card Header */}
-              <div className="p-5 pb-3 border-b border-slate-50 relative">
-                <div className="absolute top-0 right-0 w-24 h-24 bg-blue-50/50 rounded-bl-full -z-10"></div>
-                <div className="flex justify-between items-start gap-3 mb-1.5">
-                  <h3 
-                    className="text-base font-bold text-slate-800 leading-tight truncate"
-                    title={posting.title}
-                  >
+              {/* Card header: title, status, code and company */}
+              <div className="p-5 pb-3 border-b border-slate-100">
+                <div className="flex justify-between items-start gap-3">
+                  <h3 className="text-base font-bold text-slate-900 leading-tight line-clamp-2" title={posting.title}>
                     {posting.title}
                   </h3>
-                  
-                  {/* Status Button */}
-                  <div className="relative group shrink-0">
-                    <button
-                      onClick={() => {
-                        setSelectedStatusPosting(posting);
-                        setUpdateStatusVal(posting.status);
-                        setAssignee("");
-                        setStatusComments("");
-                        setIsStatusModalOpen(true);
-                      }}
-                      className={cn(
-                        "flex items-center gap-1.5 pl-2.5 pr-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer hover:opacity-80 transition-opacity",
-                        STATUS_COLORS[posting.status as keyof typeof STATUS_COLORS]
-                      )}
-                    >
-                      {posting.status}
-                      <ChevronDown className="w-3 h-3 opacity-70" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedStatusPosting(posting);
+                      setUpdateStatusVal(posting.status);
+                      setAssignee("");
+                      setStatusComments("");
+                      setIsStatusModalOpen(true);
+                    }}
+                    title="Change Status"
+                    className={cn(
+                      "shrink-0 flex items-center gap-1 pl-2.5 pr-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer hover:opacity-80 transition-opacity",
+                      STATUS_COLORS[posting.status as keyof typeof STATUS_COLORS]
+                    )}
+                  >
+                    {posting.status === "On-Hold" ? "On Hold" : posting.status}
+                    <ChevronDown className="w-3 h-3 opacity-70" />
+                  </button>
                 </div>
-                <div className="flex items-center text-[11px] font-medium text-slate-900">
-                  <span className="bg-slate-100 px-1.5 py-0.5 rounded-md text-slate-900">{posting.id}</span>
-                </div>
+                <p className="mt-1.5 text-xs text-slate-900 flex flex-wrap items-center gap-2">
+                  <span className="bg-slate-100 px-1.5 py-0.5 rounded-md font-medium">{posting.id}</span>
+                  {posting.companyName && <span className="font-semibold">{posting.companyName}</span>}
+                </p>
               </div>
 
-              {/* Card Body */}
-              <div className="p-5 flex-1 flex flex-col space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-0.5">
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
-                      <User className="w-3 h-3" /> Posted By
-                    </span>
-                    <p className="text-sm font-medium text-slate-700">{posting.postedBy}</p>
-                  </div>
-                  <div className="space-y-0.5">
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
-                      <Calendar className="w-3 h-3" /> Posted On
-                    </span>
-                    <p className="text-sm font-medium text-slate-700">{posting.postedOn}</p>
-                  </div>
-                  <div className="space-y-0.5">
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
-                      <Briefcase className="w-3 h-3" /> Designation
-                    </span>
-                    <p className="text-sm font-medium text-slate-700">{posting.designation}</p>
-                  </div>
-                  <div className="space-y-0.5">
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
-                      <Clock className="w-3 h-3" /> Experience
-                    </span>
-                    <p className="text-sm font-medium text-slate-700">{posting.experience}</p>
-                  </div>
+              {/* Card body */}
+              <div className="p-5 flex-1 flex flex-col gap-4">
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-900">
+                  <span className="inline-flex items-center gap-1"><User className="w-3.5 h-3.5" aria-hidden="true" /> {posting.postedBy}</span>
+                  <span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5" aria-hidden="true" /> {posting.postedOn}</span>
+                  <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" aria-hidden="true" /> {posting.experience}</span>
                 </div>
 
-                <div className="space-y-1.5">
-                  <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-900 uppercase tracking-wider">
-                    <BookOpen className="w-3 h-3" /> Skills
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {posting.skills.map(skill => (
-                      <span key={skill} className="px-2 py-0.5 bg-slate-50 border border-slate-100 text-slate-900 text-[10px] font-bold rounded-md">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                <div className="flex flex-wrap gap-1.5" aria-label="Skills">
+                  {posting.skills.map((skill: string) => (
+                    <span key={skill} className="px-2 py-0.5 bg-slate-50 border border-slate-200 text-slate-900 text-[11px] font-bold rounded-md">
+                      {skill}
+                    </span>
+                  ))}
                 </div>
 
-                <div className="pt-3 mt-auto flex items-center gap-2">
-                  <button 
-                    onClick={() => {
-                      setSelectedSummaryPosting(posting);
-                      setIsSummaryModalOpen(true);
-                      void loadSummaryForPosting(posting);
-                    }}
-                    className="min-h-9 py-1.5 px-4 text-sm flex-1 flex items-center justify-center gap-2 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-xl font-bold transition-all"
-                  >
-                    <FileCheck className="w-4 h-4" />
-                    Summary
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openModal(posting)}
-                    className="min-h-9 py-1.5 px-4 text-sm bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl font-bold transition-colors shrink-0 inline-flex items-center gap-1"
-                    title="Manage escalations for this posting"
-                  >
-                    <AlertCircle className="w-4 h-4" />
-                    Escalate
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {posting.status !== "Closed" && (
-                  <button
-                    type="button"
-                    onClick={() => setFindFor(refOf(posting))}
-                    className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors"
-                  >
-                    <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                    Find Candidates
-                  </button>
+                {/* Progress: sent, interviewed, selected */}
+                <JobProgress sent={posting.metrics?.applied ?? 0} interviewed={posting.metrics?.shortlisted ?? 0} selected={posting.metrics?.selected ?? 0} />
+
+                <div className="pt-1 mt-auto flex items-center gap-2">
+                  {posting.status !== "Closed" ? (
+                    <button
+                      type="button"
+                      onClick={() => setFindFor(refOf(posting))}
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl font-bold transition-colors"
+                    >
+                      <UserPlus className="w-4 h-4" aria-hidden="true" />
+                      Find Candidates
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSummaryPosting(posting);
+                        setIsSummaryModalOpen(true);
+                        void loadSummaryForPosting(posting);
+                      }}
+                      className="min-h-9 py-1.5 px-4 text-sm flex-1 inline-flex items-center justify-center gap-2 bg-blue-50 text-brand-strong hover:bg-blue-100 rounded-xl font-bold transition-colors"
+                    >
+                      <FileCheck className="w-4 h-4" aria-hidden="true" />
+                      Summary
+                    </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setUpdateFor(refOf(posting))}
-                    className="min-h-7 py-1 px-3 text-xs flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors"
-                  >
-                    <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                    Client Update
-                  </button>
+                  <MoreMenu
+                    items={[
+                      {
+                        label: "Summary",
+                        icon: FileCheck,
+                        hidden: posting.status === "Closed",
+                        onClick: () => {
+                          setSelectedSummaryPosting(posting);
+                          setIsSummaryModalOpen(true);
+                          void loadSummaryForPosting(posting);
+                        },
+                      },
+                      { label: "Client Update", icon: Mail, onClick: () => setUpdateFor(refOf(posting)) },
+                      {
+                        label: "Change Status",
+                        icon: Target,
+                        onClick: () => {
+                          setSelectedStatusPosting(posting);
+                          setUpdateStatusVal(posting.status);
+                          setAssignee("");
+                          setStatusComments("");
+                          setIsStatusModalOpen(true);
+                        },
+                      },
+                      { label: "Escalate", icon: AlertCircle, danger: true, onClick: () => openModal(posting) },
+                    ]}
+                  />
                 </div>
               </div>
             </motion.div>

@@ -14,6 +14,9 @@ import {
   Calendar,
   Briefcase,
   Loader2,
+  ArrowRight,
+  CheckCircle2,
+  Inbox,
 } from "lucide-react";
 import {
   AreaChart,
@@ -30,7 +33,8 @@ import {
 import { motion } from "motion/react";
 import { supabase, toLocalDateString, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
-import { ClientsNeedMeCard } from "../../components/AccountManagerAITools";
+import { ClientsNeedMeCard, HelperGroup, loadNeedsToday } from "../../components/AccountManagerAITools";
+import { useAuth } from "../../lib/auth";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
@@ -62,7 +66,51 @@ function getDefaultRange() {
   };
 }
 
+const QUICK_RANGES = [
+  { label: "Today", days: 0 },
+  { label: "This Week", days: -1 },
+  { label: "This Month", days: -2 },
+  { label: "Last 30 Days", days: 30 },
+] as const;
+
+/** Start and end dates for a quick choice. -1 = since Monday, -2 = since the 1st of the month. */
+function quickRange(days: number) {
+  const end = new Date();
+  const start = new Date();
+  if (days === -1) start.setDate(end.getDate() - ((end.getDay() + 6) % 7));
+  else if (days === -2) start.setDate(1);
+  else start.setDate(end.getDate() - days);
+  return { startDate: toLocalDateString(start), endDate: toLocalDateString(end) };
+}
+
+/** Shown in place of a chart that has nothing to draw. */
+function ChartEmpty({ text }: { text: string }) {
+  return (
+    <div className="h-full flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 text-center px-4">
+      <Inbox className="w-8 h-8 text-slate-400" aria-hidden="true" />
+      <p className="text-sm font-medium text-slate-900">{text}</p>
+      <p className="text-xs text-slate-900">Try a wider date range above.</p>
+    </div>
+  );
+}
+
+type NeedsToday = Awaited<ReturnType<typeof loadNeedsToday>>;
+
 export default function AccountManagerDashboard() {
+  const { user } = useAuth();
+  const [needs, setNeeds] = useState<NeedsToday | null>(null);
+  const [needsError, setNeedsError] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    loadNeedsToday(user?.email)
+      .then((n) => live && setNeeds(n))
+      .catch(() => live && setNeedsError(true));
+    return () => {
+      live = false;
+    };
+  }, [user?.email]);
+
   const navigate = useNavigate();
   const defaults = getDefaultRange();
   const [draftRange, setDraftRange] = useState(defaults);
@@ -70,11 +118,11 @@ export default function AccountManagerDashboard() {
   const [loading, setLoading] = useState(true);
 
   const [metrics, setMetrics] = useState<MetricItem[]>([
-    { title: "No of profiles Added", value: "0", icon: Users, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/all-profiles" },
-    { title: "No of Interviews Scheduled", value: "0", icon: CalendarPlus, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/all-profiles" },
-    { title: "No of Interviews Rated", value: "0", icon: Star, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/view-rating" },
-    { title: "Self Registered Candidates", value: "0", icon: UserPlus, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/add-profiles" },
-    { title: "No of Companies Profiles Added", value: "0", icon: Building, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/profiles-dashboard" },
+    { title: "Profiles Added", value: "0", icon: Users, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/all-profiles" },
+    { title: "Interviews Scheduled", value: "0", icon: CalendarPlus, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/all-profiles" },
+    { title: "Interviews Rated", value: "0", icon: Star, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/view-rating" },
+    { title: "Self-Registered Candidates", value: "0", icon: UserPlus, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/add-profiles" },
+    { title: "Companies Added", value: "0", icon: Building, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/profiles-dashboard" },
     { title: "Rejected Candidates", value: "0", icon: UserX, trend: "0.0%", positive: true, href: "/dashboard/account-manager/company/all-profiles" },
     { title: "Escalations", value: "0", icon: AlertOctagon, trend: "0.0%", positive: true, href: "/dashboard/account-manager/client-escalation" },
     { title: "Today's Interviews", value: "0", icon: CalendarClock, trend: "Today", positive: true, href: "/dashboard/account-manager/company/all-profiles" },
@@ -155,11 +203,11 @@ export default function AccountManagerDashboard() {
     const escTrend = calcTrend(escs.length, prevEscs.length);
 
     setMetrics([
-      { title: "No of profiles Added", value: cands.length.toLocaleString(), icon: Users, ...calcTrend(cands.length, prevCands.length), href: "/dashboard/account-manager/company/all-profiles" },
-      { title: "No of Interviews Scheduled", value: inRangeIntvs.length.toLocaleString(), icon: CalendarPlus, ...calcTrend(inRangeIntvs.length, prevIntvs.length), href: "/dashboard/account-manager/company/all-profiles" },
-      { title: "No of Interviews Rated", value: ratedIntvs.length.toLocaleString(), icon: Star, ...calcTrend(ratedIntvs.length, prevRatedIntvs.length), href: "/dashboard/account-manager/company/view-rating" },
-      { title: "Self Registered Candidates", value: selfReg.length.toLocaleString(), icon: UserPlus, ...calcTrend(selfReg.length, prevSelfReg.length), href: "/dashboard/account-manager/company/add-profiles" },
-      { title: "No of Companies Profiles Added", value: comps.length.toLocaleString(), icon: Building, ...calcTrend(comps.length, prevComps.length), href: "/dashboard/account-manager/company/profiles-dashboard" },
+      { title: "Profiles Added", value: cands.length.toLocaleString(), icon: Users, ...calcTrend(cands.length, prevCands.length), href: "/dashboard/account-manager/company/all-profiles" },
+      { title: "Interviews Scheduled", value: inRangeIntvs.length.toLocaleString(), icon: CalendarPlus, ...calcTrend(inRangeIntvs.length, prevIntvs.length), href: "/dashboard/account-manager/company/all-profiles" },
+      { title: "Interviews Rated", value: ratedIntvs.length.toLocaleString(), icon: Star, ...calcTrend(ratedIntvs.length, prevRatedIntvs.length), href: "/dashboard/account-manager/company/view-rating" },
+      { title: "Self-Registered Candidates", value: selfReg.length.toLocaleString(), icon: UserPlus, ...calcTrend(selfReg.length, prevSelfReg.length), href: "/dashboard/account-manager/company/add-profiles" },
+      { title: "Companies Added", value: comps.length.toLocaleString(), icon: Building, ...calcTrend(comps.length, prevComps.length), href: "/dashboard/account-manager/company/profiles-dashboard" },
       { title: "Rejected Candidates", value: rejected.length.toLocaleString(), icon: UserX, trend: rejTrend.trend, positive: !rejTrend.positive || rejected.length === 0, href: "/dashboard/account-manager/company/all-profiles" },
       { title: "Escalations", value: escs.length.toLocaleString(), icon: AlertOctagon, trend: escTrend.trend, positive: !escTrend.positive || escs.length === 0, href: "/dashboard/account-manager/client-escalation" },
       { title: "Today's Interviews", value: todayIntvs.length.toLocaleString(), icon: CalendarClock, trend: "Today", positive: true, href: "/dashboard/account-manager/company/all-profiles" },
@@ -214,11 +262,68 @@ export default function AccountManagerDashboard() {
         </div>
       </div>
 
+      {/* Needs You Today: plain counts, each opening the page that fixes it */}
+      <section aria-labelledby="needs-title" className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm">
+        <h3 id="needs-title" className="text-lg font-bold font-heading">Needs You Today</h3>
+        {needsError ? (
+          <p role="alert" className="mt-2 text-sm text-rose-600">These counts could not be loaded. Check your connection and refresh the page.</p>
+        ) : !needs ? (
+          <p className="mt-2 text-sm text-slate-900 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin text-primary" /> Checking...</p>
+        ) : needs.openComplaints + needs.emptyJobs + needs.todayInterviews + needs.noInterviewer === 0 ? (
+          <p className="mt-2 text-sm font-medium text-emerald-700 flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> Nothing needs you right now.</p>
+        ) : (
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {[
+              { n: needs.openComplaints, one: "open complaint", many: "open complaints", to: "/dashboard/account-manager/client-escalation", action: "See Complaints", icon: AlertOctagon, tone: "text-rose-600 bg-rose-50" },
+              { n: needs.emptyJobs, one: "open job with no candidates", many: "open jobs with no candidates", to: "/dashboard/account-manager/postings", action: "Find Candidates", icon: Briefcase, tone: "text-amber-700 bg-amber-50" },
+              { n: needs.noInterviewer, one: "interview with no interviewer yet", many: "interviews with no interviewer yet", to: "/dashboard/account-manager/company/all-profiles", action: "See Interviews", icon: UserX, tone: "text-amber-700 bg-amber-50" },
+              { n: needs.todayInterviews, one: "interview today", many: "interviews today", to: "/dashboard/account-manager/company/all-profiles", action: "See Today", icon: CalendarClock, tone: "text-brand-strong bg-blue-50" },
+            ]
+              .filter((x) => x.n > 0)
+              .map((x) => (
+                <li key={x.one} className="flex-1 min-w-[260px] max-w-[520px] rounded-xl border border-slate-200 p-3 flex items-center gap-3">
+                  <span className={`p-2 rounded-lg shrink-0 ${x.tone}`}><x.icon className="w-4 h-4" /></span>
+                  <p className="flex-1 min-w-0 text-sm text-slate-900">
+                    <span className="font-bold">{x.n}</span> {x.n === 1 ? x.one : x.many}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate(x.to)}
+                    className="min-h-7 py-1 px-3 text-xs shrink-0 inline-flex items-center gap-1 rounded-xl font-bold bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors"
+                  >
+                    {x.action} <ArrowRight className="w-3 h-3" />
+                  </button>
+                </li>
+              ))}
+          </ul>
+        )}
+      </section>
+
       {/* Date Range Section */}
-      <div className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
         <div>
-          <h3 className="text-lg font-bold font-heading">Data Timeframe</h3>
-          <p className="text-sm text-muted-foreground">Showing live records from {appliedRange.startDate} to {appliedRange.endDate}.</p>
+          <h3 className="text-lg font-bold font-heading">Dates</h3>
+          <p className="text-sm text-muted-foreground">Showing {appliedRange.startDate} to {appliedRange.endDate}.</p>
+          <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label="Quick Dates">
+            {QUICK_RANGES.map((q) => {
+              const r = quickRange(q.days);
+              const on = r.startDate === appliedRange.startDate && r.endDate === appliedRange.endDate;
+              return (
+                <button
+                  key={q.label}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setDraftRange(r);
+                    setAppliedRange(r);
+                  }}
+                  className={`min-h-7 py-1 px-3 text-xs rounded-xl font-bold border transition-colors ${on ? "bg-primary text-primary-foreground border-primary" : "bg-white text-slate-900 border-slate-200 hover:border-primary/50"}`}
+                >
+                  {q.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div className="flex items-center bg-slate-50 border border-border/50 rounded-xl px-3 py-2 transition-all hover:border-primary/50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
@@ -246,7 +351,7 @@ export default function AccountManagerDashboard() {
         </div>
       </div>
 
-      {/* AI Account Portfolio Briefing */}
+      <HelperGroup>
       <AdminBriefingCard
         title="Summary of your accounts"
         subtitle="A short summary of how your clients are doing, how fast escalations are solved, and what to do first."
@@ -268,17 +373,20 @@ export default function AccountManagerDashboard() {
       />
 
       <ClientsNeedMeCard />
+      </HelperGroup>
 
-      {/* Metrics Grid */}
+      {/* Metrics Grid: each card opens the page with those records */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {metrics.map((metric, i) => (
-          <motion.div
+          <motion.button
+            type="button"
             key={metric.title}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
             onClick={() => navigate(metric.href)}
-            className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-brand/30 transition-all duration-300 relative overflow-hidden group cursor-pointer"
+            aria-label={`${metric.title}: ${loading ? "loading" : metric.value}. Open`}
+            className="text-left bg-white p-5 rounded-2xl border border-border/50 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-brand/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-all duration-300 relative overflow-hidden group cursor-pointer"
           >
             <div className="flex justify-between items-start mb-4">
               <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:scale-110 transition-transform">
@@ -297,9 +405,12 @@ export default function AccountManagerDashboard() {
               <h3 className="text-3xl font-black font-heading text-foreground tracking-tight">
                 {loading ? "—" : metric.value}
               </h3>
-              <p className="text-sm font-medium text-muted-foreground mt-1">{metric.title}</p>
+              <p className="text-sm font-medium text-muted-foreground mt-1 flex items-center justify-between gap-2">
+                {metric.title}
+                <ArrowRight className="w-4 h-4 text-brand-strong opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shrink-0" aria-hidden="true" />
+              </p>
             </div>
-          </motion.div>
+          </motion.button>
         ))}
       </div>
 
@@ -309,11 +420,14 @@ export default function AccountManagerDashboard() {
           <div className="mb-6">
             <h3 className="text-lg font-bold font-heading flex items-center gap-2">
               <AlertOctagon className="w-5 h-5 text-rose-500" />
-              Client Escalations vs Resolutions
+              Complaints Raised and Solved
             </h3>
-            <p className="text-sm text-muted-foreground">Tracking issue resolution efficiency</p>
+            <p className="text-sm text-muted-foreground">Complaints raised and solved on each day of the week</p>
           </div>
           <div className="h-[300px] w-full">
+            {!loading && escalationData.every((d) => d.escalated === 0 && d.resolved === 0) ? (
+              <ChartEmpty text="No complaints in these dates." />
+            ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={escalationData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
@@ -338,6 +452,7 @@ export default function AccountManagerDashboard() {
                 <Area type="monotone" dataKey="escalated" name="Escalated" stroke="#f43f5e" strokeWidth={3} fillOpacity={1} fill="url(#colorEscalated)" />
               </AreaChart>
             </ResponsiveContainer>
+            )}
           </div>
         </div>
 
@@ -348,9 +463,12 @@ export default function AccountManagerDashboard() {
               <Briefcase className="w-5 h-5 text-primary" />
               Top Companies by Profiles Added
             </h3>
-            <p className="text-sm text-muted-foreground">Most active client accounts</p>
+            <p className="text-sm text-muted-foreground">The clients with the most new profiles</p>
           </div>
           <div className="h-[300px] w-full">
+            {!loading && companyData.length === 0 ? (
+              <ChartEmpty text="No profiles were added in these dates." />
+            ) : (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={companyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
@@ -363,6 +481,7 @@ export default function AccountManagerDashboard() {
                 <Bar dataKey="profiles" name="Profiles Added" fill="#3982EA" radius={[0, 6, 6, 0]} barSize={24} />
               </BarChart>
             </ResponsiveContainer>
+            )}
           </div>
         </div>
       </div>
