@@ -80,6 +80,30 @@ export default function InterviewerProfile() {
   const [formName, setFormName] = useState('');
   const [formPrimarySkill, setFormPrimarySkill] = useState('');
   const [formSecondarySkills, setFormSecondarySkills] = useState<string[]>(['', '', '', '', '', '']);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  /** Opens the form empty, or filled in with a skill from "Skills in demand". */
+  const openAdd = (skill = '') => {
+    setEditingId(null);
+    setFormError('');
+    setAiRationale('');
+    setFormName(skill ? `${skill} Interviewer` : '');
+    setFormPrimarySkill(skill);
+    setFormSecondarySkills(['', '', '', '', '', '']);
+    if (skill && !skillOptions.some((o) => o.value === skill)) setSkillOptions((all) => [{ value: skill, label: skill }, ...all]);
+    setIsModalOpen(true);
+  };
+  const openEdit = (p: Profile) => {
+    setEditingId(p.id);
+    setFormError('');
+    setAiRationale('');
+    setFormName(p.profileName);
+    setFormPrimarySkill(p.primarySkill);
+    setFormSecondarySkills([...p.secondarySkills, '', '', '', '', '', ''].slice(0, 6));
+    setIsModalOpen(true);
+  };
   const [aiRationale, setAiRationale] = useState('');
   const suggestAI = useAI('Could not suggest profile skills right now. Please try again.');
 
@@ -145,20 +169,29 @@ export default function InterviewerProfile() {
 
   const handleSaveProfile = async () => {
     // Validate
-    if (!formName || !formPrimarySkill) {
-      alert("Profile Name and Primary Skill are required.");
+    if (!formName.trim() || !formPrimarySkill) {
+      setFormError('Add a profile name and a main skill.');
       return;
     }
-    const { error } = await supabase.from('interviewer_skill_profiles').insert({
-      account_id: user?.id || null,
+    if (saving) return;
+    setSaving(true);
+    setFormError('');
+    const fields = {
       profile_name: formName.trim(),
       primary_skill: formPrimarySkill,
-      secondary_skills: formSecondarySkills.filter(s => s !== ''),
-      interviews_count: 0,
-    });
-    if (error) return;
+      secondary_skills: [...new Set(formSecondarySkills.filter(s => s !== '' && s !== formPrimarySkill))],
+    };
+    const { error } = editingId
+      ? await supabase.from('interviewer_skill_profiles').update(fields).eq('id', editingId)
+      : await supabase.from('interviewer_skill_profiles').insert({ ...fields, account_id: user?.id || null, interviews_count: 0 });
+    setSaving(false);
+    if (error) {
+      setFormError('Could not save the profile. Check your connection and try again.');
+      return;
+    }
     await loadProfiles();
     setIsModalOpen(false);
+    setEditingId(null);
     
     // Reset form
     setFormName('');
@@ -176,9 +209,9 @@ export default function InterviewerProfile() {
     <div className="w-full space-y-6">
       {/* Header section with Title */}
       <div>
-        <h1 className="text-2xl font-bold font-heading text-foreground">Interviewer Profiles</h1>
+        <h1 className="text-2xl font-bold font-heading text-foreground">Profile</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Manage your interview profiles and specialized skill sets.
+          Your skill profiles. Candidates who booked these skills are shown to you first.
         </p>
       </div>
 
@@ -186,6 +219,7 @@ export default function InterviewerProfile() {
         requests={requests.items}
         loading={requests.loading || isReloading}
         mySkills={[...new Set<string>(profiles.flatMap((p) => [p.primarySkill, ...p.secondarySkills]).filter(Boolean))]}
+        onAdd={openAdd}
       />
 
       {/* Search & Action Panel */}
@@ -193,19 +227,18 @@ export default function InterviewerProfile() {
         <div className="flex flex-col md:flex-row gap-4 w-full xl:w-auto flex-1">
           {/* Search */}
           <div className="relative w-full md:w-80 shrink-0">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <label htmlFor="profile-search" className="sr-only">Search by profile name</label>
             <input 
-              type="text" 
-              placeholder="Search by Profile Name..."
+              id="profile-search"
+              type="search" 
+              placeholder="Search by profile name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0085F7]/20 focus:border-[#0085F7] transition-all"
             />
           </div>
           
-          <button className="min-h-9 py-1.5 px-4 text-sm self-center bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm transition-all md:w-auto w-full">
-            Search
-          </button>
         </div>
 
         {/* Action Buttons */}
@@ -247,8 +280,9 @@ export default function InterviewerProfile() {
           </button>
 
           <button 
-            onClick={() => setIsModalOpen(true)}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition-colors shadow-sm shrink-0"
+            type="button"
+            onClick={() => openAdd()}
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-colors shadow-sm shadow-[#0085F7]/20 shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add Profile
@@ -270,7 +304,6 @@ export default function InterviewerProfile() {
                   </div>
                   <div className="flex flex-col justify-center mt-1">
                     <h3 className="text-xl font-bold text-slate-800 leading-tight group-hover:text-[#0085F7] transition-colors line-clamp-1" title={profile.profileName}>{profile.profileName}</h3>
-                    <p className="text-xs text-slate-900 font-medium mt-1 uppercase tracking-wider">{profile.id}</p>
                   </div>
                 </div>
               </div>
@@ -278,7 +311,7 @@ export default function InterviewerProfile() {
               <div className="relative z-10 flex-1">
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
-                    <p className="text-xs font-bold text-slate-900 uppercase tracking-wider shrink-0">Primary Skill:</p>
+                    <p className="text-xs font-bold text-slate-900 shrink-0">Main skill:</p>
                     <span className="text-sm font-semibold text-[#0085F7]">
                       {profile.primarySkill}
                     </span>
@@ -286,7 +319,7 @@ export default function InterviewerProfile() {
 
                   {profile.secondarySkills.length > 0 && (
                     <div>
-                      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">Secondary Skills</p>
+                      <p className="text-xs font-bold text-slate-900 mb-2">Other skills</p>
                       <div className="flex flex-wrap gap-2">
                         {profile.secondarySkills.map((skill, idx) => (
                           <span key={idx} className="inline-flex px-2.5 py-1 bg-slate-50 text-slate-900 rounded-md text-xs font-semibold border border-slate-200">
@@ -305,7 +338,7 @@ export default function InterviewerProfile() {
                   <span className="text-xs font-bold">{profile.interviewsCount} Interviews</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 hover:bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-lg font-bold transition-colors">
+                  <button type="button" onClick={() => openEdit(profile)} className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 hover:bg-slate-100 text-slate-900 hover:text-[#0085F7] rounded-lg font-bold transition-colors">
                     <FileEdit className="w-3.5 h-3.5" />
                     Edit
                   </button>
@@ -325,8 +358,16 @@ export default function InterviewerProfile() {
               <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
                 <Search className="w-8 h-8 text-slate-300" />
               </div>
-              <h3 className="text-lg font-bold text-slate-700">No profiles found</h3>
-              <p className="text-slate-900 max-w-sm mt-1">Try different search words.</p>
+              <h3 className="text-lg font-bold text-slate-900">{isReloading && profiles.length === 0 ? 'Loading your profiles...' : profiles.length === 0 ? 'You have no skill profiles yet' : 'No profiles match your search'}</h3>
+              {!isReloading && (
+                <p className="text-slate-900 max-w-sm mt-1">{profiles.length === 0 ? 'Add the skills you can interview for. Candidates who booked them are shown to you.' : 'Try other words, or clear the search.'}</p>
+              )}
+              {!isReloading && profiles.length === 0 && (
+                <button type="button" onClick={() => openAdd()} className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold shadow-sm shadow-[#0085F7]/20">
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  Add Your First Profile
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -335,12 +376,12 @@ export default function InterviewerProfile() {
         <div className="bg-white rounded-3xl shadow-sm border border-border/50 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="text-xs text-slate-900 uppercase bg-slate-50/80 border-b border-border/50">
+              <thead className="text-xs text-slate-900 bg-slate-50/80 border-b border-border/50">
                 <tr>
-                  <th className="px-6 py-4 font-bold tracking-wider">Profile Name</th>
-                  <th className="px-6 py-4 font-bold tracking-wider">Primary Skill</th>
-                  <th className="px-6 py-4 font-bold tracking-wider">Secondary Skills</th>
-                  <th className="px-6 py-4 font-bold tracking-wider text-right">Actions</th>
+                  <th scope="col" className="px-6 py-4 font-bold">Profile Name</th>
+                  <th scope="col" className="px-6 py-4 font-bold">Main Skill</th>
+                  <th scope="col" className="px-6 py-4 font-bold">Other Skills</th>
+                  <th scope="col" className="px-6 py-4 font-bold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
@@ -349,7 +390,6 @@ export default function InterviewerProfile() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex flex-col">
                         <span className="font-bold text-slate-800 text-base group-hover:text-[#0085F7] transition-colors">{profile.profileName}</span>
-                        <span className="text-xs text-slate-900 mt-0.5">{profile.id}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -373,6 +413,9 @@ export default function InterviewerProfile() {
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button 
+                          type="button"
+                          onClick={() => openEdit(profile)}
+                          aria-label={`Edit ${profile.profileName}`}
                           className="inline-flex items-center justify-center p-2 bg-slate-100 text-slate-900 hover:bg-slate-200 hover:text-[#0085F7] rounded-lg transition-colors"
                           title="Edit Profile"
                         >
@@ -392,7 +435,7 @@ export default function InterviewerProfile() {
                 {filteredProfiles.length === 0 && (
                   <tr>
                     <td colSpan={4} className="px-6 py-12 text-center text-slate-900">
-                      No profiles found matching your criteria.
+                      {profiles.length === 0 ? 'You have no skill profiles yet. Use "Add Profile" to add one.' : 'No profiles match your search.'}
                     </td>
                   </tr>
                 )}
@@ -498,8 +541,8 @@ export default function InterviewerProfile() {
                     <Plus className="w-5 h-5" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold font-heading">Add New Profile</h2>
-                    <p className="text-xs text-slate-900 mt-0.5">Create a specialized interviewer profile</p>
+                    <h2 className="text-xl font-bold font-heading">{editingId ? 'Edit Profile' : 'Add New Profile'}</h2>
+                    <p className="text-xs text-slate-900 mt-0.5">A main skill and up to 6 other skills you can interview for</p>
                   </div>
                 </div>
                 <button 
@@ -524,7 +567,7 @@ export default function InterviewerProfile() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-2">Primary Skill <span className="text-rose-500">*</span></label>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">Main Skill <span className="text-rose-500">*</span></label>
                     <SearchableSelect
                       options={skillOptions}
                       value={formPrimarySkill}
@@ -532,7 +575,7 @@ export default function InterviewerProfile() {
                         setFormPrimarySkill(val);
                         setAiRationale('');
                       }}
-                      placeholder="Search and select primary skill..."
+                      placeholder="Search and choose the main skill..."
                       icon={<Briefcase className="w-4 h-4 text-slate-900" />}
                       className="h-[46px]"
                     />
@@ -569,7 +612,7 @@ export default function InterviewerProfile() {
                   <div className="mb-4">
                     <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                       <Layers className="w-4 h-4 text-[#0085F7]" />
-                      Secondary Skills
+                      Other Skills
                     </h4>
                     <p className="text-xs text-slate-900 mt-1">Add up to 6 additional skills (optional)</p>
                   </div>
@@ -585,7 +628,7 @@ export default function InterviewerProfile() {
                             options={skillOptions}
                             value={formSecondarySkills[idx]}
                             onChange={(val) => updateSecondarySkill(idx, val)}
-                            placeholder={`Secondary Skill ${idx + 1}...`}
+                            placeholder={`Skill ${idx + 1}...`}
                             className="h-11"
                           />
                         </div>
@@ -595,7 +638,8 @@ export default function InterviewerProfile() {
                 </div>
               </div>
 
-              <div className="p-6 bg-slate-50 border-t border-border/50 flex justify-end gap-3 rounded-b-3xl">
+              <div className="p-6 bg-slate-50 border-t border-border/50 flex flex-wrap items-center justify-end gap-3 rounded-b-3xl">
+                {formError && <p role="alert" className="mr-auto text-sm font-medium text-red-600">{formError}</p>}
                 <button 
                   onClick={() => setIsModalOpen(false)}
                   className="min-h-9 py-1.5 px-4 text-sm bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl font-bold transition-colors shadow-sm"
@@ -604,9 +648,10 @@ export default function InterviewerProfile() {
                 </button>
                 <button 
                   onClick={handleSaveProfile}
-                  className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-md shadow-[#0085F7]/20"
+                  disabled={saving}
+                  className="min-h-9 py-1.5 px-4 text-sm bg-[#0085F7] hover:bg-[#0085F7]/90 text-white rounded-xl font-bold transition-all shadow-md shadow-[#0085F7]/20 disabled:opacity-60"
                 >
-                  Save Profile
+                  {saving ? 'Saving...' : 'Save Profile'}
                 </button>
               </div>
             </motion.div>
