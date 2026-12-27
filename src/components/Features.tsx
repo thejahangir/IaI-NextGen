@@ -1,95 +1,35 @@
-import { motion } from "motion/react";
-import { 
-  ClipboardCheck, 
-  Users2, 
-  FilePieChart, 
-  CalendarClock, 
-  ShieldCheck, 
-  Globe2 
-} from "lucide-react";
+import { CalendarClock, ClipboardCheck, FileText, LifeBuoy, Sparkles, Video } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { homeCard } from "./homeLinks";
+
+const FEATURES = [
+  { icon: ClipboardCheck, title: "Same Format Every Time", desc: "Set questions and a scoring guide, so every candidate is judged the same way." },
+  { icon: FileText, title: "Full Interview Report", desc: "A rating out of 5 for each skill, with notes on what went well and what to work on." },
+  { icon: CalendarClock, title: "Easy Booking", desc: "Candidates pick a free time, and interviewers pick up interviews that match their skills." },
+  { icon: Video, title: "Online Interviews", desc: "Interviews happen on a video call, so people can join from anywhere." },
+  { icon: Sparkles, title: "Helpful Tools", desc: "Built-in helpers sum up results, draft messages and show what needs you today." },
+  { icon: LifeBuoy, title: "Complaints Followed Up", desc: "Raise a problem with any interview and our team tracks it until it is fixed." },
+];
 
 const Features = () => {
-  const features = [
-    {
-      icon: ClipboardCheck,
-      title: "Structured Interviews",
-      desc: "Standardized evaluation criteria and question sets ensure every candidate is assessed fairly and consistently.",
-      color: "from-emerald-500/20 to-emerald-500/5 text-emerald-600 dark:text-emerald-400"
-    },
-    {
-      icon: Users2,
-      title: "Expert Panel",
-      desc: "Access a global network of vetted technical experts from top companies like Google, Meta, and Amazon.",
-      color: "from-blue-500/20 to-blue-500/5 text-blue-600 dark:text-blue-400"
-    },
-    {
-      icon: FilePieChart,
-      title: "Detailed Reports",
-      desc: "Get a full interview report with scores, feedback and video highlights.",
-      color: "from-purple-500/20 to-purple-500/5 text-purple-600 dark:text-purple-400"
-    },
-    {
-      icon: CalendarClock,
-      title: "Scheduling Automation",
-      desc: "Our platform handles the complex coordination between candidates and interviewers automatically.",
-      color: "from-amber-500/20 to-amber-500/5 text-amber-600 dark:text-amber-400"
-    },
-    {
-      icon: ShieldCheck,
-      title: "Quality Assurance",
-      desc: "Every interview is monitored and reviewed to maintain the highest standards of technical evaluation.",
-      color: "from-rose-500/20 to-rose-500/5 text-rose-600 dark:text-rose-400"
-    },
-    {
-      icon: Globe2,
-      title: "Global Reach",
-      desc: "Interview candidates across any timezone with our distributed network of multi-lingual experts.",
-      color: "from-cyan-500/20 to-cyan-500/5 text-cyan-600 dark:text-cyan-400"
-    }
-  ];
-
   return (
-    <section className="py-24 relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] -z-10" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-accent/5 rounded-full blur-[120px] -z-10" />
-      
+    <section className="py-16 lg:py-24 bg-slate-50 border-y border-border/50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-20">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold mb-6"
-          >
-            CORE CAPABILITIES
-          </motion.div>
-          <h2 className="text-4xl lg:text-5xl font-extrabold font-heading mb-6 tracking-tight">Powerful Features for Modern Teams</h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto text-xl leading-relaxed">
-            Everything you need to build a world-class technical hiring process, all in one platform.
-          </p>
+        <div className="max-w-2xl">
+          <h2 className="text-3xl lg:text-4xl font-bold font-heading text-slate-900">Everything in one place</h2>
+          <p className="mt-3 text-lg text-slate-900 leading-relaxed">From booking the interview to making the decision, nothing has to leave the platform.</p>
         </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 px-4 sm:px-0">
-          {features.map((feature, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              whileHover={{ scale: 1.05, y: -10, transition: { duration: 0.3 } }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              className="group p-8 rounded-[2rem] bg-white/40 border border-white/40 backdrop-blur-md shadow-lg hover:shadow-2xl hover:shadow-primary/5 transition-all flex flex-col items-center text-center"
-            >
-              <div className={`w-16 h-16 bg-gradient-to-br ${feature.color} rounded-2xl flex items-center justify-center mb-8 group-hover:rotate-6 transition-transform shadow-inner`}>
-                <feature.icon className="w-8 h-8" />
-              </div>
-              <h3 className="text-xl font-bold mb-4 font-heading group-hover:text-primary transition-colors">{feature.title}</h3>
-              <p className="text-muted-foreground leading-relaxed text-sm">
-                {feature.desc}
-              </p>
-            </motion.div>
+        <ul className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {FEATURES.map((f) => (
+            <li key={f.title} className={cn(homeCard, "p-5")}>
+              <span className="w-9 h-9 rounded-xl bg-brand/10 text-brand-strong flex items-center justify-center" aria-hidden="true">
+                <f.icon className="w-4 h-4" />
+              </span>
+              <h3 className="mt-4 font-bold font-heading text-slate-900">{f.title}</h3>
+              <p className="mt-1 text-sm text-slate-900 leading-relaxed">{f.desc}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

@@ -1,6 +1,5 @@
-import { motion } from "motion/react";
-import { Button } from "@/components/ui/button";
-import { ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Hero from "../components/Hero";
 import HowItWorks from "../components/HowItWorks";
@@ -9,39 +8,35 @@ import Features from "../components/Features";
 import UserSegments from "../components/UserSegments";
 import Testimonials from "../components/Testimonials";
 import Footer from "../components/Footer";
+import { mailTo } from "../components/homeLinks";
 
 const CTASection = () => {
   return (
-    <section className="py-24">
+    <section className="pb-16 lg:pb-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div 
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="relative rounded-[3rem] overflow-hidden bg-primary p-12 lg:p-24 text-center text-white"
-        >
-          {/* Background decoration */}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent/20 rounded-full translate-y-1/2 -translate-x-1/2 blur-3xl" />
-
-          <div className="relative z-10 max-w-3xl mx-auto">
-            <h2 className="text-4xl lg:text-6xl font-extrabold font-heading mb-8 leading-tight">
-              Ready to transform your hiring process?
-            </h2>
-            <p className="text-xl text-white/80 mb-12 leading-relaxed">
-              Join hundreds of companies that trust IamInterviewed to find and hire top technical talent with confidence.
+        <div className="rounded-2xl bg-primary px-6 py-10 sm:px-10 lg:px-16 lg:py-14 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl lg:text-4xl font-bold font-heading leading-tight">Ready to hire with expert interviews?</h2>
+            <p className="mt-3 text-lg text-white leading-relaxed">
+              Tell us which roles you are hiring for, and we will set up your account and your first interviews.
             </p>
-            <div className="flex flex-col sm:flex-row gap-6 justify-center">
-              <Button size="lg" className="min-h-9 py-1.5 px-4 text-sm bg-white text-primary hover:bg-white/90 font-bold shadow-2xl">
-                Get Started Now
-                <ChevronRight className="ml-2 w-6 h-6" />
-              </Button>
-              <Button size="lg" variant="outline" className="min-h-9 py-1.5 px-4 text-sm border-2 border-white/30 text-white font-bold hover:bg-white/10">
-                Contact Sales
-              </Button>
-            </div>
           </div>
-        </motion.div>
+          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+            <a
+              href={mailTo("I want to start hiring with IAmInterviewed")}
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold bg-white text-slate-900 hover:bg-white/90 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-white/60"
+            >
+              Talk to Our Team
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+            <Link
+              to="/register"
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center rounded-xl font-bold border border-white/60 text-white hover:bg-white/10 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-white/60"
+            >
+              Create a Candidate Account
+            </Link>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -49,14 +44,14 @@ const CTASection = () => {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen selection:bg-primary selection:text-white">
+    <div className="min-h-screen bg-background selection:bg-primary selection:text-white">
       <Navbar />
       <main>
         <Hero />
         <HowItWorks />
+        <UserSegments />
         <ValueProposition />
         <Features />
-        <UserSegments />
         <Testimonials />
         <CTASection />
       </main>
