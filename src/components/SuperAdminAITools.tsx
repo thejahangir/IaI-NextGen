@@ -10,7 +10,8 @@ import { withoutName } from './InterviewerAITools';
 import { field, PanelError, PointList, primaryButton, secondaryButton } from './panelParts';
 import SidePanel from './SidePanel';
 
-export const card = 'bg-white rounded-2xl border border-border/50 shadow-sm p-5 space-y-4';
+export { card, CardHead } from './HelperResult';
+import { card, CardHead, HelperResult } from './HelperResult';
 const smallAIButton =
   'min-h-7 py-1 px-3 text-xs inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl font-bold transition-colors shrink-0 disabled:opacity-60 outline-none focus-visible:ring-3 focus-visible:ring-brand/40';
 export const smallPrimary =
@@ -27,21 +28,6 @@ const lower = (s: string) => s.trim().toLowerCase();
 /** Takes e-mail addresses and phone numbers out of free text. */
 export const noContacts = (s: string) => s.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/\+?\d[\d\s-]{7,}\d/g, '[phone]');
 export const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
-
-export function CardHead({ id, icon: Icon, title, note, children }: { id: string; icon: typeof Sparkles; title: string; note: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <h3 id={id} className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <Icon className="w-4 h-4 text-brand-strong" aria-hidden="true" />
-          {title}
-        </h3>
-        <p className="text-xs text-slate-900 mt-0.5">{note}</p>
-      </div>
-      {children}
-    </div>
-  );
-}
 
 export function AIChip({ loading, busyText, label, onClick, disabled }: { loading: boolean; busyText: string; label: string; onClick: () => void; disabled?: boolean }) {
   return (
@@ -512,15 +498,15 @@ export function CoverageGapsCard() {
       <CardHead id="gaps-title" icon={CalendarSearch} title="Where we are short" note={`Interviews with no interviewer in the next ${GAP_DAYS} days, next to the free times interviewers gave.`}>
         <AIChip loading={ai.loading} busyText="Comparing..." label={result ? 'Check Again' : 'Where We Are Short'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
       {nothing && !ai.loading && (
         <p className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-2.5">Every interview in the next {GAP_DAYS} days has an interviewer.</p>
       )}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Where We Are Short" icon={CalendarSearch} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} busyText="Comparing...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.gaps.length > 0 ? (
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid gap-3">
               {result.gaps.map((g) => {
                 const n = numbers(g);
                 return (
@@ -537,7 +523,8 @@ export function CoverageGapsCard() {
           )}
           <p className="text-xs text-slate-900"><strong>Tip:</strong> {result.tip}</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -612,9 +599,9 @@ export function RatingScanCard({ onOpen }: { onOpen: (id: string) => void }) {
       <CardHead id="scan-title" icon={Scale} title="Check score and comments" note={`Looks at the last ${SCAN_COUNT} ratings for scores that do not match what was written.`}>
         <AIChip loading={ai.loading} busyText="Checking..." label={result ? 'Check Again' : 'Check Score and Comments'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Check Score and Comments" icon={Scale} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} busyText="Checking...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.flagged.length > 0 ? (
             <ul className="divide-y divide-slate-100 border-y border-slate-100">
@@ -633,7 +620,8 @@ export function RatingScanCard({ onOpen }: { onOpen: (id: string) => void }) {
           )}
           <p className="text-xs text-slate-900">Candidate names and contact details are taken out first. Suggestions can be wrong.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -765,9 +753,9 @@ export function FollowupPlanCard({ items }: { items: FollowUpToPlan[] }) {
       >
         {due.length > 0 && <AIChip loading={ai.loading} busyText="Planning..." label={plan ? 'Plan Again' : 'Plan My Follow-Ups'} onClick={() => void run()} />}
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {plan && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Plan My Follow-Ups" icon={ClipboardList} loading={ai.loading} error={ai.error} ready={!!(plan)} onAgain={() => void run()} againLabel="Plan Again" busyText="Planning...">
+        {plan && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{plan.summary}</p>
           <ol className="space-y-3">
             {plan.steps.map((s, n) => (
@@ -785,7 +773,8 @@ export function FollowupPlanCard({ items }: { items: FollowUpToPlan[] }) {
           </ol>
           <p className="text-xs text-slate-900">Names and contact details are not sent. Add the name before you send a message.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -1016,11 +1005,11 @@ export function WeeklyReportCard() {
       <CardHead id="report-title" icon={FileBarChart} title="Weekly report" note="The last 7 days next to the 7 days before, in plain words for the owners.">
         <AIChip loading={ai.loading} busyText="Writing..." label={report ? 'Write Again' : 'Weekly Report'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {report && !ai.loading && !ai.error && (
-        <div className="space-y-4 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Weekly Report" icon={FileBarChart} loading={ai.loading} error={ai.error} ready={!!(report)} onAgain={() => void run()} againLabel="Write Again" busyText="Writing...">
+        {report && (
+        <div className="space-y-4 text-sm">
           <p className="font-semibold text-slate-900">{report.headline}</p>
-          <dl className="grid gap-4 md:grid-cols-3">
+          <dl className="grid gap-4">
             <PointList title="Went up" className="text-emerald-700" points={report.wentUp} empty="Nothing went up." />
             <PointList title="Went down" className="text-rose-600" points={report.wentDown} empty="Nothing went down." />
             <PointList title="To do this week" className="text-brand-strong" points={report.actions} />
@@ -1054,7 +1043,8 @@ export function WeeklyReportCard() {
           </div>
           <p className="text-xs text-slate-900">Only counts are sent, never names. Check important numbers on their pages.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }

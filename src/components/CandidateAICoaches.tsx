@@ -301,7 +301,7 @@ export function SkillRoiTriggerCard({
   onOpen: () => void;
 }) {
   return (
-    <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 border-l-4 border-l-brand">
+    <section className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60">
       <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
         <Compass className="w-5 h-5 text-brand-strong" aria-hidden="true" />
         Which skill opens the most jobs?

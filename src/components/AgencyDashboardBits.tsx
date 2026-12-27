@@ -16,42 +16,58 @@ export interface NeedItem {
   tone: "blue" | "amber" | "emerald" | "rose";
 }
 
-const TONES: Record<NeedItem["tone"], string> = {
-  blue: "bg-blue-50 text-brand-strong",
-  amber: "bg-amber-50 text-amber-700",
-  emerald: "bg-emerald-50 text-emerald-700",
-  rose: "bg-rose-50 text-rose-700",
+const TONES: Record<NeedItem["tone"], { icon: string }> = {
+  blue: { icon: "bg-blue-50 text-brand-strong" },
+  amber: { icon: "bg-amber-50 text-amber-700" },
+  emerald: { icon: "bg-emerald-50 text-emerald-700" },
+  rose: { icon: "bg-rose-50 text-rose-700" },
 };
 
-/** "Needs You Today": things waiting on this person, each with a button to the right page. Items with 0 are left out. */
-export function NeedsToday({ items, loading }: { items: NeedItem[]; loading: boolean }) {
+/**
+ * "Needs You Today": things waiting on this person. Each one is a tile: a big number, a short line,
+ * and where it takes you. The whole tile is the button. Items with 0 are left out.
+ */
+export function NeedsToday({ items, loading, error }: { items: NeedItem[]; loading: boolean; error?: string }) {
   const navigate = useNavigate();
   const shown = items.filter((n) => n.count > 0);
   return (
     <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm" aria-labelledby="needs-today">
-      <h2 id="needs-today" className="text-lg font-bold text-slate-900">Needs You Today</h2>
-      {loading ? (
-        <p className="text-sm text-slate-900 mt-2">Checking...</p>
+      <div className="flex items-center gap-2">
+        <h2 id="needs-today" className="text-lg font-bold text-slate-900">Needs You Today</h2>
+        {!loading && !error && shown.length > 0 && (
+          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-xs font-bold text-slate-900">
+            {shown.length} {shown.length === 1 ? "thing" : "things"}
+          </span>
+        )}
+      </div>
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-rose-600">{error}</p>
+      ) : loading ? (
+        <p role="status" className="text-sm text-slate-900 mt-2">Checking...</p>
       ) : shown.length === 0 ? (
         <p className="text-sm text-slate-900 mt-2 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Nothing is waiting for you right now.
         </p>
       ) : (
-        <ul className="mt-3 flex flex-wrap gap-3">
+        <ul className="mt-4 grid gap-3 grid-cols-2 md:grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))]">
           {shown.map((n) => (
-            <li key={n.key} className="flex-1 min-w-[260px] max-w-[520px] flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/60">
-              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${TONES[n.tone]}`}>
-                <n.icon className="w-4 h-4" />
-              </span>
-              <p className="flex-1 text-sm text-slate-900">
-                <span className="font-bold">{n.count}</span> {n.text}
-              </p>
+            <li key={n.key} className="flex">
               <button
                 type="button"
                 onClick={() => (n.onClick ? n.onClick() : navigate(n.to))}
-                className="min-h-7 py-1 px-3 text-xs shrink-0 rounded-xl font-bold bg-white border border-slate-200 text-slate-900 hover:bg-slate-100 transition-colors"
+                className={`group relative overflow-hidden w-full text-left flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 sm:px-4 sm:py-4 transition-all hover:border-brand/40 hover:shadow-md outline-none focus-visible:ring-3 focus-visible:ring-brand/40`}
               >
-                {n.button}
+                <span className="flex items-start justify-between gap-3">
+                  <span className="text-2xl sm:text-3xl font-extrabold font-heading leading-none tabular-nums text-slate-900">{n.count}</span>
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${TONES[n.tone].icon}`} aria-hidden="true">
+                    <n.icon className="w-4 h-4" />
+                  </span>
+                </span>
+                <span className="flex-1 text-sm leading-snug text-slate-900">{n.text}</span>
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-brand-strong">
+                  {n.button}
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                </span>
               </button>
             </li>
           ))}

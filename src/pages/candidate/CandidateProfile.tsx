@@ -420,7 +420,7 @@ function ProfileEditor({ user, saved, onSaved }: { user: SessionUser; saved: Pro
           </div>
 
           {/* Privacy Settings */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60 border-l-4 border-l-amber-400">
+          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/60">
             <div>
               <div className="flex items-center gap-3 mb-4">
                 <ShieldAlert className="w-6 h-6 text-amber-500" />

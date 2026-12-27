@@ -1,3 +1,4 @@
+import { dayOf, inRange, QuickViewBar, useQuickView } from "../../components/QuickView";
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Search, RotateCcw, X, Lock, Unlock, FileEdit, ChevronDown, ChevronUp, Eye, CheckCircle2, Star, ChevronLeft, ChevronRight, Copy, Loader2, Sparkles } from "lucide-react";
@@ -8,6 +9,9 @@ import { appendAuditHistory } from "../../lib/portalData";
 import { useAuth } from "../../lib/auth";
 
 type RatingInterviewItem = {
+  rawStatus: string;
+  /** Local day it was rated (or held), for the dashboard's date range. */
+  ratedDay: string;
   id: string;
   shortId: string;
   date: string;
@@ -30,6 +34,7 @@ type RatingInterviewItem = {
 export default function SuperAdminEditRating() {
   const { user } = useAuth();
   const [tab, setTab] = useState<"all" | "pending" | "rated">("all");
+  const quick = useQuickView(["due", "rated"] as const);
   const [data, setData] = useState<RatingInterviewItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -93,6 +98,8 @@ export default function SuperAdminEditRating() {
         const softStored = storedScores.find((s) => s.category === "soft" || s.skill === "Communication");
         return {
           id: row.id,
+          rawStatus: row.status ?? "",
+          ratedDay: dayOf(row.rated_at ?? row.scheduled_at ?? ""),
           shortId: `INT-${String(row.id).slice(0, 6).toUpperCase()}`,
           date: row.scheduled_at ? new Date(row.scheduled_at).toLocaleString() : "",
           name: cand?.full_name ?? "Unknown",
@@ -231,7 +238,11 @@ export default function SuperAdminEditRating() {
   };
 
   const inTab = (i: RatingInterviewItem, t: typeof tab) => t === "all" || (t === "pending" ? i.rating === "Pending" : i.rating !== "Pending");
-  const shown = filteredData.filter((i) => inTab(i, tab));
+  const matchQuick = (i: RatingInterviewItem) =>
+    !quick.show ||
+    (quick.show === "due" && i.rawStatus === "completed" && i.rating === "Pending") ||
+    (quick.show === "rated" && i.rating !== "Pending" && inRange(i.ratedDay, quick.from, quick.to));
+  const shown = filteredData.filter((i) => inTab(i, tab) && matchQuick(i));
   const totalPages = Math.ceil(shown.length / itemsPerPage);
   const paginatedData = shown.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
   const stars = (item: RatingInterviewItem) =>
@@ -343,6 +354,8 @@ export default function SuperAdminEditRating() {
           </div>
         </div>
       </motion.div>
+
+      <QuickViewBar kind="list" show={quick.show} from={quick.from} to={quick.to} count={shown.length} onClear={quick.clear} />
 
       {/* Data Grid */}
       <motion.div 

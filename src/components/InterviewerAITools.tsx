@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarRange, CheckCircle2, Hand, Loader2, NotebookPen, Sparkles, TrendingUp, UserSearch, Plus } from 'lucide-react';
+import { card, CardHead, HelperResult } from './HelperResult';
 import { cn } from '@/lib/utils';
 import { callAI, useAI } from '../lib/ai';
 import { endOf, isUpcoming, timeText, type AssignedInterview, type InterviewRequest } from '../lib/interviews';
@@ -368,32 +369,23 @@ export function WeekPlanCard({
   const picks = (plan?.picks ?? []).map((p) => ({ ...p, request: requests.find((r) => r.id === p.id) })).filter((p) => p.request);
 
   return (
-    <section aria-labelledby="week-plan-title" className="bg-white rounded-2xl border border-border/50 shadow-sm p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 id="week-plan-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <CalendarRange className="w-4 h-4 text-brand-strong" aria-hidden="true" />
-            Plan my week
-          </h2>
-          <p className="text-xs text-slate-900 mt-0.5">
-            {soon.length === 0
+    <section aria-labelledby="week-plan-title" className={card}>
+      <CardHead id="week-plan-title" icon={CalendarRange} title="Plan my week" note={soon.length === 0
               ? 'No interviews need an interviewer in the next 7 days.'
-              : `${soon.length} ${soon.length === 1 ? 'interview needs' : 'interviews need'} an interviewer in the next 7 days. You have ${booked.length} booked.`}
-          </p>
-        </div>
+              : `${soon.length} ${soon.length === 1 ? 'interview needs' : 'interviews need'} an interviewer in the next 7 days. You have ${booked.length} booked.`}>
         {soon.length > 0 && (
           <button type="button" onClick={makePlan} disabled={ai.loading} className={smallAIButton}>
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             {ai.loading ? 'Planning...' : plan ? 'Plan Again' : 'Plan My Week'}
           </button>
         )}
-      </div>
-      {ai.error && <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5">{ai.error}</p>}
-      {plan && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      </CardHead>
+      <HelperResult title="Plan My Week" icon={CalendarRange} loading={ai.loading} error={ai.error} ready={!!(plan)} onAgain={makePlan} againLabel="Plan Again" busyText="Planning...">
+        {plan && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{plan.summary}</p>
           {picks.length > 0 ? (
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid gap-3">
               {picks.map(({ id, reason, request }) => (
                 <li key={id} className="rounded-xl border border-slate-200 p-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -413,7 +405,8 @@ export function WeekPlanCard({
           )}
           <p className="text-xs text-slate-900"><strong>Tip:</strong> {plan.tip}</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -546,22 +539,15 @@ export function MonthReviewCard({ interviews, loading, onPick }: { interviews: A
     });
 
   return (
-    <section aria-labelledby="month-review-title" className="bg-white rounded-2xl border border-border/50 shadow-sm p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 id="month-review-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-brand-strong" aria-hidden="true" />
-            How I'm doing in {stats.month}
-          </h2>
-          <p className="text-xs text-slate-900 mt-0.5">Your numbers for this month, from your own interviews.</p>
-        </div>
+    <section aria-labelledby="month-review-title" className={card}>
+      <CardHead id="month-review-title" icon={TrendingUp} title={`How I'm doing in ${stats.month}`} note="Your numbers for this month, from your own interviews.">
         {!loading && (stats.done > 0 || stats.lastMonthDone > 0) && (
           <button type="button" onClick={reviewMonth} disabled={ai.loading} className={smallAIButton}>
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             {ai.loading ? 'Reviewing...' : review ? 'Review Again' : 'Review My Month'}
           </button>
         )}
-      </div>
+      </CardHead>
       <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {tiles.map((t) => {
           const pick = 'pick' in t ? t.pick : undefined;
@@ -582,16 +568,17 @@ export function MonthReviewCard({ interviews, loading, onPick }: { interviews: A
           );
         })}
       </dl>
-      {ai.error && <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5">{ai.error}</p>}
-      {review && !ai.error && !ai.loading && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Review My Month" icon={TrendingUp} loading={ai.loading} error={ai.error} ready={!!(review)} onAgain={reviewMonth} againLabel="Review Again" busyText="Reviewing...">
+        {review && (
+        <div className="space-y-3 text-sm">
           <p className="font-semibold text-slate-900">{review.summary}</p>
           <dl className="space-y-3">
             <PointList title="What stands out" className="text-slate-900" points={review.points} />
             <PointList title="Tip for next month" className="text-emerald-700" points={[review.tip]} />
           </dl>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -626,22 +613,15 @@ export function SkillDemandCard({ requests, loading, mySkills, onAdd }: { reques
     });
 
   return (
-    <section aria-labelledby="skill-demand-title" className="bg-white rounded-2xl border border-border/50 shadow-sm p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 id="skill-demand-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-brand-strong" aria-hidden="true" />
-            Skills in demand
-          </h2>
-          <p className="text-xs text-slate-900 mt-0.5">Skills that waiting candidates booked and that your profiles do not cover yet.</p>
-        </div>
+    <section aria-labelledby="skill-demand-title" className={card}>
+      <CardHead id="skill-demand-title" icon={TrendingUp} title="Skills in demand" note="Skills that waiting candidates booked and that your profiles do not cover yet.">
         {demand.length > 0 && (
           <button type="button" onClick={suggest} disabled={ai.loading} className={smallAIButton}>
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             {ai.loading ? 'Thinking...' : result ? 'Suggest Again' : 'Which Skill Should I Add?'}
           </button>
         )}
-      </div>
+      </CardHead>
       {loading ? (
         <p role="status" className="text-xs text-slate-900">Loading waiting interviews...</p>
       ) : demand.length === 0 ? (
@@ -661,9 +641,9 @@ export function SkillDemandCard({ requests, loading, mySkills, onAdd }: { reques
           ))}
         </ul>
       )}
-      {ai.error && <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5">{ai.error}</p>}
-      {result && !ai.error && !ai.loading && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Which Skill Should I Add?" icon={TrendingUp} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={suggest} againLabel="Suggest Again" busyText="Thinking...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           <ul className="space-y-2">
             {result.picks.map((p) => (
@@ -675,7 +655,8 @@ export function SkillDemandCard({ requests, loading, mySkills, onAdd }: { reques
           </ul>
           <p className="text-xs text-slate-900">Use "Add" next to a skill above, or add it as a second skill in a profile you have.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }

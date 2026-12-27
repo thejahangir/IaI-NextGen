@@ -1,3 +1,4 @@
+import { dayOf, inRange, QuickViewBar, useQuickView } from "../../components/QuickView";
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Search, RotateCcw, Download, Eye, CalendarClock, Pencil, History, X, Video, CheckCircle2, Copy, ChevronLeft, ChevronRight, FileText, Loader2, UserPlus } from "lucide-react";
@@ -97,6 +98,7 @@ export default function SuperAdminInterviews() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
   const [tab, setTab] = useState<Tab>("all");
+  const quick = useQuickView(["today", "no-interviewer", "booked"] as const);
   
   // Modals state
   const [showViewModal, setShowViewModal] = useState(false);
@@ -305,9 +307,16 @@ export default function SuperAdminInterviews() {
   };
 
   const today = toLocalDateString(new Date());
-  const shown = filteredData.filter((i) => inTab(i, tab, today));
-  const isFiltered = tab !== "all" || JSON.stringify(filters) !== JSON.stringify({ startDate: "", endDate: "", primarySkill: "", interviewer: "", location: "", registeredOnly: false, ratedOnly: false });
+  const now = Date.now();
+  const matchQuick = (i: InterviewView) =>
+    !quick.show ||
+    (quick.show === "today" && dayOf(i.scheduledAt) === today) ||
+    (quick.show === "no-interviewer" && i.rawStatus === "scheduled" && !i.interviewerId && !!i.scheduledAt && Date.parse(i.scheduledAt) > now) ||
+    (quick.show === "booked" && inRange(dayOf(i.scheduledAt), quick.from, quick.to));
+  const shown = filteredData.filter((i) => inTab(i, tab, today) && matchQuick(i));
+  const isFiltered = tab !== "all" || !!quick.show || JSON.stringify(filters) !== JSON.stringify({ startDate: "", endDate: "", primarySkill: "", interviewer: "", location: "", registeredOnly: false, ratedOnly: false });
   const clearAll = () => {
+    if (quick.show) quick.clear();
     setTab("all");
     handleReset();
   };
@@ -509,6 +518,8 @@ export default function SuperAdminInterviews() {
           </div>
         </div>
       </motion.div>
+
+      <QuickViewBar kind="list" show={quick.show} from={quick.from} to={quick.to} count={shown.length} onClear={quick.clear} />
 
       {/* Data Grid */}
       <motion.div 

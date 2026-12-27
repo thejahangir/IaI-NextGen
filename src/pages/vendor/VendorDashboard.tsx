@@ -1,3 +1,4 @@
+import { viewLink } from "../../components/QuickView";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -108,6 +109,7 @@ export default function VendorDashboard() {
   }, [loadDashboard]);
 
   const { metrics, chartData, isScopedToVendor, scopedCounts } = useMemo(() => {
+    // The numbers fall back to everyone when the agency has no candidates of its own yet; the lists follow.
     const startDt = fromDate ? new Date(`${fromDate}T00:00:00`) : new Date(0);
     const endDt = toDate ? new Date(`${toDate}T23:59:59`) : new Date();
     const spanMs = Math.max(86400000, endDt.getTime() - startDt.getTime());
@@ -139,6 +141,7 @@ export default function VendorDashboard() {
     const useScoped = vendorTaggedJobs.length > 0 || vendorTaggedCands.length > 0;
     const activeJobsPool = vendorTaggedJobs.length > 0 ? vendorTaggedJobs : jobs;
     const candPool = vendorTaggedCands.length > 0 ? vendorTaggedCands : candidates;
+    const rg = { from: fromDate, to: toDate, mine: vendorTaggedCands.length > 0 };
     const candIdSet = new Set(candPool.map((c) => c.id));
     const intPool =
       vendorTaggedCands.length > 0
@@ -215,7 +218,7 @@ export default function VendorDashboard() {
           trend: candsDelta.label,
           color: "text-indigo-600",
           bg: "bg-indigo-50",
-          href: "/dashboard/vendor/profiles",
+          href: viewLink("/dashboard/vendor/profiles", "added", rg),
         },
         {
           title: "Interviews Booked",
@@ -224,7 +227,7 @@ export default function VendorDashboard() {
           trend: intsDelta.label,
           color: "text-amber-600",
           bg: "bg-amber-50",
-          href: "/dashboard/vendor/profiles",
+          href: viewLink("/dashboard/vendor/profiles", "booked", rg),
         },
         {
           title: "Candidates Selected",
@@ -233,7 +236,7 @@ export default function VendorDashboard() {
           trend: selectedDelta.label,
           color: "text-emerald-600",
           bg: "bg-emerald-50",
-          href: "/dashboard/vendor/profiles",
+          href: viewLink("/dashboard/vendor/profiles", "selected", rg),
         },
       ],
     };
@@ -256,10 +259,10 @@ export default function VendorDashboard() {
     const empty = given.filter((j) => !sentCodes.has(j.job_code)).length;
     const soon = given.filter((j) => j.ends_on && Date.parse(j.ends_on) >= Date.now() - DAY && Date.parse(j.ends_on) <= Date.now() + 7 * DAY).length;
     return [
-      { key: "today", icon: CalendarDays, count: today, text: today === 1 ? "interview today" : "interviews today", button: "See Candidates", to: `${BASE}/profiles`, tone: "blue" as const },
-      { key: "waiting", icon: MessageSquareWarning, count: waiting, text: waiting === 1 ? "interview is done but feedback has not come in" : "interviews are done but feedback has not come in", button: "See Candidates", to: `${BASE}/profiles`, tone: "amber" as const },
-      { key: "empty", icon: FolderX, count: empty, text: empty === 1 ? "job given to you has no candidates sent yet" : "jobs given to you have no candidates sent yet", button: "See Jobs", to: `${BASE}/postings`, tone: "rose" as const },
-      { key: "soon", icon: Hourglass, count: soon, text: soon === 1 ? "job closes within 7 days" : "jobs close within 7 days", button: "See Jobs", to: `${BASE}/postings`, tone: "amber" as const },
+      { key: "today", icon: CalendarDays, count: today, text: today === 1 ? "interview today" : "interviews today", button: "See Candidates", to: viewLink(`${BASE}/profiles`, "today", { mine: true }), tone: "blue" as const },
+      { key: "waiting", icon: MessageSquareWarning, count: waiting, text: waiting === 1 ? "interview is done but feedback has not come in" : "interviews are done but feedback has not come in", button: "See Candidates", to: viewLink(`${BASE}/profiles`, "feedback-due", { mine: true }), tone: "amber" as const },
+      { key: "empty", icon: FolderX, count: empty, text: empty === 1 ? "job given to you has no candidates sent yet" : "jobs given to you have no candidates sent yet", button: "See Jobs", to: viewLink(`${BASE}/postings`, "no-candidates"), tone: "rose" as const },
+      { key: "soon", icon: Hourglass, count: soon, text: soon === 1 ? "job closes within 7 days" : "jobs close within 7 days", button: "See Jobs", to: viewLink(`${BASE}/postings`, "closing-soon"), tone: "amber" as const },
     ];
   }, [candidates, interviews, jobs, assignedJobIds, vendorCtx]);
 

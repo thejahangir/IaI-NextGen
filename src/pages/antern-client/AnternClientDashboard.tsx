@@ -1,3 +1,5 @@
+import { jobsWithOpenComplaint, viewLink } from "../../components/QuickView";
+import { NeedsToday, type NeedItem } from "../../components/AgencyDashboardBits";
 import { useState, useEffect, useMemo, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -64,7 +66,7 @@ export default function AnternClientDashboard() {
       supabase.from("interviews").select("id, candidate_id, company_id, status, rating, scheduled_at, created_at"),
       supabase.from("candidates").select("id, company_id, status, job_code, created_at, skills(name)"),
       supabase.from("applications").select("id, job_id"),
-      supabase.from("client_escalations").select("id, status"),
+      supabase.from("client_escalations").select("id, status, job_id, job_code, title"),
     ])
       .then(([ctx, jRes, iRes, cRes, aRes, eRes]) => {
         if (!active) return;
@@ -166,32 +168,27 @@ export default function AnternClientDashboard() {
     const jobsWithApps = new Set(apps.map((a) => a.job_id));
     const codesWithPeople = new Set(candidates.map((c) => c.job_code).filter(Boolean));
     const emptyJobs = jobs.filter((j) => OPEN_JOB(j.status) && !jobsWithApps.has(j.id) && !(j.job_code && codesWithPeople.has(j.job_code))).length;
-    const openComplaints = complaints.filter((e) => String(e.status || "").toLowerCase() !== "resolved").length;
+    // Counted as jobs, so the number matches the job list it opens.
+    const openComplaints = jobsWithOpenComplaint(jobs, complaints);
     return { todayInterviews, waiting, emptyJobs, openComplaints };
   }, [interviews, candidates, apps, jobs, complaints]);
 
   const lowQuota = stats.hasPlan && stats.remaining <= Math.max(1, Math.ceil(stats.totalLimit * 0.1));
   const quotaTone = !stats.hasPlan ? "" : stats.remaining === 0 ? "red" : lowQuota ? "amber" : "";
 
-  const needItems: { key: string; icon: ComponentType<{ className?: string }>; count: number; text: string; button: string; to: string; tone: string }[] = [
-    { key: "today", icon: CalendarDays, count: needs.todayInterviews, text: needs.todayInterviews === 1 ? "interview today" : "interviews today", button: "See Candidates", to: `${BASE}/all-profiles`, tone: "blue" },
-    { key: "waiting", icon: UserCheck, count: needs.waiting, text: needs.waiting === 1 ? "candidate is rated and waiting for your decision" : "candidates are rated and waiting for your decision", button: "Decide Now", to: `${BASE}/all-profiles`, tone: "emerald" },
-    { key: "empty", icon: FolderX, count: needs.emptyJobs, text: needs.emptyJobs === 1 ? "open job has no candidates yet" : "open jobs have no candidates yet", button: "See Jobs", to: `${BASE}/postings`, tone: "amber" },
-    { key: "complaints", icon: AlertTriangle, count: needs.openComplaints, text: needs.openComplaints === 1 ? "complaint is still open" : "complaints are still open", button: "See Jobs", to: `${BASE}/postings`, tone: "rose" },
+  const needItems: NeedItem[] = [
+    { key: "today", icon: CalendarDays, count: needs.todayInterviews, text: needs.todayInterviews === 1 ? "interview today" : "interviews today", button: "See Candidates", to: viewLink(`${BASE}/all-profiles`, "today"), tone: "blue" as const },
+    { key: "waiting", icon: UserCheck, count: needs.waiting, text: needs.waiting === 1 ? "candidate is rated and waiting for your decision" : "candidates are rated and waiting for your decision", button: "Decide Now", to: viewLink(`${BASE}/all-profiles`, "waiting"), tone: "emerald" as const },
+    { key: "empty", icon: FolderX, count: needs.emptyJobs, text: needs.emptyJobs === 1 ? "open job has no candidates yet" : "open jobs have no candidates yet", button: "See Jobs", to: viewLink(`${BASE}/postings`, "no-candidates"), tone: "amber" as const },
+    { key: "complaints", icon: AlertTriangle, count: needs.openComplaints, text: needs.openComplaints === 1 ? "job has an open complaint" : "jobs have an open complaint", button: "See Jobs", to: viewLink(`${BASE}/postings`, "complaints"), tone: "rose" as const },
   ].filter((n) => n.count > 0);
 
-  const TONES: Record<string, string> = {
-    blue: "bg-blue-50 text-brand-strong",
-    emerald: "bg-emerald-50 text-emerald-700",
-    amber: "bg-amber-50 text-amber-700",
-    rose: "bg-rose-50 text-rose-700",
-  };
 
   const metricCards = [
     { label: "Interviews Used", value: stats.used, icon: Video, tone: "bg-blue-50 text-blue-600", to: `${BASE}/all-profiles` },
     { label: "Jobs Posted", value: stats.totalReqs, icon: Briefcase, tone: "bg-emerald-50 text-emerald-600", to: `${BASE}/postings` },
     { label: "Candidates", value: stats.totalProfiles, icon: Users, tone: "bg-purple-50 text-purple-600", to: `${BASE}/all-profiles` },
-    { label: "Upcoming Interviews", value: stats.upcoming, icon: Clock, tone: "bg-amber-50 text-amber-600", to: `${BASE}/all-profiles` },
+    { label: "Upcoming Interviews", value: stats.upcoming, icon: Clock, tone: "bg-amber-50 text-amber-600", to: viewLink(`${BASE}/all-profiles`, "upcoming") },
   ];
 
   const ringColor = quotaTone === "red" ? "#e11d48" : quotaTone === "amber" ? "#d97706" : "#3982EA";
@@ -226,37 +223,7 @@ export default function AnternClientDashboard() {
         </div>
       )}
 
-      {/* Needs You Today */}
-      <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm" aria-labelledby="needs-today">
-        <h2 id="needs-today" className="text-lg font-bold text-slate-900">Needs You Today</h2>
-        {loading ? (
-          <p className="text-sm text-slate-900 mt-2">Checking...</p>
-        ) : needItems.length === 0 ? (
-          <p className="text-sm text-slate-900 mt-2 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-hidden="true" /> Nothing is waiting for you right now.
-          </p>
-        ) : (
-          <ul className="mt-3 flex flex-wrap gap-3">
-            {needItems.map((n) => (
-              <li key={n.key} className="flex-1 min-w-[260px] max-w-[520px] flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/60">
-                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${TONES[n.tone]}`}>
-                  <n.icon className="w-4 h-4" />
-                </span>
-                <p className="flex-1 text-sm text-slate-900">
-                  <span className="font-bold">{n.count}</span> {n.text}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate(n.to)}
-                  className="min-h-7 py-1 px-3 text-xs shrink-0 rounded-xl font-bold bg-white border border-slate-200 text-slate-900 hover:bg-slate-100 transition-colors"
-                >
-                  {n.button}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <NeedsToday items={needItems} loading={loading} />
 
       <HelperGroup>
         <AdminBriefingCard

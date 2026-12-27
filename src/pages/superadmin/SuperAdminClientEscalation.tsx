@@ -1,3 +1,4 @@
+import { QuickViewBar, useQuickView } from "../../components/QuickView";
 import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
@@ -59,6 +60,7 @@ export default function SuperAdminClientEscalation() {
   });
   
   const [currentPage, setCurrentPage] = useState(1);
+  const quick = useQuickView(["open"] as const);
   const itemsPerPage = 6;
   
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -172,9 +174,10 @@ export default function SuperAdminClientEscalation() {
         ? item.escalatedDate <= appliedFilters.endDate 
         : true;
       
-      return companyMatch && jobCodeMatch && statusMatch && startMatch && endMatch;
+      const quickMatch = quick.show !== "open" || item.status !== "Resolved";
+      return companyMatch && jobCodeMatch && statusMatch && startMatch && endMatch && quickMatch;
     });
-  }, [data, appliedFilters]);
+  }, [data, appliedFilters, quick.show]);
 
   const handleSearch = () => {
     setAppliedFilters({
@@ -420,6 +423,8 @@ export default function SuperAdminClientEscalation() {
         )}
       </AnimatePresence>
 
+      <QuickViewBar kind="list" show={quick.show} count={filteredData.length} onClear={quick.clear} />
+
       {/* Ticket List View */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
@@ -461,9 +466,6 @@ export default function SuperAdminClientEscalation() {
                       exit={{ opacity: 0, scale: 0.95 }}
                       className="bg-white rounded-3xl p-4 md:p-6 border border-border/50 shadow-sm hover:shadow-md transition-all group relative overflow-hidden"
                     >
-                      {/* Status color bar on the left */}
-                    <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${item.status === 'Open' ? 'bg-red-500' : item.status === 'In Progress' ? 'bg-blue-500' : 'bg-emerald-500'}`} />
-                    
                     <div className="flex flex-col xl:flex-row gap-6">
                       
                       {/* Left: Main Ticket Info */}

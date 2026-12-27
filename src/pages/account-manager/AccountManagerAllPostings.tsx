@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
+import { closesWithinWeek, JOB_VIEWS, QuickViewBar, useQuickView } from "../../components/QuickView";
 import { motion, AnimatePresence } from "motion/react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { 
@@ -34,7 +35,7 @@ import { cn } from "@/lib/utils";
 import { fetchPostingsWithMetrics, fetchEscalationsList, fetchLookupOptions, appendAuditHistory } from "../../lib/portalData";
 import { supabase } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
-import { ClientUpdatePanel, FindCandidatesPanel, HelperGroup, JobsAtRiskCard, type PostingRef } from "../../components/AccountManagerAITools";
+import { ClientUpdatePanel, FindCandidatesPanel, HelperGroup, JobsAtRiskCard, useMyCompanyIds, type PostingRef } from "../../components/AccountManagerAITools";
 
 const STATUS_COLORS = {
   "Open": "bg-emerald-50 text-emerald-600 border-emerald-200",
@@ -88,6 +89,8 @@ export default function AccountManagerAllPostings() {
   // Set by the company links on My Profile.
   const [params, setParams] = useSearchParams();
   const filterCompany = params.get("company") ?? "";
+  const quick = useQuickView(JOB_VIEWS);
+  const myCompanies = useMyCompanyIds(quick.mine);
   const clearCompany = () => {
     const next = new URLSearchParams(params);
     next.delete("company");
@@ -161,7 +164,7 @@ export default function AccountManagerAllPostings() {
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterSkill, filterJobCode, filterStatus, filterCompany]);
+  }, [searchTerm, filterSkill, filterJobCode, filterStatus, filterCompany, quick.show]);
   
   // Modal state
   const [selectedPosting, setSelectedPosting] = useState<any>(null);
@@ -245,7 +248,13 @@ export default function AccountManagerAllPostings() {
     const matchJobCode = filterJobCode ? p.id === filterJobCode : true;
     const matchStatus = filterStatus ? p.status === filterStatus : true;
     const matchCompany = filterCompany ? p.companyName === filterCompany : true;
-    return matchSearch && matchSkill && matchJobCode && matchStatus && matchCompany;
+    const matchQuick =
+      !quick.show ||
+      (quick.show === "no-candidates" && p.status === "Open" && !p.metrics?.applied && !p.metrics?.sent) ||
+      (quick.show === "closing-soon" && p.status === "Open" && closesWithinWeek(p.endsOn)) ||
+      (quick.show === "open" && p.status === "Open");
+    const matchMine = !quick.mine || !myCompanies || myCompanies.has(p.companyId);
+    return matchSearch && matchSkill && matchJobCode && matchStatus && matchCompany && matchQuick && matchMine;
   });
 
   // Extract unique skills and job codes for dropdowns
@@ -324,7 +333,7 @@ export default function AccountManagerAllPostings() {
         </div>
 
         <div className="flex gap-2 w-full sm:w-auto shrink-0 ml-auto">
-          {(searchTerm || filterSkill || filterJobCode || filterStatus || filterCompany) && (
+          {(searchTerm || filterSkill || filterJobCode || filterStatus || filterCompany || quick.show) && (
             <button
               type="button"
               onClick={() => {
@@ -332,7 +341,8 @@ export default function AccountManagerAllPostings() {
                 setFilterSkill("");
                 setFilterJobCode("");
                 setFilterStatus("");
-                clearCompany();
+                // One change to the address, so the company and the dashboard view both go.
+                setParams(new URLSearchParams(), { replace: true });
               }}
               className="min-h-9 py-1.5 px-4 text-sm font-bold rounded-xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 transition-colors"
             >
@@ -387,6 +397,8 @@ export default function AccountManagerAllPostings() {
         })}
         </div>
       </div>
+
+      <QuickViewBar kind="job" show={quick.show} count={filteredPostings.length} onClear={quick.clear} />
 
       {!loading && filteredPostings.length === 0 && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center">

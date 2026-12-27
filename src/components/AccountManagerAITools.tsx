@@ -1,5 +1,6 @@
 import { Children, Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Award, Building2, Loader2, Mail, TriangleAlert, UserPlus, UserX } from 'lucide-react';
+import { HelperResult } from './HelperResult';
 import { supabase, unwrapRel } from '../../lib/supabase';
 import { callAI, useAI } from '../lib/ai';
 import { useAuth } from '../lib/auth';
@@ -101,19 +102,40 @@ async function loadAccountData(email: string | undefined) {
 type AccountData = Awaited<ReturnType<typeof loadAccountData>>;
 type Job = AccountData['jobs'][number];
 
-/** One box holding several helper cards, with a thin line between them, so a page does not start with a stack of boxes. */
+/** Helper cards side by side as small tiles. Their answers open in a panel on the right, so the page does not grow. */
 export function HelperGroup({ children }: { children: ReactNode }) {
   const items = Children.toArray(children).filter(Boolean);
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden [&>*]:!border-0 [&>*]:!shadow-none [&>*]:!rounded-none">
+    <div className="grid gap-3 grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(22rem,1fr))]">
       {items.map((child, n) => (
-        <Fragment key={n}>
-          {n > 0 && <hr className="border-slate-100 mx-5" />}
-          {child}
-        </Fragment>
+        <Fragment key={n}>{child}</Fragment>
       ))}
     </div>
   );
+}
+
+/**
+ * The companies this Account Manager looks after, for a list opened from the dashboard with ?mine=1.
+ * null means none are linked, so the dashboard counted every company and the list shows them all too.
+ */
+export function useMyCompanyIds(enabled: boolean) {
+  const { user } = useAuth();
+  const [ids, setIds] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!enabled || !supabase || !user?.email) return;
+    let live = true;
+    void (async () => {
+      const me = await supabase.from('iai_users').select('id').eq('email', user.email).maybeSingle();
+      const myId = (me.data as any)?.id as string | undefined;
+      if (!myId) return;
+      const { data } = await supabase.from('companies').select('id').eq('account_manager_id', myId);
+      if (live && data?.length) setIds(new Set(data.map((c: any) => c.id as string)));
+    })();
+    return () => {
+      live = false;
+    };
+  }, [enabled, user?.email]);
+  return ids;
 }
 
 /** Dashboard "Needs You Today": plain counts, no AI. Only the companies this Account Manager looks after (or all when none are linked). */
@@ -126,7 +148,8 @@ export async function loadNeedsToday(email: string | undefined) {
   const mineIv = d.interviews.filter((i) => !i.companyId || ids.has(i.companyId));
   return {
     openComplaints: d.complaints.filter((c) => c.open && ids.has(c.companyId)).length,
-    emptyJobs: d.jobs.filter((j) => j.open && d.candidatesOf(j).length === 0).length,
+    // Same rule as the job list: nobody applied and nobody was added with its code.
+    emptyJobs: d.jobs.filter((j) => j.open && !d.apps.some((a) => a.jobId === j.id) && d.candidatesOf(j).length === 0).length,
     todayInterviews: mineIv.filter((i) => i.at && Date.parse(i.at) >= dayStart && Date.parse(i.at) < dayEnd && i.status !== 'cancelled').length,
     noInterviewer: mineIv.filter((i) => i.status === 'scheduled' && !i.hasInterviewer && i.at && Date.parse(i.at) > now.getTime()).length,
   };
@@ -191,12 +214,12 @@ export function ClientsNeedMeCard() {
       <CardHead id="clients-title" icon={Building2} title="Which clients need me" note="Looks at quiet jobs, waiting interviews, open complaints and ratings for each client company.">
         <AIChip loading={ai.loading} busyText="Checking..." label={result ? 'Check Again' : 'Which Clients Need Me'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Which Clients Need Me" icon={Building2} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} busyText="Checking...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.picks.length > 0 ? (
-            <ol className="grid gap-3 md:grid-cols-2">
+            <ol className="grid gap-3">
               {result.picks.map((p, i) => (
                 <li key={p.name} className="rounded-xl border border-slate-200 p-3">
                   <p className="font-bold text-slate-900">{i + 1}. {p.name}</p>
@@ -212,7 +235,8 @@ export function ClientsNeedMeCard() {
             {result.scopedToMe ? 'Only the companies you look after.' : 'No companies are linked to you yet, so this shows every client.'} Only counts are sent, never names.
           </p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -271,12 +295,12 @@ export function JobsAtRiskCard() {
       <CardHead id="risk-title" icon={TriangleAlert} title="Jobs at risk" note="Finds open jobs that are stuck: few candidates, no interviews or close to the end date.">
         <AIChip loading={ai.loading} busyText="Checking..." label={result ? 'Check Again' : 'Jobs at Risk'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Jobs at Risk" icon={TriangleAlert} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} busyText="Checking...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.jobs.length > 0 ? (
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid gap-3">
               {result.jobs.map(({ job, company, problem, fix }) => (
                 <li key={job.id} className="rounded-xl border border-amber-100 bg-amber-50/50 p-3">
                   <p className="font-bold text-slate-900">{job.code} • {job.title}</p>
@@ -291,7 +315,8 @@ export function JobsAtRiskCard() {
           )}
           <p className="text-xs text-slate-900">Only job details and counts are sent. Suggestions can be wrong.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -651,9 +676,9 @@ export function BestForClientCard() {
           </div>
         )
       )}
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Pick the Best for the Client" icon={Award} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} busyText="Picking...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.picks.length > 0 ? (
             <>
@@ -672,7 +697,8 @@ export function BestForClientCard() {
           )}
           <p className="text-xs text-slate-900">Only scores and feedback are sent, without names. You decide who to share.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -735,13 +761,13 @@ export function WhyNotSelectedCard() {
           </div>
         )
       )}
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Why Candidates Are Not Selected" icon={UserX} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} busyText="Reading...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.gaps.length > 0 ? (
             <>
-              <ul className="grid gap-3 md:grid-cols-2">
+              <ul className="grid gap-3">
                 {result.gaps.map((g) => (
                   <li key={g.gap} className="rounded-xl border border-rose-100 bg-rose-50/40 p-3">
                     <p className="font-bold text-slate-900">{g.gap}</p>
@@ -757,7 +783,8 @@ export function WhyNotSelectedCard() {
           )}
           <p className="text-xs text-slate-900">Only scores and feedback are sent, without names. Suggestions can be wrong.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }

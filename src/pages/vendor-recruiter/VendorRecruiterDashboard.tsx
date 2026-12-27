@@ -1,3 +1,4 @@
+import { viewLink } from "../../components/QuickView";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -148,6 +149,8 @@ export default function VendorRecruiterDashboard() {
         (recruiterCtx?.assignedJobCode && c.job_code === recruiterCtx.assignedJobCode)
     );
     const candPool = recruiterCands.length > 0 ? recruiterCands : candidates;
+    // The numbers fall back to everyone when nobody is this recruiter's yet; the lists follow.
+    const mine = { mine: recruiterCands.length > 0 };
     const candIds = new Set(candPool.map((c) => c.id));
     const intPool =
       recruiterCands.length > 0
@@ -219,10 +222,10 @@ export default function VendorRecruiterDashboard() {
     ).length;
     const overdue = followUps.filter((fu: any) => fu.status !== "completed" && fu.due_date && fu.due_date < todayStr).length;
     const needs = [
-      { key: "today", icon: CalendarDays, count: todaysInterviews, text: todaysInterviews === 1 ? "interview today" : "interviews today", button: "See Candidates", to: `${BASE}/profiles`, tone: "blue" as const },
-      { key: "feedback", icon: MessageSquareWarning, count: feedbackPending, text: feedbackPending === 1 ? "interview is done but feedback has not come in" : "interviews are done but feedback has not come in", button: "See Candidates", to: `${BASE}/profiles`, tone: "amber" as const },
-      { key: "empty", icon: FolderX, count: emptyJobs, text: emptyJobs === 1 ? "job given to you has no candidates sent yet" : "jobs given to you have no candidates sent yet", button: "See Jobs", to: `${BASE}/postings`, tone: "rose" as const },
-      { key: "soon", icon: Hourglass, count: closingSoon, text: closingSoon === 1 ? "job closes within 7 days" : "jobs close within 7 days", button: "See Jobs", to: `${BASE}/postings`, tone: "amber" as const },
+      { key: "today", icon: CalendarDays, count: todaysInterviews, text: todaysInterviews === 1 ? "interview today" : "interviews today", button: "See Candidates", to: viewLink(`${BASE}/profiles`, "today", mine), tone: "blue" as const },
+      { key: "feedback", icon: MessageSquareWarning, count: feedbackPending, text: feedbackPending === 1 ? "interview is done but feedback has not come in" : "interviews are done but feedback has not come in", button: "See Candidates", to: viewLink(`${BASE}/profiles`, "feedback-due", mine), tone: "amber" as const },
+      { key: "empty", icon: FolderX, count: emptyJobs, text: emptyJobs === 1 ? "job given to you has no candidates sent yet" : "jobs given to you have no candidates sent yet", button: "See Jobs", to: viewLink(`${BASE}/postings`, "no-candidates"), tone: "rose" as const },
+      { key: "soon", icon: Hourglass, count: closingSoon, text: closingSoon === 1 ? "job closes within 7 days" : "jobs close within 7 days", button: "See Jobs", to: viewLink(`${BASE}/postings`, "closing-soon"), tone: "amber" as const },
       { key: "overdue", icon: ListTodo, count: overdue, text: overdue === 1 ? "task is past its due date" : "tasks are past their due date", button: "See Tasks", to: BASE, onClick: () => document.getElementById("agenda")?.scrollIntoView({ behavior: "smooth" }), tone: "rose" as const },
     ];
 
@@ -252,21 +255,21 @@ export default function VendorRecruiterDashboard() {
           value: todaysInterviews,
           icon: CalendarClock,
           trend: todaysInterviews > 0 ? "Booked for today" : "Nothing today",
-          href: "/dashboard/vendor-recruiter/profiles",
+          href: viewLink("/dashboard/vendor-recruiter/profiles", "today", mine),
         },
         {
           title: "Candidates Waiting",
           value: inReview,
           icon: UserCheck,
           trend: inReviewDelta.label,
-          href: "/dashboard/vendor-recruiter/profiles",
+          href: viewLink("/dashboard/vendor-recruiter/profiles", "undecided", mine),
         },
         {
           title: "Feedback Not In Yet",
           value: feedbackPending,
           icon: MessageSquare,
           trend: feedbackPending > 0 ? "Ask the client for it" : "All feedback is in",
-          href: "/dashboard/vendor-recruiter/profiles",
+          href: viewLink("/dashboard/vendor-recruiter/profiles", "feedback-due", mine),
         },
       ],
     };

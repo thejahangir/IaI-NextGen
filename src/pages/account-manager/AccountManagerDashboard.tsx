@@ -1,3 +1,5 @@
+import { viewLink } from "../../components/QuickView";
+import { NeedsToday, type NeedItem } from "../../components/AgencyDashboardBits";
 import { useCallback, useEffect, useState, type ElementType } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -203,14 +205,14 @@ export default function AccountManagerDashboard() {
     const escTrend = calcTrend(escs.length, prevEscs.length);
 
     setMetrics([
-      { title: "Profiles Added", value: cands.length.toLocaleString(), icon: Users, ...calcTrend(cands.length, prevCands.length), href: "/dashboard/account-manager/company/all-profiles" },
-      { title: "Interviews Scheduled", value: inRangeIntvs.length.toLocaleString(), icon: CalendarPlus, ...calcTrend(inRangeIntvs.length, prevIntvs.length), href: "/dashboard/account-manager/company/all-profiles" },
-      { title: "Interviews Rated", value: ratedIntvs.length.toLocaleString(), icon: Star, ...calcTrend(ratedIntvs.length, prevRatedIntvs.length), href: "/dashboard/account-manager/company/view-rating" },
+      { title: "Profiles Added", value: cands.length.toLocaleString(), icon: Users, ...calcTrend(cands.length, prevCands.length), href: viewLink("/dashboard/account-manager/company/all-profiles", "added", { from: startStr, to: endStr }) },
+      { title: "Interviews Scheduled", value: inRangeIntvs.length.toLocaleString(), icon: CalendarPlus, ...calcTrend(inRangeIntvs.length, prevIntvs.length), href: viewLink("/dashboard/account-manager/company/all-profiles", "booked", { from: startStr, to: endStr }) },
+      { title: "Interviews Rated", value: ratedIntvs.length.toLocaleString(), icon: Star, ...calcTrend(ratedIntvs.length, prevRatedIntvs.length), href: viewLink("/dashboard/account-manager/company/view-rating", "rated", { from: startStr, to: endStr }) },
       { title: "Self-Registered Candidates", value: selfReg.length.toLocaleString(), icon: UserPlus, ...calcTrend(selfReg.length, prevSelfReg.length), href: "/dashboard/account-manager/company/add-profiles" },
       { title: "Companies Added", value: comps.length.toLocaleString(), icon: Building, ...calcTrend(comps.length, prevComps.length), href: "/dashboard/account-manager/company/profiles-dashboard" },
-      { title: "Rejected Candidates", value: rejected.length.toLocaleString(), icon: UserX, trend: rejTrend.trend, positive: !rejTrend.positive || rejected.length === 0, href: "/dashboard/account-manager/company/all-profiles" },
+      { title: "Rejected Candidates", value: rejected.length.toLocaleString(), icon: UserX, trend: rejTrend.trend, positive: !rejTrend.positive || rejected.length === 0, href: viewLink("/dashboard/account-manager/company/all-profiles", "rejected", { from: startStr, to: endStr }) },
       { title: "Escalations", value: escs.length.toLocaleString(), icon: AlertOctagon, trend: escTrend.trend, positive: !escTrend.positive || escs.length === 0, href: "/dashboard/account-manager/client-escalation" },
-      { title: "Today's Interviews", value: todayIntvs.length.toLocaleString(), icon: CalendarClock, trend: "Today", positive: true, href: "/dashboard/account-manager/company/all-profiles" },
+      { title: "Today's Interviews", value: todayIntvs.length.toLocaleString(), icon: CalendarClock, trend: "Today", positive: true, href: viewLink("/dashboard/account-manager/company/all-profiles", "today") },
     ]);
 
     const escBuckets: Record<(typeof WEEKDAYS)[number], { escalated: number; resolved: number }> = {
@@ -263,41 +265,20 @@ export default function AccountManagerDashboard() {
       </div>
 
       {/* Needs You Today: plain counts, each opening the page that fixes it */}
-      <section aria-labelledby="needs-title" className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm">
-        <h3 id="needs-title" className="text-lg font-bold font-heading">Needs You Today</h3>
-        {needsError ? (
-          <p role="alert" className="mt-2 text-sm text-rose-600">These counts could not be loaded. Check your connection and refresh the page.</p>
-        ) : !needs ? (
-          <p className="mt-2 text-sm text-slate-900 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin text-primary" /> Checking...</p>
-        ) : needs.openComplaints + needs.emptyJobs + needs.todayInterviews + needs.noInterviewer === 0 ? (
-          <p className="mt-2 text-sm font-medium text-emerald-700 flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> Nothing needs you right now.</p>
-        ) : (
-          <ul className="mt-3 flex flex-wrap gap-3">
-            {[
-              { n: needs.openComplaints, one: "open complaint", many: "open complaints", to: "/dashboard/account-manager/client-escalation", action: "See Complaints", icon: AlertOctagon, tone: "text-rose-600 bg-rose-50" },
-              { n: needs.emptyJobs, one: "open job with no candidates", many: "open jobs with no candidates", to: "/dashboard/account-manager/postings", action: "Find Candidates", icon: Briefcase, tone: "text-amber-700 bg-amber-50" },
-              { n: needs.noInterviewer, one: "interview with no interviewer yet", many: "interviews with no interviewer yet", to: "/dashboard/account-manager/company/all-profiles", action: "See Interviews", icon: UserX, tone: "text-amber-700 bg-amber-50" },
-              { n: needs.todayInterviews, one: "interview today", many: "interviews today", to: "/dashboard/account-manager/company/all-profiles", action: "See Today", icon: CalendarClock, tone: "text-brand-strong bg-blue-50" },
-            ]
-              .filter((x) => x.n > 0)
-              .map((x) => (
-                <li key={x.one} className="flex-1 min-w-[260px] max-w-[520px] rounded-xl border border-slate-200 p-3 flex items-center gap-3">
-                  <span className={`p-2 rounded-lg shrink-0 ${x.tone}`}><x.icon className="w-4 h-4" /></span>
-                  <p className="flex-1 min-w-0 text-sm text-slate-900">
-                    <span className="font-bold">{x.n}</span> {x.n === 1 ? x.one : x.many}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => navigate(x.to)}
-                    className="min-h-7 py-1 px-3 text-xs shrink-0 inline-flex items-center gap-1 rounded-xl font-bold bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors"
-                  >
-                    {x.action} <ArrowRight className="w-3 h-3" />
-                  </button>
-                </li>
-              ))}
-          </ul>
-        )}
-      </section>
+      <NeedsToday
+        loading={!needs && !needsError}
+        error={needsError ? "These counts could not be loaded. Check your connection and refresh the page." : ""}
+        items={
+          needs
+            ? ([
+                { key: "complaints", n: needs.openComplaints, one: "open complaint", many: "open complaints", to: viewLink("/dashboard/account-manager/client-escalation", "open", { mine: true }), button: "See Complaints", icon: AlertOctagon, tone: "rose" },
+                { key: "empty", n: needs.emptyJobs, one: "open job with no candidates", many: "open jobs with no candidates", to: viewLink("/dashboard/account-manager/postings", "no-candidates", { mine: true }), button: "Find Candidates", icon: Briefcase, tone: "amber" },
+                { key: "nobody", n: needs.noInterviewer, one: "interview with no interviewer yet", many: "interviews with no interviewer yet", to: viewLink("/dashboard/account-manager/company/all-profiles", "no-interviewer", { mine: true }), button: "See Interviews", icon: UserX, tone: "amber" },
+                { key: "today", n: needs.todayInterviews, one: "interview today", many: "interviews today", to: viewLink("/dashboard/account-manager/company/all-profiles", "today", { mine: true }), button: "See Today", icon: CalendarClock, tone: "blue" },
+              ] as const).map((x): NeedItem => ({ key: x.key, icon: x.icon, count: x.n, text: x.n === 1 ? x.one : x.many, button: x.button, to: x.to, tone: x.tone }))
+            : []
+        }
+      />
 
       {/* Date Range Section */}
       <div className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">

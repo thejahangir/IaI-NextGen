@@ -1,3 +1,4 @@
+import { QuickViewBar, useQuickView } from "../../components/QuickView";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ConfirmDeleteButton, useUndoDelete } from "../../components/UndoDelete";
@@ -31,7 +32,8 @@ type FollowUpView = {
 const STATUS_OPTIONS = ["Pending", "Completed"];
 
 export default function SuperAdminTodaysFollowups() {
-  const [tab, setTab] = useState<"overdue" | "today" | "upcoming" | "done" | "all">("today");
+  const quick = useQuickView(["late"] as const);
+  const [tab, setTab] = useState<"overdue" | "today" | "upcoming" | "done" | "all">(quick.show ? "all" : "today");
   const [doneError, setDoneError] = useState("");
   const [undoError, setUndoError] = useState("");
   const { remove, isHidden, toast } = useUndoDelete(setUndoError);
@@ -249,7 +251,9 @@ export default function SuperAdminTodaysFollowups() {
   const tabOf = (i: (typeof data)[number]) =>
     i.status === "Completed" ? "done" : i.followUpDate < today ? "overdue" : i.followUpDate === today ? "today" : "upcoming";
   const visible = filteredData.filter((x) => !isHidden(x.id));
-  const shown = visible.filter((i) => tab === "all" || tabOf(i) === tab);
+  const shown = visible.filter(
+    (i) => (tab === "all" || tabOf(i) === tab) && (quick.show !== "late" || tabOf(i) === "overdue" || tabOf(i) === "today")
+  );
   const TABS = [
     { id: "overdue" as const, label: "Late" },
     { id: "today" as const, label: "Today" },
@@ -399,6 +403,8 @@ export default function SuperAdminTodaysFollowups() {
           </div>
         </div>
       </motion.div>
+
+      <QuickViewBar kind="list" show={quick.show} count={shown.length} onClear={quick.clear} />
 
       {/* Data Grid */}
       <motion.div 
