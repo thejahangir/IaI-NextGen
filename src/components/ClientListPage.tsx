@@ -8,6 +8,30 @@ import { useUndoDelete, ConfirmDeleteButton } from "./UndoDelete";
 
 export type ListItem = { id: string; name: string; description: string };
 
+/** How many jobs are linked to each department. */
+export async function countJobsByDepartment(items: ListItem[]) {
+  const { data, error } = await supabase.from("jobs").select("department_id");
+  if (error) throw error;
+  const out: Record<string, number> = {};
+  for (const j of data ?? []) if (j.department_id) out[j.department_id] = (out[j.department_id] ?? 0) + 1;
+  for (const d of items) out[d.id] = out[d.id] ?? 0;
+  return out;
+}
+
+/** How many jobs use each job title, matched by name. */
+export async function countJobsByDesignation(items: ListItem[]) {
+  const { data, error } = await supabase.from("jobs").select("title, internal");
+  if (error) throw error;
+  const byName: Record<string, number> = {};
+  for (const j of data ?? []) {
+    const name = String((j as any).internal?.designation || "").trim().toLowerCase();
+    if (name) byName[name] = (byName[name] ?? 0) + 1;
+  }
+  const out: Record<string, number> = {};
+  for (const d of items) out[d.id] = byName[d.name.trim().toLowerCase()] ?? 0;
+  return out;
+}
+
 export interface ClientListPageProps {
   table: "company_departments" | "company_designations" | "company_domains";
   title: string;
