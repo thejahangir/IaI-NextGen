@@ -202,8 +202,81 @@ const hasValidKey = rawAnonKey.length > 0 && !rawAnonKey.includes('your-supabase
 
 export const isSupabaseConfigured = hasValidUrl && hasValidKey;
 
+/**
+ * Where the sign-in is kept. It lives in sessionStorage, which the browser clears when it closes, so closing the
+ * browser signs the person out. Open tabs share it over a BroadcastChannel: a new tab asks the others, and every
+ * change (sign in, token refresh, sign out) is copied to them, so all open tabs stay signed in and in step.
+ */
+function tabSessionStorage() {
+  const store = window.sessionStorage;
+  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('iai-sign-in') : null;
+  const asked = new Set<string>();
+  channel?.addEventListener('message', ({ data }) => {
+    if (!data || typeof data.key !== 'string') return;
+    if (data.type === 'ask') {
+      const value = store.getItem(data.key);
+      if (value !== null) channel.postMessage({ type: 'answer', id: data.id, key: data.key, value });
+    } else if (data.type === 'set') store.setItem(data.key, data.value);
+    else if (data.type === 'remove') {
+      const wasSignedIn = store.getItem(data.key) !== null;
+      store.removeItem(data.key);
+      // Signed out in another tab: reload so this tab signs out too, instead of waiting for its next load.
+      if (wasSignedIn && /-auth-token$/.test(data.key)) window.location.reload();
+    }
+  });
+  return {
+    getItem(key: string): Promise<string | null> | string | null {
+      const value = store.getItem(key);
+      // Ask the other open tabs once; with none open (or none signed in) the answer is "not signed in".
+      if (value !== null || !channel || asked.has(key)) return value;
+      asked.add(key);
+      return new Promise((resolve) => {
+        const id = Math.random().toString(36).slice(2);
+        const done = (found: string | null) => {
+          clearTimeout(timer);
+          channel.removeEventListener('message', onAnswer);
+          resolve(found);
+        };
+        const onAnswer = ({ data }: MessageEvent) => {
+          if (data?.type === 'answer' && data.id === id) {
+            store.setItem(key, data.value);
+            done(data.value);
+          }
+        };
+        const timer = setTimeout(() => done(null), 250);
+        channel.addEventListener('message', onAnswer);
+        channel.postMessage({ type: 'ask', id, key });
+      });
+    },
+    setItem(key: string, value: string) {
+      store.setItem(key, value);
+      channel?.postMessage({ type: 'set', key, value });
+    },
+    removeItem(key: string) {
+      store.removeItem(key);
+      channel?.postMessage({ type: 'remove', key });
+    },
+  };
+}
+
+const inBrowser = typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined';
+
+// Sign-ins from before this change were kept in localStorage, which outlives the browser. Remove them.
+if (inBrowser) {
+  try {
+    Object.keys(window.localStorage)
+      .filter((k) => /^sb-.+-auth-token/.test(k))
+      .forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    /* storage blocked: nothing to remove */
+  }
+}
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(rawUrl, rawAnonKey, { global: { fetch: saveFetch } })
+  ? createClient(rawUrl, rawAnonKey, {
+      global: { fetch: saveFetch },
+      auth: inBrowser ? { storage: tabSessionStorage(), persistSession: true, autoRefreshToken: true } : undefined,
+    })
   : null;
 
 /** Formats an ISO timestamp as a human-readable relative string (e.g. "10 minutes ago"). */

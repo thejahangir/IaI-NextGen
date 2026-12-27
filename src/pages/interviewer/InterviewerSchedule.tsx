@@ -23,6 +23,8 @@ interface ScheduleEntry {
   id: string;
   date: string;
   timeSlot: string;
+  /** Added for this interviewer by our team (SuperAdmin), not by them. */
+  byTeam: boolean;
 }
 
 interface RecommendedSlot {
@@ -62,6 +64,12 @@ const parseDay = (date: string) => new Date(`${date}T00:00:00`);
 const longDay = (date: string) => parseDay(date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const isWeekday = (date: string) => ![0, 6].includes(parseDay(date).getDay());
 
+/** The start hour of a time like "10:30 AM - 11:00 AM". The team adds half-hour times, so they go in the row of their hour. */
+const hourOf = (slot: string) => {
+  const m = /^(\d{1,2}):\d{2}\s*(AM|PM)/i.exec(slot.trim());
+  return m ? (Number(m[1]) % 12) + (m[2].toUpperCase() === 'PM' ? 12 : 0) : null;
+};
+
 /** The standard slot a start time falls in, if any. */
 const slotAt = (at: Date) => SLOTS.find((s) => at.getHours() === s.start)?.value;
 
@@ -96,13 +104,13 @@ export default function InterviewerSchedule() {
   const loadSchedules = async () => {
     const { data, error } = await supabase
       .from('interviewer_availability')
-      .select('id, available_date, time_slot')
+      .select('id, available_date, time_slot, interviewer_id')
       .order('available_date', { ascending: true });
     if (error) {
       setMessage({ kind: 'error', text: 'Your free times could not be loaded. Check your connection and try again.' });
       return;
     }
-    setEntries((data ?? []).map((r: any) => ({ id: r.id, date: r.available_date, timeSlot: r.time_slot })));
+    setEntries((data ?? []).map((r: any) => ({ id: r.id, date: r.available_date, timeSlot: r.time_slot, byTeam: Boolean(r.interviewer_id) })));
     setLoaded(true);
   };
 
@@ -117,7 +125,12 @@ export default function InterviewerSchedule() {
       });
   }, [user?.id]);
 
-  const entryAt = (date: string, slot: string) => entries.find((e) => e.date === date && e.timeSlot === slot);
+  const entriesAt = (date: string, slot: string) => {
+    const start = SLOTS.find((s) => s.value === slot)?.start;
+    return entries.filter((e) => e.date === date && (e.timeSlot === slot || (start !== undefined && hourOf(e.timeSlot) === start)));
+  };
+  const entryAt = (date: string, slot: string) => entriesAt(date, slot)[0];
+  const teamAt = (date: string, slot: string) => entriesAt(date, slot).some((e) => e.byTeam);
   const bookedAt = (date: string, slot: string) =>
     mine.items.find((i) => i.status === 'scheduled' && toLocalDateString(i.at) === date && slotAt(i.at) === slot);
   const waitingAt = (date: string, slot: string) =>
@@ -188,7 +201,7 @@ export default function InterviewerSchedule() {
         const n = await addTimes(cells.map((c) => ({ date: c.date, timeSlot: c.slot })));
         return n === 1 ? 'Free time added.' : `${n} free times added.`;
       }
-      await removeTimes(cells.map((c) => entryAt(c.date, c.slot)?.id).filter((x): x is string => Boolean(x)));
+      await removeTimes(cells.flatMap((c) => entriesAt(c.date, c.slot).map((e) => e.id)));
       return cells.length === 1 ? 'Free time removed.' : `${cells.length} free times removed.`;
     });
   };
@@ -239,7 +252,8 @@ export default function InterviewerSchedule() {
   const canGoBack = toLocalDateString(addDays(prevWeek, 6)) >= first;
   const canGoNext = toLocalDateString(addDays(weekStart, 7)) <= last;
   const weekLabel = `${parseDay(days[0]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} to ${parseDay(days[6]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  const otherTimes = weekTimes.filter((e) => !SLOTS.some((s) => s.value === e.timeSlot));
+  const otherTimes = weekTimes.filter((e) => !SLOTS.some((s) => s.value === e.timeSlot || s.start === hourOf(e.timeSlot)));
+  const teamCount = entries.filter((e) => e.byTeam && e.date >= toLocalDateString(new Date())).length;
 
   const listed = (searchDate ? entries.filter((e) => e.date === searchDate) : entries).filter((e) => e.date >= toLocalDateString(new Date()));
   const listedDays = [...new Set<string>(listed.map((e) => e.date))];
@@ -262,6 +276,11 @@ export default function InterviewerSchedule() {
         </button>
       </div>
 
+      {teamCount > 0 && (
+        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-slate-900">
+        Our team added {teamCount} free {teamCount === 1 ? 'time' : 'times'} for you. {teamCount === 1 ? 'It shows' : 'They show'} as "By Team". Candidates can book {teamCount === 1 ? 'it' : 'them'}, and you can remove any you cannot make.
+        </p>
+      )}
       <div role="status" aria-live="polite">
         {message && (
           <p className={cn('rounded-2xl border p-3 text-sm font-medium', message.kind === 'ok' ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-red-50 border-red-100 text-red-700')}>
@@ -327,12 +346,13 @@ export default function InterviewerSchedule() {
                   <div className="text-xs font-bold text-slate-900 flex items-center">{slot.label}</div>
                   {days.map((d) => {
                     const free = entryAt(d, slot.value);
+                    const team = teamAt(d, slot.value);
                     const booked = bookedAt(d, slot.value);
                     const waiting = waitingAt(d, slot.value);
                     const suggested = suggestedAt(d, slot.value);
                     const open = canChange(d);
                     const isPainted = painted.has(cellKey(d, slot.value));
-                    const state = booked ? `Booked: interview at ${timeText(booked.at)}` : free ? 'Free' : 'Not free';
+                    const state = booked ? `Booked: interview at ${timeText(booked.at)}` : free ? (team ? 'Free, added by our team' : 'Free') : 'Not free';
                     return (
                       <button
                         key={d}
@@ -365,7 +385,7 @@ export default function InterviewerSchedule() {
                           isPainted && (drag.current?.mode === 'remove' ? 'opacity-50' : 'bg-blue-100 border-brand'),
                         )}
                       >
-                        {booked ? 'Booked' : free ? 'Free' : waiting > 0 ? `${waiting} Waiting` : suggested ? 'Busy Time' : open ? <Plus className="w-3.5 h-3.5 opacity-60" aria-hidden="true" /> : ''}
+                        {booked ? 'Booked' : free ? (team ? <><span>Free</span><span className="font-semibold">By Team</span></> : 'Free') : waiting > 0 ? `${waiting} Waiting` : suggested ? 'Busy Time' : open ? <Plus className="w-3.5 h-3.5 opacity-60" aria-hidden="true" /> : ''}
                       </button>
                     );
                   })}
@@ -377,6 +397,7 @@ export default function InterviewerSchedule() {
               <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-brand" aria-hidden="true" />Free</li>
               <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-300" aria-hidden="true" />Booked</li>
               <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-amber-50 border-2 border-amber-400" aria-hidden="true" />Candidates waiting at this time</li>
+              {teamCount > 0 && <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-brand" aria-hidden="true" />By Team: added for you by our team</li>}
             </ul>
             {otherTimes.length > 0 && (
               <p className="text-xs text-slate-900">Other free times this week: {otherTimes.map((e) => `${longDay(e.date)}, ${e.timeSlot}`).join('; ')}. See them in "See My Free Times".</p>
@@ -480,7 +501,10 @@ export default function InterviewerSchedule() {
                       const booked = mine.items.find((i) => i.status === 'scheduled' && toLocalDateString(i.at) === date && slotAt(i.at) === e.timeSlot);
                       return (
                         <li key={e.id} className="flex items-center justify-between gap-2 text-sm">
-                          <span className="text-slate-900">{e.timeSlot}</span>
+                          <span className="text-slate-900 flex flex-wrap items-center gap-2">
+                            {e.timeSlot}
+                            {e.byTeam && <span className="px-2 py-0.5 rounded-full text-xs font-bold border bg-amber-50 border-amber-200 text-amber-800">Added by Our Team</span>}
+                          </span>
                           <span className="flex items-center gap-2">
                             <span className={cn('px-2 py-0.5 rounded-full text-[11px] font-bold border', booked ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-blue-50 border-blue-100 text-blue-700')}>{booked ? 'Booked' : 'Free'}</span>
                             <button
