@@ -419,6 +419,16 @@ CREATE POLICY "Own skill profiles" ON public.interviewer_skill_profiles FOR ALL 
   USING (account_id = (SELECT auth.uid())) WITH CHECK (account_id = (SELECT auth.uid()));
 CREATE POLICY "Own free times" ON public.interviewer_availability FOR ALL TO authenticated
   USING (account_id = (SELECT auth.uid())) WITH CHECK (account_id = (SELECT auth.uid()) AND interviewer_id IS NULL);
+-- Free times a SuperAdmin added for this interviewer (see team_free_times.sql): they can see and remove them.
+CREATE OR REPLACE FUNCTION public.my_interviewer_id()
+RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$ SELECT id FROM public.interviewers WHERE account_id = auth.uid() $$;
+REVOKE ALL ON FUNCTION public.my_interviewer_id() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.my_interviewer_id() TO authenticated;
+CREATE POLICY "Free times added for me" ON public.interviewer_availability FOR SELECT TO authenticated
+  USING (interviewer_id IS NOT NULL AND interviewer_id = (SELECT public.my_interviewer_id()));
+CREATE POLICY "Remove free times added for me" ON public.interviewer_availability FOR DELETE TO authenticated
+  USING (interviewer_id IS NOT NULL AND interviewer_id = (SELECT public.my_interviewer_id()));
 CREATE POLICY "Own applications" ON public.applications FOR SELECT TO authenticated USING (account_id = (SELECT auth.uid()));
 CREATE POLICY "Own profile views" ON public.candidate_profile_views FOR SELECT TO authenticated
   USING (candidate_account_id = (SELECT auth.uid()));
