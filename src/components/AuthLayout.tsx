@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
 
@@ -117,9 +117,19 @@ export default function AuthLayout({
       <main className="w-full lg:w-1/2 flex flex-col min-h-screen">
         <header className="flex items-center justify-between gap-4 px-6 sm:px-10 pt-6">
           <Link to="/" aria-label="IAmInterviewed Home Page" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            <img src={logo} alt="IAmInterviewed" className="iami-logo !w-[180px]" />
+            <img src={logo} alt="IAmInterviewed" className="iami-logo !w-[130px] sm:!w-[180px]" />
           </Link>
-          <ThemeToggle className="border border-border/60 shadow-sm" />
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-1.5 rounded-xl border border-border/60 bg-background font-semibold text-slate-900 shadow-sm hover:bg-primary/5 hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Back to Home Page</span>
+              <span className="sm:hidden">Home</span>
+            </Link>
+            <ThemeToggle className="border border-border/60 shadow-sm" />
+          </div>
         </header>
 
         <div className="flex-1 flex items-start justify-center px-6 sm:px-10 pt-8 pb-10 lg:pt-[10vh]">
