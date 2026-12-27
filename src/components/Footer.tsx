@@ -1,103 +1,64 @@
-import { motion } from "motion/react";
-import { Facebook, Twitter, Linkedin, Instagram, Github, Mail, Phone, MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Mail } from "lucide-react";
 import logo from "../assets/ing/Logo-IAmInterviewed-Trans.png";
+import { CONTACT_EMAIL, HOME_SECTIONS, mailTo } from "./homeLinks";
+
+const linkClass = "text-sm text-slate-900 hover:text-primary transition-colors";
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative bg-secondary/20 border-t border-border/40 pt-24 pb-12 overflow-hidden">
-      {/* Decorative Blur */}
-      <div className="absolute -bottom-24 -right-24 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] -z-10" />
-      <div className="absolute -top-24 -left-24 w-[300px] h-[300px] bg-accent/5 rounded-full blur-[100px] -z-10" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16 mb-20">
-          {/* Brand Info */}
-          <div className="space-y-8">
-            <div className="flex items-center gap-3 group cursor-pointer">
-              <span className="text-2xl font-black tracking-tighter font-heading text-foreground group-hover:text-primary transition-colors">
-                <img src={logo} alt="Logo" className="iami-logo-footer" />
-              </span>
-            </div>
-            <p className="text-muted-foreground leading-relaxed max-w-xs text-base font-medium opacity-80">
-              The world's leading interview-as-a-service platform. We help companies hire better through expert-led technical assessments.
+    <footer className="bg-slate-50 border-t border-border/50 pt-12 pb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+          <div className="lg:col-span-2 space-y-4">
+            <Link to="/" aria-label="IAmInterviewed Home" className="inline-block">
+              <img src={logo} alt="IAmInterviewed" className="iami-logo-footer" />
+            </Link>
+            <p className="text-sm text-slate-900 leading-relaxed max-w-sm">
+              An interview service where checked experts interview your candidates and share a clear rating for every skill.
             </p>
-            <div className="flex gap-4">
-              {[Twitter, Linkedin, Facebook, Instagram, Github].map((Icon, i) => (
-                <motion.a 
-                  key={i} 
-                  href="#" 
-                  whileHover={{ y: -5, scale: 1.1 }}
-                  className="w-10 h-10 rounded-xl border border-border/60 bg-white/50 backdrop-blur-sm flex items-center justify-center hover:bg-primary hover:text-white hover:border-primary hover:shadow-lg hover:shadow-primary/20 transition-all text-muted-foreground"
-                >
-                  <Icon className="w-4 h-4" />
-                </motion.a>
-              ))}
-            </div>
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h4 className="text-sm font-black mb-8 text-foreground uppercase tracking-[0.2em] font-heading opacity-60">Solutions</h4>
-            <ul className="space-y-4 text-muted-foreground text-base">
-              {["For Employers", "For Interviewers", "For Candidates", "Enterprise Solutions", "Pricing Plans"].map((link) => (
-                <li key={link}>
-                  <a href="#" className="hover:text-primary transition-all hover:translate-x-1 inline-block font-bold">
-                    {link}
+          <nav aria-label="Home Page Sections">
+            <h2 className="text-sm font-bold text-slate-900 mb-4">On This Page</h2>
+            <ul className="space-y-3">
+              {HOME_SECTIONS.map((s) => (
+                <li key={s.href}>
+                  <a href={s.href} className={linkClass}>
+                    {s.label}
                   </a>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* Company */}
           <div>
-            <h4 className="text-sm font-black mb-8 text-foreground uppercase tracking-[0.2em] font-heading opacity-60">Company</h4>
-            <ul className="space-y-4 text-muted-foreground text-base">
-              {["About Us", "Our Experts", "Careers", "Blog & News", "Contact Us"].map((link) => (
-                <li key={link}>
-                  <a href="#" className="hover:text-primary transition-all hover:translate-x-1 inline-block font-bold">
-                    {link}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div>
-            <h4 className="text-sm font-black mb-8 text-foreground uppercase tracking-[0.2em] font-heading opacity-60">Get in Touch</h4>
-            <ul className="space-y-6 text-muted-foreground text-sm">
-              <li className="flex items-center gap-4 group">
-                <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <span className="font-bold">hello@iaminterviewed.com</span>
+            <h2 className="text-sm font-bold text-slate-900 mb-4">Get Started</h2>
+            <ul className="space-y-3">
+              <li>
+                <Link to="/login" className={linkClass}>
+                  Sign In
+                </Link>
               </li>
-              <li className="flex items-center gap-4 group">
-                <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                  <Phone className="w-4 h-4" />
-                </div>
-                <span className="font-bold">+1 (555) 000-0000</span>
+              <li>
+                <Link to="/register" className={linkClass}>
+                  Create Account
+                </Link>
               </li>
-              <li className="flex items-center gap-4 group">
-                <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <span className="font-bold">123 Tech Plaza, Silicon Valley, CA</span>
+              <li>
+                <a href={mailTo("A question for IAmInterviewed")} className={`${linkClass} inline-flex items-center gap-2`}>
+                  <Mail className="w-4 h-4 text-brand-strong" aria-hidden="true" />
+                  {CONTACT_EMAIL}
+                </a>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="pt-12 border-t border-border/40 flex flex-col md:flex-row justify-between items-center gap-8 text-sm text-muted-foreground font-bold">
-          <p>© {currentYear} IamInterviewed. All rights reserved.</p>
-          <div className="flex gap-10">
-            <a href="#" className="hover:text-foreground transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-foreground transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-foreground transition-colors">Cookie Policy</a>
-          </div>
+        <div className="mt-10 pt-6 border-t border-border/50 text-sm text-slate-900">
+          <p>© {currentYear} IAmInterviewed. All rights reserved.</p>
         </div>
       </div>
     </footer>

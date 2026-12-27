@@ -1,190 +1,120 @@
 import { motion } from "motion/react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ChevronRight, Play, Users, ShieldCheck, Zap } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Star, UserCheck, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { homeButton, homeCard, mailTo } from "./homeLinks";
+
+const POINTS = [
+  { icon: UserCheck, text: "Interviewers are checked before they join" },
+  { icon: ClipboardCheck, text: "A rating and written feedback for every skill" },
+  { icon: Users, text: "Clients, recruiters, agencies and candidates in one place" },
+];
+
+// Clearly sample rows for the picture on the right. Ratings are out of 5, as in the app.
+const SAMPLE = [
+  { who: "Candidate A", role: "React Developer", rating: "4.6", status: "Selected", tone: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { who: "Candidate B", role: "Java Developer", rating: "4.1", status: "Rated", tone: "bg-blue-50 text-brand-strong border-blue-200" },
+  { who: "Candidate C", role: "Data Engineer", rating: "—", status: "Booked", tone: "bg-amber-50 text-amber-800 border-amber-200" },
+];
 
 const Hero = () => {
   return (
-    <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full -z-10">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/20 rounded-full blur-[140px] animate-pulse-slow" />
-        <div className="absolute bottom-[10%] right-[-10%] w-[40%] h-[40%] bg-accent/20 rounded-full blur-[120px] animate-bounce-slow" />
-        <div className="absolute top-[30%] right-[10%] w-[20%] h-[20%] bg-info/10 rounded-full blur-[100px]" />
-      </div>
-
+    <section className="relative pt-28 pb-16 lg:pt-36 lg:pb-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Left Content */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <Badge variant="secondary" className="mb-6 px-4 py-1.5 text-sm font-medium bg-primary/5 text-primary border-primary/10">
-              <Zap className="w-3.5 h-3.5 mr-2 fill-primary" />
-              The Future of Technical Hiring
-            </Badge>
-            
-            <h1 className="text-4xl lg:text-6xl font-extrabold tracking-tight font-heading leading-[1.1] mb-6 text-balance">
-              Technical  <span className="text-primary">Interviews</span> <br />
-              On  <span className="text-primary">Demand</span> <br />
-              <span className="text-3xl lg:text-5xl text-muted-foreground">With Experts.</span>
+        <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+            <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-extrabold font-heading leading-[1.08] text-slate-900 text-balance">
+              Technical interviews by experts, when you need them.
             </h1>
-            
-            <p className="text-xl text-muted-foreground mb-10 max-w-xl leading-relaxed">
-              Use interviews by experts to find the right people in half the time.
-              Fair hiring decisions, based on real interview results, start here.
+            <p className="mt-5 text-lg text-slate-900 max-w-xl leading-relaxed">
+              Book an interview with a checked expert, get a clear rating for every skill, and decide with confidence. Your whole hiring team works
+              in one place.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Button size="lg" className="min-h-9 py-1.5 px-4 text-sm bg-primary hover:bg-primary/90 text-white font-bold shadow-xl shadow-primary/20">
-                Start Hiring Now
-                <ChevronRight className="ml-2 w-5 h-5" />
-              </Button>
-              <Button size="lg" variant="outline" className="min-h-9 py-1.5 px-4 text-sm border-2 font-bold">
-                <Play className="mr-2 w-5 h-5 fill-current" />
-                Watch Demo
-              </Button>
+            <div className="mt-8 flex flex-col sm:flex-row gap-3">
+              <a href={mailTo("I want to start hiring with IAmInterviewed")} className={homeButton.primary}>
+                Talk to Our Team
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </a>
+              <a href="#how-it-works" className={homeButton.outline}>
+                See How It Works
+              </a>
             </div>
+            <p className="mt-4 text-sm text-slate-900">
+              Looking for a job?{" "}
+              <Link to="/register" className="font-bold text-brand-strong hover:underline">
+                Create a Free Candidate Account
+              </Link>
+            </p>
 
-            {/* Trust Signals */}
-            <div className="mt-12 pt-12 border-t border-border/50">
-              <p className="text-sm font-semibold text-muted-foreground uppercase tracking-widest mb-8">Trusted by industry leaders</p>
-              <div className="flex flex-wrap items-center gap-x-12 gap-y-8 opacity-40 grayscale hover:grayscale-0 transition-all duration-700">
-                <div className="flex items-center group cursor-default">
-                  <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mr-3 group-hover:bg-primary/20 transition-colors">
-                    <Zap className="w-5 h-5 text-primary" />
-                  </div>
-                  <span className="font-black text-xl tracking-tight text-foreground/80">GLOBALTECH</span>
-                </div>
-                <div className="flex items-center group cursor-default">
-                  <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center mr-3 group-hover:bg-accent/20 transition-colors">
-                    <ShieldCheck className="w-5 h-5 text-accent" />
-                  </div>
-                  <span className="font-black text-xl tracking-tight text-foreground/80">FINRA</span>
-                </div>
-                <div className="flex items-center group cursor-default">
-                  <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center mr-3 group-hover:bg-primary/20 transition-colors">
-                    <Users className="w-5 h-5 text-primary" />
-                  </div>
-                  <span className="font-black text-xl tracking-tight text-foreground/80">TCS</span>
-                </div>
-              </div>
-            </div>
+            <ul className="mt-10 pt-8 border-t border-border/50 grid sm:grid-cols-3 gap-4">
+              {POINTS.map((p) => (
+                <li key={p.text} className="flex items-start gap-3 text-sm text-slate-900">
+                  <span className="w-9 h-9 rounded-xl bg-brand/10 text-brand-strong flex items-center justify-center shrink-0" aria-hidden="true">
+                    <p.icon className="w-4 h-4" />
+                  </span>
+                  <span className="pt-1">{p.text}</span>
+                </li>
+              ))}
+            </ul>
           </motion.div>
 
-          {/* Right Visual */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            whileHover={{ y: -5, transition: { duration: 0.2 } }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="relative perspective-1000"
+          {/* A sample screen, so people can see what the results look like */}
+          <motion.figure
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.15 }}
+            className={cn(homeCard, "p-5 sm:p-6 min-w-0")}
+            aria-label="Sample screen with made-up candidates"
           >
-            <div className="relative z-10 bg-white/80 backdrop-blur-2xl rounded-[2.5rem] p-8 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] border border-white/50 min-h-[420px] flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between mb-8 border-b border-border/20 h-16 bg-primary/5 -mx-8 -mt-8 px-8 backdrop-blur-md">
-                <div className="flex gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#FF5F56] opacity-90 shadow-sm" />
-                  <div className="w-3 h-3 rounded-full bg-[#FFBD2E] opacity-90 shadow-sm" />
-                  <div className="w-3 h-3 rounded-full bg-[#27C93F] opacity-90 shadow-sm" />
-                </div>
-                <div className="absolute left-1/2 -translate-x-1/2">
-                  <span className="text-xs font-bold text-foreground/60 tracking-tight">Interview Dashboard / Engineering Lead</span>
-                </div>
-                <div className="w-12" /> {/* Spacer to balance dots */}
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-border/50">
+              <div>
+                <p className="font-bold font-heading text-slate-900">Interview Results</p>
+                <p className="text-sm text-slate-900">Frontend Lead job</p>
               </div>
-
-              {/* Dashboard Content */}
-              <div className="flex-grow flex flex-col">
-                {/* Mock Search Bar */}
-                <div className="relative mb-6">
-                  <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                    <span className="text-muted-foreground/40 text-xs">🔍</span>
-                  </div>
-                  <div className="w-full h-9 bg-secondary/30 rounded-lg border border-border/20 px-9 flex items-center">
-                    <span className="text-xs text-muted-foreground/50">Search candidates or roles...</span>
-                  </div>
-                </div>
-
-                {/* Candidate List */}
-                <div className="space-y-3">
-                  {[
-                    { name: "Alex Rivera", role: "Sr. Frontend Lead", score: "9.4", status: "Accepted", color: "bg-emerald-500", initials: "AR", active: true },
-                    { name: "Sophia Chen", role: "System Architect", score: "8.8", status: "In Review", color: "bg-amber-500", initials: "SC" },
-                    { name: "Marcus Thorne", role: "Fullstack Engineer", score: "9.1", status: "Technical", color: "bg-indigo-500", initials: "MT" },
-                  ].map((candidate, i) => (
-                    <motion.div 
-                      key={candidate.name}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.4 + (i * 0.1) }}
-                      className={cn(
-                        "group h-16 rounded-xl flex items-center px-4 gap-4 transition-all duration-300 cursor-default",
-                        candidate.active 
-                          ? "bg-white border-2 border-primary shadow-lg scale-[1.02] ring-4 ring-primary/5" 
-                          : "bg-secondary/40 hover:bg-secondary/60 hover:translate-x-1"
-                      )}
-                    >
-                      <div className={cn(
-                        "w-10 h-10 rounded-full flex items-center justify-center text-[10px] font-bold text-white shadow-sm",
-                        candidate.color
-                      )}>
-                        {candidate.initials}
-                      </div>
-                      
-                      <div className="flex-grow min-w-0">
-                        <div className="flex justify-between items-center mb-0.5">
-                          <h4 className="text-sm font-bold truncate pr-2">{candidate.name}</h4>
-                          <span className="text-[10px] font-black text-primary bg-primary/5 px-2 py-0.5 rounded-full">{candidate.score}</span>
-                        </div>
-                        <p className="text-[10px] text-muted-foreground font-medium truncate uppercase tracking-tighter opacity-70">
-                          {candidate.role}
-                        </p>
-                      </div>
-
-                      <div className={cn(
-                        "px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest hidden sm:block",
-                        candidate.active ? "bg-primary text-white" : "bg-muted text-muted-foreground"
-                      )}>
-                        {candidate.status}
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-
-                {/* Bottom Stats Summary */}
-                <div className="mt-auto pt-6 border-t border-border/40">
-                  <div className="flex justify-between items-center text-[10px]">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="font-bold text-muted-foreground">3 Sessions Active</span>
-                    </div>
-                    <span className="font-black text-primary hover:underline cursor-pointer">View All Sessions</span>
-                  </div>
-                </div>
-              </div>
-
-
-
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-accent/30 text-slate-900">Sample Screen</span>
             </div>
 
-            {/* Floating Badge */}
-            <motion.div 
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 1.2 }}
-              className="absolute -top-6 -right-6 bg-accent p-4 rounded-2xl shadow-xl shadow-accent/20 z-20"
-            >
-              <p className="text-sm font-bold text-accent-foreground">+82% Faster Placement</p>
-            </motion.div>
+            <ul className="mt-4 space-y-3">
+              {SAMPLE.map((c, i) => (
+                <li
+                  key={c.who}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border p-3",
+                    i === 0 ? "border-brand/40 bg-blue-50/50" : "border-border/50 bg-white"
+                  )}
+                >
+                  <span className="w-10 h-10 rounded-full bg-brand/10 text-brand-strong font-bold text-sm flex items-center justify-center shrink-0" aria-hidden="true">
+                    {c.who.slice(-1)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold text-sm text-slate-900 truncate">{c.who}</span>
+                    <span className="block text-sm text-slate-900 truncate">{c.role}</span>
+                  </span>
+                  <span className="text-sm font-bold text-slate-900 inline-flex items-center gap-1 shrink-0">
+                    <Star className="w-4 h-4 fill-accent text-accent" aria-hidden="true" />
+                    {c.rating === "—" ? "Not yet" : `${c.rating} of 5`}
+                  </span>
+                  <span className={cn("hidden sm:inline-flex text-xs font-bold px-2.5 py-1 rounded-full border shrink-0", c.tone)}>{c.status}</span>
+                </li>
+              ))}
+            </ul>
 
-            {/* Decorative Shapes */}
-            <div className="absolute -top-12 -right-12 w-48 h-48 bg-accent/30 rounded-full blur-3xl -z-10 animate-pulse-slow" />
-            <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-primary/30 rounded-full blur-[100px] -z-10 animate-bounce-slow" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-info/5 rounded-full blur-3xl -z-10" />
-          </motion.div>
+            <div className="mt-4 rounded-xl bg-slate-50 border border-border/50 p-4">
+              <p className="text-sm font-bold text-slate-900">Candidate A: what the expert said</p>
+              <ul className="mt-2 space-y-1.5 text-sm text-slate-900">
+                <li className="flex gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  Builds clean, tested components and explains choices well.
+                </li>
+                <li className="flex gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  Could go deeper on page speed for large lists.
+                </li>
+              </ul>
+            </div>
+            <figcaption className="sr-only">An example of the results screen. The candidates are made up.</figcaption>
+          </motion.figure>
         </div>
       </div>
     </section>
