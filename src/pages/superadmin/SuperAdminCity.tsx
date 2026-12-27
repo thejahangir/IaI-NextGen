@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, Plus, RotateCcw, Pencil, Trash2, X, AlertTriangle, MapPin, Loader2, Sparkles } from "lucide-react";
+import { ConfirmDeleteButton, useUndoDelete } from "../../components/UndoDelete";
+import { Search, Plus, RotateCcw, RotateCw, Pencil, X, MapPin, Loader2, Sparkles, Check } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, type CityRow, type CountryRow } from "../../../lib/supabase";
 import { AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
@@ -14,12 +15,20 @@ type CityItem = {
 };
 
 export default function SuperAdminCity() {
+  const [undoError, setUndoError] = useState("");
+  const { remove, isHidden, toast } = useUndoDelete(setUndoError);
   const [countries, setCountries] = useState<CountryRow[]>([]);
   const [data, setData] = useState<CityItem[]>([]);
   const [filteredData, setFilteredData] = useState<CityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterCountry, setFilterCountry] = useState("");
   const [aiOpen, setAiOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [usage, setUsage] = useState<Record<string, { jobs: number; candidates: number }>>({});
+  const [renameId, setRenameId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState("");
+  const [renameError, setRenameError] = useState("");
 
   const findCountryId = (countryName: string, countryList: CountryRow[] = countries): string => {
     const lower = countryName.trim().toLowerCase();
@@ -32,7 +41,6 @@ export default function SuperAdminCity() {
   // Modals state
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedCity, setSelectedCity] = useState<CityItem | null>(null);
 
   // Form state
@@ -45,7 +53,7 @@ export default function SuperAdminCity() {
       return;
     }
     setLoading(true);
-    const [cityRes, countryRes] = await Promise.all([
+    const [cityRes, countryRes, jobRes, candRes] = await Promise.all([
       supabase
         .from("cities")
         .select("id, name, state, country, description, created_at")
@@ -54,7 +62,18 @@ export default function SuperAdminCity() {
         .from("countries")
         .select("id, name, code, flag_url, created_at")
         .order("name", { ascending: true }),
+      supabase.from("jobs").select("city_id"),
+      supabase.from("candidates").select("city_id"),
     ]);
+    const counts: Record<string, { jobs: number; candidates: number }> = {};
+    const bump = (id: string | null | undefined, key: "jobs" | "candidates") => {
+      if (!id) return;
+      counts[id] = counts[id] ?? { jobs: 0, candidates: 0 };
+      counts[id][key] += 1;
+    };
+    (jobRes.data ?? []).forEach((r: any) => bump(r.city_id, "jobs"));
+    (candRes.data ?? []).forEach((r: any) => bump(r.city_id, "candidates"));
+    setUsage(counts);
 
     const countryRows = (!countryRes.error && countryRes.data ? countryRes.data : []) as CountryRow[];
     setCountries(countryRows);
@@ -82,16 +101,60 @@ export default function SuperAdminCity() {
   }, []);
 
   const handleSearch = () => {
-    if (!filterCountry) {
-      setFilteredData(data);
-    } else {
-      setFilteredData(data.filter(item => item.countryId === filterCountry));
-    }
+    const q = search.trim().toLowerCase();
+    setFilteredData(
+      data.filter((item) => (!filterCountry || item.countryId === filterCountry) && (!q || item.name.toLowerCase().includes(q) || item.state.toLowerCase().includes(q)))
+    );
+  };
+  // The list updates as soon as a filter changes.
+  useEffect(() => {
+    handleSearch();
+  }, [filterCountry, search, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hasFilters = !!(search || filterCountry);
+  const clearFilters = () => {
+    setSearch("");
+    setFilterCountry("");
   };
 
+  // A city already in the list for the same country, other than the one being edited.
+  const sameCity = (name: string, countryId: string, exceptId?: string) =>
+    data.find((c) => c.id !== exceptId && c.countryId === countryId && c.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const formDuplicate = form.name.trim() && form.countryId ? sameCity(form.name, form.countryId, showEditModal ? selectedCity?.id : undefined) : undefined;
+
+  const usageText = (id: string) => {
+    const u = usage[id];
+    if (!u || (u.jobs === 0 && u.candidates === 0)) return "Not used yet";
+    return [u.jobs && `${u.jobs} ${u.jobs === 1 ? "job" : "jobs"}`, u.candidates && `${u.candidates} ${u.candidates === 1 ? "candidate" : "candidates"}`].filter(Boolean).join(" • ");
+  };
+
+  const startRename = (item: CityItem) => {
+    setRenameId(item.id);
+    setRenameText(item.name);
+    setRenameError("");
+  };
+  const saveRename = async (item: CityItem) => {
+    const name = renameText.trim();
+    if (!name || name === item.name) {
+      setRenameId(null);
+      return;
+    }
+    if (sameCity(name, item.countryId, item.id)) {
+      setRenameError("This city is already in the list.");
+      return;
+    }
+    if (!supabase) return;
+    const { error } = await supabase.from("cities").update({ name }).eq("id", item.id);
+    if (error) {
+      setRenameError("Could not save the new name. Please try again.");
+      return;
+    }
+    setRenameId(null);
+    await loadCities(filterCountry);
+  };
+
+
   const handleReload = () => {
-    setFilterCountry("");
-    loadCities("");
+    loadCities(filterCountry);
   };
 
   const validateForm = () => {
@@ -117,7 +180,8 @@ export default function SuperAdminCity() {
 
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm() || formDuplicate) return;
+    setSaveError("");
 
     const countryName = getCountryName(form.countryId);
     if (supabase) {
@@ -132,7 +196,10 @@ export default function SuperAdminCity() {
         .select("id, name, state, country, description, created_at")
         .single();
 
-      if (error) return;
+      if (error) {
+        setSaveError("Could not save the city. Please try again.");
+        return;
+      }
       await loadCities(filterCountry);
     }
     setShowAddModal(false);
@@ -141,7 +208,8 @@ export default function SuperAdminCity() {
 
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm() || !selectedCity) return;
+    if (!validateForm() || !selectedCity || formDuplicate) return;
+    setSaveError("");
 
     const countryName = getCountryName(form.countryId);
     if (supabase) {
@@ -155,7 +223,10 @@ export default function SuperAdminCity() {
         })
         .eq("id", selectedCity.id);
 
-      if (error) return;
+      if (error) {
+        setSaveError("Could not save the changes. Please try again.");
+        return;
+      }
       await loadCities(filterCountry);
     }
 
@@ -164,16 +235,15 @@ export default function SuperAdminCity() {
     setForm({ countryId: "", name: "", state: "", description: "" });
   };
 
-  const handleDelete = async () => {
-    if (!selectedCity) return;
-    if (supabase) {
-      const { error } = await supabase.from("cities").delete().eq("id", selectedCity.id);
-      if (error) return;
+  // Delete at once, with a few seconds to undo.
+  const deleteRow = (row: any) =>
+    remove(row.id, row.name || "this item", async () => {
+      if (!supabase) return false;
+      const { error } = await supabase.from("cities").delete().eq("id", row.id);
+      if (error) return false;
       await loadCities(filterCountry);
-    }
-    setShowDeleteModal(false);
-    setSelectedCity(null);
-  };
+      return true;
+    });
 
   const getCountryName = (id: string) => {
     return countries.find(c => c.id === id)?.name || id;
@@ -183,150 +253,216 @@ export default function SuperAdminCity() {
     return countries.find(c => c.id === id)?.flag_url || "";
   };
 
+  const flag = (id: string) => {
+    const url = getCountryFlag(id);
+    return url ? <img src={url} alt="" className="w-5 h-auto rounded-[2px] shadow-sm shrink-0" /> : null;
+  };
+  const openEdit = (item: CityItem) => {
+    setSelectedCity(item);
+    setForm({ countryId: item.countryId, name: item.name, state: item.state, description: item.description });
+    setFormErrors({ countryId: "", name: "", description: "" });
+    setSaveError("");
+    setShowEditModal(true);
+  };
+  const nameCell = (item: CityItem) =>
+    renameId === item.id ? (
+      <div className="space-y-1">
+        <div className="flex items-center gap-1.5">
+          <input
+            autoFocus
+            aria-label={`New name for ${item.name}`}
+            value={renameText}
+            onChange={(e) => { setRenameText(e.target.value); setRenameError(""); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void saveRename(item);
+              if (e.key === "Escape") setRenameId(null);
+            }}
+            className="h-9 px-3 w-full max-w-[220px] bg-white border border-primary rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          <button type="button" onClick={() => void saveRename(item)} aria-label="Save Name" title="Save Name" className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-primary text-white hover:bg-primary/90 shrink-0">
+            <Check className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => setRenameId(null)} aria-label="Cancel" title="Cancel" className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-secondary text-foreground hover:bg-black/5 shrink-0">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        {renameError && <p role="alert" className="text-xs font-semibold text-rose-600">{renameError}</p>}
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={() => startRename(item)}
+        title="Click to rename"
+        aria-label={`Rename ${item.name}`}
+        className="group/name inline-flex items-center gap-1.5 font-bold text-foreground hover:text-primary text-left"
+      >
+        {item.name}
+        <Pencil className="w-3.5 h-3.5 opacity-0 group-hover/name:opacity-100 focus-visible:opacity-100 text-primary" aria-hidden="true" />
+      </button>
+    );
+  const rowButtons = (item: CityItem) => (
+    <div className="flex items-center justify-end gap-2">
+      <button
+        type="button"
+        onClick={() => openEdit(item)}
+        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-primary/10 text-primary font-bold hover:bg-primary hover:text-white transition-colors"
+      >
+        <Pencil className="w-3.5 h-3.5" />
+        Edit
+      </button>
+      <ConfirmDeleteButton small label={item.name || "this item"} onConfirm={() => deleteRow(item)} />
+    </div>
+  );
+  const shown = filteredData.filter((x) => !isHidden(x.id));
+
   return (
-    <div className="space-y-6 relative">
+    <div className="space-y-6 relative w-full">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Cities</h2>
-          <p className="text-muted-foreground mt-1">Manage global cities and their respective countries.</p>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Cities</h1>
+          <p className="text-muted-foreground mt-1">The cities people can pick for jobs and candidates.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setAiOpen(true)}
-          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors shrink-0"
-        >
-          <Sparkles className="w-4 h-4" />
-          Suggest Tech Hubs
-        </button>
-      </div>
-
-      {/* Toolbar / Filter Panel */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 flex flex-col md:flex-row justify-between items-center gap-4"
-      >
-        <div className="flex flex-col sm:flex-row items-end sm:items-center gap-4 w-full md:w-auto">
-          <div className="w-full sm:w-64 space-y-1">
-            <SearchableSelect
-              options={countries.map(c => ({ label: c.name, value: c.id, iconUrl: c.flag_url }))}
-              value={filterCountry}
-              onChange={(val) => setFilterCountry(val)}
-              placeholder="Select Country"
-              className="w-full h-11"
-            />
-          </div>
-          <button 
-            onClick={handleSearch}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAiOpen(true)}
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors shrink-0"
           >
-            <Search className="w-4 h-4" />
-            Search
+            <Sparkles className="w-4 h-4" />
+            Suggest Tech Hubs
           </button>
-        </div>
-        
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <button 
-            onClick={handleReload}
-            className="flex items-center justify-center gap-2 h-11 px-4 bg-secondary text-secondary-foreground text-sm font-bold rounded-xl hover:bg-black/5 transition-all w-full sm:w-auto"
-            title="Reload Data"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span className="hidden sm:inline">Reload Data</span>
-          </button>
-          <button 
+          <button
+            type="button"
             onClick={() => {
-              setForm({ countryId: "", name: "", state: "", description: "" });
+              setForm({ countryId: filterCountry, name: "", state: "", description: "" });
               setFormErrors({ countryId: "", name: "", description: "" });
+              setSaveError("");
               setShowAddModal(true);
             }}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-6 bg-brand text-white text-sm font-bold rounded-xl shadow-sm shadow-brand/20 hover:bg-brand/90 transition-all active:scale-95"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-brand text-white font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4 shrink-0" />
             Add City
           </button>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Data Grid */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
-      >
-        {loading ? (
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+        <div className="space-y-1">
+          <label htmlFor="city-search" className="text-[11px] font-bold text-muted-foreground ml-1">Search</label>
+          <div className="relative">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              id="city-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="City or state"
+              className="w-full h-[42px] pl-9 pr-3 bg-secondary/30 border border-border/60 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
+          </div>
+        </div>
+        <div className="space-y-1">
+          <span className="text-[11px] font-bold text-muted-foreground ml-1">Country</span>
+          <SearchableSelect
+            options={[{ label: "All Countries", value: "" }, ...countries.map((c) => ({ label: c.name, value: c.id, iconUrl: c.flag_url }))]}
+            value={filterCountry}
+            onChange={(val) => setFilterCountry(val)}
+            placeholder="All Countries"
+            className="w-full h-[42px]"
+          />
+        </div>
+        <div className="flex items-center gap-2 justify-end">
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              Clear Filters
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleReload}
+            className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-colors"
+            title="Reload"
+            aria-label="Reload"
+          >
+            <RotateCw className={loading ? "w-4 h-4 animate-spin" : "w-4 h-4"} />
+          </button>
+        </div>
+      </div>
+
+      {/* List */}
+      <div className="bg-white rounded-2xl border border-border/50 shadow-sm">
+        {loading && data.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground font-medium">Loading cities...</p>
           </div>
-        ) : filteredData.length === 0 ? (
-          <div className="p-16 flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
-              <MapPin className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-bold text-foreground mb-2">No Data Yet</h3>
-            <p className="text-muted-foreground max-w-sm">No cities found matching your criteria.</p>
+        ) : shown.length === 0 ? (
+          <div className="p-12 flex flex-col items-center justify-center text-center">
+            <MapPin className="w-8 h-8 text-muted-foreground mb-3" />
+            <p className="font-semibold text-foreground">No cities here</p>
+            <p className="text-sm text-muted-foreground mt-1">{hasFilters ? "Try clearing the filters." : "Use Add City to add the first one."}</p>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Clear Filters
+              </button>
+            )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left whitespace-nowrap">
-            <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-              <tr>
-                <th className="px-6 py-4 font-bold tracking-widest">City</th>
-                <th className="px-6 py-4 font-bold tracking-widest w-1/2">Description</th>
-                <th className="px-6 py-4 font-bold tracking-widest">Country</th>
-                <th className="px-6 py-4 font-bold tracking-widest text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {filteredData.map((item) => (
-                <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
-                  <td className="px-6 py-4 font-bold text-foreground">
-                    {item.name}
-                  </td>
-                  <td className="px-6 py-4 text-muted-foreground truncate max-w-sm" title={item.description}>
-                    {item.description}
-                  </td>
-                  <td className="px-6 py-4 text-muted-foreground font-medium">
-                    <span className="flex items-center gap-2">
-                      <img src={getCountryFlag(item.countryId)} alt="" className="w-5 h-auto rounded-[2px] shadow-sm shrink-0" />
-                      {getCountryName(item.countryId)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-end gap-2">
-                      <button 
-                          onClick={() => {
-                          setSelectedCity(item);
-                          setForm({ countryId: item.countryId, name: item.name, state: item.state, description: item.description });
-                          setFormErrors({ countryId: "", name: "", description: "" });
-                          setShowEditModal(true);
-                        }}
-                        className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
-                        title="Edit City"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button 
-                        onClick={() => {
-                          setSelectedCity(item);
-                          setShowDeleteModal(true);
-                        }}
-                        className="p-1.5 rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white transition-colors"
-                        title="Delete City"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+          <>
+            <ul aria-label="Cities" className="lg:hidden divide-y divide-border/50">
+              {shown.map((item) => (
+                <li key={item.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">{nameCell(item)}</div>
+                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground shrink-0">{flag(item.countryId)}{getCountryName(item.countryId)}</span>
+                  </div>
+                  {item.description && <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>}
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs text-muted-foreground">{usageText(item.id)}</span>
+                    {rowButtons(item)}
+                  </div>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </ul>
+            <table className="hidden lg:table w-full text-sm text-left">
+              <thead className="text-xs text-muted-foreground bg-secondary/50 border-b border-border/50">
+                <tr>
+                  <th className="px-5 py-4 font-bold">City</th>
+                  <th className="px-5 py-4 font-bold w-2/5">Description</th>
+                  <th className="px-5 py-4 font-bold">Country</th>
+                  <th className="px-5 py-4 font-bold">Used By</th>
+                  <th className="px-5 py-4 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {shown.map((item) => (
+                  <tr key={item.id} className="hover:bg-primary/5 transition-colors">
+                    <td className="px-5 py-4">{nameCell(item)}</td>
+                    <td className="px-5 py-4 text-muted-foreground"><span className="line-clamp-2" title={item.description}>{item.description}</span></td>
+                    <td className="px-5 py-4 text-foreground whitespace-nowrap">
+                      <span className="flex items-center gap-2">{flag(item.countryId)}{getCountryName(item.countryId)}</span>
+                    </td>
+                    <td className="px-5 py-4 text-muted-foreground whitespace-nowrap">{usageText(item.id)}</td>
+                    <td className="px-5 py-4">{rowButtons(item)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
         )}
-      </motion.div>
+      </div>
 
       {/* Add Modal */}
       <AnimatePresence>
@@ -340,10 +476,11 @@ export default function SuperAdminCity() {
               onClick={() => setShowAddModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
                 <div className="flex items-center gap-3">
@@ -352,9 +489,11 @@ export default function SuperAdminCity() {
                   </div>
                   <h3 className="text-xl font-bold font-heading text-foreground">Add City</h3>
                 </div>
-                <button 
+                <button
+                  type="button"
+                  aria-label="Close"
                   onClick={() => setShowAddModal(false)}
-                  className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -364,7 +503,7 @@ export default function SuperAdminCity() {
                 <div className="p-6 space-y-4">
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">Country</label>
+                      <span className="text-sm font-semibold text-foreground">Country</span>
                       <AnimatePresence>
                         {formErrors.countryId && (
                           <motion.span 
@@ -392,7 +531,7 @@ export default function SuperAdminCity() {
 
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">City Name</label>
+                      <label htmlFor="city-name" className="text-sm font-semibold text-foreground">City Name</label>
                       <AnimatePresence>
                         {formErrors.name && (
                           <motion.span 
@@ -406,8 +545,9 @@ export default function SuperAdminCity() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <input 
-                      type="text" 
+                    <input
+                      id="city-name"
+                      type="text"
                       value={form.name}
                       onChange={e => {
                         setForm({...form, name: e.target.value});
@@ -420,11 +560,12 @@ export default function SuperAdminCity() {
                       }`}
                       placeholder="e.g. New York"
                     />
+                    {formDuplicate && <p className="text-xs font-semibold text-rose-600">This city is already in the list for this country.</p>}
                   </div>
                   
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">Description</label>
+                      <label htmlFor="city-desc" className="text-sm font-semibold text-foreground">Description</label>
                       <AnimatePresence>
                         {formErrors.description && (
                           <motion.span 
@@ -438,7 +579,8 @@ export default function SuperAdminCity() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <textarea 
+                    <textarea
+                      id="city-desc"
                       rows={4}
                       value={form.description}
                       onChange={e => {
@@ -453,19 +595,21 @@ export default function SuperAdminCity() {
                       placeholder="City description..."
                     />
                   </div>
+                  {saveError && <p role="alert" className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{saveError}</p>}
                 </div>
                 
                 <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 rounded-b-2xl">
                   <button 
                     type="button"
                     onClick={() => setShowAddModal(false)}
-                    className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
-                  <button 
+                  <button
                     type="submit"
-                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    disabled={!!formDuplicate}
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors disabled:opacity-60"
                   >
                     Save City
                   </button>
@@ -488,10 +632,11 @@ export default function SuperAdminCity() {
               onClick={() => setShowEditModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
                 <div className="flex items-center gap-3">
@@ -502,9 +647,11 @@ export default function SuperAdminCity() {
                     <h3 className="text-xl font-bold font-heading text-foreground">Edit City</h3>
                   </div>
                 </div>
-                <button 
+                <button
+                  type="button"
+                  aria-label="Close"
                   onClick={() => setShowEditModal(false)}
-                  className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -514,7 +661,7 @@ export default function SuperAdminCity() {
                 <div className="p-6 space-y-4">
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">Country</label>
+                      <span className="text-sm font-semibold text-foreground">Country</span>
                       <AnimatePresence>
                         {formErrors.countryId && (
                           <motion.span 
@@ -542,7 +689,7 @@ export default function SuperAdminCity() {
 
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">City Name</label>
+                      <label htmlFor="city-name" className="text-sm font-semibold text-foreground">City Name</label>
                       <AnimatePresence>
                         {formErrors.name && (
                           <motion.span 
@@ -556,8 +703,9 @@ export default function SuperAdminCity() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <input 
-                      type="text" 
+                    <input
+                      id="city-name"
+                      type="text"
                       value={form.name}
                       onChange={e => {
                         setForm({...form, name: e.target.value});
@@ -570,11 +718,12 @@ export default function SuperAdminCity() {
                       }`}
                       placeholder="e.g. New York"
                     />
+                    {formDuplicate && <p className="text-xs font-semibold text-rose-600">This city is already in the list for this country.</p>}
                   </div>
                   
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">Description</label>
+                      <label htmlFor="city-desc" className="text-sm font-semibold text-foreground">Description</label>
                       <AnimatePresence>
                         {formErrors.description && (
                           <motion.span 
@@ -588,7 +737,8 @@ export default function SuperAdminCity() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <textarea 
+                    <textarea
+                      id="city-desc"
                       rows={4}
                       value={form.description}
                       onChange={e => {
@@ -603,19 +753,21 @@ export default function SuperAdminCity() {
                       placeholder="City description..."
                     />
                   </div>
+                  {saveError && <p role="alert" className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{saveError}</p>}
                 </div>
                 
                 <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 rounded-b-2xl">
                   <button 
                     type="button"
                     onClick={() => setShowEditModal(false)}
-                    className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
-                  <button 
+                  <button
                     type="submit"
-                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    disabled={!!formDuplicate}
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors disabled:opacity-60"
                   >
                     Save Changes
                   </button>
@@ -626,52 +778,6 @@ export default function SuperAdminCity() {
         )}
       </AnimatePresence>
 
-      {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteModal && selectedCity && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-              onClick={() => setShowDeleteModal(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] overflow-hidden border border-border/50"
-            >
-              <div className="p-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-6 h-6 text-destructive" />
-                  </div>
-                  <h3 className="text-xl font-bold font-heading text-foreground">Delete City</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Are you sure you want to delete <span className="font-bold text-foreground">"{selectedCity.name}"</span>? This action cannot be undone.
-                </p>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50">
-                <button 
-                  onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={handleDelete}
-                  className="px-4 py-2 text-sm font-bold text-white bg-destructive hover:bg-destructive/90 rounded-xl shadow-sm transition-colors"
-                >
-                  Yes, Delete
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
 
       <AdminTaxonomyPanel
         open={aiOpen}
@@ -694,6 +800,12 @@ export default function SuperAdminCity() {
           await loadCities(filterCountry);
         }}
       />
+      {undoError && (
+        <div role="alert" className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[130] bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium px-4 py-2 rounded-xl shadow">
+          {undoError}
+        </div>
+      )}
+      {toast}
     </div>
   );
 }

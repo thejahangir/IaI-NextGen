@@ -1,10 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Pencil, Trash2, Save, RotateCcw, Calendar as CalendarIcon, ChevronDown, User, Code2, Clock, CalendarDays, Plus, X, CheckCircle, XCircle, AlertTriangle, LayoutGrid, List, Loader2 } from "lucide-react";
+import { Pencil, Save, Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, User, Code2, Clock, CalendarDays, Plus, X, CheckCircle, XCircle, LayoutGrid, List, Loader2, RotateCcw, AlertTriangle } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
-import { supabase, unwrapRel } from "../../../lib/supabase";
+import { supabase, unwrapRel, toLocalDateString } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { CoverageGapsCard } from "../../components/SuperAdminAITools";
+import { HelperGroup } from "../../components/AccountManagerAITools";
+import { ConfirmDeleteButton, useUndoDelete } from "../../components/UndoDelete";
 
 type ScheduleItem = {
   id: string;
@@ -33,19 +35,7 @@ const TIME_SLOTS = [
   "03:30 PM - 04:00 PM",
 ];
 
-// Helper to get consistent colors for avatars and badges based on strings
-const getBadgeColor = (str: string) => {
-  const colors = [
-    "bg-blue-100 text-blue-700 border-blue-200",
-    "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "bg-amber-100 text-amber-700 border-amber-200",
-    "bg-purple-100 text-purple-700 border-purple-200",
-    "bg-pink-100 text-pink-700 border-pink-200",
-  ];
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  return colors[Math.abs(hash) % colors.length];
-};
+const EMPTY_FORM = { primarySkill: "", interviewer: "", date: "", timeSlot: "" };
 
 function formatTimeRange(iso: string): string {
   const d = new Date(iso);
@@ -56,6 +46,24 @@ function formatTimeRange(iso: string): string {
   return `${fmt(d)} - ${fmt(end)}`;
 }
 
+/** Minutes from midnight of the start time, so free times sort in day order. */
+function startMinutes(slot: string): number {
+  const m = /(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(slot);
+  if (!m) return 24 * 60;
+  let h = Number(m[1]) % 12;
+  if (m[3]?.toUpperCase() === "PM") h += 12;
+  else if (!m[3]) h = Number(m[1]);
+  return h * 60 + Number(m[2]);
+}
+
+function startOfDay(d: Date): Date {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return x;
+}
+
+const niceDate = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
 export default function SuperAdminInterviewerSchedules() {
   const [data, setData] = useState<ScheduleItem[]>([]);
   const [skills, setSkills] = useState<string[]>([]);
@@ -63,17 +71,18 @@ export default function SuperAdminInterviewerSchedules() {
   const [unassignedCount, setUnassignedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"card" | "table">("card");
-  
+  const [viewMode, setViewMode] = useState<"week" | "list">("week");
+  const [weekStart, setWeekStart] = useState(() => startOfDay(new Date()));
+  const [skillFilter, setSkillFilter] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [undoError, setUndoError] = useState("");
+  const { remove, isHidden, toast } = useUndoDelete(setUndoError);
+
   // Form State
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    primarySkill: "",
-    interviewer: "",
-    date: "",
-    timeSlot: ""
-  });
-  const [formErrors, setFormErrors] = useState({ primarySkill: "", interviewer: "", date: "", timeSlot: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formErrors, setFormErrors] = useState(EMPTY_FORM);
 
   // Dynamic interviewers based on selected skill
   const [availableInterviewers, setAvailableInterviewers] = useState<string[]>([]);
@@ -135,7 +144,7 @@ export default function SuperAdminInterviewerSchedules() {
           interviewerId: row.interviewer_id ?? intv?.id ?? "",
           primarySkill: skl?.name ?? "General",
           skillId: skl?.id ?? "",
-          date: row.available_date,
+          date: String(row.available_date ?? "").slice(0, 10),
           timeSlot: row.time_slot || formatTimeRange(row.available_date),
           verified: Boolean(intv?.is_verified ?? true),
         };
@@ -154,17 +163,17 @@ export default function SuperAdminInterviewerSchedules() {
       const names = interviewersBySkill[form.primarySkill].map((i) => i.name);
       setAvailableInterviewers(names);
       if (!names.includes(form.interviewer)) {
-        setForm(prev => ({ ...prev, interviewer: "" }));
+        setForm((prev) => ({ ...prev, interviewer: "" }));
       }
     } else {
       setAvailableInterviewers([]);
-      setForm(prev => ({ ...prev, interviewer: "" }));
+      setForm((prev) => ({ ...prev, interviewer: "" }));
     }
   }, [form.primarySkill, interviewersBySkill]);
 
   const handleSave = async () => {
     let isValid = true;
-    const errors = { primarySkill: "", interviewer: "", date: "", timeSlot: "" };
+    const errors = { ...EMPTY_FORM };
 
     if (!form.primarySkill) { errors.primarySkill = "Required"; isValid = false; }
     if (!form.interviewer) { errors.interviewer = "Required"; isValid = false; }
@@ -177,511 +186,559 @@ export default function SuperAdminInterviewerSchedules() {
     const matchedIntv = interviewersBySkill[form.primarySkill]?.find((i) => i.name === form.interviewer);
 
     if (supabase) {
-      if (editingId) {
-        const { error } = await supabase
-          .from("interviewer_availability")
-          .update({
-            interviewer_id: matchedIntv?.id ?? undefined,
+      setSaving(true);
+      setSaveError("");
+      const { error } = editingId
+        ? await supabase
+            .from("interviewer_availability")
+            .update({
+              interviewer_id: matchedIntv?.id ?? undefined,
+              available_date: form.date,
+              time_slot: form.timeSlot,
+            })
+            .eq("id", editingId)
+        : await supabase.from("interviewer_availability").insert({
+            interviewer_id: matchedIntv?.id ?? null,
             available_date: form.date,
             time_slot: form.timeSlot,
-          })
-          .eq("id", editingId);
-        if (error) return;
-      } else {
-        const { error } = await supabase.from("interviewer_availability").insert({
-          interviewer_id: matchedIntv?.id ?? null,
-          available_date: form.date,
-          time_slot: form.timeSlot,
-          notes: `Added by SuperAdmin (${form.primarySkill})`,
-        });
-        if (error) return;
+            notes: `Added by SuperAdmin (${form.primarySkill})`,
+          });
+      setSaving(false);
+      if (error) {
+        setSaveError("The free time could not be saved. Please try again.");
+        return;
       }
       await loadSchedules();
     }
-    
+
     setIsModalOpen(false);
     handleReset();
   };
 
   const handleReset = () => {
     setEditingId(null);
-    setForm({
-      primarySkill: "",
-      interviewer: "",
-      date: "",
-      timeSlot: ""
-    });
-    setFormErrors({ primarySkill: "", interviewer: "", date: "", timeSlot: "" });
+    setForm(EMPTY_FORM);
+    setFormErrors(EMPTY_FORM);
+    setSaveError("");
   };
 
-  const handleEdit = (item: any) => {
+  const openAdd = (date = "") => {
+    handleReset();
+    setForm({ ...EMPTY_FORM, date, primarySkill: skillFilter });
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = (item: ScheduleItem) => {
     setEditingId(item.id);
     setForm({
       primarySkill: item.primarySkill,
       interviewer: item.interviewer,
       date: item.date,
-      timeSlot: item.timeSlot
+      timeSlot: item.timeSlot,
     });
-    setFormErrors({ primarySkill: "", interviewer: "", date: "", timeSlot: "" });
+    setFormErrors(EMPTY_FORM);
+    setSaveError("");
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (supabase) {
-      const { error } = await supabase.from("interviewer_availability").delete().eq("id", id);
-      if (error) return;
+  // Delete at once, with a few seconds to undo.
+  const deleteRow = (item: ScheduleItem) =>
+    remove(item.id, `${item.interviewer}'s free time`, async () => {
+      if (!supabase) return false;
+      const { error } = await supabase.from("interviewer_availability").delete().eq("id", item.id);
+      if (error) return false;
       await loadSchedules();
-    } else {
-      setData(data.filter(item => item.id !== id));
-    }
-    if (editingId === id) {
-      handleReset();
-    }
-  };
+      return true;
+    });
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
     handleReset();
   };
 
+  const visible = useMemo(
+    () =>
+      data
+        .filter((d) => !isHidden(d.id) && (!skillFilter || d.primarySkill === skillFilter))
+        .sort((a, b) => a.date.localeCompare(b.date) || startMinutes(a.timeSlot) - startMinutes(b.timeSlot)),
+    [data, skillFilter, isHidden],
+  );
+
+  const todayStr = toLocalDateString(new Date());
+  const weekDays = Array.from({ length: 7 }, (_, n) => {
+    const d = new Date(weekStart);
+    d.setDate(d.getDate() + n);
+    return toLocalDateString(d);
+  });
+  const weekItems = visible.filter((d) => d.date >= weekDays[0] && d.date <= weekDays[6]);
+  const weekPeople = new Set(weekItems.map((d) => d.interviewerId || d.interviewer)).size;
+  const isThisWeek = weekDays[0] === todayStr;
+  const moveWeek = (n: number) =>
+    setWeekStart((w) => {
+      const d = new Date(w);
+      d.setDate(d.getDate() + n * 7);
+      return d;
+    });
+  const weekLabel = `${new Date(`${weekDays[0]}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${new Date(`${weekDays[6]}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+
+  const verifiedIcon = (item: ScheduleItem, size = "w-3.5 h-3.5") =>
+    item.verified ? (
+      <CheckCircle className={`${size} text-blue-500 shrink-0`} aria-label="Approved interviewer" />
+    ) : (
+      <XCircle className={`${size} text-red-500 shrink-0`} aria-label="Not approved yet" />
+    );
+
+  const rowButtons = (item: ScheduleItem) => (
+    <div className="flex items-center justify-end gap-2">
+      <button
+        type="button"
+        onClick={() => handleEdit(item)}
+        className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+        title="Edit Free Time"
+        aria-label={`Edit ${item.interviewer}'s free time`}
+      >
+        <Pencil className="w-4 h-4" />
+      </button>
+      <ConfirmDeleteButton small label={`${item.interviewer}'s free time`} onConfirm={() => deleteRow(item)} />
+    </div>
+  );
+
+  const fieldError = (msg: string) =>
+    msg ? <span className="text-[11px] text-destructive font-medium">{msg}</span> : null;
+
   return (
-    <div className="space-y-6 relative">
+    <div className="space-y-6 relative w-full">
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Interviewer Schedules</h2>
-          <p className="text-muted-foreground mt-1">Manage time slots and availability for your interviewers.</p>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Interviewer Schedules</h1>
+          <p className="text-muted-foreground mt-1">See when each interviewer is free, and add or change free times.</p>
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-          <div className="flex bg-secondary/50 p-1 rounded-xl w-full sm:w-auto">
-            <button
-              onClick={() => setViewMode("card")}
-              className={`min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-all ${
-                viewMode === "card" 
-                  ? "bg-white text-primary shadow-sm" 
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-              Cards
-            </button>
-            <button
-              onClick={() => setViewMode("table")}
-              className={`min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-all ${
-                viewMode === "table" 
-                  ? "bg-white text-primary shadow-sm" 
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <List className="w-4 h-4" />
-              Table
-            </button>
-          </div>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95 shrink-0 w-full sm:w-auto"
-          >
-            <Plus className="w-4 h-4" />
-            Add New Schedule
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => openAdd()}
+          className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors shrink-0 w-full sm:w-auto"
+        >
+          <Plus className="w-4 h-4" />
+          Add Free Time
+        </button>
       </div>
 
-      {/* AI Panel Coverage Gap Analyzer */}
-      <AdminBriefingCard
-        title="Summary of interviewer free times"
-        subtitle="Compare interviewers' free times with interview requests that have no interviewer yet."
-        scope="Interviewer Availability & Coverage"
-        summaryData={{
-          activeAvailabilitySlots: data.length,
-          unassignedScheduledInterviews: unassignedCount,
-          coveredSkills: [...new Set(data.map((d) => d.primarySkill))],
-          allSkillsCatalog: skills,
-        }}
-        buttonLabel="Find Gaps"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of interviewer free times"
+          subtitle="Compare interviewers' free times with interview requests that have no interviewer yet."
+          scope="Interviewer Availability & Coverage"
+          summaryData={{
+            activeAvailabilitySlots: data.length,
+            unassignedScheduledInterviews: unassignedCount,
+            coveredSkills: [...new Set(data.map((d) => d.primarySkill))],
+            allSkillsCatalog: skills,
+          }}
+          buttonLabel="Find Gaps"
+        />
+        <CoverageGapsCard />
+      </HelperGroup>
 
-      <CoverageGapsCard />
+      {undoError && (
+        <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          {undoError}
+        </div>
+      )}
 
-      {/* Add/Edit Modal */}
+      {/* Toolbar */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex bg-secondary/50 p-1 rounded-xl w-full sm:w-auto" role="tablist" aria-label="View">
+            {[
+              { key: "week" as const, label: "Week", icon: LayoutGrid },
+              { key: "list" as const, label: "List", icon: List },
+            ].map((v) => (
+              <button
+                key={v.key}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === v.key}
+                onClick={() => setViewMode(v.key)}
+                className={`min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-colors ${
+                  viewMode === v.key ? "bg-white text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <v.icon className="w-4 h-4" />
+                {v.label}
+              </button>
+            ))}
+          </div>
+          <div className="w-full sm:w-60">
+            <SearchableSelect
+              options={[{ label: "All Skills", value: "" }, ...skills.map((s) => ({ label: s, value: s }))]}
+              value={skillFilter}
+              onChange={setSkillFilter}
+              placeholder="All Skills"
+              className="w-full"
+            />
+          </div>
+          {skillFilter && (
+            <button
+              type="button"
+              onClick={() => setSkillFilter("")}
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Clear Filters
+            </button>
+          )}
+        </div>
+        {viewMode === "week" && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => moveWeek(-1)}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-white border border-border text-foreground hover:bg-secondary/60"
+              aria-label="Previous Week"
+              title="Previous Week"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setWeekStart(startOfDay(new Date()))}
+              disabled={isThisWeek}
+              className="min-h-9 py-1.5 px-4 text-sm rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60 disabled:opacity-50"
+            >
+              From Today
+            </button>
+            <button
+              type="button"
+              onClick={() => moveWeek(1)}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-white border border-border text-foreground hover:bg-secondary/60"
+              aria-label="Next Week"
+              title="Next Week"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <span className="text-sm font-semibold text-foreground ml-1">{weekLabel}</span>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="p-20 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 gap-3">
+          <Loader2 className="w-7 h-7 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground font-medium">Loading interviewer schedules...</p>
+        </div>
+      ) : viewMode === "week" ? (
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {weekItems.length === 0
+              ? "No free times in these 7 days."
+              : `${weekItems.length} free ${weekItems.length === 1 ? "time" : "times"} from ${weekPeople} ${weekPeople === 1 ? "interviewer" : "interviewers"} in these 7 days.`}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+            {weekDays.map((day) => {
+              const items = weekItems.filter((d) => d.date === day);
+              const isToday = day === todayStr;
+              const isPast = day < todayStr;
+              return (
+                <section
+                  key={day}
+                  aria-label={niceDate(day)}
+                  className={`bg-white rounded-2xl border shadow-sm flex flex-col min-h-[9rem] ${isToday ? "border-primary ring-2 ring-primary/15" : "border-border/50"} ${isPast ? "opacity-70" : ""}`}
+                >
+                  <div className="px-3 py-2 border-b border-border/50">
+                    <p className={`text-sm font-bold whitespace-nowrap ${isToday ? "text-primary" : "text-foreground"}`}>{niceDate(day)}</p>
+                    <div className="flex items-center justify-between gap-2 min-h-7">
+                    <p className="text-xs text-muted-foreground">{isToday ? `Today • ${items.length} free` : `${items.length} free`}</p>
+                    {!isPast && (
+                      <button
+                        type="button"
+                        onClick={() => openAdd(day)}
+                        className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                        aria-label={`Add Free Time on ${niceDate(day)}`}
+                        title="Add Free Time"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    )}
+                    </div>
+                  </div>
+                  <ul className="p-2 space-y-1.5 flex-1">
+                    {items.length === 0 ? (
+                      <li className="text-xs text-muted-foreground px-1 py-2">Nobody free</li>
+                    ) : (
+                      items.map((item) => (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(item)}
+                            className="w-full text-left rounded-xl border border-border/50 bg-secondary/20 hover:border-primary/40 hover:bg-primary/5 px-2.5 py-2 transition-colors"
+                            aria-label={`${item.interviewer}, ${item.timeSlot}. Edit`}
+                          >
+                            <span className="flex items-center gap-1 text-xs font-bold text-foreground">
+                              <Clock className="w-3 h-3 text-primary shrink-0" />
+                              {item.timeSlot.split(" - ")[0]}
+                            </span>
+                            <span className="flex items-center gap-1 text-xs text-foreground mt-0.5 min-w-0">
+                              <span className="truncate">{item.interviewer}</span>
+                              {verifiedIcon(item, "w-3 h-3")}
+                            </span>
+                            <span className="block text-[11px] text-muted-foreground truncate">{item.primarySkill}</span>
+                          </button>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50">
+          <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
+            <CalendarIcon className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-bold text-foreground mb-2">No free times yet</h3>
+          <p className="text-muted-foreground max-w-sm">
+            {skillFilter ? "No free times for this skill. Try another skill." : "Add a free time to get started."}
+          </p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-border/50 shadow-sm">
+          <ul aria-label="Free times" className="lg:hidden divide-y divide-border/50">
+            {visible.map((item) => (
+              <li key={item.id} className="p-4 flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-bold text-foreground flex items-center gap-1.5">
+                    <span className="truncate">{item.interviewer}</span>
+                    {verifiedIcon(item)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{item.primarySkill}</p>
+                  <p className="text-xs text-foreground flex items-center gap-1.5">
+                    <CalendarDays className="w-3.5 h-3.5 text-muted-foreground" />
+                    {niceDate(item.date)} • {item.timeSlot}
+                  </p>
+                </div>
+                {rowButtons(item)}
+              </li>
+            ))}
+          </ul>
+          <table className="hidden lg:table w-full text-sm text-left">
+            <thead className="text-xs text-muted-foreground bg-secondary/50 border-b border-border/50">
+              <tr>
+                <th className="px-6 py-4 font-bold">Interviewer</th>
+                <th className="px-6 py-4 font-bold">Primary Skill</th>
+                <th className="px-6 py-4 font-bold">Date</th>
+                <th className="px-6 py-4 font-bold">Time</th>
+                <th className="px-6 py-4 font-bold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/50">
+              {visible.map((item) => (
+                <tr key={item.id} className="hover:bg-secondary/20 transition-colors">
+                  <td className="px-6 py-4">
+                    <span className="flex items-center gap-1.5 font-bold text-foreground">
+                      {item.interviewer}
+                      {verifiedIcon(item)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-foreground">{item.primarySkill}</td>
+                  <td className="px-6 py-4 text-foreground">
+                    {niceDate(item.date)}
+                    {item.date === todayStr && <span className="ml-2 text-xs font-bold text-primary">Today</span>}
+                  </td>
+                  <td className="px-6 py-4 text-foreground">{item.timeSlot}</td>
+                  <td className="px-6 py-4">{rowButtons(item)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Add / Edit side panel */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white rounded-3xl shadow-xl w-full max-w-2xl overflow-hidden"
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
+              onClick={handleCloseModal}
+            />
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={editingId ? "Edit Free Time" : "Add Free Time"}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
-              
-              <div className="relative p-6 sm:p-8">
-                <div className="flex items-center justify-between mb-8">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                      {editingId ? <Pencil className="w-5 h-5" /> : <CalendarIcon className="w-5 h-5" />}
-                    </div>
-                    <h3 className="text-2xl font-bold font-heading text-foreground">
-                      {editingId ? "Update Schedule" : "Add New Schedule"}
-                    </h3>
+              <div className="flex items-center justify-between p-6 border-b border-border/50">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-brand/10 rounded-lg">
+                    {editingId ? <Pencil className="w-5 h-5 text-brand-strong" /> : <CalendarIcon className="w-5 h-5 text-brand-strong" />}
                   </div>
-                  <button 
-                    onClick={handleCloseModal}
-                    className="p-2 rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+                  <h3 className="text-xl font-bold font-heading text-foreground">{editingId ? "Edit Free Time" : "Add Free Time"}</h3>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  aria-label="Close"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="space-y-2 relative group">
-                    <div className="flex justify-between items-center ml-1">
-                      <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+              <div>
+                <div className="p-6 space-y-5">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                         <Code2 className="w-4 h-4" /> Primary Skill
-                      </label>
-                      <AnimatePresence>
-                        {formErrors.primarySkill && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: 10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 10 }}
-                            className="text-[11px] text-destructive font-medium"
-                          >
-                            {formErrors.primarySkill}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
+                      </span>
+                      {fieldError(formErrors.primarySkill)}
                     </div>
-                    <div className={`rounded-2xl transition-all ${
-                      formErrors.primarySkill 
-                        ? 'border border-destructive/50 ring-2 ring-destructive/20' 
-                        : ''
-                    }`}>
-                      <SearchableSelect 
-                        options={skills.map(skill => ({ label: skill, value: skill }))}
+                    <div className={`rounded-xl ${formErrors.primarySkill ? "ring-2 ring-destructive/20 border border-destructive/50" : ""}`}>
+                      <SearchableSelect
+                        options={skills.map((skill) => ({ label: skill, value: skill }))}
                         value={form.primarySkill}
                         onChange={(val) => {
                           setForm({ ...form, primarySkill: val });
                           if (formErrors.primarySkill) setFormErrors({ ...formErrors, primarySkill: "" });
                         }}
                         placeholder="Select Skill"
-                        className="w-full h-12 shadow-inner"
+                        className="w-full"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2 group">
-                    <div className="flex justify-between items-center ml-1">
-                      <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                         <User className="w-4 h-4" /> Interviewer
-                      </label>
-                      <AnimatePresence>
-                        {formErrors.interviewer && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: 10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 10 }}
-                            className="text-[11px] text-destructive font-medium"
-                          >
-                            {formErrors.interviewer}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
+                      </span>
+                      {fieldError(formErrors.interviewer)}
                     </div>
-                    <div className={`rounded-2xl transition-all ${
-                      formErrors.interviewer 
-                        ? 'border border-destructive/50 ring-2 ring-destructive/20' 
-                        : ''
-                    }`}>
-                      <SearchableSelect 
-                        options={availableInterviewers.map(name => ({ label: name, value: name }))}
+                    <div className={`rounded-xl ${formErrors.interviewer ? "ring-2 ring-destructive/20 border border-destructive/50" : ""}`}>
+                      <SearchableSelect
+                        options={availableInterviewers.map((name) => ({ label: name, value: name }))}
                         value={form.interviewer}
                         onChange={(val) => {
                           setForm({ ...form, interviewer: val });
                           if (formErrors.interviewer) setFormErrors({ ...formErrors, interviewer: "" });
                         }}
                         placeholder={form.primarySkill ? "Select Interviewer" : "Select Skill First"}
-                        className={`w-full h-12 shadow-inner ${!form.primarySkill ? 'opacity-50' : ''}`}
+                        className={`w-full ${!form.primarySkill ? "opacity-50" : ""}`}
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2 group">
-                    <div className="flex justify-between items-center ml-1">
-                      <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                        <CalendarDays className="w-4 h-4" /> Date
-                      </label>
-                      <AnimatePresence>
-                        {formErrors.date && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: 10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 10 }}
-                            className="text-[11px] text-destructive font-medium"
-                          >
-                            {formErrors.date}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <label htmlFor="sch-date" className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                          <CalendarDays className="w-4 h-4" /> Date
+                        </label>
+                        {fieldError(formErrors.date)}
+                      </div>
+                      <input
+                        id="sch-date"
+                        type="date"
+                        value={form.date}
+                        min={editingId ? undefined : todayStr}
+                        onChange={(e) => {
+                          setForm({ ...form, date: e.target.value });
+                          if (formErrors.date) setFormErrors({ ...formErrors, date: "" });
+                        }}
+                        className={`w-full h-11 px-4 bg-secondary/30 border rounded-xl text-sm font-medium focus:outline-none focus:ring-2 ${
+                          formErrors.date ? "border-destructive/50 focus:ring-destructive/20" : "border-border/60 focus:ring-primary/20 focus:border-primary"
+                        }`}
+                      />
                     </div>
-                    <input 
-                      type="date" 
-                      value={form.date}
-                      onChange={(e) => {
-                        setForm({ ...form, date: e.target.value });
-                        if (formErrors.date) setFormErrors({ ...formErrors, date: "" });
-                      }}
-                      className={`w-full h-12 px-4 bg-secondary/50 border rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 transition-all shadow-inner ${
-                        formErrors.date 
-                          ? 'border-destructive/50 focus:ring-destructive/20 focus:border-destructive' 
-                          : 'border-border/50 focus:ring-primary/20 focus:border-primary group-hover:border-primary/30'
-                      }`}
-                    />
+
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <label htmlFor="sch-time" className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                          <Clock className="w-4 h-4" /> Time
+                        </label>
+                        {fieldError(formErrors.timeSlot)}
+                      </div>
+                      <div className="relative">
+                        <select
+                          id="sch-time"
+                          value={form.timeSlot}
+                          onChange={(e) => {
+                            setForm({ ...form, timeSlot: e.target.value });
+                            if (formErrors.timeSlot) setFormErrors({ ...formErrors, timeSlot: "" });
+                          }}
+                          className={`w-full h-11 pl-4 pr-10 bg-secondary/30 border rounded-xl text-sm font-medium focus:outline-none focus:ring-2 appearance-none cursor-pointer ${
+                            formErrors.timeSlot ? "border-destructive/50 focus:ring-destructive/20" : "border-border/60 focus:ring-primary/20 focus:border-primary"
+                          }`}
+                        >
+                          <option value="" disabled>Select Time</option>
+                          {[...new Set([...(form.timeSlot && !TIME_SLOTS.includes(form.timeSlot) ? [form.timeSlot] : []), ...TIME_SLOTS])].map((slot) => (
+                            <option key={slot} value={slot}>{slot}</option>
+                          ))}
+                        </select>
+                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="space-y-2 group">
-                    <div className="flex justify-between items-center ml-1">
-                      <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                        <Clock className="w-4 h-4" /> Time Slot
-                      </label>
-                      <AnimatePresence>
-                        {formErrors.timeSlot && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: 10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 10 }}
-                            className="text-[11px] text-destructive font-medium"
-                          >
-                            {formErrors.timeSlot}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
+                  {saveError && (
+                    <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      {saveError}
                     </div>
-                    <div className="relative">
-                      <select 
-                        value={form.timeSlot}
-                        onChange={(e) => {
-                          setForm({ ...form, timeSlot: e.target.value });
-                          if (formErrors.timeSlot) setFormErrors({ ...formErrors, timeSlot: "" });
-                        }}
-                        className={`w-full h-12 pl-4 pr-10 bg-secondary/50 border rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 transition-all appearance-none cursor-pointer shadow-inner ${
-                          formErrors.timeSlot 
-                            ? 'border-destructive/50 focus:ring-destructive/20 focus:border-destructive' 
-                            : 'border-border/50 focus:ring-primary/20 focus:border-primary group-hover:border-primary/30'
-                        }`}
-                      >
-                        <option value="" disabled>Select Time</option>
-                        {TIME_SLOTS.map(slot => (
-                          <option key={slot} value={slot}>{slot}</option>
-                        ))}
-                      </select>
-                      <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                    </div>
-                  </div>
+                  )}
                 </div>
 
-                <div className="flex items-center justify-end gap-3 mt-8 pt-6 border-t border-border/50">
-                  <button 
-                    onClick={handleReset}
-                    className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-white border border-border text-foreground font-bold rounded-2xl hover:bg-secondary transition-all active:scale-95 shadow-sm hover:shadow"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    Reset
-                  </button>
-                  <button 
-                    onClick={handleSave}
-                    className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-md shadow-primary/30 hover:bg-primary/90 transition-all active:scale-95 hover:shadow-lg hover:shadow-primary/40"
-                  >
-                    <Save className="w-5 h-5" />
-                    {editingId ? "Update Schedule" : "Save Schedule"}
-                  </button>
+                <div className="flex items-center justify-between gap-3 p-6 border-t border-border/50 bg-white">
+                  <div>
+                    {editingId && (
+                      <ConfirmDeleteButton
+                        small
+                        label={`${form.interviewer || "this"} free time`}
+                        onConfirm={() => {
+                          const item = data.find((d) => d.id === editingId);
+                          handleCloseModal();
+                          if (item) deleteRow(item);
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleCloseModal}
+                      className="min-h-9 py-1.5 px-4 text-sm bg-white border border-border text-foreground font-bold rounded-xl hover:bg-secondary transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-60"
+                    >
+                      {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                      {editingId ? "Save Changes" : "Save Free Time"}
+                    </button>
+                  </div>
                 </div>
               </div>
             </motion.div>
-          </div>
+          </>
         )}
       </AnimatePresence>
 
-
-      {/* Enhanced Card Grid */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
-        {loading ? (
-          <div className="p-20 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
-            <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading interviewer schedules...</p>
-          </div>
-        ) : data.length === 0 ? (
-          <div className="p-20 flex flex-col items-center justify-center text-center bg-white/50 backdrop-blur-sm rounded-3xl border border-dashed border-border">
-            <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center mb-6 shadow-inner">
-              <CalendarIcon className="w-10 h-10 text-muted-foreground" />
-            </div>
-            <h3 className="text-2xl font-bold text-foreground mb-3">No Schedules Found</h3>
-            <p className="text-muted-foreground max-w-sm text-lg">
-              It looks a bit empty here. Start by adding a new interviewer schedule above.
-            </p>
-          </div>
-        ) : viewMode === "table" ? (
-          <div className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden mb-4">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-                  <tr>
-                    <th className="px-6 py-4 font-bold tracking-widest">ID</th>
-                    <th className="px-6 py-4 font-bold tracking-widest">Interviewer</th>
-                    <th className="px-6 py-4 font-bold tracking-widest">Primary Skill</th>
-                    <th className="px-6 py-4 font-bold tracking-widest">Date</th>
-                    <th className="px-6 py-4 font-bold tracking-widest">Time Slot</th>
-                    <th className="px-6 py-4 font-bold tracking-widest text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/50">
-                  <AnimatePresence>
-                    {data.map((item) => (
-                      <motion.tr 
-                        key={item.id}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="hover:bg-secondary/20 transition-colors group"
-                      >
-                        <td className="px-6 py-4 font-mono text-xs text-muted-foreground">{item.shortId}</td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow-inner border ${getBadgeColor(item.interviewer)}`}>
-                              {item.interviewer.split(' ').map(n => n[0]).join('')}
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-foreground">{item.interviewer}</span>
-                              {item.verified ? (
-                                <CheckCircle className="w-3.5 h-3.5 text-blue-500" title="Verified" />
-                              ) : (
-                                <XCircle className="w-3.5 h-3.5 text-red-500" title="Not Verified" />
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 font-medium text-foreground">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-secondary text-secondary-foreground border border-border/50">
-                            <Code2 className="w-3 h-3" />
-                            {item.primarySkill}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-foreground font-medium">
-                          <div className="flex items-center gap-2">
-                            <CalendarDays className="w-4 h-4 text-muted-foreground" />
-                            {item.date}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-foreground font-medium">
-                          <div className="flex items-center gap-2">
-                            <Clock className="w-4 h-4 text-muted-foreground" />
-                            {item.timeSlot}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-end gap-2">
-                            <button 
-                              onClick={() => handleEdit(item)}
-                              className="p-2 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
-                              title="Edit Schedule"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button 
-                              onClick={() => handleDelete(item.id)}
-                              className="p-2 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-colors"
-                              title="Delete Schedule"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </AnimatePresence>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-4">
-            <AnimatePresence>
-              {data.map((item) => (
-                <motion.div 
-                  key={item.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                  className="group relative bg-white rounded-2xl p-4 shadow-sm hover:shadow-xl transition-all duration-300 border border-border/50 hover:border-primary/30 flex flex-col gap-3"
-                >
-                  {/* Top section: Avatar & Actions */}
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-inner border ${getBadgeColor(item.interviewer)}`}>
-                        {item.interviewer.split(' ').map(n => n[0]).join('')}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <h4 className="font-bold text-foreground text-sm leading-tight">{item.interviewer}</h4>
-                          {item.verified ? (
-                            <CheckCircle className="w-4 h-4 text-blue-500" title="Verified" />
-                          ) : (
-                            <XCircle className="w-4 h-4 text-red-500" title="Not Verified" />
-                          )}
-                        </div>
-                        <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{item.shortId}</p>
-                      </div>
-                    </div>
-                    {/* Actions */}
-                    <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
-                      <button 
-                        onClick={() => handleEdit(item)}
-                        className={`p-1 rounded-lg transition-colors ${editingId === item.id ? 'bg-primary text-white' : 'hover:bg-primary/10 text-muted-foreground hover:text-primary'}`}
-                        title="Edit Schedule"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button 
-                        onClick={() => handleDelete(item.id)}
-                        className="p-1 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors"
-                        title="Delete Schedule"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Body section */}
-                  <div className="space-y-2 pt-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Primary Skill</span>
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${getBadgeColor(item.primarySkill)}`}>
-                        {item.primarySkill}
-                      </span>
-                    </div>
-                    
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-secondary/20 p-2 rounded-xl border border-border/40">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <CalendarDays className="w-3.5 h-3.5 text-primary/60 shrink-0" />
-                        <span className="font-medium">{new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-secondary-foreground">
-                        <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
-                        <span>{item.timeSlot}</span>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        )}
-      </motion.div>
+      {toast}
     </div>
   );
 }
-

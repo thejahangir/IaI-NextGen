@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Pencil, History, Trash2, CalendarCheck, CalendarIcon, X, Loader2, Sparkles } from "lucide-react";
+import { ConfirmDeleteButton, useUndoDelete } from "../../components/UndoDelete";
+import { Search, RotateCcw, Pencil, History, Trash2, CalendarCheck, CalendarIcon, X, Loader2, Sparkles, Check } from "lucide-react";
+import { MoreMenu } from "../../components/MoreMenu";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { getStatusBadgeClasses } from "../../../lib/utils";
-import { supabase, unwrapRel, type AuditHistoryRow, type FollowUpStatus } from "../../../lib/supabase";
+import { supabase, unwrapRel, toLocalDateString, type AuditHistoryRow, type FollowUpStatus } from "../../../lib/supabase";
 import { appendAuditHistory, fetchAuditHistory } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { callAI, useAI } from "../../lib/ai";
@@ -29,6 +31,10 @@ type FollowUpView = {
 const STATUS_OPTIONS = ["Pending", "Completed"];
 
 export default function SuperAdminTodaysFollowups() {
+  const [tab, setTab] = useState<"overdue" | "today" | "upcoming" | "done" | "all">("today");
+  const [doneError, setDoneError] = useState("");
+  const [undoError, setUndoError] = useState("");
+  const { remove, isHidden, toast } = useUndoDelete(setUndoError);
   const [data, setData] = useState<FollowUpView[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
@@ -43,7 +49,6 @@ export default function SuperAdminTodaysFollowups() {
   // Modal states
   const [showEditModal, setShowEditModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   
   const [selectedItem, setSelectedItem] = useState<FollowUpView | null>(null);
   const [historyRows, setHistoryRows] = useState<AuditHistoryRow[]>([]);
@@ -159,6 +164,11 @@ export default function SuperAdminTodaysFollowups() {
   const handleSearch = () => {
     setAppliedFilters({ ...filters });
   };
+  // The list updates as soon as a filter changes.
+  useEffect(() => {
+    handleSearch();
+  }, [filters]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const handleReset = () => {
     setFilters({ fromDate: "", toDate: "" });
@@ -225,23 +235,78 @@ export default function SuperAdminTodaysFollowups() {
     });
   };
 
-  const handleDelete = async () => {
-    if (!selectedItem) return;
-    if (supabase) {
-      const { error } = await supabase.from("follow_ups").delete().eq("id", selectedItem.id);
-      if (error) return;
+  // Delete at once, with a few seconds to undo.
+  const deleteRow = (row: any) =>
+    remove(row.id, row.candidateName || "this item", async () => {
+      if (!supabase) return false;
+      const { error } = await supabase.from("follow_ups").delete().eq("id", row.id);
+      if (error) return false;
       await loadFollowUps();
+      return true;
+    });
+
+  const today = toLocalDateString(new Date());
+  const tabOf = (i: (typeof data)[number]) =>
+    i.status === "Completed" ? "done" : i.followUpDate < today ? "overdue" : i.followUpDate === today ? "today" : "upcoming";
+  const visible = filteredData.filter((x) => !isHidden(x.id));
+  const shown = visible.filter((i) => tab === "all" || tabOf(i) === tab);
+  const TABS = [
+    { id: "overdue" as const, label: "Late" },
+    { id: "today" as const, label: "Today" },
+    { id: "upcoming" as const, label: "Coming Up" },
+    { id: "done" as const, label: "Done" },
+    { id: "all" as const, label: "All" },
+  ];
+
+  // One click to close a follow-up.
+  const markDone = async (item: (typeof data)[number]) => {
+    if (!supabase) return;
+    setDoneError("");
+    const { error } = await supabase.from("follow_ups").update({ status: "completed" }).eq("id", item.id);
+    if (error) {
+      setDoneError("Could not mark this follow-up as done. Please try again.");
+      return;
     }
-    setShowDeleteModal(false);
-    setSelectedItem(null);
+    await appendAuditHistory({ entityType: "follow_up", entityId: item.id, statusLabel: "Completed", notes: "Marked as done" });
+    await loadFollowUps();
   };
+  const editItem = (item: (typeof data)[number]) => {
+    setSelectedItem(item);
+    setEditForm({ status: item.status, nextFollowUpDate: item.followUpDate, comments: "" });
+    setShowEditModal(true);
+  };
+  const rowButtons = (item: (typeof data)[number]) => (
+    <>
+      {item.status !== "Completed" && (
+        <button
+          type="button"
+          onClick={() => void markDone(item)}
+          aria-label={`Mark done: ${item.candidateName}`}
+          className="min-h-7 py-1 px-3 text-xs whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold transition-colors"
+        >
+          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+          Mark Done
+        </button>
+      )}
+      <MoreMenu
+        small
+        up={false}
+        items={[
+          { label: "Change Status or Date", icon: Pencil, onClick: () => editItem(item) },
+          { label: "Status History", icon: History, onClick: () => void openFollowUpHistory(item) },
+        ]}
+      />
+      <ConfirmDeleteButton small label={item.candidateName || "this item"} onConfirm={() => deleteRow(item)} />
+    </>
+  );
+  const lateClass = (item: (typeof data)[number]) => (tabOf(item) === "overdue" ? "text-rose-700 font-bold" : "text-slate-900 font-medium");
 
   return (
-    <div className="space-y-6 relative">
+    <div className="w-full space-y-6 pb-8 relative">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Today's Follow-ups</h2>
-          <p className="text-muted-foreground mt-1">Manage and track candidate follow-up statuses.</p>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Today's Follow-Ups</h1>
+          <p className="text-slate-900 mt-1 text-sm">Calls and checks the team promised to make. Late ones come first.</p>
         </div>
       </div>
 
@@ -253,7 +318,8 @@ export default function SuperAdminTodaysFollowups() {
           total: filteredData.length,
           pending: filteredData.filter((d) => d.status === "Pending").length,
           completed: filteredData.filter((d) => d.status === "Completed").length,
-          items: filteredData.slice(0, 12).map((d) => ({ title: d.candidateName, due: d.followUpDate, status: d.status, type: d.jobCode })),
+          // No candidate names: only the date, status and job.
+          items: filteredData.slice(0, 12).map((d, n) => ({ title: `Follow-up ${n + 1}`, due: d.followUpDate, status: d.status, type: d.jobCode })),
         }}
         buttonLabel="Sort by Urgency"
       />
@@ -263,6 +329,31 @@ export default function SuperAdminTodaysFollowups() {
           .filter((f) => f.rawStatus === "pending")
           .map((f) => ({ id: f.id, kind: f.entityType, label: f.candidateName, title: f.title, notes: f.notes, personName: f.personName, dueDate: f.followUpDate }))}
       />
+
+      <div role="tablist" aria-label="Show follow-ups" className="flex flex-wrap gap-2">
+        {TABS.map((t) => {
+          const n = visible.filter((i) => t.id === "all" || tabOf(i) === t.id).length;
+          const on = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setTab(t.id)}
+              className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold border transition-colors ${on ? "bg-primary text-white border-primary" : t.id === "overdue" && n > 0 ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100" : "bg-white text-slate-900 border-slate-200 hover:bg-slate-50"}`}
+            >
+              {t.label} ({n})
+            </button>
+          );
+        })}
+      </div>
+
+      {doneError && (
+        <div role="alert" className="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium">
+          {doneError}
+        </div>
+      )}
 
       {/* Date Range Selection Panel */}
       <motion.div 
@@ -275,8 +366,9 @@ export default function SuperAdminTodaysFollowups() {
         <div className="p-4 flex flex-col sm:flex-row items-end justify-between gap-4">
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
             <div className="space-y-2 w-full sm:w-48">
-              <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">From Date</label>
+              <label htmlFor="fu-from" className="text-sm font-bold text-slate-900 ml-1">From Date</label>
               <input 
+                id="fu-from"
                 type="date" 
                 value={filters.fromDate}
                 onChange={(e) => setFilters({ ...filters, fromDate: e.target.value })}
@@ -284,8 +376,9 @@ export default function SuperAdminTodaysFollowups() {
               />
             </div>
             <div className="space-y-2 w-full sm:w-48">
-              <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">To Date</label>
+              <label htmlFor="fu-to" className="text-sm font-bold text-slate-900 ml-1">To Date</label>
               <input 
+                id="fu-to"
                 type="date" 
                 value={filters.toDate}
                 onChange={(e) => setFilters({ ...filters, toDate: e.target.value })}
@@ -295,20 +388,14 @@ export default function SuperAdminTodaysFollowups() {
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <button 
-              onClick={handleReset}
-              className="flex items-center justify-center gap-2 h-10 px-4 bg-secondary text-secondary-foreground text-sm font-bold rounded-xl shadow-sm hover:bg-secondary/80 transition-all active:scale-95"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reset
-            </button>
-            <button 
-              onClick={handleSearch}
-              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
-            >
-              <Search className="w-4 h-4" />
-              Search
-            </button>
+            <button
+            type="button"
+            onClick={handleReset}
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors shrink-0"
+          >
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Clear Filters
+          </button>
           </div>
         </div>
       </motion.div>
@@ -318,93 +405,74 @@ export default function SuperAdminTodaysFollowups() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
+        className="bg-white rounded-2xl border border-border/50 shadow-sm"
       >
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground font-medium">Loading follow-ups...</p>
           </div>
-        ) : filteredData.length === 0 ? (
+        ) : shown.length === 0 ? (
           <div className="p-16 flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
-              <CalendarCheck className="w-8 h-8 text-muted-foreground" />
+              <CalendarCheck className="w-8 h-8 text-slate-400" aria-hidden="true" />
             </div>
-            <h3 className="text-lg font-bold text-foreground mb-2">No Data Yet</h3>
-            <p className="text-muted-foreground max-w-sm">No follow-ups found matching your criteria.</p>
+            <h2 className="text-lg font-bold text-slate-900 mb-2">{tab === "overdue" ? "Nothing is late" : tab === "today" ? "Nothing due today" : "No follow-ups here"}</h2>
+            <p className="text-sm text-slate-900 max-w-sm">{visible.length ? "Try another tab or clear the dates." : "Follow-ups the team adds will show here."}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left whitespace-nowrap">
-              <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+          <>
+            <ul className="lg:hidden divide-y divide-slate-100" aria-label="Follow-ups">
+              {shown.map((item) => (
+                <li key={item.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 truncate">{item.candidateName}</p>
+                      <p className="text-xs text-slate-900">
+                        {item.company} • {item.jobCode} • {item.mobile}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold border ${getStatusBadgeClasses(item.status)}`}>{item.status}</span>
+                  </div>
+                  <p className={`text-xs ${lateClass(item)}`}>Due {item.followUpDate}</p>
+                  <div className="flex flex-wrap items-center gap-2">{rowButtons(item)}</div>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden lg:table w-full text-sm text-left">
+              <thead className="text-xs text-slate-900 bg-secondary/50 border-b border-border/50">
                 <tr>
-                  <th className="px-6 py-4 font-bold tracking-widest">Candidate Name</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Email ID</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Mobile No</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Status</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Follow Up</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Company</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Jobcode</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Updated on</th>
-                  <th className="px-6 py-4 font-bold tracking-widest text-right">Actions</th>
+                  <th className="px-5 py-3 font-bold">Candidate</th>
+                  <th className="px-5 py-3 font-bold">Due</th>
+                  <th className="px-5 py-3 font-bold">Status</th>
+                  <th className="px-5 py-3 font-bold">Company and Job</th>
+                  <th className="px-5 py-3 font-bold">Updated On</th>
+                  <th className="px-5 py-3 font-bold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {filteredData.map((item) => (
-                  <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
-                    <td className="px-6 py-4 font-bold text-foreground">{item.candidateName}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{item.email}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{item.mobile}</td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold border ${getStatusBadgeClasses(item.status)}`}>
-                        {item.status}
-                      </span>
+                {shown.map((item) => (
+                  <tr key={item.id} className="hover:bg-primary/5 transition-colors">
+                    <td className="px-5 py-3">
+                      <span className="font-bold text-slate-900 block">{item.candidateName}</span>
+                      <span className="text-xs text-slate-900">{item.mobile}</span>
                     </td>
-                    <td className="px-6 py-4 font-medium text-foreground">{item.followUpDate}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{item.company}</td>
-                    <td className="px-6 py-4 text-muted-foreground font-mono bg-secondary/30 rounded px-2">{item.jobCode}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{item.updatedOn}</td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-end gap-2">
-                        <button 
-                          onClick={() => {
-                            setSelectedItem(item);
-                            setEditForm({
-                              status: item.status,
-                              nextFollowUpDate: item.followUpDate,
-                              comments: ""
-                            });
-                            setShowEditModal(true);
-                          }}
-                          className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
-                          title="Edit Status"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => void openFollowUpHistory(item)}
-                          className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500 hover:text-white transition-colors"
-                          title="View History"
-                        >
-                          <History className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setSelectedItem(item);
-                            setShowDeleteModal(true);
-                          }}
-                          className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                    <td className={`px-5 py-3 whitespace-nowrap ${lateClass(item)}`}>{item.followUpDate}</td>
+                    <td className="px-5 py-3">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold border ${getStatusBadgeClasses(item.status)}`}>{item.status}</span>
+                    </td>
+                    <td className="px-5 py-3 text-slate-900">
+                      {item.company} <span className="text-xs">({item.jobCode})</span>
+                    </td>
+                    <td className="px-5 py-3 text-slate-900 whitespace-nowrap">{item.updatedOn}</td>
+                    <td className="px-5 py-3">
+                      <div className="flex items-center justify-end gap-2">{rowButtons(item)}</div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </>
         )}
       </motion.div>
 
@@ -420,10 +488,11 @@ export default function SuperAdminTodaysFollowups() {
               onClick={() => setShowEditModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] overflow-hidden border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50 bg-secondary/20">
                 <div className="flex items-center gap-3">
@@ -445,7 +514,7 @@ export default function SuperAdminTodaysFollowups() {
 
               <div className="p-6 space-y-6">
                 <div className="space-y-2 relative">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">Status</label>
+                  <label className="text-xs font-bold text-muted-foreground ml-1">Status</label>
                   <SearchableSelect
                     options={STATUS_OPTIONS.map(opt => ({ label: opt, value: opt }))}
                     value={editForm.status}
@@ -456,7 +525,7 @@ export default function SuperAdminTodaysFollowups() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">Next Follow up date</label>
+                  <label className="text-xs font-bold text-muted-foreground ml-1">Next Follow up date</label>
                   <input 
                     type="date"
                     value={editForm.nextFollowUpDate}
@@ -467,7 +536,7 @@ export default function SuperAdminTodaysFollowups() {
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">Comments</label>
+                    <label className="text-xs font-bold text-muted-foreground ml-1">Comments</label>
                     <button
                       type="button"
                       onClick={runFollowUpCoach}
@@ -576,7 +645,7 @@ export default function SuperAdminTodaysFollowups() {
                 ) : (
                   <div className="overflow-x-auto rounded-xl border border-border/50">
                     <table className="w-full text-sm text-left whitespace-nowrap">
-                      <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+                      <thead className="text-xs text-muted-foreground bg-secondary/50 border-b border-border/50">
                         <tr>
                           <th className="px-6 py-4 font-bold tracking-widest">Actor</th>
                           <th className="px-6 py-4 font-bold tracking-widest">Status</th>
@@ -609,53 +678,13 @@ export default function SuperAdminTodaysFollowups() {
         )}
       </AnimatePresence>
 
-      {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteModal && selectedItem && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-              onClick={() => setShowDeleteModal(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] overflow-hidden border border-border/50"
-            >
-              <div className="p-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
-                    <Trash2 className="w-6 h-6 text-destructive" />
-                  </div>
-                  <h3 className="text-xl font-bold font-heading text-foreground">Delete Follow-up</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Are you sure you want to delete the follow-up for <span className="font-bold text-foreground">"{selectedItem.candidateName}"</span>? This action cannot be undone.
-                </p>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50">
-                <button 
-                  onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={handleDelete}
-                  className="px-4 py-2 text-sm font-bold text-white bg-destructive hover:bg-destructive/90 rounded-xl shadow-sm transition-colors"
-                >
-                  Yes, Delete
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
 
+      {undoError && (
+        <div role="alert" className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[130] bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium px-4 py-2 rounded-xl shadow">
+          {undoError}
+        </div>
+      )}
+      {toast}
     </div>
   );
 }

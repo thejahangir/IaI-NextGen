@@ -763,7 +763,7 @@ export function FollowupPlanCard({ items }: { items: FollowUpToPlan[] }) {
         title="Plan my follow-ups"
         note={due.length === 0 ? 'No follow-ups are due today.' : `${due.length} ${due.length === 1 ? 'follow-up is' : 'follow-ups are'} due today or late.`}
       >
-        {due.length > 0 && <AIChip loading={ai.loading} busyText="Planning..." label={plan ? 'Plan Again' : 'Plan My Follow-ups'} onClick={() => void run()} />}
+        {due.length > 0 && <AIChip loading={ai.loading} busyText="Planning..." label={plan ? 'Plan Again' : 'Plan My Follow-Ups'} onClick={() => void run()} />}
       </CardHead>
       {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
       {plan && !ai.loading && !ai.error && (

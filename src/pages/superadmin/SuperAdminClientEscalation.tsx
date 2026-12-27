@@ -186,6 +186,11 @@ export default function SuperAdminClientEscalation() {
     });
     setCurrentPage(1);
   };
+  // The list updates as soon as a filter changes.
+  useEffect(() => {
+    handleSearch();
+  }, [filters]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const handleReset = () => {
     setFilters({ startDate: "", endDate: "", company: "", jobCode: "", status: "" });
@@ -274,12 +279,17 @@ export default function SuperAdminClientEscalation() {
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
   const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const daysOpen = (item: EscalationView) => Math.max(0, Math.floor((Date.now() - Date.parse(item.escalatedDate)) / 86400000));
+  const isLate = (item: EscalationView) => item.status !== "Resolved" && item.followUpDate < todayStr;
+  const lateCount = data.filter(isLate).length;
+
   return (
-    <div className="space-y-6 md:space-y-8 relative pb-10">
+    <div className="w-full space-y-6 relative pb-10">
       <div className="flex justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl md:text-3xl font-bold font-heading text-foreground tracking-tight">Client Escalations</h2>
-          <p className="text-muted-foreground mt-1 text-sm md:text-base">Track, update, and resolve urgent client issues.</p>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Client Escalations</h1>
+          <p className="text-slate-900 mt-1 text-sm">Problems clients raised. Reply, set the next follow-up and close them when fixed.</p>
         </div>
         <button 
           onClick={() => setShowMobileFilters(!showMobileFilters)}
@@ -290,55 +300,26 @@ export default function SuperAdminClientEscalation() {
         </button>
       </div>
 
-      {/* KPI Summary Cards - Bento Box Layout */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
-        {/* Primary Card (Full width on mobile, 1 column on desktop) */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="col-span-2 md:col-span-1 bg-gradient-to-br from-red-50 to-white rounded-3xl p-5 md:p-6 border border-red-100 shadow-sm relative overflow-hidden group flex flex-col justify-center"
-        >
-          <div className="absolute top-0 right-0 p-4 md:p-6 opacity-10 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform">
-            <Flame className="w-20 h-20 md:w-24 md:h-24 text-red-500" />
-          </div>
-          <div className="relative z-10 flex items-center justify-between md:flex-col md:items-start md:justify-start">
-            <p className="text-xs md:text-sm font-bold text-red-600 uppercase tracking-widest mb-0 md:mb-2 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" /> Open
-            </p>
-            <h3 className="text-4xl md:text-5xl font-black text-red-700">{stats.open}</h3>
-          </div>
-        </motion.div>
-
-        {/* Secondary Card */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-          className="col-span-1 bg-white rounded-3xl p-4 md:p-6 border border-border/50 shadow-sm relative overflow-hidden group flex flex-col justify-center"
-        >
-          <div className="absolute top-0 right-0 p-3 md:p-6 opacity-5 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform">
-            <Clock className="w-16 h-16 md:w-24 md:h-24 text-blue-500" />
-          </div>
-          <div className="relative z-10">
-            <p className="text-[10px] md:text-sm font-bold text-muted-foreground uppercase tracking-widest mb-1 md:mb-2 flex items-center gap-1.5 md:gap-2">
-              <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-blue-500" /> In Progress
-            </p>
-            <h3 className="text-2xl md:text-4xl font-black text-foreground">{stats.inProgress}</h3>
-          </div>
-        </motion.div>
-
-        {/* Tertiary Card */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-          className="col-span-1 bg-white rounded-3xl p-4 md:p-6 border border-border/50 shadow-sm relative overflow-hidden group flex flex-col justify-center"
-        >
-          <div className="absolute top-0 right-0 p-3 md:p-6 opacity-5 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform">
-            <CheckCircle2 className="w-16 h-16 md:w-24 md:h-24 text-emerald-500" />
-          </div>
-          <div className="relative z-10">
-            <p className="text-[10px] md:text-sm font-bold text-muted-foreground uppercase tracking-widest mb-1 md:mb-2 flex items-center gap-1.5 md:gap-2">
-              <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-emerald-500" /> Resolved
-            </p>
-            <h3 className="text-2xl md:text-4xl font-black text-foreground">{stats.resolved}</h3>
-          </div>
-        </motion.div>
+      {/* Status tabs */}
+      <div role="tablist" aria-label="Show escalations" className="flex flex-wrap gap-2">
+        {([["", "All", data.length], ["Open", "Open", stats.open], ["In Progress", "In Progress", stats.inProgress], ["Resolved", "Resolved", stats.resolved]] as const).map(([id, label, n]) => {
+          const on = filters.status === id;
+          return (
+            <button
+              key={label}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setFilters({ ...filters, status: id })}
+              className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold border transition-colors ${on ? "bg-primary text-white border-primary" : id === "Open" && n > 0 ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100" : "bg-white text-slate-900 border-slate-200 hover:bg-slate-50"}`}
+            >
+              {label} ({n})
+            </button>
+          );
+        })}
+        {lateCount > 0 && (
+          <span className="self-center text-sm font-bold text-rose-700 ml-1">{lateCount} past the follow-up date</span>
+        )}
       </div>
 
       {/* Toolbar / Search Panel */}
@@ -424,19 +405,13 @@ export default function SuperAdminClientEscalation() {
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto justify-end shrink-0 border-t md:border-t-0 md:border-l border-border/50 pt-4 md:pt-0 md:pl-5">
-          <button 
-            onClick={handleSearch}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
-          >
-            <Search className="w-4 h-4" />
-            Search
-          </button>
-          <button 
+          <button
+            type="button"
             onClick={handleReset}
-            className="flex items-center justify-center gap-2 h-[48px] px-5 bg-secondary text-muted-foreground hover:text-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all shrink-0 active:scale-95"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors shrink-0"
           >
-            <RotateCcw className="w-4 h-4" />
-            Reset
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Clear Filters
           </button>
         </div>
               </div>
@@ -467,8 +442,13 @@ export default function SuperAdminClientEscalation() {
               <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
                 <Search className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-bold text-foreground">No escalations found</h3>
-              <p className="text-muted-foreground mt-1">Try adjusting your search filters.</p>
+              <h2 className="text-lg font-bold text-slate-900">{data.length ? "No escalations match" : "No escalations yet"}</h2>
+              <p className="text-sm text-slate-900 mt-1">{data.length ? "Try another tab or clear the filters." : "Problems clients raise will show here."}</p>
+              {data.length > 0 && (
+                <button type="button" onClick={handleReset} className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl font-bold bg-white border border-slate-200 text-slate-900 hover:bg-slate-50">
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" /> Clear Filters
+                </button>
+              )}
             </motion.div>
               ) : (
                 <>
@@ -512,8 +492,15 @@ export default function SuperAdminClientEscalation() {
                               <Calendar className="w-4 h-4" /> Escalated: <span className="text-foreground">{item.escalatedDate}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <AlertCircle className="w-4 h-4 text-primary" /> Follow Up: <span className="text-primary font-bold">{item.followUpDate}</span>
+                              <AlertCircle className={`w-4 h-4 ${isLate(item) ? "text-rose-600" : "text-primary"}`} aria-hidden="true" /> Follow Up:{" "}
+                              <span className={`font-bold ${isLate(item) ? "text-rose-700" : "text-brand-strong"}`}>{item.followUpDate}</span>
+                              {isLate(item) && <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Late</span>}
                             </div>
+                            {item.status !== "Resolved" && (
+                              <div className="flex items-center gap-1.5">
+                                <Clock className="w-4 h-4" aria-hidden="true" /> Open for <span className="text-slate-900 font-bold">{daysOpen(item)} {daysOpen(item) === 1 ? "day" : "days"}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -521,7 +508,7 @@ export default function SuperAdminClientEscalation() {
                       {/* Right: Actions & Assigned To */}
                       <div className="flex flex-row xl:flex-col items-center xl:items-end justify-between xl:justify-center gap-4 border-t xl:border-t-0 xl:border-l border-border/50 pt-4 xl:pt-0 xl:pl-6 shrink-0">
                         <div className="text-left xl:text-right">
-                          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Escalated By</p>
+                          <p className="text-xs font-bold text-muted-foreground mb-1">Escalated By</p>
                           <div className="flex items-center gap-2">
                             <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
                               {item.escalatedBy.charAt(0)}
@@ -534,7 +521,8 @@ export default function SuperAdminClientEscalation() {
                           <button 
                             onClick={() => void openEscalationHistory(item)}
                             className="p-2.5 rounded-xl bg-secondary text-foreground hover:bg-black/5 transition-colors border border-transparent hover:border-border/50"
-                            title="View Timeline History"
+                            title="Status History"
+                            aria-label={`Status history for ${item.shortId}`}
                           >
                             <History className="w-4 h-4" />
                           </button>
@@ -548,7 +536,7 @@ export default function SuperAdminClientEscalation() {
                             className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all font-bold"
                           >
                             <MessageSquare className="w-4 h-4" />
-                            Reply / Update
+                            Reply or Update
                           </button>
                         </div>
                       </div>
@@ -666,8 +654,8 @@ export default function SuperAdminClientEscalation() {
               onClick={() => setShowUpdateModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-3xl shadow-2xl z-[101] border border-border/50 overflow-hidden"
+              initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="bg-secondary/30 px-6 py-5 border-b border-border/50 flex justify-between items-center">
                 <div className="flex items-center gap-3">
@@ -687,7 +675,7 @@ export default function SuperAdminClientEscalation() {
               <form onSubmit={handleUpdateSubmit}>
                 <div className="p-6 space-y-6">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Status Change</label>
+                    <label className="text-xs font-bold text-muted-foreground">Status Change</label>
                     <SearchableSelect
                       options={[
                         { label: "Open", value: "Open" },
@@ -702,7 +690,7 @@ export default function SuperAdminClientEscalation() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Next Follow Up</label>
+                    <label className="text-xs font-bold text-muted-foreground">Next Follow Up</label>
                     <div className="relative">
                       <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <input 
@@ -717,7 +705,7 @@ export default function SuperAdminClientEscalation() {
                   
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Your Reply / Comment</label>
+                      <label className="text-xs font-bold text-muted-foreground">Your Reply / Comment</label>
                       <button
                         type="button"
                         onClick={runEscalationAI}

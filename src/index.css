@@ -459,3 +459,14 @@
    Brand blue as text: the darker shade in light mode, so small text is easy to read
    ============================================================================ */
 .text-primary, .hover\:text-primary:hover, .group:hover .group-hover\:text-primary { color: var(--brand-strong); }
+
+/* Side panels made from the old centre pop-ups: the form fills the height and its buttons sit at the bottom. */
+.side-panel > :last-child:not(:first-child) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.side-panel > :last-child:not(:first-child) > [class*="border-t"]:last-child:not(:first-child) {
+  margin-top: auto;
+  border-radius: 0;
+}

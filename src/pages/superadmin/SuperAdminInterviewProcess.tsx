@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase } from "../../../lib/supabase";
 import { AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
+import { ConfirmDeleteButton } from "../../components/UndoDelete";
 
 const ROUND_OPTIONS = [
   { label: "IAI Technical Screening", value: "IAI Technical Screening" },
@@ -108,15 +109,51 @@ export default function SuperAdminInterviewProcess() {
     setEditingId(null);
   };
 
+  const [listError, setListError] = useState("");
   const handleDelete = async (id: string) => {
     if (!supabase) return;
+    setListError("");
     const { error } = await supabase.from("interview_processes").delete().eq("id", id);
-    if (error) return;
+    if (error) {
+      setListError("Could not delete the round. Please try again.");
+      return;
+    }
     await loadProcesses();
   };
+  const openEdit = (item: ProcessRow) => {
+    setEditingId(item.id);
+    setSelectedRound(item.step);
+    const raw = item.description.replace(/^Evaluates:\s*/i, "");
+    const parsed = raw && raw !== "Standard evaluation round"
+      ? raw.split(",").map((part, idx) => {
+          const clean = part.trim();
+          const needComments = clean.includes("(comments required)");
+          return {
+            id: Date.now() + idx,
+            skill: clean.replace(/\s*\(comments required\)/i, "").trim(),
+            needComments,
+          };
+        }).filter((s) => s.skill)
+      : [];
+    setSkills(parsed);
+    setModalMode('edit');
+  };
+  const rowButtons = (item: ProcessRow) => (
+    <div className="flex items-center justify-end gap-2">
+      <button
+        type="button"
+        onClick={() => openEdit(item)}
+        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-primary/10 text-primary font-bold hover:bg-primary hover:text-white transition-colors"
+      >
+        <Edit className="w-3.5 h-3.5" />
+        Edit
+      </button>
+      <ConfirmDeleteButton small label={item.step} onConfirm={() => void handleDelete(item.id)} />
+    </div>
+  );
 
   return (
-    <div className="space-y-6 relative">
+    <div className="space-y-6 relative w-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
@@ -124,10 +161,11 @@ export default function SuperAdminInterviewProcess() {
             <ChevronRight className="w-4 h-4" />
             <span className="text-foreground font-medium">Interview Process</span>
           </div>
-          <h2 className="text-2xl font-bold font-heading text-foreground">Interview Process</h2>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Interview Process</h1>
+          <p className="text-muted-foreground mt-1">The interview rounds and what each one checks.</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setAiOpen(true)}
@@ -137,9 +175,11 @@ export default function SuperAdminInterviewProcess() {
             Suggest Rounds
           </button>
           <button
+            type="button"
             onClick={loadProcesses}
-            className="p-2.5 rounded-xl border border-border/50 bg-white text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors shadow-sm"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-border/50 bg-white text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors shadow-sm"
             title="Reload"
+            aria-label="Reload"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
@@ -150,88 +190,62 @@ export default function SuperAdminInterviewProcess() {
               setSkills([]);
               setModalMode('add');
             }}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            Add Interview Process
+            Add Round
           </button>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left whitespace-nowrap">
-            <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-              <tr>
-                <th className="px-6 py-4 font-bold">Round Name</th>
-                <th className="px-6 py-4 font-bold">Stage</th>
-                <th className="px-6 py-4 font-bold">Description</th>
-                <th className="px-6 py-4 font-bold text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {loading ? (
+      {listError && <p role="alert" className="text-sm font-semibold text-rose-600">{listError}</p>}
+      <div className="bg-white rounded-2xl border border-border/50 shadow-sm">
+        {loading && data.length === 0 ? (
+          <div className="px-6 py-10 flex items-center justify-center gap-2 text-muted-foreground">
+            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            <span>Loading interview rounds...</span>
+          </div>
+        ) : data.length === 0 ? (
+          <div className="px-6 py-10 text-center">
+            <p className="font-semibold text-foreground">No interview rounds yet</p>
+            <p className="text-sm text-muted-foreground mt-1">Use Add Round to set up the first one.</p>
+          </div>
+        ) : (
+          <>
+            <ul aria-label="Interview rounds" className="lg:hidden divide-y divide-border/50">
+              {data.map((item) => (
+                <li key={item.id} className="p-4 space-y-2">
+                  <div>
+                    <p className="font-bold text-foreground">{item.step}</p>
+                    <p className="text-xs text-muted-foreground">{item.round}</p>
+                  </div>
+                  {item.description && <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>}
+                  {rowButtons(item)}
+                </li>
+              ))}
+            </ul>
+            <table className="hidden lg:table w-full text-sm text-left">
+              <thead className="text-xs text-muted-foreground bg-secondary/50 border-b border-border/50">
                 <tr>
-                  <td colSpan={4} className="px-6 py-10 text-center text-muted-foreground">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                      <span>Loading interview process rounds...</span>
-                    </div>
-                  </td>
+                  <th className="px-5 py-4 font-bold">Round Name</th>
+                  <th className="px-5 py-4 font-bold">Stage</th>
+                  <th className="px-5 py-4 font-bold">What It Checks</th>
+                  <th className="px-5 py-4 font-bold text-right">Actions</th>
                 </tr>
-              ) : data.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-6 py-10 text-center text-muted-foreground">
-                    No interview rounds added yet.
-                  </td>
-                </tr>
-              ) : (
-                data.map((item) => (
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {data.map((item) => (
                   <tr key={item.id} className="hover:bg-primary/5 transition-colors">
-                    <td className="px-6 py-4 font-bold text-foreground">{item.step}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{item.round}</td>
-                    <td className="px-6 py-4 text-muted-foreground max-w-md truncate">{item.description}</td>
-                    <td className="px-6 py-4 text-center">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          onClick={() => {
-                            setEditingId(item.id);
-                            setSelectedRound(item.step);
-                            const raw = item.description.replace(/^Evaluates:\s*/i, "");
-                            const parsed = raw && raw !== "Standard evaluation round"
-                              ? raw.split(",").map((part, idx) => {
-                                  const clean = part.trim();
-                                  const needComments = clean.includes("(comments required)");
-                                  return {
-                                    id: Date.now() + idx,
-                                    skill: clean.replace(/\s*\(comments required\)/i, "").trim(),
-                                    needComments,
-                                  };
-                                }).filter((s) => s.skill)
-                              : [];
-                            setSkills(parsed);
-                            setModalMode('edit');
-                          }}
-                          className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors inline-flex"
-                          title="Edit"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(item.id)}
-                          className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10 transition-colors inline-flex"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+                    <td className="px-5 py-4 font-bold text-foreground whitespace-nowrap">{item.step}</td>
+                    <td className="px-5 py-4 text-muted-foreground whitespace-nowrap">{item.round}</td>
+                    <td className="px-5 py-4 text-muted-foreground"><span className="line-clamp-2">{item.description}</span></td>
+                    <td className="px-5 py-4">{rowButtons(item)}</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
       </div>
 
       <AnimatePresence>
@@ -245,14 +259,15 @@ export default function SuperAdminInterviewProcess() {
               onClick={() => setModalMode(null)}
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-2xl shadow-2xl z-[101] border border-border/50 flex flex-col max-h-[90vh]"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[720px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50 shrink-0">
                 <h3 className="text-xl font-bold font-heading text-foreground">{modalMode === 'add' ? 'Add Interview Round' : 'Edit Interview Round'}</h3>
-                <button onClick={() => setModalMode(null)} className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors">
+                <button type="button" aria-label="Close" onClick={() => setModalMode(null)} className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
