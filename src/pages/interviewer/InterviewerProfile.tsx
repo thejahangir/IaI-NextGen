@@ -26,6 +26,7 @@ import { useInterviewRequests } from '../../lib/interviews';
 import { fetchLookupOptions } from '../../lib/portalData';
 import { callAI, useAI } from '../../lib/ai';
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 // Types
 interface Profile {
   id: string;
@@ -215,12 +216,14 @@ export default function InterviewerProfile() {
         </p>
       </div>
 
-      <SkillDemandCard
-        requests={requests.items}
-        loading={requests.loading || isReloading}
-        mySkills={[...new Set<string>(profiles.flatMap((p) => [p.primarySkill, ...p.secondarySkills]).filter(Boolean))]}
-        onAdd={openAdd}
-      />
+      <HelperGroup>
+        <SkillDemandCard
+          requests={requests.items}
+          loading={requests.loading || isReloading}
+          mySkills={[...new Set<string>(profiles.flatMap((p) => [p.primarySkill, ...p.secondarySkills]).filter(Boolean))]}
+          onAdd={openAdd}
+        />
+      </HelperGroup>
 
       {/* Search & Action Panel */}
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 flex flex-col xl:flex-row gap-4 items-end xl:items-center justify-between">

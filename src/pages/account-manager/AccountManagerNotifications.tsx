@@ -5,6 +5,7 @@ import { supabase, formatRelativeTime, type ActivityActionType, type ActivityLog
 import { markAllPortalNotificationsRead, markPortalNotificationRead, useReadMarks } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type NotificationItem = {
   id: string;
   type: "success" | "alert" | "info";
@@ -141,19 +142,21 @@ export default function AccountManagerNotifications() {
         </button>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of updates"
-        subtitle="A short summary of unread client updates and interview progress."
-        scope="Account Manager Notifications"
-        summaryData={{
-          total: notifications.length,
-          unread: notifications.filter((n) => !n.read).length,
-          // Only the kind of update and when: the message text can hold candidate names.
-          alerts: notifications.filter((n) => n.type === "alert").map((n) => `${n.title} (${n.time})`).slice(0, 6),
-          recent: notifications.slice(0, 8).map((n) => `${n.title} (${n.time})`),
-        }}
-        buttonLabel="Get Summary"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of updates"
+          subtitle="A short summary of unread client updates and interview progress."
+          scope="Account Manager Notifications"
+          summaryData={{
+            total: notifications.length,
+            unread: notifications.filter((n) => !n.read).length,
+            // Only the kind of update and when: the message text can hold candidate names.
+            alerts: notifications.filter((n) => n.type === "alert").map((n) => `${n.title} (${n.time})`).slice(0, 6),
+            recent: notifications.slice(0, 8).map((n) => `${n.title} (${n.time})`),
+          }}
+          buttonLabel="Get Summary"
+        />
+      </HelperGroup>
 
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 overflow-hidden">
         {loading ? (

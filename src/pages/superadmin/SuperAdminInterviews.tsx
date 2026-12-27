@@ -11,6 +11,7 @@ import { MoreMenu } from "../../components/MoreMenu";
 
 import { MatchInterviewerPanel, type InterviewToMatch } from "../../components/SuperAdminAITools";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type InterviewView = {
   id: string;
   shortId: string;
@@ -382,19 +383,21 @@ export default function SuperAdminInterviews() {
         </div>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of interviews to assign or fix"
-        subtitle="Find interviews with no interviewer, candidates who did not join, and ratings still due."
-        scope="Interviews Dispatch Queue"
-        summaryData={{
-          total: filteredData.length,
-          unassignedCount: filteredData.filter((i) => i.interviewer === "Unassigned").length,
-          unratedCompleted: filteredData.filter((i) => i.rawStatus === "completed" && i.rating === "Pending").length,
-          noShowsOrCancelled: filteredData.filter((i) => i.rawStatus === "no_show" || i.rawStatus === "cancelled").length,
-          topSkills: [...new Set(filteredData.map((i) => i.primarySkill))].slice(0, 6),
-        }}
-        buttonLabel="Check Waiting Interviews"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of interviews to assign or fix"
+          subtitle="Find interviews with no interviewer, candidates who did not join, and ratings still due."
+          scope="Interviews Dispatch Queue"
+          summaryData={{
+            total: filteredData.length,
+            unassignedCount: filteredData.filter((i) => i.interviewer === "Unassigned").length,
+            unratedCompleted: filteredData.filter((i) => i.rawStatus === "completed" && i.rating === "Pending").length,
+            noShowsOrCancelled: filteredData.filter((i) => i.rawStatus === "no_show" || i.rawStatus === "cancelled").length,
+            topSkills: [...new Set(filteredData.map((i) => i.primarySkill))].slice(0, 6),
+          }}
+          buttonLabel="Check Waiting Interviews"
+        />
+      </HelperGroup>
 
       <div role="tablist" aria-label="Show interviews" className="flex flex-wrap gap-2">
         {TABS.map((t) => {

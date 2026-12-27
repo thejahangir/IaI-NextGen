@@ -14,6 +14,7 @@ import { experienceText, locationText, payText, statusText, usePostedJobs, type 
 import { getStatusBadgeClasses } from "../../../lib/utils";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type VendorItem = {
   id: string;
   companyId: string | null;
@@ -334,18 +335,20 @@ export default function SuperAdminPostJob() {
         </button>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of job postings"
-        subtitle="Check open jobs, skills in demand and jobs with no applicants."
-        scope="SuperAdmin Job Postings"
-        summaryData={{
-          totalJobs: data.length,
-          openJobs: data.filter((j) => statusText(j) === "Active").length,
-          companiesHiring: [...new Set(data.map((j) => j.company))],
-          topSkills: [...new Set(data.map((j) => j.primarySkill))].slice(0, 8),
-        }}
-        buttonLabel="Get Summary"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of job postings"
+          subtitle="Check open jobs, skills in demand and jobs with no applicants."
+          scope="SuperAdmin Job Postings"
+          summaryData={{
+            totalJobs: data.length,
+            openJobs: data.filter((j) => statusText(j) === "Active").length,
+            companiesHiring: [...new Set(data.map((j) => j.company))],
+            topSkills: [...new Set(data.map((j) => j.primarySkill))].slice(0, 8),
+          }}
+          buttonLabel="Get Summary"
+        />
+      </HelperGroup>
 
       {/* Filters */}
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 space-y-3">

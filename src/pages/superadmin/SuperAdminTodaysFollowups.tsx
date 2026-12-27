@@ -12,6 +12,7 @@ import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { callAI, useAI } from "../../lib/ai";
 import { FollowupPlanCard } from "../../components/SuperAdminAITools";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type FollowUpView = {
   id: string;
   entityType: string;
@@ -314,25 +315,27 @@ export default function SuperAdminTodaysFollowups() {
         </div>
       </div>
 
-      <AdminBriefingCard
-        title="Which follow-ups first"
-        subtitle="Puts follow-ups in order of how urgent they are and shows the overdue ones."
-        scope="Today's Follow-ups Queue"
-        summaryData={{
-          total: filteredData.length,
-          pending: filteredData.filter((d) => d.status === "Pending").length,
-          completed: filteredData.filter((d) => d.status === "Completed").length,
-          // No candidate names: only the date, status and job.
-          items: filteredData.slice(0, 12).map((d, n) => ({ title: `Follow-up ${n + 1}`, due: d.followUpDate, status: d.status, type: d.jobCode })),
-        }}
-        buttonLabel="Sort by Urgency"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Which follow-ups first"
+          subtitle="Puts follow-ups in order of how urgent they are and shows the overdue ones."
+          scope="Today's Follow-ups Queue"
+          summaryData={{
+            total: filteredData.length,
+            pending: filteredData.filter((d) => d.status === "Pending").length,
+            completed: filteredData.filter((d) => d.status === "Completed").length,
+            // No candidate names: only the date, status and job.
+            items: filteredData.slice(0, 12).map((d, n) => ({ title: `Follow-up ${n + 1}`, due: d.followUpDate, status: d.status, type: d.jobCode })),
+          }}
+          buttonLabel="Sort by Urgency"
+        />
 
-      <FollowupPlanCard
-        items={data
-          .filter((f) => f.rawStatus === "pending")
-          .map((f) => ({ id: f.id, kind: f.entityType, label: f.candidateName, title: f.title, notes: f.notes, personName: f.personName, dueDate: f.followUpDate }))}
-      />
+        <FollowupPlanCard
+          items={data
+            .filter((f) => f.rawStatus === "pending")
+            .map((f) => ({ id: f.id, kind: f.entityType, label: f.candidateName, title: f.title, notes: f.notes, personName: f.personName, dueDate: f.followUpDate }))}
+        />
+      </HelperGroup>
 
       <div role="tablist" aria-label="Show follow-ups" className="flex flex-wrap gap-2">
         {TABS.map((t) => {

@@ -6,6 +6,7 @@ import { resolveClientCompany } from "../lib/portalData";
 import { AdminBriefingCard, AdminTaxonomyPanel } from "./SuperAdminAIComponents";
 import { useUndoDelete, ConfirmDeleteButton } from "./UndoDelete";
 
+import { HelperGroup } from "./AccountManagerAITools";
 export type ListItem = { id: string; name: string; description: string };
 
 /** How many jobs are linked to each department. */
@@ -206,17 +207,19 @@ export default function ClientListPage({ table, title, intro, singular, pluralWo
         </div>
       )}
 
-      <AdminBriefingCard
-        title={briefing.title}
-        subtitle={briefing.subtitle}
-        scope={briefing.scope}
-        summaryData={{
-          companyName,
-          [briefing.countKey]: items.length,
-          loading: isLoading,
-          [briefing.listKey]: items.map((d) => d.name),
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title={briefing.title}
+          subtitle={briefing.subtitle}
+          scope={briefing.scope}
+          summaryData={{
+            companyName,
+            [briefing.countKey]: items.length,
+            loading: isLoading,
+            [briefing.listKey]: items.map((d) => d.name),
+          }}
+        />
+      </HelperGroup>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 flex flex-wrap gap-3 items-center border-b border-slate-100">

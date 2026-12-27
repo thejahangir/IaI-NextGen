@@ -5,6 +5,7 @@ import { supabase } from "../../../lib/supabase";
 import { resolveClientCompany } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type Profile = {
   companyName: string;
   mobile: string;
@@ -194,18 +195,20 @@ export default function AnternClientProfile() {
         </section>
       )}
 
-      <AdminBriefingCard
-        title="Company profile check"
-        subtitle="Check of how complete your company profile is and if you are ready to hire"
-        scope="antern_client_profile"
-        summaryData={{
-          companyName: saved.companyName,
-          hasLogo: Boolean(saved.logoUrl),
-          hasWebsite: Boolean(saved.website),
-          hasAddress: Boolean(saved.address),
-          hasContactPerson: Boolean(saved.contactPersonName && saved.contactPersonEmail),
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Company profile check"
+          subtitle="Check of how complete your company profile is and if you are ready to hire"
+          scope="antern_client_profile"
+          summaryData={{
+            companyName: saved.companyName,
+            hasLogo: Boolean(saved.logoUrl),
+            hasWebsite: Boolean(saved.website),
+            hasAddress: Boolean(saved.address),
+            hasContactPerson: Boolean(saved.contactPersonName && saved.contactPersonEmail),
+          }}
+        />
+      </HelperGroup>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5">

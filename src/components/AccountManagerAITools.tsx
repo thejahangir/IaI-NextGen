@@ -1,4 +1,4 @@
-import { Children, Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { Award, Building2, Loader2, Mail, TriangleAlert, UserPlus, UserX } from 'lucide-react';
 import { HelperResult } from './HelperResult';
 import { supabase, unwrapRel } from '../../lib/supabase';
@@ -104,9 +104,13 @@ type Job = AccountData['jobs'][number];
 
 /** Helper cards side by side as small tiles. Their answers open in a panel on the right, so the page does not grow. */
 export function HelperGroup({ children }: { children: ReactNode }) {
-  const items = Children.toArray(children).filter(Boolean);
+  // Cards passed in a fragment (<>...</>) count one by one, so two of them still share the row.
+  const flat = (nodes: ReactNode): ReactNode[] =>
+    Children.toArray(nodes).flatMap((c) => (isValidElement(c) && c.type === Fragment ? flat((c.props as { children?: ReactNode }).children) : [c]));
+  const items = flat(children).filter(Boolean);
   return (
-    <div className="grid gap-3 grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(22rem,1fr))]">
+    // Two or more cards share the row equally. One card alone keeps a tile's width instead of stretching across the page.
+    <div className={`grid gap-3 grid-cols-1 ${items.length > 1 ? "md:grid-cols-[repeat(auto-fit,minmax(22rem,1fr))]" : "md:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))]"}`}>
       {items.map((child, n) => (
         <Fragment key={n}>{child}</Fragment>
       ))}

@@ -471,9 +471,11 @@ export default function InterviewerDashboard() {
         </section>
       </div>
 
-      <MonthReviewCard interviews={items} loading={loading} onPick={pickList} />
-
-      <RatingBalanceCard />
+      {/* Two cards with numbers: side by side on wide screens, half the width each. */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+        <MonthReviewCard interviews={items} loading={loading} onPick={pickList} />
+        <RatingBalanceCard />
+      </div>
 
       {/* Search & Filter Panel */}
       <div id="my-interviews" className="scroll-mt-4 bg-white p-4 rounded-2xl shadow-sm border border-border/50 space-y-3">

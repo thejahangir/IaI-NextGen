@@ -8,6 +8,7 @@ import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type CandidateView = {
   id: string;
   shortId: string;
@@ -275,19 +276,21 @@ export default function SuperAdminRegisteredCandidates() {
       </div>
 
       {/* AI Candidate Pool Insights */}
-      <AdminBriefingCard
-        title="Summary of registered candidates"
-        subtitle="Find profiles not yet checked, skills that are short, and candidates who are not moving forward."
-        scope="Registered Candidates Directory"
-        summaryData={{
-          total: filteredData.length,
-          verified: filteredData.filter((c) => c.verified).length,
-          rated: filteredData.filter((c) => c.rating !== "Pending").length,
-          selfRegistered: filteredData.filter((c) => c.registrationSource === "self_registered").length,
-          topSkills: [...new Set(filteredData.map((c) => c.primarySkill))].slice(0, 8),
-        }}
-        buttonLabel="Check Candidates"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of registered candidates"
+          subtitle="Find profiles not yet checked, skills that are short, and candidates who are not moving forward."
+          scope="Registered Candidates Directory"
+          summaryData={{
+            total: filteredData.length,
+            verified: filteredData.filter((c) => c.verified).length,
+            rated: filteredData.filter((c) => c.rating !== "Pending").length,
+            selfRegistered: filteredData.filter((c) => c.registrationSource === "self_registered").length,
+            topSkills: [...new Set(filteredData.map((c) => c.primarySkill))].slice(0, 8),
+          }}
+          buttonLabel="Check Candidates"
+        />
+      </HelperGroup>
 
       {/* Filter Panel */}
       <motion.div 

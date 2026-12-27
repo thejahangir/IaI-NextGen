@@ -17,6 +17,7 @@ import { useAuth } from "../../lib/auth";
 import { supabase, toLocalDateString } from "../../../lib/supabase";
 import { getStatusBadgeClasses } from "../../../lib/utils";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 /** The code after the highest one in use, such as JC-1009. */
 const nextJobCode = (jobs: PostedJob[]) =>
   `JC-${Math.max(1000, ...jobs.map((j) => Number(/^JC-(\d{1,9})$/.exec(j.jobCode)?.[1] ?? 0))) + 1}`;
@@ -374,24 +375,26 @@ export default function AnternRecruiterPostJob() {
         </button>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of job demand"
-        subtitle="A short summary of open jobs, applicants and what clients need"
-        scope="antern_recruiter_post_job"
-        summaryData={{
-          totalJobs: jobs.length,
-          openJobs: jobs.filter((j) => statusText(j) === "Active" || statusText(j) === "Open").length,
-          companiesCount: Array.from(new Set(jobs.map((j) => j.company))).length,
-          registeredVendors: allVendors.length,
-          sampleJobs: jobs.slice(0, 15).map((j) => ({
-            code: j.jobCode,
-            title: j.jobTitle,
-            company: j.company,
-            skill: j.primarySkill,
-            status: statusText(j),
-          })),
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of job demand"
+          subtitle="A short summary of open jobs, applicants and what clients need"
+          scope="antern_recruiter_post_job"
+          summaryData={{
+            totalJobs: jobs.length,
+            openJobs: jobs.filter((j) => statusText(j) === "Active" || statusText(j) === "Open").length,
+            companiesCount: Array.from(new Set(jobs.map((j) => j.company))).length,
+            registeredVendors: allVendors.length,
+            sampleJobs: jobs.slice(0, 15).map((j) => ({
+              code: j.jobCode,
+              title: j.jobTitle,
+              company: j.company,
+              skill: j.primarySkill,
+              status: statusText(j),
+            })),
+          }}
+        />
+      </HelperGroup>
 
       {/* Filter Panel */}
       <motion.div 

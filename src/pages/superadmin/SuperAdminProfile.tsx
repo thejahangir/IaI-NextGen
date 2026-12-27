@@ -5,6 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 export default function SuperAdminProfile() {
   const { user } = useAuth();
   const [iaiUserId, setIaiUserId] = useState<string | null>(null);
@@ -160,19 +161,21 @@ export default function SuperAdminProfile() {
         <p className="text-xs text-slate-900 mt-2">{missing.length ? `Still to add: ${missing.join(", ")}.` : "Everything is filled in."}</p>
       </div>
 
-      <AdminBriefingCard
-        title="Account check"
-        subtitle="Get a quick checklist for your SuperAdmin account."
-        scope="SuperAdmin Profile & Governance"
-        // No name or email: only what is filled in.
-        summaryData={{
-          role: user?.role,
-          hasPhone: Boolean(phone.trim()),
-          city: city || "Unassigned",
-          department: department || "Unassigned",
-        }}
-        buttonLabel="Get Checklist"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Account check"
+          subtitle="Get a quick checklist for your SuperAdmin account."
+          scope="SuperAdmin Profile & Governance"
+          // No name or email: only what is filled in.
+          summaryData={{
+            role: user?.role,
+            hasPhone: Boolean(phone.trim()),
+            city: city || "Unassigned",
+            department: department || "Unassigned",
+          }}
+          buttonLabel="Get Checklist"
+        />
+      </HelperGroup>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}

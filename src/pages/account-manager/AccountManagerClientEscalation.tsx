@@ -1,4 +1,4 @@
-import { useMyCompanyIds } from "../../components/AccountManagerAITools";
+import { HelperGroup, useMyCompanyIds } from "../../components/AccountManagerAITools";
 import { QuickViewBar, useQuickView } from "../../components/QuickView";
 import { useEffect, useState, useMemo, type FormEvent } from "react";
 import { motion } from "motion/react";
@@ -339,20 +339,22 @@ export default function AccountManagerClientEscalation() {
         </p>
       )}
 
-      <AdminBriefingCard
-        title="Summary of client escalations"
-        subtitle="See open client problems, companies with repeat issues, and what to fix first."
-        scope="Account Manager Client Escalations"
-        summaryData={{
-          total: escalations.length,
-          open: escalations.filter((e) => e.status === "Open").length,
-          inProgress: escalations.filter((e) => e.status === "In Progress").length,
-          resolved: escalations.filter((e) => e.status === "Resolved").length,
-          olderThanAWeek: oldCount,
-          openTitles: escalations.filter((e) => e.status !== "Resolved").slice(0, 6).map((e) => `${e.company}: ${e.title}`),
-        }}
-        buttonLabel="Check Open Issues"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of client escalations"
+          subtitle="See open client problems, companies with repeat issues, and what to fix first."
+          scope="Account Manager Client Escalations"
+          summaryData={{
+            total: escalations.length,
+            open: escalations.filter((e) => e.status === "Open").length,
+            inProgress: escalations.filter((e) => e.status === "In Progress").length,
+            resolved: escalations.filter((e) => e.status === "Resolved").length,
+            olderThanAWeek: oldCount,
+            openTitles: escalations.filter((e) => e.status !== "Resolved").slice(0, 6).map((e) => `${e.company}: ${e.title}`),
+          }}
+          buttonLabel="Check Open Issues"
+        />
+      </HelperGroup>
 
       {/* Filter Panel */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center">

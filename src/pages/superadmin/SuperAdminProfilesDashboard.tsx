@@ -5,6 +5,7 @@ import { supabase, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { DateBar } from "../../components/AgencyDashboardBits";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type Stage = "received" | "scheduled" | "rated";
 
 type RawCompany = { id: string; name: string; manager: string };
@@ -109,23 +110,25 @@ export default function SuperAdminProfilesDashboard() {
         <p className="text-muted-foreground mt-1">How candidates move from received to booked to rated, for each company.</p>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of candidate progress"
-        subtitle="See how many candidates move from received to booked to rated, by client and recruiter."
-        scope="Company Profiles Funnel"
-        summaryData={{
-          received: stats.received,
-          scheduled: stats.scheduled,
-          rated: stats.rated,
-          companyBreakdown: shown.slice(0, 10).map((c) => ({
-            company: c.name,
-            received: c.received,
-            scheduled: c.scheduled,
-            rated: c.rated,
-          })),
-        }}
-        buttonLabel="Check Progress"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of candidate progress"
+          subtitle="See how many candidates move from received to booked to rated, by client and recruiter."
+          scope="Company Profiles Funnel"
+          summaryData={{
+            received: stats.received,
+            scheduled: stats.scheduled,
+            rated: stats.rated,
+            companyBreakdown: shown.slice(0, 10).map((c) => ({
+              company: c.name,
+              received: c.received,
+              scheduled: c.scheduled,
+              rated: c.rated,
+            })),
+          }}
+          buttonLabel="Check Progress"
+        />
+      </HelperGroup>
 
       <DateBar
         from={dateFrom}

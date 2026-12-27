@@ -43,6 +43,7 @@ import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdmin
 
 import { ResumeFill } from "../../components/VendorAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type LookupData = Awaited<ReturnType<typeof fetchLookupOptions>>;
 
 export default function AccountManagerAddProfiles() {
@@ -477,24 +478,26 @@ export default function AccountManagerAddProfiles() {
       )}
 
       {/* Summary of new candidates and vendors */}
-      <AdminBriefingCard
-        title="Summary of new candidates and vendors"
-        subtitle="A short summary of new candidates, what companies need and how vendors are doing"
-        scope="account_manager_add_profiles"
-        summaryData={{
-          totalProfiles: candidates.length,
-          filteredProfiles: filteredCandidates.length,
-          companiesCount: companyOptions.length,
-          vendorsCount: lookups.vendors.length,
-          sampleCandidates: filteredCandidates.slice(0, 20).map((c) => ({
-            name: c.name,
-            company: c.company,
-            skill: c.primarySkill,
-            status: c.status,
-            rating: c.rating,
-          })),
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of new candidates and vendors"
+          subtitle="A short summary of new candidates, what companies need and how vendors are doing"
+          scope="account_manager_add_profiles"
+          summaryData={{
+            totalProfiles: candidates.length,
+            filteredProfiles: filteredCandidates.length,
+            companiesCount: companyOptions.length,
+            vendorsCount: lookups.vendors.length,
+            sampleCandidates: filteredCandidates.slice(0, 20).map((c) => ({
+              name: c.name,
+              company: c.company,
+              skill: c.primarySkill,
+              status: c.status,
+              rating: c.rating,
+            })),
+          }}
+        />
+      </HelperGroup>
 
       {/* Filter Panel */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">

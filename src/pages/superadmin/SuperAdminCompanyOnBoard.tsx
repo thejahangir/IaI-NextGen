@@ -6,6 +6,7 @@ import { supabase, toLocalDateString, type CompanyRow } from "../../../lib/supab
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import ClientLogins from "../../components/ClientLogins";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type CompanyOnboardView = {
   id: string;
   companyName: string;
@@ -212,24 +213,26 @@ export default function SuperAdminCompanyOnBoard() {
         <p className="text-muted-foreground mt-1">Interview limits, contract dates and access for each client company.</p>
       </div>
 
-      <AdminBriefingCard
-        title="Company limits and contracts check"
-        subtitle="Check interview limits, contracts ending soon and inactive accounts."
-        scope="Company Onboarding & Quota Governance"
-        summaryData={{
-          totalCompanies: data.length,
-          activeCompanies: data.filter((d) => d.authorized).length,
-          totalQuota: data.reduce((acc, curr) => acc + curr.interviewsAllowed, 0),
-          companies: data.slice(0, 12).map((c) => ({
-            name: c.companyName,
-            quota: c.interviewsAllowed,
-            used: c.used,
-            status: c.status,
-            contractEnd: c.endDate,
-          })),
-        }}
-        buttonLabel="Check Limits"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Company limits and contracts check"
+          subtitle="Check interview limits, contracts ending soon and inactive accounts."
+          scope="Company Onboarding & Quota Governance"
+          summaryData={{
+            totalCompanies: data.length,
+            activeCompanies: data.filter((d) => d.authorized).length,
+            totalQuota: data.reduce((acc, curr) => acc + curr.interviewsAllowed, 0),
+            companies: data.slice(0, 12).map((c) => ({
+              name: c.companyName,
+              quota: c.interviewsAllowed,
+              used: c.used,
+              status: c.status,
+              contractEnd: c.endDate,
+            })),
+          }}
+          buttonLabel="Check Limits"
+        />
+      </HelperGroup>
 
       <ClientLogins companies={data.map((c) => ({ id: c.id, name: c.companyName }))} />
 

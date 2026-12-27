@@ -13,6 +13,7 @@ import { experienceText, locationText, payText, statusText, usePostedJobs, type 
 import { getStatusBadgeClasses } from "../../../lib/utils";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type VendorItem = {
   id: string;
   companyId: string | null;
@@ -332,18 +333,20 @@ export default function AccountManagerPostJob() {
         <p className="text-muted-foreground mt-1">Manage and post new job requirements for your companies.</p>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of client job openings"
-        subtitle="Check client job openings, jobs with no applicants and current hiring needs."
-        scope="Account Manager Post Job"
-        summaryData={{
-          totalJobs: data.length,
-          openJobs: data.filter((j) => statusText(j) === "Open").length,
-          companiesHiring: [...new Set(data.map((j) => j.company))],
-          topSkills: [...new Set(data.map((j) => j.primarySkill))].slice(0, 8),
-        }}
-        buttonLabel="Get Summary"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of client job openings"
+          subtitle="Check client job openings, jobs with no applicants and current hiring needs."
+          scope="Account Manager Post Job"
+          summaryData={{
+            totalJobs: data.length,
+            openJobs: data.filter((j) => statusText(j) === "Open").length,
+            companiesHiring: [...new Set(data.map((j) => j.company))],
+            topSkills: [...new Set(data.map((j) => j.primarySkill))].slice(0, 8),
+          }}
+          buttonLabel="Get Summary"
+        />
+      </HelperGroup>
 
       {/* Filter Panel */}
       <motion.div 
