@@ -135,6 +135,21 @@ export const useOpenTimes = (interview?: string) => useList(async (): Promise<Op
   });
 });
 
+/**
+ * Times from 30 minutes to 4 hours from now, with an interviewer who takes the interview at once.
+ * Empty, without an error, until supabase/unique_features.sql runs.
+ */
+export const useFastTimes = () => useList(async (): Promise<OpenTime[]> => {
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc('fast_interview_times');
+  if (error) return [];
+  const inIndia = (d: Date) => d.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+  return data.map((row: { starts_at: string }) => {
+    const at = new Date(row.starts_at);
+    return { value: at.toISOString(), date: dateInIndia(at), label: `${inIndia(at)} - ${inIndia(endOf(at))}` };
+  });
+});
+
 /** A date such as "2026-12-28" as "Mon, 28 Dec 2026". */
 export const dayLabel = (date: string) =>
   new Date(`${date}T00:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
@@ -173,6 +188,8 @@ async function change(action: string, values: Record<string, unknown>) {
 }
 
 export const bookInterview = (at: string, skills: string[]) => change('book_interview', { at, wanted_skills: skills });
+/** Books a time within 4 hours and gives it to a free interviewer at once. */
+export const bookFastInterview = (at: string, skills: string[]) => change('book_fast_interview', { at, wanted_skills: skills });
 export const requestNewTime = (interview: string, at: string) => change('request_new_time', { interview, at });
 export const cancelInterview = (interview: string) => change('cancel_interview', { interview });
 

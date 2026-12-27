@@ -15,13 +15,14 @@ import {
   Sparkles,
   Star,
   Video,
+  Zap,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { BookedPrepRoadmap, ScheduleAIAssistantBar, ScopeBlueprintPanel } from '../../components/ScheduleAIComponents';
 import { SearchableSelect } from '../../components/SearchableSelect';
 import { mySkills } from '../../lib/candidateSkills';
-import { bookInterview, dayLabel, firstDay, skillFeedback, useInterviewSkills, useMyInterviews, useOpenTimes } from '../../lib/interviews';
+import { bookFastInterview, bookInterview, dayLabel, firstDay, skillFeedback, useFastTimes, useInterviewSkills, useMyInterviews, useOpenTimes } from '../../lib/interviews';
 import { useOpenJobs } from '../../lib/jobs';
 import { useProfile } from '../../lib/profile';
 import { skillKey } from '../../lib/skills';
@@ -59,6 +60,7 @@ export default function CandidateScheduleInterview() {
   const skills = useInterviewSkills();
   const interviews = useMyInterviews();
   const openTimes = useOpenTimes();
+  const fastTimes = useFastTimes();
   const openJobs = useOpenJobs();
   const pastScores = useMemo(
     () => skillFeedback(interviews.items, profile?.primarySkill ?? '').map((s) => ({ name: s.name, score: s.score })),
@@ -76,6 +78,7 @@ export default function CandidateScheduleInterview() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [bookedFast, setBookedFast] = useState(false);
   const [error, setError] = useState('');
   const [dayPage, setDayPage] = useState(0);
   // Skills found with the search box, shown as tags next to the profile skills.
@@ -88,8 +91,11 @@ export default function CandidateScheduleInterview() {
   const freeDays = [...new Set<string>(openTimes.items.map((t) => t.date))];
   const date = freeDays.includes(formData.date) ? formData.date : freeDays[0] ?? '';
   const slots = openTimes.items.filter((t) => t.date === date);
-  const selectedSlot = slots.find((t) => t.value === formData.timeSlot);
+  // A time within the next 4 hours comes from its own list, with an interviewer already set.
+  const fastSlot = fastTimes.items.find((t) => t.value === formData.timeSlot);
+  const selectedSlot = fastSlot ?? slots.find((t) => t.value === formData.timeSlot);
   const selectedSlotLabel = selectedSlot?.label ?? '';
+  const slotDate = fastSlot ? fastSlot.date : date;
   const chooseDate = (value: string) => setFormData((prev) => ({ ...prev, date: value, timeSlot: '' }));
   const dayPages = Math.max(1, Math.ceil(freeDays.length / DAYS_PER_ROW));
   const page = Math.min(dayPage, dayPages - 1);
@@ -155,12 +161,14 @@ export default function CandidateScheduleInterview() {
     setIsSubmitting(true);
     setError('');
     try {
-      await bookInterview(selectedSlot.value, chosen);
+      await (fastSlot ? bookFastInterview : bookInterview)(selectedSlot.value, chosen);
+      setBookedFast(Boolean(fastSlot));
       setSubmitted(true);
     } catch (err) {
       setError((err as Error).message);
       // Someone else may have booked this time.
       void openTimes.reload();
+      void fastTimes.reload();
     } finally {
       setIsSubmitting(false);
     }
@@ -178,14 +186,16 @@ export default function CandidateScheduleInterview() {
           <div>
             <h2 className="text-3xl font-bold font-heading text-slate-800">Interview booked</h2>
             <p className="text-slate-900 mt-2 text-sm leading-relaxed">
-              We are finding an expert interviewer for you. Their name and your video link will appear on your dashboard as soon as they confirm.
+              {bookedFast
+                ? 'Your interviewer is already confirmed. Their name is on your dashboard, and the video link appears there as soon as they add it.'
+                : 'We are finding an expert interviewer for you. Their name and your video link will appear on your dashboard as soon as they confirm.'}
             </p>
           </div>
 
           <div className="bg-slate-50 border border-slate-200/70 rounded-2xl p-4 text-left text-sm space-y-2">
             <div className="flex justify-between gap-2">
               <span className="text-slate-900">Date and time</span>
-              <span className="font-bold text-slate-800 text-right">{formatReadableDate(date)}, {selectedSlotLabel}</span>
+              <span className="font-bold text-slate-800 text-right">{formatReadableDate(slotDate)}, {selectedSlotLabel}</span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-900">Main skill</span>
@@ -202,6 +212,7 @@ export default function CandidateScheduleInterview() {
               onClick={() => {
                 setSubmitted(false);
                 void openTimes.reload();
+                void fastTimes.reload();
                 setFormData({
                   date: '',
                   timeSlot: '',
@@ -307,6 +318,38 @@ export default function CandidateScheduleInterview() {
                 </div>
               )}
             </div>
+
+            {fastTimes.items.length > 0 && (
+              <div className="rounded-2xl bg-amber-50 border border-amber-100 p-4 space-y-3">
+                <div>
+                  <p className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-amber-600" aria-hidden="true" />
+                    Need it sooner? Interview within 4 hours
+                  </p>
+                  <p className="text-sm text-slate-900 mt-0.5">An interviewer is free today and takes your interview straight away.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {fastTimes.items.slice(0, 6).map((slot) => {
+                    const active = formData.timeSlot === slot.value;
+                    return (
+                      <button
+                        key={slot.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFormData((prev) => ({ ...prev, timeSlot: slot.value }))}
+                        className={cn(
+                          'min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl border font-bold transition-colors',
+                          active ? 'bg-brand text-white border-brand' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        )}
+                      >
+                        <Clock className="w-4 h-4" aria-hidden="true" />
+                        {slot.date === firstDay() ? 'Tomorrow' : 'Today'}, {slot.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {openTimes.error ? (
               <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl p-3">
@@ -546,7 +589,7 @@ export default function CandidateScheduleInterview() {
             <dl className="space-y-3 text-sm">
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-slate-900">Date</dt>
-                <dd className="font-bold text-slate-800 text-right">{formatReadableDate(date)}</dd>
+                <dd className="font-bold text-slate-800 text-right">{formatReadableDate(slotDate)}</dd>
               </div>
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-slate-900">Time (India)</dt>
