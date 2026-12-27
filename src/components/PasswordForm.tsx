@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../lib/auth";
 
-const field = "flex h-12 w-full rounded-xl border border-input bg-background pl-4 pr-12 text-base shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+const field = "flex h-11 w-full rounded-xl border border-input bg-background pl-4 pr-12 text-base shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 /** 0 to 4, from length and the kinds of characters used. */
-function strengthOf(pw: string) {
+export function strengthOf(pw: string) {
   if (!pw) return 0;
   let s = 0;
   if (pw.length >= 8) s++;
@@ -15,7 +15,7 @@ function strengthOf(pw: string) {
   if (pw.length < 8) s = 1;
   return s;
 }
-const STRENGTH = [
+export const STRENGTH = [
   { label: "", bar: "bg-slate-200", text: "" },
   { label: "Weak", bar: "bg-rose-500", text: "text-rose-700" },
   { label: "Fair", bar: "bg-amber-500", text: "text-amber-700" },

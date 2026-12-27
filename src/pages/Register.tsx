@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "../lib/auth";
-import { ArrowRight, UserPlus, Mail, Lock, User } from "lucide-react";
-import { ThemeToggle } from "../components/ThemeToggle";
+import { ArrowRight, Info, Mail, UserPlus } from "lucide-react";
+import registerPhoto from "../assets/ing/auth-register.jpg";
+import AuthLayout, { FieldError, PasswordInput, authField } from "../components/AuthLayout";
+import { STRENGTH, strengthOf } from "../components/PasswordForm";
 
 export default function Register() {
   const { user, register } = useAuth();
@@ -13,34 +15,28 @@ export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const clear = (key: string) => {
+    if (fieldErrors[key]) setFieldErrors({ ...fieldErrors, [key]: "" });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    
-    const errors: Record<string, string> = {};
-    if (!name.trim()) {
-      errors.name = "Full Name is required.";
-    }
-    if (!email.trim()) {
-      errors.email = "Email Address is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.email = "Please enter a valid email address.";
-    }
-    if (!password) {
-      errors.password = "Password is required.";
-    } else if (password.length < 8) {
-      errors.password = "Password must be at least 8 characters.";
-    }
 
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-    
-    setFieldErrors({});
+    const errors: Record<string, string> = {};
+    if (!name.trim()) errors.name = "Enter your full name.";
+    if (!email.trim()) errors.email = "Enter your email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "This email address does not look right.";
+    if (!password) errors.password = "Choose a password.";
+    else if (password.length < 8) errors.password = "Use at least 8 characters.";
+    if (password && again !== password) errors.again = "The two passwords are not the same.";
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
     // Without email confirmation the person is signed in, and the redirect below takes over.
     setSending(true);
@@ -55,223 +51,142 @@ export default function Register() {
 
   if (user) return <Navigate to="/dashboard" replace />;
 
-  return (
-    <div className="min-h-screen w-full flex bg-background relative">
-      <div className="fixed top-4 right-4 z-50">
-        <ThemeToggle className="bg-white/80 border border-border/60 shadow-sm backdrop-blur-md" />
-      </div>
-      
-      {/* Left Column - Image & Branding */}
-      <div className="hidden lg:flex w-1/2 relative bg-primary/5 items-center justify-center overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-primary/20 via-primary/5 to-transparent z-0" />
-        <div className="absolute -bottom-[20%] -left-[10%] w-[40rem] h-[40rem] bg-accent/20 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute -top-[10%] -right-[10%] w-[30rem] h-[30rem] bg-primary/20 rounded-full blur-[100px] pointer-events-none" />
-        
-        <div className="relative z-10 p-12 max-w-2xl text-center">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7 }}
-            className="mb-8 relative"
-          >
-            <div className="absolute inset-0 bg-white/20 rounded-3xl blur-xl" />
-            <img 
-              src="https://images.unsplash.com/photo-1552664730-d307ca884978?ixlib=rb-4.0.3&auto=format&fit=crop&w=1770&q=80" 
-              alt="Join our community" 
-              className="relative rounded-3xl shadow-2xl border-4 border-white/50 object-cover w-full h-[400px]"
-            />
-          </motion.div>
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-          >
-            <h2 className="text-4xl font-extrabold font-heading text-foreground mb-6">
-              Join the Network
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              Get started today and streamline your technical hiring or showcase your skills to top companies.
-            </p>
-          </motion.div>
-        </div>
-      </div>
+  const strength = strengthOf(password);
+  const mismatch = again.length > 0 && again !== password;
+  const matches = again.length > 0 && again === password;
 
-      {/* Right Column - Form */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center items-center p-6 sm:p-12 relative dark:bg-slate-950">
-        <div className="w-full max-w-md mx-auto">
-          
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <div className="mb-10 text-left">
-              <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mb-6">
-                <UserPlus className="w-7 h-7 text-primary" />
+  return (
+    <AuthLayout
+      icon={<UserPlus className="w-6 h-6" />}
+      title="Create Account"
+      subtitle="Fill in your details to start as a candidate."
+      side={{
+        image: registerPhoto,
+        heading: "Show what you can really do",
+        points: [
+          "Get interviewed by an expert in your skill.",
+          "See your rating and what to work on after every interview.",
+          "Practise with questions made for the jobs you want.",
+        ],
+      }}
+    >
+      {confirmEmail ? (
+        <div role="status" className="bg-primary/5 border border-primary/20 rounded-2xl p-8 text-center">
+          <Mail className="w-10 h-10 text-primary mx-auto mb-4" aria-hidden="true" />
+          <h2 className="text-xl font-bold mb-2">Check Your Inbox</h2>
+          <p className="text-foreground">
+            Open the link we sent to <strong>{email}</strong> to finish your account. If you already have an account,{" "}
+            <Link to="/login" className="text-primary font-bold hover:underline">Sign In</Link>.
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+          <div className="space-y-1.5">
+            <label htmlFor="reg-name" className="text-sm font-semibold text-foreground">Full Name</label>
+            <input
+              id="reg-name"
+              type="text"
+              autoComplete="name"
+              maxLength={150}
+              value={name}
+              onChange={(e) => { setName(e.target.value); clear("name"); }}
+              aria-invalid={!!fieldErrors.name || undefined}
+              aria-describedby={fieldErrors.name ? "reg-name-error" : undefined}
+              className={authField(!!fieldErrors.name)}
+              placeholder="Rohan Gupta"
+            />
+            <FieldError id="reg-name-error" text={fieldErrors.name} />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="reg-email" className="text-sm font-semibold text-foreground">Email Address</label>
+            <input
+              id="reg-email"
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); clear("email"); }}
+              aria-invalid={!!fieldErrors.email || undefined}
+              aria-describedby={fieldErrors.email ? "reg-email-error" : undefined}
+              className={authField(!!fieldErrors.email)}
+              placeholder="rahul@example.com"
+            />
+            <FieldError id="reg-email-error" text={fieldErrors.email} />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="reg-password" className="text-sm font-semibold text-foreground">Password</label>
+            <PasswordInput
+              id="reg-password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(v) => { setPassword(v); clear("password"); }}
+              bad={!!fieldErrors.password}
+              describedBy="reg-strength"
+            />
+            <div id="reg-strength" aria-live="polite">
+              <div className="flex gap-1" aria-hidden="true">
+                {[1, 2, 3, 4].map((n) => (
+                  <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= strength ? STRENGTH[strength].bar : "bg-secondary"}`} />
+                ))}
               </div>
-              <h1 className="text-4xl font-extrabold font-heading text-foreground tracking-tight mb-3">
-                Create an Account
-              </h1>
-              <p className="text-muted-foreground text-lg">
-                Fill in your details to start as a candidate.
+              <p id="reg-password-error" className={`mt-1 min-h-10 text-sm leading-5 ${fieldErrors.password ? "font-medium text-destructive" : "text-foreground"}`}>
+                {fieldErrors.password ? (
+                  fieldErrors.password
+                ) : password ? (
+                  <>
+                    Strength: <span className={`font-bold ${STRENGTH[strength].text}`}>{STRENGTH[strength].label}</span>
+                    {strength < 3 && ". Add capitals, numbers and a symbol."}
+                  </>
+                ) : (
+                  "At least 8 characters. Longer is safer."
+                )}
               </p>
             </div>
+          </div>
 
-            {confirmEmail ? (
-              <div role="status" className="bg-primary/5 border border-primary/20 rounded-2xl p-8 text-center">
-                <Mail className="w-10 h-10 text-primary mx-auto mb-4" aria-hidden="true" />
-                <h2 className="text-xl font-bold mb-2">Check your inbox</h2>
-                <p className="text-muted-foreground">
-                  Open the link we sent to <strong>{email}</strong> to finish your account. If you already have an account, <Link to="/login" className="text-primary font-bold hover:underline">sign in</Link>.
-                </p>
-              </div>
-            ) : (
-            <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <label className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <User className="w-4 h-4 text-muted-foreground" />
-                    Full Name
-                  </label>
-                  <AnimatePresence>
-                    {fieldErrors.name && (
-                      <motion.span 
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 10 }}
-                        className="text-[11px] text-destructive font-medium"
-                      >
-                        {fieldErrors.name}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <input
-                  type="text"
-                  aria-label="Full Name"
-                  autoComplete="name"
-                  maxLength={150}
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (fieldErrors.name) setFieldErrors({...fieldErrors, name: ""});
-                  }}
-                  className={`flex h-14 w-full rounded-xl border bg-background px-4 py-2 text-base shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    fieldErrors.name 
-                      ? "border-destructive/50 focus-visible:ring-destructive/20 focus-visible:border-destructive" 
-                      : "border-input focus-visible:ring-primary focus-visible:border-primary"
-                  }`}
-                  placeholder="Rohan Gupta"
-                />
-              </div>
+          <div className="space-y-1.5">
+            <label htmlFor="reg-again" className="text-sm font-semibold text-foreground">Confirm Password</label>
+            <PasswordInput
+              id="reg-again"
+              autoComplete="new-password"
+              value={again}
+              onChange={(v) => { setAgain(v); clear("again"); }}
+              bad={mismatch || !!fieldErrors.again}
+              describedBy="reg-match"
+            />
+            <p id="reg-match" aria-live="polite" className={`min-h-5 text-sm leading-5 font-medium ${mismatch || fieldErrors.again ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"}`}>
+              {mismatch || fieldErrors.again ? "The two passwords are not the same." : matches ? "The passwords match." : ""}
+            </p>
+          </div>
 
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <label className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-muted-foreground" />
-                    Email Address
-                  </label>
-                  <AnimatePresence>
-                    {fieldErrors.email && (
-                      <motion.span 
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 10 }}
-                        className="text-[11px] text-destructive font-medium"
-                      >
-                        {fieldErrors.email}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <input
-                  type="email"
-                  aria-label="Email Address"
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (fieldErrors.email) setFieldErrors({...fieldErrors, email: ""});
-                  }}
-                  className={`flex h-14 w-full rounded-xl border bg-background px-4 py-2 text-base shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    fieldErrors.email 
-                      ? "border-destructive/50 focus-visible:ring-destructive/20 focus-visible:border-destructive" 
-                      : "border-input focus-visible:ring-primary focus-visible:border-primary"
-                  }`}
-                  placeholder="rahul@example.com"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <label className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-muted-foreground" />
-                    Password
-                  </label>
-                  <AnimatePresence>
-                    {fieldErrors.password && (
-                      <motion.span 
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 10 }}
-                        className="text-xs text-destructive font-bold"
-                      >
-                        {fieldErrors.password}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <input
-                  type="password"
-                  aria-label="Password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (fieldErrors.password) setFieldErrors({...fieldErrors, password: ""});
-                  }}
-                  className={`flex h-14 w-full rounded-xl border bg-background px-4 py-2 text-base shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                    fieldErrors.password 
-                      ? "border-destructive/50 focus-visible:ring-destructive/20 focus-visible:border-destructive" 
-                      : "border-input focus-visible:ring-primary focus-visible:border-primary"
-                  }`}
-                  placeholder="••••••••"
-                />
-              </div>
+          {error && (
+            <motion.div
+              role="alert"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium"
+            >
+              {error}
+            </motion.div>
+          )}
 
-              {error && (
-                <motion.div 
-                  role="alert"
-                  initial={{ opacity: 0, height: 0 }} 
-                  animate={{ opacity: 1, height: 'auto' }} 
-                  className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium flex items-center gap-2"
-                >
-                  <div className="w-1.5 h-1.5 rounded-full bg-destructive" />
-                  {error}
-                </motion.div>
-              )}
+          <Button type="submit" disabled={sending} className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold shadow-sm bg-primary text-primary-foreground hover:bg-primary/90">
+            {sending ? "Creating Your Account..." : "Create Account"}
+            <ArrowRight className="w-4 h-4 ml-2" aria-hidden="true" />
+          </Button>
 
-              <Button type="submit" disabled={sending} className="min-h-9 py-1.5 px-4 text-sm w-full rounded-xl font-bold shadow-lg transition-all hover:scale-[1.02] bg-primary text-primary-foreground hover:bg-primary/90 mt-4">
-                {sending ? "Creating Your Account..." : "Register"}
-                <ArrowRight className="w-5 h-5 ml-2" />
-              </Button>
-              
-              <div className="text-center mt-6">
-                <span className="text-muted-foreground text-sm">Already have an account? </span>
-                <Link to="/login" className="text-primary font-bold text-sm hover:underline">Sign In</Link>
-              </div>
-            </form>
-            )}
+          <p className="text-center text-sm text-foreground">
+            Already have an account?{" "}
+            <Link to="/login" className="text-primary font-bold hover:underline">Sign In</Link>
+          </p>
 
-            <div className="mt-8 text-center">
-              <Link to="/" className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors">
-                ← Back to Homepage
-              </Link>
-            </div>
-            
-          </motion.div>
-        </div>
-      </div>
-    </div>
+          <p className="flex items-start gap-2 rounded-xl bg-secondary/60 border border-border p-3 text-sm text-foreground">
+            <Info className="w-4 h-4 shrink-0 mt-0.5 text-primary" aria-hidden="true" />
+            <span>This page is for candidates. Interviewers, clients and agencies get an invite from the IAmInterviewed team.</span>
+          </p>
+        </form>
+      )}
+    </AuthLayout>
   );
 }
