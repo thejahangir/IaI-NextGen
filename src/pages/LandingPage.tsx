@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { SkillProofPanel } from "../components/SkillProofParts";
 import { ArrowRight } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Hero from "../components/Hero";
@@ -43,8 +44,11 @@ const CTASection = () => {
 };
 
 export default function LandingPage() {
+  // A Proof of Skill link (/proof/...) opens over the Home page.
+  const { token } = useParams();
   return (
     <div className="min-h-screen bg-background selection:bg-primary selection:text-white">
+      {token && <SkillProofPanel token={token} />}
       <Navbar />
       <main>
         <Hero />

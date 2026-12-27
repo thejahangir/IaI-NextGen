@@ -17,6 +17,7 @@ import { skillKey } from '../../lib/skills';
 import { profileStrength, useProfile, type Profile } from '../../lib/profile';
 import { experienceText, locationText, rankJobs, useOpenJobs, type Job } from '../../lib/jobs';
 import ResumeSpotlightCard from '../../components/ResumeSpotlightCard';
+import CandidateTalentCard from '../../components/CandidateTalentCard';
 import { CompareJobsPanel, RatingChangePanel } from '../../components/CandidateDashboardAI';
 import { candidateFacts } from '../../components/CandidateJobAI';
 import { callAI, useAI } from '../../lib/ai';
@@ -194,6 +195,7 @@ export default function CandidateDashboard() {
         </div>
         <div className="space-y-8 min-w-0">
           <Applications {...applications} onCompare={() => setCompareOpen(true)} />
+          {user?.id && loaded && <CandidateTalentCard accountId={user.id} rating={rating} />}
           <MatchingJobs
             {...openJobs}
             jobs={newJobs}

@@ -34,6 +34,7 @@ import { resolveClientCompany } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { ClientReportCard, SlowHiringCard } from "../../components/HiringTeamAITools";
 import { HelperGroup } from "../../components/AccountManagerAITools";
+import HireCheckCard from "../../components/HireCheckCard";
 
 const BASE = "/dashboard/antern-client";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -224,6 +225,8 @@ export default function AnternClientDashboard() {
       )}
 
       <NeedsToday items={needItems} loading={loading} />
+
+      <HireCheckCard />
 
       <HelperGroup>
         <AdminBriefingCard

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import {
   Search,
   Eye,
+  EyeOff,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
@@ -53,6 +54,7 @@ import { HelperGroup, useMyCompanyIds } from "./AccountManagerAITools";
 import { Link, useSearchParams } from "react-router-dom";
 import { AdminBriefingCard, AdminTriagePanel } from "./SuperAdminAIComponents";
 import { PanelMemberSelect } from "./HiringTeamAITools";
+import SecondChancePoolCard from "./SecondChancePool";
 import {
   CandidateMessageDraft,
   ComparePanel,
@@ -63,6 +65,15 @@ import {
 } from "./HiringAIComponents";
 
 const NO_EXTRA_FILTERS = { status: "", minRating: 0, minExperience: 0 };
+
+const HIDE_NAMES_KEY = "iai_hide_names";
+/** Shortlisted or hired: the employer needs the name and contact details now. */
+const isShortlisted = (p: any) => ["in_process", "hired"].includes(p.facts?.rawStatus);
+/** The same candidate without a name, contact details or the agency that sent them. */
+const withHiddenName = (p: any) =>
+  isShortlisted(p)
+    ? p
+    : { ...p, name: `Candidate ${p.id}`, email: "Shown after shortlisting", mobile: "Hidden", vendorSource: "Hidden", recruiter: "Hidden", nameHidden: true };
 
 /** One interview as the AI features use it. */
 const toInterviewFacts = (iv: any): InterviewFacts => ({
@@ -161,7 +172,26 @@ export default function AccountManagerProfilesWorkspace({
 }: AccountManagerProfilesWorkspaceProps) {
   // Clients compare candidates and get a hiring summary; staff search in plain English and draft messages.
   const isClient = scopePrefix === "antern_client";
-  const [profiles, setProfiles] = useState<any[]>([]);
+  const [loadedProfiles, setProfiles] = useState<any[]>([]);
+  // Hidden Names: employers judge skills and scores first. Shortlisted candidates show in full.
+  const canHideNames = isClient || scopePrefix === "antern_recruiter";
+  const [hideNames, setHideNames] = useState(() => {
+    try {
+      return canHideNames && localStorage.getItem(HIDE_NAMES_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleHideNames = () =>
+    setHideNames((on) => {
+      try {
+        localStorage.setItem(HIDE_NAMES_KEY, on ? "0" : "1");
+      } catch {
+        /* not saved: it still works on this page */
+      }
+      return !on;
+    });
+  const profiles = useMemo(() => (hideNames ? loadedProfiles.map(withHiddenName) : loadedProfiles), [hideNames, loadedProfiles]);
   const [skillsList, setSkillsList] = useState<string[]>([]);
   const [interviewers, setInterviewers] = useState<Array<{ id: string; full_name: string }>>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -755,6 +785,8 @@ export default function AccountManagerProfilesWorkspace({
         }}
       />
 
+      {mode === "all" && <SecondChancePoolCard />}
+
       {extra}
       </HelperGroup>
 
@@ -819,6 +851,18 @@ export default function AccountManagerProfilesWorkspace({
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             Reset
           </button>
+          {canHideNames && (
+            <button
+              type="button"
+              aria-pressed={hideNames}
+              onClick={toggleHideNames}
+              title="Hide names and contact details until you shortlist a candidate"
+              className={`min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl font-bold border transition-colors shrink-0 ${hideNames ? "bg-blue-50 border-blue-100 text-brand-strong" : "bg-white border-slate-200 text-slate-900 hover:bg-slate-50"}`}
+            >
+              {hideNames ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+              {hideNames ? "Names Hidden" : "Hide Names"}
+            </button>
+          )}
         </PlainSearchBox>
 
         {showMoreFilters && (
@@ -860,6 +904,12 @@ export default function AccountManagerProfilesWorkspace({
       </motion.div>
 
       <ExtraFilterChips filters={extraFilters} onChange={setExtraFilters} />
+
+      {hideNames && (
+        <p role="status" className="text-sm text-slate-900 bg-blue-50 border border-blue-100 rounded-xl px-4 py-2.5">
+          Names, contact details and agencies are hidden, so you judge skills and scores first. They show as soon as you shortlist a candidate.
+        </p>
+      )}
 
       {!isLoading && <QuickViewBar kind="candidate" show={quick.show} from={quick.from} to={quick.to} count={filteredProfiles.length} onClear={quick.clear} />}
 

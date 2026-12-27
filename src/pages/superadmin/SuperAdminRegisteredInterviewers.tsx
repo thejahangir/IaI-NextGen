@@ -6,6 +6,7 @@ import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { InterviewerCheckPanel, type InterviewerToCheck } from "../../components/SuperAdminAITools";
+import FairRatingCard from "../../components/FairRatingCheck";
 
 type InterviewerView = {
   id: string;
@@ -345,6 +346,7 @@ export default function SuperAdminRegisteredInterviewers() {
         }}
         buttonLabel="Check Interviewers"
       />
+      <FairRatingCard names={new Map(allData.map((p) => [p.id, p.name]))} />
 
       {/* Filters */}
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 p-4 flex flex-col sm:flex-row sm:items-end gap-3">
