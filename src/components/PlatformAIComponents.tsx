@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Loader2, MessageCircleQuestion, Sparkles, Wrench } from 'lucide-react';
+import { card, CardHead, HelperResult } from './HelperResult';
+import { ChevronDown, Loader2, MessageCircleQuestion, Sparkles, Wrench, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { callAI, useAI } from '../lib/ai';
 import { fetchCleanupReport, fetchPlatformFacts, fixCleanupItem, type CleanupItem, type CleanupKind } from '../lib/aiData';
 import { useList } from '../lib/jobs';
 import { focusRing } from './panelParts';
 
-const card = 'bg-white rounded-2xl border border-blue-100 shadow-sm p-5 space-y-4';
-const aiChip = 'inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60';
+const aiChip = 'min-h-7 py-1 px-3 inline-flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-brand-strong rounded-xl text-xs font-bold transition-colors shrink-0 disabled:opacity-60';
 
 // ---- Data clean-up finder ----
 
@@ -88,21 +88,14 @@ export function DataCleanupCard() {
 
   return (
     <section aria-labelledby="cleanup-title" className={card}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 id="cleanup-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Wrench className="w-4 h-4 text-brand-strong" aria-hidden="true" />
-            Data clean-up
-          </h3>
-          <p className="text-xs text-slate-900 mt-0.5">Records that need a look. At most 50 of each kind are listed.</p>
-        </div>
+      <CardHead id="cleanup-title" icon={Wrench} title="Data clean-up" note="Records that need a look. At most 50 of each kind are listed.">
         {total > 0 && (
           <button type="button" onClick={askOrder} disabled={ai.loading} className={aiChip}>
             {ai.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />}
             {ai.loading ? 'Thinking...' : 'What to Fix First'}
           </button>
         )}
-      </div>
+      </CardHead>
 
       {error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-50 border border-rose-100 px-4 py-2.5 text-xs text-rose-600">
@@ -155,19 +148,21 @@ export function DataCleanupCard() {
         </ul>
       )}
 
-      {ai.error && <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5">{ai.error}</p>}
-      {priority && !ai.error && (
-        <div className="space-y-2 text-xs">
-          <p className="text-sm font-semibold text-slate-800">{priority.summary}</p>
-          <ol className="space-y-1.5">
-            {priority.order.filter((o) => KINDS[o.kind]).map((o, i) => (
-              <li key={o.kind} className="text-slate-700">
-                <span className="font-bold">{i + 1}. {KINDS[o.kind].title}:</span> {o.why}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
+      <HelperResult title="What to Fix First" icon={Wrench} loading={ai.loading} error={ai.error} ready={!!priority} onAgain={askOrder} againLabel="Ask Again" busyText="Thinking...">
+        {priority && (
+          <div className="space-y-3">
+            <p className="font-semibold text-slate-900">{priority.summary}</p>
+            <ol className="space-y-2">
+              {priority.order.filter((o) => KINDS[o.kind]).map((o, i) => (
+                <li key={o.kind} className="rounded-xl border border-slate-200 p-3 text-slate-900">
+                  <span className="font-bold">{i + 1}. {KINDS[o.kind].title}:</span> {o.why}
+                </li>
+              ))}
+            </ol>
+            <p className="text-xs text-slate-900">Only the counts are sent. Fix the records in the card on the page.</p>
+          </div>
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -196,13 +191,7 @@ export function AskPlatformCard() {
 
   return (
     <section aria-labelledby="ask-title" className={card}>
-      <div>
-        <h3 id="ask-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <MessageCircleQuestion className="w-4 h-4 text-brand-strong" aria-hidden="true" />
-          Ask about the platform
-        </h3>
-        <p className="text-xs text-slate-900 mt-0.5">Answers come from today's counts and averages only, never from names or contact details.</p>
-      </div>
+      <CardHead id="ask-title" icon={MessageCircleQuestion} title="Ask about the platform" note="Answers come from today's counts and averages only, never from names or contact details." />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -237,7 +226,10 @@ export function AskPlatformCard() {
       )}
       {ai.error && <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5">{ai.error}</p>}
       {answer && !ai.error && !ai.loading && (
-        <div role="status" className="rounded-xl bg-slate-50 border border-slate-100 p-4 space-y-2 text-sm">
+        <div role="status" className="relative rounded-xl bg-slate-50 border border-slate-100 p-4 pr-12 space-y-2 text-sm">
+          <button type="button" onClick={() => setAnswer(null)} aria-label="Hide Answer" className="absolute top-2 right-2 w-7 h-7 inline-flex items-center justify-center rounded-lg text-slate-900 hover:bg-slate-200 transition-colors">
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
           <p className="text-xs text-slate-900">{answer.question}</p>
           <p className={cn('leading-relaxed', answer.cannotAnswer ? 'text-amber-800' : 'text-slate-800 font-medium')}>{answer.answer}</p>
           {answer.basedOn.length > 0 && <p className="text-xs text-slate-900">Based on: {answer.basedOn.join('; ')}</p>}

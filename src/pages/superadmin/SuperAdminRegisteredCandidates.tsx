@@ -1,3 +1,4 @@
+import { inRange, QuickViewBar, useQuickView } from "../../components/QuickView";
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Search, RotateCcw, X, Eye, Download, Trash2, CheckCircle, XCircle, User, ChevronLeft, ChevronRight, Loader2, Sparkles, Star, AlertTriangle } from "lucide-react";
@@ -41,6 +42,7 @@ export default function SuperAdminRegisteredCandidates() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const [stage, setStage] = useState<Stage>("all");
+  const quick = useQuickView(["added", "rejected", "self"] as const);
   const [search, setSearch] = useState("");
   const [undoError, setUndoError] = useState("");
   const { remove, isHidden, toast } = useUndoDelete(setUndoError);
@@ -121,9 +123,12 @@ export default function SuperAdminRegisteredCandidates() {
       if (appliedFilters.primarySkill && item.primarySkill !== appliedFilters.primarySkill) return false;
       if (appliedFilters.startDate && item.isoDate < appliedFilters.startDate) return false;
       if (appliedFilters.endDate && item.isoDate > appliedFilters.endDate) return false;
+      if (quick.show && !inRange(item.isoDate, quick.from, quick.to)) return false;
+      if (quick.show === "rejected" && item.status !== "rejected") return false;
+      if (quick.show === "self" && item.registrationSource !== "self_registered") return false;
       return true;
     });
-  }, [data, appliedFilters, search, isHidden]);
+  }, [data, appliedFilters, search, isHidden, quick.show, quick.from, quick.to]);
 
   const stageCounts = useMemo(() => {
     const c = { all: baseData.length, new: 0, noInterview: 0, booked: 0, rated: 0 };
@@ -377,6 +382,8 @@ export default function SuperAdminRegisteredCandidates() {
           {undoError}
         </div>
       )}
+
+      <QuickViewBar kind="list" show={quick.show} from={quick.from} to={quick.to} count={baseData.length} onClear={quick.clear} />
 
       {/* Data Section */}
       <motion.div 

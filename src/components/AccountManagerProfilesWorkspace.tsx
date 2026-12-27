@@ -1,3 +1,4 @@
+import { CANDIDATE_VIEWS, candidateMatches, QuickViewBar, useQuickView, type CandidateFact, type InterviewFact } from "./QuickView";
 import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -48,7 +49,7 @@ import {
 } from "../lib/portalData";
 import { SearchableSelect } from "./SearchableSelect";
 import { MoreMenu } from "./MoreMenu";
-import { HelperGroup } from "./AccountManagerAITools";
+import { HelperGroup, useMyCompanyIds } from "./AccountManagerAITools";
 import { Link, useSearchParams } from "react-router-dom";
 import { AdminBriefingCard, AdminTriagePanel } from "./SuperAdminAIComponents";
 import { PanelMemberSelect } from "./HiringTeamAITools";
@@ -168,6 +169,9 @@ export default function AccountManagerProfilesWorkspace({
   const [bannerMessage, setBannerMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [searchParams] = useSearchParams();
+  const quick = useQuickView(CANDIDATE_VIEWS);
+  // Only an Account Manager link adds ?mine=1: then just the companies they look after, like the dashboard.
+  const myCompanies = useMyCompanyIds(quick.mine);
   // A link such as ?q=JC-1001 opens the list already searched, for example "See Candidates" on a job.
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get("q") || "");
   const [startDate, setStartDate] = useState("");
@@ -271,11 +275,19 @@ export default function AccountManagerProfilesWorkspace({
       setInterviewers((panelRes.data || []) as Array<{ id: string; full_name: string }>);
 
       const interviewByCandidate = new Map<string, any>();
+      // Every interview of a candidate, for the lists a dashboard opens (?show=today and so on).
+      const factsByCandidate = new Map<string, InterviewFact[]>();
       // Every interview, newest first, for the hiring summary and the comparison.
       const allByCandidate = new Map<string, InterviewFacts[]>();
       (intRes.data || []).forEach((iv: any) => {
         if (iv.candidate_id && !interviewByCandidate.has(iv.candidate_id)) {
           interviewByCandidate.set(iv.candidate_id, iv);
+        }
+        if (iv.candidate_id) {
+          factsByCandidate.set(iv.candidate_id, [
+            ...(factsByCandidate.get(iv.candidate_id) || []),
+            { at: iv.scheduled_at || "", status: iv.status || "", interviewerId: iv.interviewer_id || null, rating: iv.rating === null || iv.rating === undefined ? null : Number(iv.rating) },
+          ]);
         }
         if (iv.candidate_id && iv.status === "completed") {
           allByCandidate.set(iv.candidate_id, [...(allByCandidate.get(iv.candidate_id) || []), toInterviewFacts(iv)]);
@@ -328,6 +340,7 @@ export default function AccountManagerProfilesWorkspace({
             isGenuine: iv?.is_genuine ?? true,
             recommendNextRound: iv?.recommend_next_round ?? numericRating >= 3.5,
             interviews: allByCandidate.get(p.id) || [],
+            facts: { rawStatus: p.rawStatus || "", createdDate: p.createdDate || "", interviews: factsByCandidate.get(p.id) || [] } as CandidateFact,
           };
         })
       );
@@ -348,7 +361,7 @@ export default function AccountManagerProfilesWorkspace({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, startDate, endDate, filterSkill, isRated, extraFilters]);
+  }, [searchTerm, startDate, endDate, filterSkill, isRated, extraFilters, quick.show, quick.from, quick.to]);
 
   const filteredProfiles = useMemo(() => {
     return profiles.filter((p) => {
@@ -374,9 +387,11 @@ export default function AccountManagerProfilesWorkspace({
         matchDate = p.interviewDate <= endDate;
       }
 
-      return matchSearch && matchSkill && matchRated && matchDate && matchExtra;
+      const matchQuick =
+        (!quick.show || candidateMatches(quick.show, p.facts, quick.from, quick.to)) && (!quick.mine || !myCompanies || myCompanies.has(p.companyId));
+      return matchSearch && matchSkill && matchRated && matchDate && matchExtra && matchQuick;
     });
-  }, [profiles, searchTerm, filterSkill, isRated, startDate, endDate, extraFilters]);
+  }, [profiles, searchTerm, filterSkill, isRated, startDate, endDate, extraFilters, quick.show, quick.from, quick.to, quick.mine, myCompanies]);
 
   const statusOptions = useMemo(() => [...new Set<string>(profiles.map((p) => p.status).filter(Boolean))].sort(), [profiles]);
   const compareProfiles = compareIds.map((id) => profiles.find((p) => p.id === id)).filter(Boolean);
@@ -845,6 +860,8 @@ export default function AccountManagerProfilesWorkspace({
       </motion.div>
 
       <ExtraFilterChips filters={extraFilters} onChange={setExtraFilters} />
+
+      {!isLoading && <QuickViewBar kind="candidate" show={quick.show} from={quick.from} to={quick.to} count={filteredProfiles.length} onClear={quick.clear} />}
 
       {/* Grid / Table View Content */}
       {isClient && compareIds.length === 0 && profiles.length > 1 && (

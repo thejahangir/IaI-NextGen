@@ -333,6 +333,8 @@ export interface PostingWithMetrics {
     shortlisted: number;
     /** Applications marked Selected or Hired. */
     selected: number;
+    /** Candidates added with this job's code. */
+    sent: number;
   };
 }
 
@@ -344,7 +346,7 @@ export async function fetchPostingsWithMetrics(): Promise<PostingWithMetrics[]> 
       .select('id, job_code, title, company_id, work_mode, job_type, skills, min_experience, max_experience, max_pay, description, starts_on, ends_on, status, posted_by, internal, created_at, companies(name), cities(name)')
       .order('created_at', { ascending: false }),
     supabase.from('applications').select('id, job_id, status').neq('status', 'Withdrawn'),
-    supabase.from('candidates').select('id, skill:skills(name)'),
+    supabase.from('candidates').select('id, job_code, skill:skills(name)'),
   ]);
 
   if (jobsRes.error || !jobsRes.data) return [];
@@ -392,7 +394,7 @@ export async function fetchPostingsWithMetrics(): Promise<PostingWithMetrics[]> 
       description: row.description ?? '',
       status: statusMapped,
       rawStatus: row.status,
-      metrics: { related, applied, shortlisted, selected },
+      metrics: { related, applied, shortlisted, selected, sent: cands.filter((c: any) => c.job_code && c.job_code === row.job_code).length },
     };
   });
 }

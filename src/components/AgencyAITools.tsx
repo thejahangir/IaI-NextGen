@@ -1,6 +1,7 @@
 // Helpers for recruitment agencies (Vendor) and their recruiters (Vendor Recruiter).
 // Names and contact details stay in the browser: the AI gets ids like g1, r1 or c1, counts and cleaned notes.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { HelperResult } from './HelperResult';
 import {
   BadgeCheck, ClipboardCheck, FileBarChart, FilePen, Handshake, Loader2, MessageSquareReply, Printer, Target, UserSearch, Users, XCircle,
 } from 'lucide-react';
@@ -225,13 +226,13 @@ export function NotSelectedCard({ vendorId, recruiterName }: { vendorId: string 
       >
         <AIChip loading={ai.loading} busyText="Looking..." label={result || empty ? 'Look Again' : 'Find the Reasons'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
       {empty && !ai.loading && <p className="text-sm text-slate-900 pt-3 border-t border-slate-100">None of these candidates has been marked not selected yet.</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-4 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Why Our Candidates Are Not Selected" icon={XCircle} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} againLabel="Look Again" busyText="Looking...">
+        {result && (
+        <div className="space-y-4 text-sm">
           <p className="font-semibold text-slate-900">{result.summary}</p>
           {result.reasons.length > 0 && (
-            <ul className="grid gap-2 md:grid-cols-2">
+            <ul className="grid gap-2">
               {result.reasons.map((r, i) => (
                 <li key={i} className="rounded-xl border border-slate-200 p-3">
                   <p className="font-bold text-slate-900">{r.reason}</p>
@@ -247,7 +248,8 @@ export function NotSelectedCard({ vendorId, recruiterName }: { vendorId: string 
             Only skills, job titles, ratings and notes without names are sent. Suggestions can be wrong.
           </p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -438,11 +440,11 @@ export function AgencyReportCard({ vendorId, agency }: { vendorId: string | null
       <CardHead id="agency-report-title" icon={FileBarChart} title="Agency report" note="The last 7 days next to the 7 days before: candidates sent, interviews and results, ready to copy or print.">
         <AIChip loading={ai.loading} busyText="Writing..." label={report ? 'Write Again' : 'Write Report'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {report && !ai.loading && !ai.error && (
-        <div className="space-y-4 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Agency Report" icon={FileBarChart} loading={ai.loading} error={ai.error} ready={!!(report)} onAgain={() => void run()} againLabel="Write Again" busyText="Writing...">
+        {report && (
+        <div className="space-y-4 text-sm">
           <p className="font-semibold text-slate-900">{report.headline}</p>
-          <dl className="grid gap-4 md:grid-cols-3">
+          <dl className="grid gap-4">
             <PointList title="What went well" className="text-emerald-700" points={report.wentWell} empty="Nothing to report." />
             <PointList title="Problems" className="text-rose-600" points={report.problems} empty="No problems." />
             <PointList title="To do this week" className="text-brand-strong" points={report.actions} />
@@ -476,7 +478,8 @@ export function AgencyReportCard({ vendorId, agency }: { vendorId: string | null
           </div>
           <p className="text-xs text-slate-900">Only counts and job titles are sent, never names. Suggestions can be wrong.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -589,9 +592,9 @@ export function RenewalNoteCard() {
             </div>
             <AIChip loading={ai.loading} busyText="Writing..." label={usedFor === chosen && message ? 'Write Again' : 'Write Note'} onClick={() => void run()} disabled={!contract} />
           </div>
-          {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-          {usedFor === chosen && message && !ai.loading && (
-            <div className="space-y-3 pt-3 border-t border-slate-100">
+          <HelperResult title="Note to the Client Before Renewal" icon={Handshake} loading={ai.loading} error={ai.error} ready={!!(usedFor === chosen && message)} onAgain={() => void run()} againLabel="Write Again" busyText="Writing...">
+            {usedFor === chosen && message && (
+            <div className="space-y-3">
               <div>
                 <label htmlFor="renewal-subject" className="block text-xs font-bold text-slate-900 mb-1">Subject</label>
                 <input id="renewal-subject" value={subject} onChange={(e) => setSubject(e.target.value)} className="block w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900" />
@@ -603,7 +606,8 @@ export function RenewalNoteCard() {
               <CopyButton text={`${subject}\n\n${message}`} label="Copy Note" />
               <p className="text-xs text-slate-900">Only counts, job titles and the company names are sent, never candidate names. Check the numbers before you send.</p>
             </div>
-          )}
+            )}
+          </HelperResult>
         </div>
       )}
     </section>

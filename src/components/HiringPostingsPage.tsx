@@ -26,6 +26,7 @@ import {
   Inbox,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { closesWithinWeek, JOB_VIEWS, QuickViewBar, useQuickView } from "./QuickView";
 import SidePanel from "./SidePanel";
 import { MoreMenu } from "./MoreMenu";
 import { cn } from "@/lib/utils";
@@ -98,6 +99,7 @@ export default function HiringPostingsPage({ role }: { role: PostingsRole }) {
   const [filterSkill, setFilterSkill] = useState("");
   const [filterJobCode, setFilterJobCode] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const quick = useQuickView(JOB_VIEWS);
   
   // Status Update Modal state
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
@@ -160,7 +162,7 @@ export default function HiringPostingsPage({ role }: { role: PostingsRole }) {
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterSkill, filterJobCode, filterStatus]);
+  }, [searchTerm, filterSkill, filterJobCode, filterStatus, quick.show]);
   
   // Modal state
   const [selectedPosting, setSelectedPosting] = useState<any>(null);
@@ -306,12 +308,25 @@ export default function HiringPostingsPage({ role }: { role: PostingsRole }) {
     }
   };
 
+  const complaintsOf = (posting: any) =>
+    escalationHistory.filter(
+      (item) =>
+        (item.jobId && item.jobId === posting.dbId) ||
+        (item.jobCode && item.jobCode === posting.id) ||
+        (item.title && item.title.includes(posting.id))
+    );
   const filteredPostings = postings.filter(p => {
     const matchSearch = p.title.toLowerCase().includes(searchTerm.toLowerCase()) || p.id.toLowerCase().includes(searchTerm.toLowerCase());
     const matchSkill = filterSkill ? p.skills.includes(filterSkill) : true;
     const matchJobCode = filterJobCode ? p.id === filterJobCode : true;
     const matchStatus = filterStatus ? p.status === filterStatus : true;
-    return matchSearch && matchSkill && matchJobCode && matchStatus;
+    const matchQuick =
+      !quick.show ||
+      (quick.show === "no-candidates" && p.status === "Open" && !p.metrics?.applied && !p.metrics?.sent) ||
+      (quick.show === "complaints" && complaintsOf(p).some((c) => c.status !== "Resolved")) ||
+      (quick.show === "closing-soon" && p.status === "Open" && closesWithinWeek(p.endsOn)) ||
+      (quick.show === "open" && p.status === "Open");
+    return matchSearch && matchSkill && matchJobCode && matchStatus && matchQuick;
   });
 
   // Extract unique skills and job codes for dropdowns
@@ -328,20 +343,14 @@ export default function HiringPostingsPage({ role }: { role: PostingsRole }) {
     "On-Hold": postings.filter((p) => p.status === "On-Hold").length,
     Closed: postings.filter((p) => p.status === "Closed").length,
   };
-  const hasFilters = Boolean(searchTerm || filterSkill || filterJobCode || filterStatus);
+  const hasFilters = Boolean(searchTerm || filterSkill || filterJobCode || filterStatus || quick.show);
   const clearFilters = () => {
+    if (quick.show) quick.clear();
     setSearchTerm("");
     setFilterSkill("");
     setFilterJobCode("");
     setFilterStatus("");
   };
-  const complaintsOf = (posting: any) =>
-    escalationHistory.filter(
-      (item) =>
-        (item.jobId && item.jobId === posting.dbId) ||
-        (item.jobCode && item.jobCode === posting.id) ||
-        (item.title && item.title.includes(posting.id))
-    );
   const openStatus = (posting: any) => {
     setSelectedStatusPosting(posting);
     setUpdateStatusVal(posting.status);
@@ -459,6 +468,8 @@ export default function HiringPostingsPage({ role }: { role: PostingsRole }) {
           </div>
         </div>
       </div>
+
+      <QuickViewBar kind="job" show={quick.show} count={filteredPostings.length} onClear={quick.clear} />
 
       {/* Jobs */}
       {filteredPostings.length === 0 ? (

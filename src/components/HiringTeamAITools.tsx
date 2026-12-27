@@ -1,6 +1,7 @@
 // Helpers for the hiring company (Antern Client) and its recruiters (Antern Recruiter).
 // Names and contact details stay in the browser: the AI gets ids like a1, j1 or t1 and counts.
 import { useEffect, useState } from 'react';
+import { HelperResult } from './HelperResult';
 import { Link } from 'react-router-dom';
 import {
   CalendarCheck, ClipboardList, FileBarChart, Handshake, ListChecks, Loader2, MessageSquareText, Printer, Send, Timer, Users,
@@ -211,13 +212,13 @@ export function AgencyScoreCard() {
       <CardHead id="agency-title" icon={Handshake} title="Which agencies work best" note="Compares how many candidates each agency sent, how many were selected, how fast they sent them and their ratings.">
         <AIChip loading={ai.loading} busyText="Comparing..." label={result ? 'Compare Again' : 'Which Agencies Work Best'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-4 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Which Agencies Work Best" icon={Handshake} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} againLabel="Compare Again" busyText="Comparing...">
+        {result && (
+        <div className="space-y-4 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.rows.length > 0 && (
             <>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4">
                 <Picks title="Use more" tone="text-emerald-700" list={result.useMore} />
                 <Picks title="Talk to" tone="text-rose-600" list={result.talkTo} />
               </div>
@@ -247,7 +248,8 @@ export function AgencyScoreCard() {
           )}
           <p className="text-xs text-slate-900">Only counts are sent, never agency or candidate names. Suggestions can be wrong.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -327,12 +329,12 @@ export function SlowHiringCard() {
       <CardHead id="slow-title" icon={Timer} title="Where hiring is slow" note="Finds open jobs where candidates are stuck: waiting for an interview, waiting for a decision or often not selected.">
         <AIChip loading={ai.loading} busyText="Checking..." label={result ? 'Check Again' : 'Where Hiring Is Slow'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Where Hiring Is Slow" icon={Timer} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} busyText="Checking...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.stuck.length > 0 ? (
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid gap-3">
               {result.stuck.map((s) => (
                 <li key={s.code + s.title} className="rounded-xl border border-slate-200 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -380,7 +382,8 @@ export function SlowHiringCard() {
             {result.linked ? 'Grouped by the department chosen on each job.' : 'Jobs cannot name a department yet: run supabase/panels_departments.sql.'} Only counts are sent, never names. Suggestions can be wrong.
           </p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -465,13 +468,13 @@ export function PanelCheckCard() {
       <CardHead id="panel-title" icon={Users} title="Is my interview panel enough" note="Compares your interviewers' skills with the skills your open jobs need and the interviews coming up in the next 14 days.">
         <AIChip loading={ai.loading} busyText="Checking..." label={result ? 'Check Again' : 'Is My Interview Panel Enough'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-4 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Is My Interview Panel Enough" icon={Users} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} busyText="Checking...">
+        {result && (
+        <div className="space-y-4 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.rows.length > 0 && (
             <>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4">
                 <div className="space-y-2">
                   <p className="text-xs font-bold text-rose-600">Nobody on the panel has</p>
                   {result.missing.length ? (
@@ -506,7 +509,7 @@ export function PanelCheckCard() {
               {result.busy.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-xs font-bold text-amber-700">Busiest panel members</p>
-                  <ul className="grid gap-2 md:grid-cols-2">
+                  <ul className="grid gap-2">
                     {result.busy.map((b) => (
                       <li key={b.name} className="rounded-xl border border-amber-100 bg-amber-50/40 p-3">
                         <p className="font-bold text-slate-900">{b.name} • {b.next14} {b.next14 === 1 ? 'interview' : 'interviews'} in 14 days</p>
@@ -544,7 +547,8 @@ export function PanelCheckCard() {
             {result.linked ? "Counts each panel member's interviews." : 'Interviews cannot name a panel member yet: run supabase/panels_departments.sql to count how busy each one is.'} Only skills and counts are sent, never names.
           </p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -648,11 +652,11 @@ export function ClientReportCard() {
       <CardHead id="client-report-title" icon={FileBarChart} title="Hiring report for my managers" note="The last 7 days next to the 7 days before: jobs, candidates, interviews and problems, ready to copy or print.">
         <AIChip loading={ai.loading} busyText="Writing..." label={report ? 'Write Again' : 'Hiring Report'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {report && !ai.loading && !ai.error && (
-        <div className="space-y-4 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="Hiring Report for My Managers" icon={FileBarChart} loading={ai.loading} error={ai.error} ready={!!(report)} onAgain={() => void run()} againLabel="Write Again" busyText="Writing...">
+        {report && (
+        <div className="space-y-4 text-sm">
           <p className="font-semibold text-slate-900">{report.headline}</p>
-          <dl className="grid gap-4 md:grid-cols-3">
+          <dl className="grid gap-4">
             <PointList title="What went well" className="text-emerald-700" points={report.wentWell} empty="Nothing to report." />
             <PointList title="Problems" className="text-rose-600" points={report.problems} empty="No problems." />
             <PointList title="To do this week" className="text-brand-strong" points={report.actions} />
@@ -660,7 +664,7 @@ export function ClientReportCard() {
           {report.waiting.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs font-bold text-slate-900">Best candidates waiting for a decision</p>
-              <ul className="grid gap-2 sm:grid-cols-2">
+              <ul className="grid gap-2">
                 {report.waiting.map((w) => (
                   <li key={w.name + w.job} className="rounded-xl border border-slate-200 p-3">
                     <p className="font-bold text-slate-900">{w.name} • {w.rating} of 5</p>
@@ -699,7 +703,8 @@ export function ClientReportCard() {
           </div>
           <p className="text-xs text-slate-900">Only counts are sent, never names. The names above are added on your screen.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }
@@ -801,9 +806,9 @@ export function TodayListCard() {
       <CardHead id="today-title" icon={ClipboardList} title="What to do today" note="Candidates waiting on you: no interview booked, feedback missing, a decision overdue or a follow-up date passed.">
         <AIChip loading={ai.loading} busyText="Planning..." label={result ? 'Plan Again' : 'What to Do Today'} onClick={() => void run()} />
       </CardHead>
-      {ai.error && <p role="alert" className={alertBox}>{ai.error}</p>}
-      {result && !ai.loading && !ai.error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      <HelperResult title="What to Do Today" icon={ClipboardList} loading={ai.loading} error={ai.error} ready={!!(result)} onAgain={() => void run()} againLabel="Plan Again" busyText="Planning...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <p className="text-slate-900">{result.summary}</p>
           {result.order.length > 0 ? (
             <ol className="space-y-2">
@@ -831,7 +836,8 @@ export function TodayListCard() {
             {result.scopedToMe ? 'Only the jobs given to you.' : 'No jobs are given to you yet, so this shows every open job.'} Names are never sent.
           </p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </section>
   );
 }

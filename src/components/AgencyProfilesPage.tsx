@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
+import { CANDIDATE_VIEWS, candidateMatches, QuickViewBar, useQuickView, type CandidateFact } from "./QuickView";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Search,
@@ -116,6 +117,7 @@ export default function AgencyProfilesPage({ role }: { role: "vendor" | "recruit
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlJobCode = searchParams.get("jobCode") || "";
+  const quick = useQuickView(CANDIDATE_VIEWS);
 
   const [vendorCtx, setVendorCtx] = useState<AgencyCtx | null>(null);
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -280,6 +282,18 @@ export default function AgencyProfilesPage({ role }: { role: "vendor" | "recruit
           meetingUrl: p.meetingUrl,
           recordingUrl: p.recordingUrl,
           resumeUrl: p.resumeUrl || "",
+          facts: {
+            rawStatus: p.rawStatus || "",
+            createdDate: p.createdDate || "",
+            interviews: (groupedInts[p.id] ?? []).map((i: any) => ({ at: i.scheduledAt, status: i.status, rating: i.rating === "-" ? null : Number(i.rating) })),
+          } as CandidateFact,
+          // Who the dashboard counts as this agency's or this recruiter's, for a list opened with ?mine=1.
+          countedAsMine:
+            Boolean(ctx.vendorId && p.vendorId === ctx.vendorId) ||
+            (role === "vendor"
+              ? Boolean(ctx.agencyName && (p.vendorSource || "").toLowerCase().includes(ctx.agencyName.toLowerCase()))
+              : Boolean(ctx.recruiterName && (p.recruiter || "").toLowerCase() === ctx.recruiterName.toLowerCase()) ||
+                Boolean(ctx.assignedJobCode && p.jobCode === ctx.assignedJobCode)),
           isAgencyProfile:
             role === "vendor"
               ? Boolean(ctx.vendorId && p.vendorId === ctx.vendorId) ||
@@ -302,7 +316,7 @@ export default function AgencyProfilesPage({ role }: { role: "vendor" | "recruit
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [fromDate, toDate, primarySkill, jobCodeFilter, isRatedOnly, scopeFilter, stage, query]);
+  }, [fromDate, toDate, primarySkill, jobCodeFilter, isRatedOnly, scopeFilter, stage, query, quick.show]);
 
   const agencyCount = useMemo(
     () => profiles.filter((p) => p.isAgencyProfile).length,
@@ -327,9 +341,11 @@ export default function AgencyProfilesPage({ role }: { role: "vendor" | "recruit
         (!fromDate || (p.interviewDate && p.interviewDate >= fromDate)) &&
         (!toDate || (p.interviewDate && p.interviewDate <= toDate));
       const matchQuery = !q || [p.name, p.id, p.primarySkill, p.jobCode, p.designation].some((v) => String(v ?? "").toLowerCase().includes(q));
-      return matchSkill && matchJobCode && matchRated && matchDate && matchQuery;
+      const matchQuick =
+        (!quick.show || candidateMatches(quick.show, p.facts, quick.from, quick.to)) && (!quick.mine || p.countedAsMine);
+      return matchSkill && matchJobCode && matchRated && matchDate && matchQuery && matchQuick;
     });
-  }, [profiles, scopeFilter, primarySkill, jobCodeFilter, isRatedOnly, fromDate, toDate, query]);
+  }, [profiles, scopeFilter, primarySkill, jobCodeFilter, isRatedOnly, fromDate, toDate, query, quick.show, quick.from, quick.to, quick.mine]);
 
   const stageCounts = useMemo(
     () => Object.fromEntries(STAGES.map((st) => [st.key, baseProfiles.filter((p) => st.test(p.status)).length])) as Record<StageKey, number>,
@@ -341,7 +357,7 @@ export default function AgencyProfilesPage({ role }: { role: "vendor" | "recruit
     return baseProfiles.filter((p) => st.test(p.status));
   }, [baseProfiles, stage]);
 
-  const isFiltered = Boolean(fromDate || toDate || primarySkill || jobCodeFilter || isRatedOnly || scopeFilter !== "all" || stage !== "all" || query.trim());
+  const isFiltered = Boolean(fromDate || toDate || primarySkill || jobCodeFilter || isRatedOnly || scopeFilter !== "all" || stage !== "all" || query.trim() || quick.show);
 
   const totalPages = Math.ceil(filteredProfiles.length / itemsPerPage) || 1;
   const paginatedProfiles = filteredProfiles.slice(
@@ -358,7 +374,7 @@ export default function AgencyProfilesPage({ role }: { role: "vendor" | "recruit
     setScopeFilter("all");
     setStage("all");
     setQuery("");
-    if (urlJobCode) setSearchParams({});
+    if (urlJobCode || quick.show) setSearchParams({});
   };
 
   const handleReload = () => void loadProfiles();
@@ -914,6 +930,8 @@ export default function AgencyProfilesPage({ role }: { role: "vendor" | "recruit
           <p className="text-sm text-slate-900 sm:ml-auto">{filteredProfiles.length} of {profiles.length} candidates</p>
         </div>
       </div>
+
+      {!isLoading && <QuickViewBar kind="candidate" show={quick.show} from={quick.from} to={quick.to} count={filteredProfiles.length} onClear={quick.clear} />}
 
       {/* List: a table on wide screens if picked, cards otherwise */}
       {filteredProfiles.length === 0 ? (

@@ -1,3 +1,5 @@
+import { useMyCompanyIds } from "../../components/AccountManagerAITools";
+import { QuickViewBar, useQuickView } from "../../components/QuickView";
 import { useEffect, useState, useMemo, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { SearchableSelect } from "../../components/SearchableSelect";
@@ -121,13 +123,16 @@ export default function AccountManagerClientEscalation() {
     loadEscalations();
   }, []);
 
+  const quick = useQuickView(["open"] as const);
+  const myCompanies = useMyCompanyIds(quick.mine);
   const filteredEscalations = useMemo(() => {
     const q = searchTerm.toLowerCase();
     return escalations
       .filter((esc) => {
         const matchSearch = esc.jobCode.toLowerCase().includes(q) || esc.company.toLowerCase().includes(q) || esc.title.toLowerCase().includes(q);
         const matchStatus = filterStatus ? esc.status === filterStatus : true;
-        return matchSearch && matchStatus;
+        const matchQuick = (quick.show !== "open" || esc.status !== "Resolved") && (!quick.mine || !myCompanies || myCompanies.has(esc.companyId));
+        return matchSearch && matchStatus && matchQuick;
       })
       .sort((a, b) => {
         // Not solved first, then the most urgent, then the oldest.
@@ -137,7 +142,7 @@ export default function AccountManagerClientEscalation() {
         if (pr && a.status !== "Resolved") return pr;
         return a.status === "Resolved" ? b.escalatedDate.localeCompare(a.escalatedDate) : a.escalatedDate.localeCompare(b.escalatedDate);
       });
-  }, [escalations, searchTerm, filterStatus]);
+  }, [escalations, searchTerm, filterStatus, quick.show, quick.mine, myCompanies]);
 
   const openCount = escalations.filter((e) => e.status !== "Resolved").length;
   const oldCount = escalations.filter((e) => e.status !== "Resolved" && daysOpen(e) >= 7).length;
@@ -402,6 +407,8 @@ export default function AccountManagerClientEscalation() {
           </button>
         </div>
       </div>
+
+      <QuickViewBar kind="list" show={quick.show} count={filteredEscalations.length} onClear={quick.clear} />
 
       {/* Main Content Area */}
       {loading && escalations.length === 0 ? (

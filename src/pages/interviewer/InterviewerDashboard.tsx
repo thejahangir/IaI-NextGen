@@ -384,7 +384,7 @@ export default function InterviewerDashboard() {
 
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
         {/* Next interview */}
-        <section aria-labelledby="next-title" className="xl:col-span-3 bg-white rounded-2xl border border-border/50 shadow-sm p-5 border-l-4 border-l-brand">
+        <section aria-labelledby="next-title" className="xl:col-span-3 bg-white rounded-2xl border border-border/50 shadow-sm p-5">
           <h2 id="next-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <CalendarClock className="w-4 h-4 text-brand-strong" aria-hidden="true" />
             Next interview
@@ -594,7 +594,7 @@ export default function InterviewerDashboard() {
             return (
               <React.Fragment key={interview.id}>
                 {showHeading && <h3 className="col-span-full text-sm font-bold text-slate-900 -mb-2">{group}</h3>}
-                <div className={cn("bg-white rounded-3xl p-5 shadow-sm border border-border/50 hover:shadow-md hover:border-brand/20 transition-all flex flex-col group relative overflow-hidden", st === 'Needs feedback' && 'border-l-4 border-l-amber-400')}>
+                <div className={cn("bg-white rounded-3xl p-5 shadow-sm border border-border/50 hover:shadow-md hover:border-brand/20 transition-all flex flex-col group relative overflow-hidden")}>
                   <div className="flex flex-wrap justify-between items-start gap-x-2 gap-y-3 mb-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <div aria-hidden="true" className="w-11 h-11 rounded-full bg-slate-500 text-white font-bold flex items-center justify-center shrink-0">{initials(interview.candidateName)}</div>

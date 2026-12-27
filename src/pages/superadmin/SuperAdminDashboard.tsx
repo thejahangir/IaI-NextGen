@@ -1,3 +1,4 @@
+import { viewLink } from "../../components/QuickView";
 import { useCallback, useEffect, useState, type ElementType } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -64,11 +65,11 @@ const card = (title: string, curr: number, prev: number, icon: ElementType, href
 
 function emptyCards(): MetricCard[] {
   return [
-    card("Today's Interviews", 0, 0, CalendarClock, "/interviews", "text-brand-strong", "bg-blue-50"),
-    card("Interviews Booked", 0, 0, CalendarPlus, "/interviews", "text-brand-strong", "bg-blue-50"),
-    card("Interviews Rated", 0, 0, Star, "/interviews/rating", "text-amber-600", "bg-amber-50"),
-    card("Profiles Added", 0, 0, Users, "/candidate/registered", "text-emerald-600", "bg-emerald-50"),
-    card("Signed Up Themselves", 0, 0, UserPlus, "/candidate/registered", "text-emerald-600", "bg-emerald-50"),
+    card("Today's Interviews", 0, 0, CalendarClock, "/interviews?show=today", "text-brand-strong", "bg-blue-50"),
+    card("Interviews Booked", 0, 0, CalendarPlus, "/interviews?show=booked", "text-brand-strong", "bg-blue-50"),
+    card("Interviews Rated", 0, 0, Star, "/interviews/rating?show=rated", "text-amber-600", "bg-amber-50"),
+    card("Profiles Added", 0, 0, Users, "/candidate/registered?show=added", "text-emerald-600", "bg-emerald-50"),
+    card("Signed Up Themselves", 0, 0, UserPlus, "/candidate/registered?show=self", "text-emerald-600", "bg-emerald-50"),
     card("New Companies", 0, 0, Building, "/company/onboard", "text-brand-strong", "bg-blue-50"),
     card("Candidates Rejected", 0, 0, UserX, "/candidate/registered", "text-rose-600", "bg-rose-50"),
     card("Escalations", 0, 0, AlertOctagon, "/escalation", "text-rose-600", "bg-rose-50"),
@@ -278,13 +279,13 @@ export default function SuperAdminDashboard() {
       ).length;
 
       setMetrics([
-        card("Today's Interviews", todayInterviews, yesterdayInterviews, CalendarClock, "/interviews", "text-brand-strong", "bg-blue-50", `${yesterdayInterviews} yesterday`),
-        card("Interviews Booked", curScheduled, prevScheduled, CalendarPlus, "/interviews", "text-brand-strong", "bg-blue-50"),
-        card("Interviews Rated", curRated, prevRated, Star, "/interviews/rating", "text-amber-600", "bg-amber-50"),
-        card("Profiles Added", curProfiles, prevProfiles, Users, "/candidate/registered", "text-emerald-600", "bg-emerald-50"),
-        card("Signed Up Themselves", curSelfReg, prevSelfReg, UserPlus, "/candidate/registered", "text-emerald-600", "bg-emerald-50"),
+        card("Today's Interviews", todayInterviews, yesterdayInterviews, CalendarClock, "/interviews?show=today", "text-brand-strong", "bg-blue-50", `${yesterdayInterviews} yesterday`),
+        card("Interviews Booked", curScheduled, prevScheduled, CalendarPlus, "/interviews?show=booked", "text-brand-strong", "bg-blue-50"),
+        card("Interviews Rated", curRated, prevRated, Star, "/interviews/rating?show=rated", "text-amber-600", "bg-amber-50"),
+        card("Profiles Added", curProfiles, prevProfiles, Users, "/candidate/registered?show=added", "text-emerald-600", "bg-emerald-50"),
+        card("Signed Up Themselves", curSelfReg, prevSelfReg, UserPlus, "/candidate/registered?show=self", "text-emerald-600", "bg-emerald-50"),
         card("New Companies", curCompanies, prevCompanies, Building, "/company/onboard", "text-brand-strong", "bg-blue-50"),
-        card("Candidates Rejected", curRejected, prevRejected, UserX, "/candidate/registered", "text-rose-600", "bg-rose-50"),
+        card("Candidates Rejected", curRejected, prevRejected, UserX, "/candidate/registered?show=rejected", "text-rose-600", "bg-rose-50"),
         card("Escalations", curEscalations, prevEscalations, AlertOctagon, "/escalation", "text-rose-600", "bg-rose-50"),
       ]);
 
@@ -392,10 +393,10 @@ export default function SuperAdminDashboard() {
 
   const BASE = "/dashboard/superadmin";
   const needItems = [
-    { key: "noiv", icon: UserSearch, count: needs.noInterviewer, text: needs.noInterviewer === 1 ? "upcoming interview has no interviewer yet" : "upcoming interviews have no interviewer yet", button: "Give to Interviewer", to: `${BASE}/interviews`, tone: "rose" as const },
-    { key: "rating", icon: Star, count: needs.ratingDue, text: needs.ratingDue === 1 ? "finished interview has no rating yet" : "finished interviews have no rating yet", button: "See Ratings", to: `${BASE}/interviews/rating`, tone: "amber" as const },
-    { key: "esc", icon: MessageSquareWarning, count: needs.escalations, text: needs.escalations === 1 ? "client escalation is still open" : "client escalations are still open", button: "See Escalations", to: `${BASE}/escalation`, tone: "rose" as const },
-    { key: "fu", icon: CalendarCheck, count: needs.followUps, text: needs.followUps === 1 ? "follow-up is due today or late" : "follow-ups are due today or late", button: "See Follow-Ups", to: `${BASE}/follow-ups`, tone: "blue" as const },
+    { key: "noiv", icon: UserSearch, count: needs.noInterviewer, text: needs.noInterviewer === 1 ? "upcoming interview has no interviewer yet" : "upcoming interviews have no interviewer yet", button: "Give to Interviewer", to: viewLink(`${BASE}/interviews`, "no-interviewer"), tone: "rose" as const },
+    { key: "rating", icon: Star, count: needs.ratingDue, text: needs.ratingDue === 1 ? "finished interview has no rating yet" : "finished interviews have no rating yet", button: "See Ratings", to: viewLink(`${BASE}/interviews/rating`, "due"), tone: "amber" as const },
+    { key: "esc", icon: MessageSquareWarning, count: needs.escalations, text: needs.escalations === 1 ? "client escalation is still open" : "client escalations are still open", button: "See Escalations", to: viewLink(`${BASE}/escalation`, "open"), tone: "rose" as const },
+    { key: "fu", icon: CalendarCheck, count: needs.followUps, text: needs.followUps === 1 ? "follow-up is due today or late" : "follow-ups are due today or late", button: "See Follow-Ups", to: viewLink(`${BASE}/follow-ups`, "late"), tone: "blue" as const },
   ];
 
   return (
@@ -491,7 +492,10 @@ export default function SuperAdminDashboard() {
               color={m.color}
               bg={m.bg}
               loading={loading}
-              onOpen={() => navigate(m.href)}
+              onOpen={() =>
+                // A number for the picked dates opens its list for the same dates.
+                navigate(m.href.includes("show=") && !m.href.includes("show=today") ? `${m.href}&from=${appliedRange.startDate}&to=${appliedRange.endDate}` : m.href)
+              }
             />
           </div>
         ))}

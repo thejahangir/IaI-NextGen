@@ -175,7 +175,7 @@ export default function InterviewerPickupSchedule() {
                 <h2 id={`group-${group}`} className="text-sm font-bold text-slate-900 mb-3">{group} <span className="font-medium">({inGroup.length})</span></h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
                   {inGroup.map(interview => (
-                    <div key={interview.id} className={cn("bg-white rounded-3xl p-5 shadow-sm border border-border/50 hover:shadow-md hover:border-brand/20 transition-all flex flex-col", clashWith(interview) && 'border-l-4 border-l-rose-400')}>
+                    <div key={interview.id} className={cn("bg-white rounded-3xl p-5 shadow-sm border border-border/50 hover:shadow-md hover:border-brand/20 transition-all flex flex-col")}>
                       <div className="space-y-2">
                         <p className="flex items-center gap-2 font-bold text-slate-900">
                           <CalendarDays className="w-4 h-4 text-brand-strong" aria-hidden="true" />

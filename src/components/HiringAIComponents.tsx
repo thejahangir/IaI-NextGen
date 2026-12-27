@@ -5,6 +5,7 @@ import { callAI, useAI } from '../lib/ai';
 import { toLocalDateString } from '../../lib/supabase';
 import { PanelError, PanelLoading, PointList, focusRing, primaryButton, secondaryButton, textButton } from './panelParts';
 import SidePanel from './SidePanel';
+import { card, CardHead, HelperResult } from './HelperResult';
 
 // ---- Search in plain English ----
 
@@ -302,7 +303,7 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
   const { loading, error, run } = useAI(COMPARE_FALLBACK);
   const labelled = subjects.slice(0, 4).map((s, i) => ({ ...s, label: LETTERS[i] }));
   const nameOf = (label: string) => labelled.find((s) => s.label === label)?.name ?? label;
-  const jobs = [...new Set<string>(labelled.map((s) => s.jobCode).filter((j) => j && j !== '—'))];
+  const jobs = [...new Set<string>(labelled.map((s) => s.jobCode).filter((j) => j && j !== 'â€”'))];
 
   const compare = () =>
     run(async () => {
@@ -339,7 +340,7 @@ export function ComparePanel({ open, onOpenChange, subjects }: {
               <span className="w-7 h-7 rounded-full bg-blue-50 text-brand-strong font-bold flex items-center justify-center shrink-0">{s.label}</span>
               <span className="min-w-0">
                 <span className="block font-bold truncate">{s.name}</span>
-                <span className="block text-slate-900 truncate">{s.skill} · {s.experience} · {s.rating > 0 ? `${s.rating.toFixed(1)} of 5` : 'Not rated'}</span>
+                <span className="block text-slate-900 truncate">{s.skill} Â· {s.experience} Â· {s.rating > 0 ? `${s.rating.toFixed(1)} of 5` : 'Not rated'}</span>
               </span>
             </li>
           ))}
@@ -431,17 +432,13 @@ export function HiringSummary({ subject, title = 'Hiring decision summary' }: { 
     });
 
   return (
-    <div className="rounded-2xl border border-blue-100 bg-white p-4 space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-brand-strong" aria-hidden="true" />
-            {title}
-          </p>
-          <p className="text-xs text-slate-900 mt-0.5">
-            {rated.length === 0 ? 'Appears after the first interview with feedback.' : `From ${rated.length} ${rated.length === 1 ? 'interview' : 'interviews'}. No name or contact details are sent out.`}
-          </p>
-        </div>
+    <div className={card}>
+      <CardHead
+        id={`summary-${subject.id}`}
+        icon={Sparkles}
+        title={title}
+        note={rated.length === 0 ? 'Appears after the first interview with feedback.' : `From ${rated.length} ${rated.length === 1 ? 'interview' : 'interviews'}. No name or contact details are sent out.`}
+      >
         {rated.length > 0 && (
           <button
             type="button"
@@ -453,22 +450,23 @@ export function HiringSummary({ subject, title = 'Hiring decision summary' }: { 
             {loading ? 'Writing...' : result ? 'Write Again' : 'Write Summary'}
           </button>
         )}
-      </div>
-      {error && <p role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5">{error}</p>}
-      {result && !error && (
-        <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+      </CardHead>
+      <HelperResult title="Hiring Decision Summary" icon={Sparkles} loading={loading} error={error} ready={!!result} onAgain={write} againLabel="Write Again" busyText="Writing...">
+        {result && (
+        <div className="space-y-3 text-sm">
           <span className={cn('inline-flex px-2.5 py-1 rounded-full text-xs font-bold', SUGGESTION_TONE[result.suggestion] ?? 'bg-slate-100 text-slate-700')}>
             Suggestion: {result.suggestion}
           </span>
           <p className="text-slate-900 leading-relaxed">{result.summary}</p>
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <dl className="grid grid-cols-1 gap-4">
             <PointList title="Strengths" className="text-emerald-700" points={result.strengths} empty="None found." />
             <PointList title="Risks" className="text-rose-700" points={result.risks} empty="None found." />
           </dl>
           <p className="text-slate-700"><span className="font-bold">Next step: </span>{result.nextStep}</p>
           <p className="text-xs text-slate-900">The decision is yours. Suggestions can be wrong.</p>
         </div>
-      )}
+        )}
+      </HelperResult>
     </div>
   );
 }

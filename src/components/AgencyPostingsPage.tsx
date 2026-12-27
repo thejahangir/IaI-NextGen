@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { closesWithinWeek, JOB_VIEWS, QuickViewBar, useQuickView } from "./QuickView";
 import {
   Search,
   Briefcase,
@@ -83,6 +84,7 @@ export default function AgencyPostingsPage({ role }: { role: keyof typeof ROLE }
 
   // Filters. The list changes as soon as one is picked.
   const [tab, setTab] = useState<Tab>("all");
+  const quick = useQuickView(JOB_VIEWS);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterSkill, setFilterSkill] = useState("");
 
@@ -171,7 +173,7 @@ export default function AgencyPostingsPage({ role }: { role: keyof typeof ROLE }
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [tab, searchTerm, filterSkill]);
+  }, [tab, searchTerm, filterSkill, quick.show]);
 
   const matchesSearch = (p: any) => {
     const q = searchTerm.trim().toLowerCase();
@@ -182,9 +184,17 @@ export default function AgencyPostingsPage({ role }: { role: keyof typeof ROLE }
   };
   const inTab = (p: any, t: Tab) => (t === "all" ? true : t === "given" ? assignedJobIds.has(p.dbId) : p.status === t);
   const searched = useMemo(() => postings.filter(matchesSearch), [postings, searchTerm, filterSkill]); // eslint-disable-line react-hooks/exhaustive-deps
-  const filtered = searched.filter((p) => inTab(p, tab));
-  const isFiltered = tab !== "all" || Boolean(searchTerm.trim() || filterSkill);
+  // The jobs the dashboard counts: a recruiter's own job when they have one, else the jobs given to the agency.
+  const isMyJob = (p: any) => (role !== "vendor" && ctx?.assignedJobId ? p.dbId === ctx.assignedJobId : assignedJobIds.has(p.dbId));
+  const matchQuick = (p: any) =>
+    !quick.show ||
+    (quick.show === "no-candidates" && isMyJob(p) && p.status === "Open" && !sentByJob[p.id]) ||
+    (quick.show === "closing-soon" && p.status === "Open" && (role === "vendor" || ctx?.assignedJobId ? isMyJob(p) : true) && closesWithinWeek(p.endsOn)) ||
+    (quick.show === "open" && p.status === "Open");
+  const filtered = searched.filter((p) => inTab(p, tab) && matchQuick(p));
+  const isFiltered = tab !== "all" || Boolean(searchTerm.trim() || filterSkill || quick.show);
   const clearFilters = () => {
+    if (quick.show) quick.clear();
     setTab("all");
     setSearchTerm("");
     setFilterSkill("");
@@ -373,6 +383,8 @@ export default function AgencyPostingsPage({ role }: { role: keyof typeof ROLE }
         )}
         <p className="text-sm text-slate-900">{isLoading ? "Loading..." : `${filtered.length} of ${postings.length} jobs`}</p>
       </div>
+
+      <QuickViewBar kind="job" show={quick.show} count={filtered.length} onClear={quick.clear} />
 
       {/* Job cards */}
       {filtered.length === 0 ? (
