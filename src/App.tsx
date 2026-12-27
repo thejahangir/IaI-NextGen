@@ -171,7 +171,7 @@ export default function App() {
             <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<AnternRecruiterProfile />} />
             <Route path="notifications" element={<AnternRecruiterNotifications />} />
-            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Antern Recruiter login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
+            <Route path="change-password" element={<div className="w-full space-y-6"><div><h1 className="text-2xl font-bold font-heading text-foreground">Change Password</h1><p className="text-slate-900 mt-1 text-sm">Use a long password that you do not use anywhere else.</p></div><div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6"><PasswordForm askCurrent action="Update Password" /></div></div>} />
             <Route path="postings" element={<AnternRecruiterAllPostings />} />
             <Route path="postings/:id/profiles" element={<AnternRecruiterPostingProfiles />} />
             <Route path="post-job" element={<AnternRecruiterPostJob />} />

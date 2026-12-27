@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Plus, RotateCw, Edit, ListChecks, Users, AlertCircle, Briefcase, User, Eye, X, Calendar, MoreVertical, Trash2, Copy, Check, Sparkles, Loader2, Send } from "lucide-react";
+import { RotateCcw, Plus, RotateCw, Edit, ListChecks, Users, AlertCircle, Briefcase, User, Eye, X, ChevronDown, Inbox, Trash2, Copy, Check, Sparkles, Loader2, Send } from "lucide-react";
+import SidePanel from "../../components/SidePanel";
+import { ConfirmDeleteButton } from "../../components/UndoDelete";
 import { useNavigate } from "react-router-dom";
 import ApplicantsPanel from "../../components/ApplicantsPanel";
 import JobFormModal from "../../components/JobFormModal";
@@ -22,7 +24,7 @@ const nextJobCode = (jobs: PostedJob[]) =>
 /** Dropdown choices from the jobs themselves, without repeats. */
 const choicesFrom = (names: string[]) => [...new Set(names.filter(Boolean))].sort().map((name) => ({ label: name, value: name }));
 
-function JobActionMenu({ item, onView, onEdit, onAddVendor, onEscalation, onInterviewProcess, onSuggestRounds, onBrief }: { item: any, onView: (item: any) => void, onEdit: (item: any) => void, onAddVendor: (item: any) => void, onEscalation: (item: any) => void, onInterviewProcess: (item: any) => void, onSuggestRounds: (item: any) => void, onBrief: (item: any) => void }) {
+function JobActionMenu({ item, onView, onAddVendor, onEscalation, onInterviewProcess, onSuggestRounds, onBrief }: { item: any, onView: (item: any) => void, onAddVendor: (item: any) => void, onEscalation: (item: any) => void, onInterviewProcess: (item: any) => void, onSuggestRounds: (item: any) => void, onBrief: (item: any) => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -67,12 +69,17 @@ function JobActionMenu({ item, onView, onEdit, onAddVendor, onEscalation, onInte
 
   return (
     <>
-      <button 
+      <button
         ref={buttonRef}
+        type="button"
         onClick={toggleMenu}
-        className="p-2 text-muted-foreground hover:bg-secondary hover:text-foreground rounded-lg transition-colors"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-label={`More actions for ${item.jobCode}`}
+        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 font-bold rounded-xl border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 transition-colors"
       >
-        <MoreVertical className="w-5 h-5" />
+        More
+        <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
       
       {isOpen && typeof document !== 'undefined' && createPortal(
@@ -88,9 +95,6 @@ function JobActionMenu({ item, onView, onEdit, onAddVendor, onEscalation, onInte
           >
             <button onClick={() => { setIsOpen(false); onView(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
               <Eye className="w-4 h-4 text-primary" /> View Job
-            </button>
-            <button onClick={() => { setIsOpen(false); onEdit(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
-              <Edit className="w-4 h-4 text-primary" /> Edit Job
             </button>
             <button onClick={() => { setIsOpen(false); onInterviewProcess(item); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors">
               <ListChecks className="w-4 h-4 text-primary" /> Interview Process
@@ -123,10 +127,9 @@ export default function AnternRecruiterPostJob() {
   const counts = useApplicantCounts();
   const [filterCompany, setFilterCompany] = useState("");
   const [filterRecruiter, setFilterRecruiter] = useState("");
-  // The filters in use. They change when Search is pressed.
-  const [applied, setApplied] = useState({ company: "", recruiter: "" });
   const [savedMessage, setSavedMessage] = useState("");
-  const data = jobs.filter((j) => (!applied.company || j.company === applied.company) && (!applied.recruiter || j.postedBy === applied.recruiter));
+  // The list changes as soon as a filter is picked.
+  const data = jobs.filter((j) => (!filterCompany || j.company === filterCompany) && (!filterRecruiter || j.postedBy === filterRecruiter));
   
   // Modal states
   const [showViewModal, setShowViewModal] = useState(false);
@@ -175,14 +178,9 @@ export default function AnternRecruiterPostJob() {
     }
   };
   
-  const handleSearch = () => {
-    setApplied({ company: filterCompany, recruiter: filterRecruiter });
-  };
-
   const handleReset = () => {
     setFilterCompany("");
     setFilterRecruiter("");
-    setApplied({ company: "", recruiter: "" });
   };
 
   const handleReload = () => {
@@ -321,12 +319,51 @@ export default function AnternRecruiterPostJob() {
     await loadJobEscalations(escalationJob);
   };
 
+  const openApplicants = (item: PostedJob) => {
+    setApplicantsJob(item);
+    setOpenings((n) => n + 1);
+    setApplicantsOpen(true);
+  };
+  const applicantCount = (item: PostedJob) => counts.items.find((c) => c.jobId === item.id)?.count ?? (counts.loading ? "..." : 0);
+  const menuFor = (item: PostedJob) => (
+    <JobActionMenu
+      item={item}
+      onView={(job) => { setSelectedJob(job); setShowViewModal(true); }}
+      onAddVendor={(job) => void handleAddVendor(job)}
+      onEscalation={(job) => void handleEscalation(job)}
+      onInterviewProcess={() => navigate("/dashboard/antern-recruiter/interview-process")}
+      onSuggestRounds={(job) => setRoundsFor(job)}
+      onBrief={(job) => setBriefFor(job)}
+    />
+  );
+  const filtered = Boolean(filterCompany || filterRecruiter);
+  const emptyJobs = loading ? (
+    "Loading jobs..."
+  ) : error ? (
+    <span role="alert" className="text-red-600">{error}</span>
+  ) : (
+    <div className="py-4">
+      <Inbox className="w-8 h-8 mx-auto text-slate-400" aria-hidden="true" />
+      <p className="mt-2 font-bold text-slate-900">{jobs.length ? "No jobs match these filters" : "No jobs yet"}</p>
+      <p className="text-sm text-slate-900 mt-1">{jobs.length ? "Try another company or recruiter, or clear the filters." : "Add your first job to start getting candidates."}</p>
+      {jobs.length === 0 ? (
+        <button type="button" onClick={handleAddJob} className="mt-3 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors">
+          <Plus className="w-4 h-4" aria-hidden="true" /> Add Job
+        </button>
+      ) : (
+        <button type="button" onClick={handleReset} className="mt-3 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors">
+          <RotateCcw className="w-4 h-4" aria-hidden="true" /> Clear Filters
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="space-y-6 relative">
+    <div className="w-full space-y-6 relative">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Post Job</h2>
-          <p className="text-muted-foreground mt-1">Manage and post new job requirements for your companies.</p>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Post Job</h1>
+          <p className="text-slate-900 mt-1 text-sm">Add jobs, share them with vendors and keep track of complaints.</p>
         </div>
         <button
           onClick={() => setAiVendorOpen(true)}
@@ -383,28 +420,24 @@ export default function AnternRecruiterPostJob() {
               className="w-full sm:w-[220px] h-[42px]"
             />
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button 
-                onClick={handleSearch}
-                className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
-              >
-                <Search className="w-4 h-4" />
-                Search
-              </button>
-              <button 
+            {filtered && (
+              <button
+                type="button"
                 onClick={handleReset}
-                className="flex items-center justify-center gap-2 h-[42px] px-4 bg-secondary text-secondary-foreground text-sm font-bold rounded-xl shadow-sm hover:bg-secondary/80 transition-all active:scale-95 shrink-0"
+                className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors shrink-0"
               >
-                <RotateCcw className="w-4 h-4" />
-                Reset
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                Clear Filters
               </button>
-            </div>
+            )}
+            <p className="text-sm text-slate-900">{loading ? "Loading..." : `${data.length} of ${jobs.length} jobs`}</p>
           </div>
 
           <div className="flex items-center gap-3 shrink-0 w-full md:w-auto justify-end border-t md:border-t-0 md:border-l border-border/50 pt-4 md:pt-0 md:pl-4">
             <button 
               onClick={handleReload}
-              title="Reload Data"
+              title="Reload"
+              aria-label="Reload"
               className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-all"
             >
               <RotateCw className={loading ? "w-5 h-5 animate-spin" : "w-5 h-5"} />
@@ -427,71 +460,61 @@ export default function AnternRecruiterPostJob() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
+        className="hidden md:block bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left whitespace-nowrap">
-            <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+            <thead className="text-xs text-slate-900 bg-secondary/50 border-b border-border/50">
               <tr>
-                <th className="px-6 py-4 font-bold">Job Code</th>
-                <th className="px-6 py-4 font-bold">Job Title</th>
-                <th className="px-6 py-4 font-bold">Company</th>
-                <th className="px-6 py-4 font-bold">Job Type</th>
-                <th className="px-6 py-4 font-bold">Primary Skill</th>
-                <th className="px-6 py-4 font-bold">Applicants</th>
-                <th className="px-6 py-4 font-bold">Status</th>
-                <th className="px-6 py-4 font-bold text-center">Actions</th>
+                <th className="px-4 py-3 font-bold">Job Code</th>
+                <th className="px-4 py-3 font-bold">Job Title</th>
+                <th className="px-4 py-3 font-bold">Company</th>
+                <th className="px-4 py-3 font-bold">Job Type</th>
+                <th className="px-4 py-3 font-bold">Primary Skill</th>
+                <th className="px-4 py-3 font-bold">Applicants</th>
+                <th className="px-4 py-3 font-bold">Status</th>
+                <th className="px-4 py-3 font-bold text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50">
               {data.map((item) => (
                 <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
-                  <td className="px-6 py-4 font-bold text-foreground">{item.jobCode}</td>
-                  <td className="px-6 py-4 font-medium text-foreground">{item.jobTitle}</td>
-                  <td className="px-6 py-4 text-foreground">{item.company}</td>
-                  <td className="px-6 py-4 text-muted-foreground">{item.jobType}</td>
-                  <td className="px-6 py-4 text-foreground font-medium">{item.primarySkill}</td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3 font-bold text-foreground">{item.jobCode}</td>
+                  <td className="px-4 py-3 font-medium text-foreground">{item.jobTitle}</td>
+                  <td className="px-4 py-3 text-foreground">{item.company}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{item.jobType}</td>
+                  <td className="px-4 py-3 text-foreground font-medium">{item.primarySkill}</td>
+                  <td className="px-4 py-3">
                     <button
                       type="button"
                       aria-haspopup="dialog"
                       aria-label={`View applicants for ${item.jobTitle}, ${item.jobCode}`}
-                      onClick={() => {
-                        setApplicantsJob(item);
-                        setOpenings((n) => n + 1);
-                        setApplicantsOpen(true);
-                      }}
-                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 font-bold text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      onClick={() => openApplicants(item)}
+                      className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 font-bold text-brand-strong bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                       <Users className="w-4 h-4" aria-hidden="true" />
-                      {counts.error ? "View" : counts.items.find((c) => c.jobId === item.id)?.count ?? (counts.loading ? "..." : 0)}
+                      {counts.error ? "View" : applicantCount(item)}
                     </button>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3">
                     <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold border ${getStatusBadgeClasses(statusText(item))}`}>
                       {statusText(item)}
                     </span>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 py-3">
                     <div className="flex items-center justify-center gap-2">
-                      <JobActionMenu 
-                        item={item} 
-                        onView={(job) => { setSelectedJob(job); setShowViewModal(true); }} 
-                        onEdit={(job) => handleEditJob(job)}
-                        onAddVendor={(job) => handleAddVendor(job)}
-                        onEscalation={(job) => handleEscalation(job)}
-                        onInterviewProcess={() => { navigate("/dashboard/antern-recruiter/interview-process"); }}
-                        onSuggestRounds={(job) => setRoundsFor(job)}
-                        onBrief={(job) => setBriefFor(job)}
-                      />
+                      <button type="button" onClick={() => handleEditJob(item)} aria-label={`Edit ${item.jobCode}`} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 font-bold rounded-xl bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors">
+                        <Edit className="w-3.5 h-3.5" aria-hidden="true" /> Edit
+                      </button>
+                      {menuFor(item)}
                     </div>
                   </td>
                 </tr>
               ))}
               {(data.length === 0 || error) && (
                 <tr>
-                  <td colSpan={8} className="px-6 py-8 text-center text-muted-foreground whitespace-normal">
-                    {loading ? "Loading jobs..." : error ? <span role="alert" className="text-red-600">{error}</span> : "No jobs found."}
+                  <td colSpan={8} className="px-6 py-8 text-center text-slate-900 whitespace-normal">
+                    {emptyJobs}
                   </td>
                 </tr>
               )}
@@ -499,6 +522,37 @@ export default function AnternRecruiterPostJob() {
           </table>
         </div>
       </motion.div>
+
+      {/* On a phone each job is a card */}
+      <ul className="md:hidden space-y-3" aria-label="Jobs">
+        {data.map((item) => (
+          <li key={item.id} className="bg-white rounded-2xl border border-border/50 shadow-sm p-4 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-bold text-slate-900 leading-tight">{item.jobTitle}</p>
+                <p className="text-xs text-slate-900 mt-0.5">{item.jobCode} • {item.company}</p>
+              </div>
+              <span className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${getStatusBadgeClasses(statusText(item))}`}>{statusText(item)}</span>
+            </div>
+            <p className="text-xs text-slate-900">{[item.jobType, item.primarySkill].filter(Boolean).join(" • ")}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openApplicants(item)}
+                className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 font-bold text-brand-strong bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors"
+              >
+                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                {counts.error ? "Applicants" : `${applicantCount(item)} Applicants`}
+              </button>
+              <button type="button" onClick={() => handleEditJob(item)} aria-label={`Edit ${item.jobCode}`} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 font-bold rounded-xl bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors">
+                <Edit className="w-3.5 h-3.5" aria-hidden="true" /> Edit
+              </button>
+              {menuFor(item)}
+            </div>
+          </li>
+        ))}
+        {(data.length === 0 || error) && <li className="bg-white rounded-2xl border border-border/50 p-6 text-center text-sm text-slate-900">{emptyJobs}</li>}
+      </ul>
 
       {/* View Details Modal */}
       <AnimatePresence>
@@ -539,41 +593,41 @@ export default function AnternRecruiterPostJob() {
                 <div className="bg-white rounded-xl border border-border/50 shadow-sm overflow-hidden p-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Job Code</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Job Code</p>
                       <p className="font-bold text-foreground">{selectedJob.jobCode}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Job Title</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Job Title</p>
                       <p className="font-semibold text-foreground">{selectedJob.jobTitle}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Job Type</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Job Type</p>
                       <p className="font-semibold text-foreground">{selectedJob.jobType}</p>
                     </div>
                     
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Primary Skill</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Primary Skill</p>
                       <p className="font-semibold text-foreground">{selectedJob.primarySkill}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Experience Required</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Experience Required</p>
                       <p className="font-semibold text-foreground">{experienceText(selectedJob)}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Pay</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Pay</p>
                       <p className="font-semibold text-foreground">{payText(selectedJob)}</p>
                     </div>
 
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Posting Start Date</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Posting Start Date</p>
                       <p className="font-semibold text-foreground">{selectedJob.postingStDate}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Posting End Date</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Posting End Date</p>
                       <p className="font-semibold text-foreground">{selectedJob.postingEndDate}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">Status</p>
+                      <p className="text-slate-900 text-xs font-bold mb-1">Status</p>
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold border ${getStatusBadgeClasses(statusText(selectedJob))}`}>
                         {statusText(selectedJob)}
                       </span>
@@ -585,7 +639,7 @@ export default function AnternRecruiterPostJob() {
                       ["Posted By", selectedJob.postedBy || "-"],
                     ].map(([label, value]) => (
                       <div key={label}>
-                        <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">{label}</p>
+                        <p className="text-slate-900 text-xs font-bold mb-1">{label}</p>
                         <p className="font-semibold text-foreground">{value}</p>
                       </div>
                     ))}
@@ -595,7 +649,7 @@ export default function AnternRecruiterPostJob() {
                       ["Client Inputs", selectedJob.internal.clientInputs],
                     ].filter(([, value]) => value).map(([label, value]) => (
                       <div key={label} className="sm:col-span-2 md:col-span-3">
-                        <p className="text-muted-foreground text-xs font-bold mb-1 uppercase tracking-wider">{label}</p>
+                        <p className="text-slate-900 text-xs font-bold mb-1">{label}</p>
                         <p className="text-sm text-foreground leading-relaxed whitespace-pre-line break-words">{value}</p>
                       </div>
                     ))}
@@ -628,321 +682,197 @@ export default function AnternRecruiterPostJob() {
         )}
       </AnimatePresence>
 
-      {/* Add Vendors Modal */}
-      <AnimatePresence>
-        {showVendorModal && vendorJob && (
+      {/* Add Vendors */}
+      <SidePanel open={showVendorModal && !!vendorJob} onOpenChange={setShowVendorModal} title="Add Vendors" icon={Users}>
+        {vendorJob && (
           <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 m-0! bg-black/60 backdrop-blur-sm z-[100]"
-              onClick={() => setShowVendorModal(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-2xl shadow-2xl z-[101] border border-border/50 flex flex-col max-h-[90vh]"
-            >
-              <div className="flex items-center justify-between p-6 border-b border-border/50 shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <Users className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold font-heading text-foreground">Add Vendors</h3>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                      <span className="font-bold text-foreground">{vendorJob.jobCode}</span> - {vendorJob.jobTitle}
-                    </p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => setShowVendorModal(false)}
-                  className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              <p className="text-sm text-slate-900">
+                <span className="font-bold">{vendorJob.jobCode}</span> - {vendorJob.jobTitle}
+              </p>
+              <div>
+                <p className="text-sm font-bold text-slate-900 mb-1.5">Pick a vendor to share this job with</p>
+                <SearchableSelect
+                  options={allVendors.filter((v) => !addedVendors.find((a) => a.id === v.id)).map((v) => ({ label: v.name, value: v.id }))}
+                  value=""
+                  onChange={(val) => {
+                    const vendor = allVendors.find((v) => v.id === val);
+                    if (vendor) setAddedVendors((prev) => [...prev, vendor]);
+                  }}
+                  placeholder="Select Vendor..."
+                  className="w-full h-11"
+                />
               </div>
-              
-              <div className="p-6 overflow-y-auto flex-1 space-y-6">
-                <div className="relative mt-2">
-                  <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Select Vendor</div>
-                  <SearchableSelect 
-                    options={allVendors.filter(v => !addedVendors.find(a => a.id === v.id)).map(v => ({ label: v.name, value: v.id }))} 
-                    value="" 
-                    onChange={(val) => {
-                      const vendor = allVendors.find(v => v.id === val);
-                      if (vendor) setAddedVendors(prev => [...prev, vendor]);
-                    }} 
-                    placeholder="Select Vendor..." 
-                    className="w-full h-11" 
-                  />
+              {addedVendors.length === 0 ? (
+                <div className="text-center py-8 border border-dashed border-slate-200 rounded-xl">
+                  <Users className="w-6 h-6 mx-auto text-slate-400" aria-hidden="true" />
+                  <p className="font-bold text-slate-900 mt-2">No vendors added</p>
+                  <p className="text-sm text-slate-900 mt-1">Pick a vendor above to share this job with them.</p>
                 </div>
-
-                <div className="border border-border/50 rounded-xl overflow-hidden bg-white">
-                  <table className="w-full text-sm text-left">
-                    <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-                      <tr>
-                        <th className="px-6 py-4 font-bold">Vendor Name</th>
-                        <th className="px-6 py-4 font-bold">Email ID</th>
-                        <th className="px-6 py-4 font-bold">Mobile No</th>
-                        <th className="px-6 py-4 font-bold text-center">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/50">
-                      {addedVendors.map((vendor) => (
-                        <tr key={vendor.id} className="hover:bg-primary/5 transition-colors">
-                          <td className="px-6 py-4 font-bold text-foreground">{vendor.name}</td>
-                          <td className="px-6 py-4 text-muted-foreground">{vendor.email}</td>
-                          <td className="px-6 py-4 text-muted-foreground group/phone whitespace-nowrap cursor-pointer" onClick={() => handleCopyPhone(vendor.id, vendor.phone)}>
-                            <div className="flex items-center gap-2">
-                              <span className="group-hover/phone:text-primary transition-colors">{vendor.phone}</span>
-                              <button 
-                                onClick={(e) => { e.stopPropagation(); handleCopyPhone(vendor.id, vendor.phone); }}
-                                className="p-1.5 rounded-lg text-muted-foreground opacity-0 group-hover/phone:opacity-100 hover:bg-secondary hover:text-foreground transition-all focus:opacity-100"
-                                title="Copy Mobile Number"
-                              >
-                                {copiedPhoneId === vendor.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
-                              </button>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 text-center">
-                            <button 
-                              onClick={() => setAddedVendors(prev => prev.filter(v => v.id !== vendor.id))}
-                              className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors mx-auto block"
-                              title="Delete Vendor"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                      {addedVendors.length === 0 && (
-                        <tr>
-                          <td colSpan={4} className="px-6 py-12 text-center">
-                            <div className="flex flex-col items-center justify-center text-muted-foreground">
-                              <div className="p-3 bg-secondary rounded-full mb-3">
-                                <Users className="w-6 h-6 text-muted-foreground" />
-                              </div>
-                              <p className="font-bold text-foreground">No vendors added</p>
-                              <p className="text-sm mt-1 max-w-[250px] mx-auto">Select a vendor from the dropdown above to assign them to this job.</p>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="p-6 border-t border-border/50 flex justify-end gap-3 bg-white shrink-0 rounded-b-2xl shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
-                <button 
-                  onClick={() => setShowVendorModal(false)}
-                  className="px-6 py-2.5 rounded-xl text-sm font-bold text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  disabled={savingVendors}
-                  onClick={handleSaveVendors}
-                  className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 active:scale-95 disabled:opacity-60 flex items-center gap-2"
-                >
-                  {savingVendors && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Save Vendors
-                </button>
-              </div>
-            </motion.div>
+              ) : (
+                <ul className="space-y-2" aria-label="Vendors for this job">
+                  {addedVendors.map((vendor) => (
+                    <li key={vendor.id} className="flex items-start gap-3 p-3 rounded-xl border border-slate-200">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-slate-900 truncate">{vendor.name}</p>
+                        {vendor.email && <p className="text-xs text-slate-900 truncate">{vendor.email}</p>}
+                        {vendor.phone && (
+                          <button type="button" onClick={() => handleCopyPhone(vendor.id, vendor.phone)} className="mt-1 text-xs text-slate-900 inline-flex items-center gap-1.5 hover:text-brand-strong" title="Copy Mobile Number">
+                            {vendor.phone}
+                            {copiedPhoneId === vendor.id ? <Check className="w-3.5 h-3.5 text-green-600" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                            <span className="sr-only">{copiedPhoneId === vendor.id ? "Copied" : "Copy Mobile Number"}</span>
+                          </button>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAddedVendors((prev) => prev.filter((v) => v.id !== vendor.id))}
+                        className="w-9 h-9 shrink-0 flex items-center justify-center rounded-xl text-red-600 hover:bg-red-50 transition-colors"
+                        title="Remove Vendor"
+                        aria-label={`Remove ${vendor.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="p-4 border-t border-slate-200 flex justify-end gap-2 shrink-0">
+              <button type="button" onClick={() => setShowVendorModal(false)} className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-white border border-slate-200 text-slate-900 hover:bg-slate-50 transition-colors">
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingVendors}
+                onClick={handleSaveVendors}
+                className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-60 flex items-center gap-2"
+              >
+                {savingVendors && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                Save Vendors
+              </button>
+            </div>
           </>
         )}
-      </AnimatePresence>
+      </SidePanel>
 
-      {/* Escalations Modal */}
-      <AnimatePresence>
-        {showEscalationModal && escalationJob && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 m-0! bg-black/60 backdrop-blur-sm z-[100]"
-              onClick={() => setShowEscalationModal(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-6xl bg-white rounded-2xl shadow-2xl z-[101] border border-border/50 flex flex-col max-h-[90vh]"
-            >
-              <div className="flex items-center justify-between p-6 border-b border-border/50 shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-red-100 rounded-lg">
-                    <AlertCircle className="w-5 h-5 text-red-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold font-heading text-foreground">Escalations</h3>
-                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-secondary text-muted-foreground uppercase tracking-wider border border-border/50">
-                        {escalationJob.jobCode}
-                      </span>
-                      <span className="text-sm font-bold text-foreground">{escalationJob.jobTitle}</span>
-                      <span className="text-xs font-bold text-muted-foreground bg-primary/5 px-2 py-0.5 rounded border border-primary/10 text-primary">{escalationJob.company || "Client"}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
+      {/* Complaints for one job */}
+      <SidePanel open={showEscalationModal && !!escalationJob} onOpenChange={setShowEscalationModal} title="Escalations" icon={AlertCircle}>
+        {escalationJob && (
+          <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900">{escalationJob.jobCode} - {escalationJob.jobTitle}</p>
+                <p className="text-xs text-slate-900 mt-0.5">{escalationJob.company || "Client"}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void loadJobEscalations(escalationJob)}
+                  title="Reload"
+                  aria-label="Reload"
+                  className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-900 hover:bg-slate-50 transition-colors"
+                >
+                  <RotateCw className="w-4 h-4" aria-hidden="true" />
+                </button>
+                {!showAddEscalationForm && (
                   <button
-                    onClick={() => void loadJobEscalations(escalationJob)}
-                    title="Reload Escalations"
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm font-bold text-primary hover:bg-primary/10 rounded-lg transition-colors"
-                  >
-                    <RotateCw className="w-4 h-4" />
-                  </button>
-                  <button 
+                    type="button"
                     onClick={() => {
                       setEditingEscalationId(null);
                       setNewEscalationComments("");
                       setNewEscalationStatus("Open");
+                      setNewEscalationFollowUp(toLocalDateString(new Date()));
                       setShowAddEscalationForm(true);
                     }}
-                    className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 font-bold text-primary bg-white border border-primary/20 hover:bg-primary/5 rounded-xl transition-colors shadow-sm"
+                    className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors"
                   >
-                    <Plus className="w-4 h-4" /> Add Escalation
+                    <Plus className="w-4 h-4" aria-hidden="true" /> Add Escalation
                   </button>
-                  <div className="h-8 w-px bg-border/50 mx-1"></div>
-                  <button 
-                    onClick={() => setShowEscalationModal(false)}
-                    className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-              
-              <div className="p-6 overflow-y-auto flex-1 space-y-6 bg-secondary/10">
-                {showAddEscalationForm && (
-                  <motion.div 
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="bg-white border border-border/50 rounded-xl p-6 shadow-sm overflow-hidden"
-                  >
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="relative mt-2">
-                        <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Status *</div>
-                        <SearchableSelect options={[{label: "Open", value: "Open"}, {label: "Closed", value: "Closed"}]} value={newEscalationStatus} onChange={(val) => setNewEscalationStatus(val)} placeholder="Status *" className="w-full h-11" />
-                      </div>
-                      
-                      <div className="relative mt-2">
-                        <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Next Follow-up Date</div>
-                        <div className="flex items-center h-11 border border-border/50 rounded-xl px-4 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/50 bg-white">
-                          <input
-                            type="date"
-                            value={newEscalationFollowUp}
-                            onChange={(e) => setNewEscalationFollowUp(e.target.value)}
-                            className="w-full bg-transparent outline-none text-sm font-medium text-foreground"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="relative mt-6">
-                      <div className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-muted-foreground z-10">Comments</div>
-                      <textarea value={newEscalationComments} onChange={(e) => setNewEscalationComments(e.target.value)} placeholder="Comments" rows={3} className="w-full px-4 py-3 border border-border/50 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium placeholder:font-normal bg-white"></textarea>
-                    </div>
-
-                    <div className="flex justify-end gap-3 mt-6">
-                      <button 
-                        onClick={() => setShowAddEscalationForm(false)}
-                        className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-white text-muted-foreground border border-border/50 hover:bg-secondary hover:text-foreground transition-colors"
-                      >
-                        CLOSE
-                      </button>
-                      <button 
-                        onClick={handleSaveJobEscalation}
-                        className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20 disabled:opacity-50 flex items-center gap-2"
-                        disabled={!newEscalationComments.trim() || savingEscalation}
-                      >
-                        {savingEscalation && <Loader2 className="w-4 h-4 animate-spin" />}
-                        {editingEscalationId ? "UPDATE" : "SAVE"}
-                      </button>
-                    </div>
-                  </motion.div>
                 )}
+              </div>
+            </div>
 
-                <div className="bg-white border border-border/50 rounded-xl overflow-hidden shadow-sm">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left whitespace-nowrap">
-                      <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-                        <tr>
-                          <th className="px-6 py-4 font-bold">Follow Up Dt</th>
-                          <th className="px-6 py-4 font-bold">Status</th>
-                          <th className="px-6 py-4 font-bold w-1/3">Comments</th>
-                          <th className="px-6 py-4 font-bold">Escalated By</th>
-                          <th className="px-6 py-4 font-bold">Escalated Dt</th>
-                          <th className="px-6 py-4 font-bold text-center">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/50">
-                        {escalations.map((esc) => (
-                          <tr key={esc.id} className="hover:bg-primary/5 transition-colors group/row">
-                            <td className="px-6 py-4 text-muted-foreground">{esc.followUpDt}</td>
-                            <td className="px-6 py-4">
-                              <span className={esc.status === 'Open' ? "inline-flex items-center px-2 py-1 rounded-md text-xs font-bold border bg-red-50 text-red-600 border-red-200" : "inline-flex items-center px-2 py-1 rounded-md text-xs font-bold border bg-emerald-50 text-emerald-600 border-emerald-200"}>
-                                {esc.status}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 text-muted-foreground max-w-xs whitespace-normal break-words" title={esc.comments}>
-                              <div className="line-clamp-2">{esc.comments}</div>
-                            </td>
-                            <td className="px-6 py-4 font-bold text-foreground">{esc.escalatedBy}</td>
-                            <td className="px-6 py-4 text-muted-foreground">{esc.escalatedDt}</td>
-                            <td className="px-6 py-4 text-center">
-                              <div className="flex items-center justify-center gap-2">
-                                <button
-                                  onClick={() => {
-                                    setEditingEscalationId(esc.id);
-                                    setNewEscalationStatus(esc.status === "Closed" ? "Closed" : "Open");
-                                    setNewEscalationFollowUp(esc.followUpDt && esc.followUpDt !== "—" ? esc.followUpDt : toLocalDateString(new Date()));
-                                    setNewEscalationComments(esc.comments);
-                                    setShowAddEscalationForm(true);
-                                  }}
-                                  className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors"
-                                  title="Edit Escalation"
-                                >
-                                  <Edit className="w-4 h-4" />
-                                </button>
-                                <button
-                                  onClick={() => void handleDeleteJobEscalation(esc.id)}
-                                  className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
-                                  title="Delete Escalation"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                        {escalations.length === 0 && (
-                          <tr>
-                            <td colSpan={6} className="px-6 py-12 text-center">
-                              <div className="w-12 h-12 bg-secondary rounded-full flex items-center justify-center mx-auto mb-3">
-                                <AlertCircle className="w-6 h-6 text-muted-foreground/50" />
-                              </div>
-                              <h4 className="text-base font-bold text-foreground">No Escalations Found</h4>
-                              <p className="text-sm text-muted-foreground mt-1">There are currently no escalations recorded.</p>
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
+            {showAddEscalationForm && (
+              <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
+                <p className="text-sm font-bold text-slate-900">{editingEscalationId ? "Edit Escalation" : "New Escalation"}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900 mb-1">Status *</p>
+                    <SearchableSelect options={[{ label: "Open", value: "Open" }, { label: "Closed", value: "Closed" }]} value={newEscalationStatus} onChange={(val) => setNewEscalationStatus(val)} placeholder="Status *" className="w-full h-11" />
                   </div>
+                  <label className="block">
+                    <span className="block text-xs font-bold text-slate-900 mb-1">Next Follow-up Date</span>
+                    <input
+                      type="date"
+                      value={newEscalationFollowUp}
+                      onChange={(e) => setNewEscalationFollowUp(e.target.value)}
+                      className="w-full h-11 border border-slate-200 rounded-xl px-3 bg-white text-sm font-medium text-slate-900 outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                  </label>
+                </div>
+                <label className="block">
+                  <span className="block text-xs font-bold text-slate-900 mb-1">What is the problem? *</span>
+                  <textarea value={newEscalationComments} onChange={(e) => setNewEscalationComments(e.target.value)} rows={3} className="w-full px-3 py-2 border border-slate-200 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-primary/20 text-sm bg-white text-slate-900" />
+                </label>
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowAddEscalationForm(false)} className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 transition-colors">
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveJobEscalation}
+                    className="min-h-9 py-1.5 px-4 text-sm rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
+                    disabled={!newEscalationComments.trim() || savingEscalation}
+                  >
+                    {savingEscalation && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                    {editingEscalationId ? "Save Changes" : "Save"}
+                  </button>
                 </div>
               </div>
-            </motion.div>
-          </>
+            )}
+
+            {escalations.length === 0 ? (
+              <div className="text-center py-8 border border-dashed border-slate-200 rounded-xl">
+                <AlertCircle className="w-6 h-6 mx-auto text-slate-400" aria-hidden="true" />
+                <p className="font-bold text-slate-900 mt-2">No escalations</p>
+                <p className="text-sm text-slate-900 mt-1">Nothing has been raised for this job.</p>
+              </div>
+            ) : (
+              <ul className="space-y-3" aria-label="Escalations for this job">
+                {escalations.map((esc) => (
+                  <li key={esc.id} className="p-4 rounded-xl border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={esc.status === "Open" ? "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border bg-red-50 text-red-700 border-red-200" : "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200"}>
+                        {esc.status}
+                      </span>
+                      <span className="text-xs text-slate-900">Follow up: {esc.followUpDt}</span>
+                    </div>
+                    <p className="text-sm text-slate-900 whitespace-pre-line break-words">{esc.comments}</p>
+                    <p className="text-xs text-slate-900">Raised by {esc.escalatedBy}{esc.escalatedDt ? ` on ${esc.escalatedDt}` : ""}</p>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingEscalationId(esc.id);
+                          setNewEscalationStatus(esc.status === "Closed" ? "Closed" : "Open");
+                          setNewEscalationFollowUp(esc.followUpDt && esc.followUpDt !== "—" ? esc.followUpDt : toLocalDateString(new Date()));
+                          setNewEscalationComments(esc.comments);
+                          setShowAddEscalationForm(true);
+                        }}
+                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 font-bold rounded-xl bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors"
+                      >
+                        <Edit className="w-3.5 h-3.5" aria-hidden="true" /> Edit
+                      </button>
+                      <ConfirmDeleteButton small label="Escalation" onConfirm={() => void handleDeleteJobEscalation(esc.id)} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
-      </AnimatePresence>
+      </SidePanel>
 
       <RoundPlanPanel job={roundsFor} onClose={() => setRoundsFor(null)} />
       <AgencyBriefPanel job={briefFor} onClose={() => setBriefFor(null)} />

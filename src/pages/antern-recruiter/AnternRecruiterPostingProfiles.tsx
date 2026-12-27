@@ -33,8 +33,11 @@ import {
   Sparkles,
   Loader2,
   CheckCircle2,
+  Search,
+  RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MoreMenu } from "../../components/MoreMenu";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import {
   appendAuditHistory,
@@ -165,6 +168,9 @@ export default function AnternRecruiterPostingProfiles() {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+  // Which stage of the bar is picked, and the search words.
+  const [stage, setStage] = useState<"all" | "applied" | "shortlisted">("all");
+  const [query, setQuery] = useState("");
 
   const loadData = async () => {
     setIsLoading(true);
@@ -262,8 +268,82 @@ export default function AnternRecruiterPostingProfiles() {
     return { related, applied, shortlisted };
   }, [profiles]);
 
-  const totalPages = Math.max(1, Math.ceil(profiles.length / itemsPerPage));
-  const paginatedProfiles = profiles.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const isApplied = (p: any) => p.status === "Pending" || p.status === "In Progress" || p.status === "Scheduled";
+  const isShortlisted = (p: any) => p.status === "Selected" || p.status === "Completed" || p.rating >= 4;
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return profiles.filter(
+      (p) =>
+        (stage === "all" || (stage === "applied" ? isApplied(p) : isShortlisted(p))) &&
+        (!q || [p.name, p.id, p.primarySkill, p.vendor, p.email].some((v) => String(v ?? "").toLowerCase().includes(q)))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profiles, stage, query]);
+  const isFiltered = stage !== "all" || query.trim() !== "";
+  const clearFilters = () => {
+    setStage("all");
+    setQuery("");
+    setCurrentPage(1);
+  };
+  const totalPages = Math.max(1, Math.ceil(shown.length / itemsPerPage));
+  const paginatedProfiles = shown.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  const openStatus = (p: any) => {
+    setSelectedStatusProfile(p);
+    setIsConfirmingStatusUpdate(false);
+    setStatusUpdateData({ status: p.status, nextFollowUp: "", comments: "" });
+    setStatusModalOpen(true);
+  };
+  const openSchedule = (p: any) => {
+    setSelectedScheduleProfile(p);
+    setIsRescheduling(false);
+    setIsConfirmingReschedule(false);
+    setRescheduleData({
+      date: p.interviewDate && p.interviewDate !== "Pending" ? p.interviewDate : toLocalDateString(new Date()),
+      time: TIME_SLOTS[0].label,
+      interviewerId: p.interviewerId || interviewers[0]?.id || "",
+      roundName: p.roundName || "Technical Round 1",
+      meetingLink: p.meetingUrl || "",
+      panelId: "",
+    });
+    setScheduleModalOpen(true);
+  };
+  const openQuestions = (p: any) =>
+    setQuestionsFor({
+      dbId: p.dbId,
+      name: p.name,
+      jobCode: p.jobCode,
+      primarySkill: p.primarySkill,
+      experience: `${p.experienceYears ?? p.experience} years`,
+      designation: p.designation || "",
+      roundName: p.roundName,
+      resumeUrl: p.resumeUrl,
+    });
+  const openDetails = (p: any) => {
+    setViewProfileModal(p);
+    recordProfileView({ candidate: p.dbId });
+  };
+  const rowMenu = (p: any) => (
+    <MoreMenu
+      small
+      up={false}
+      items={[
+        { label: "Schedule Interview", icon: Clock, onClick: () => openSchedule(p) },
+        { label: "Update Status", icon: RefreshCw, onClick: () => openStatus(p) },
+        { label: "Candidate Check", icon: Sparkles, onClick: () => { setTriageProfile(p); setTriageOpen(true); } },
+        { label: "Questions for This Candidate", icon: MessageSquare, onClick: () => openQuestions(p) },
+        { label: "Status History", icon: History, onClick: () => void handleOpenHistory(p) },
+        { label: "Download Resume", icon: FileText, onClick: () => void handleDownloadResume(null, p) },
+      ]}
+    />
+  );
+  const stars = (rating: number) => (
+    <span className="inline-flex items-center gap-0.5" aria-label={rating ? `Rated ${Math.round(rating)} of 5` : "Not rated yet"}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star key={star} aria-hidden="true" className={cn("w-4 h-4", star <= Math.round(rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
+      ))}
+    </span>
+  );
 
   const handleExport = () => {
     const headers = ["Candidate ID", "Name", "Email", "Mobile", "Vendor", "Interview Date", "Rating", "Status"];
@@ -347,8 +427,8 @@ export default function AnternRecruiterPostingProfiles() {
     }
   };
 
-  const handleDownloadResume = async (e: React.MouseEvent, profile: any) => {
-    e.preventDefault();
+  const handleDownloadResume = async (e: React.MouseEvent | null, profile: any) => {
+    e?.preventDefault();
     if (profile.resumeUrl && supabase) {
       const { data } = await supabase.storage.from("resumes").createSignedUrl(profile.resumeUrl, 300);
       if (data?.signedUrl) {
@@ -571,7 +651,7 @@ export default function AnternRecruiterPostingProfiles() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       {/* Header & CTAs */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
@@ -589,14 +669,15 @@ export default function AnternRecruiterPostingProfiles() {
           >
             Posting Profiles <span className="text-slate-900 font-normal text-lg">({id || "All"})</span>
           </motion.h1>
-          <p className="text-slate-900 mt-1 font-medium">
-            {postingMeta?.title ? `${postingMeta.title} — ` : ""}Manage sourced candidates, interviews, and escalations.
+          <p className="text-slate-900 mt-1 text-sm">
+            {postingMeta?.title ? `${postingMeta.title}: candidates, interviews and complaints.` : "Candidates, interviews and complaints for this job."}
           </p>
         </div>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleExport}
+            aria-label="Export CSV"
             className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
             <Download className="w-4 h-4 text-emerald-500" />
@@ -604,6 +685,7 @@ export default function AnternRecruiterPostingProfiles() {
           </button>
           <button
             onClick={() => void loadData()}
+            aria-label="Reload"
             className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
             <RefreshCw className={cn("w-4 h-4 text-blue-500", isLoading && "animate-spin")} />
@@ -611,6 +693,7 @@ export default function AnternRecruiterPostingProfiles() {
           </button>
           <button
             onClick={() => setSummaryModalOpen(true)}
+            aria-label="Summary"
             className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
           >
             <PieChart className="w-4 h-4 text-purple-500" />
@@ -618,6 +701,7 @@ export default function AnternRecruiterPostingProfiles() {
           </button>
           <button
             onClick={() => setAddCandidateModalOpen(true)}
+            aria-label="Add Candidate"
             className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-sm shadow-primary/20"
           >
             <UserPlus className="w-4 h-4" />
@@ -652,7 +736,6 @@ export default function AnternRecruiterPostingProfiles() {
           title: postingMeta?.title || "Requisition",
           counts: pipelineCounts,
           sampleCandidates: profiles.slice(0, 15).map((p) => ({
-            name: p.name,
             skill: p.primarySkill,
             status: p.status,
             rating: p.rating,
@@ -661,182 +744,141 @@ export default function AnternRecruiterPostingProfiles() {
         }}
       />
 
-      {/* Candidate Pipeline Flow */}
+      {/* Stage bar: picking a stage filters the list below */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col md:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-border/50 shadow-sm"
+        className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-border/50 shadow-sm"
       >
-        <div className="flex items-center w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
-          {[
-            { label: "Related Profiles", icon: Users, value: String(pipelineCounts.related), color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-200", path: "related" },
-            { label: "Applied Profiles", icon: FileCheck, value: String(pipelineCounts.applied), color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-200", path: "applied" },
-            { label: "Shortlisted Profiles", icon: Target, value: String(pipelineCounts.shortlisted), color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-200", path: "shortlisted" },
-          ].map((item, idx) => (
-            <div key={idx} className="flex items-center shrink-0">
+        <div className="flex flex-wrap items-stretch gap-2" role="group" aria-label="Show candidates by stage">
+          {([
+            { key: "all", label: "All Candidates", icon: Users, value: pipelineCounts.related },
+            { key: "applied", label: "Applied", icon: FileCheck, value: pipelineCounts.applied },
+            { key: "shortlisted", label: "Shortlisted", icon: Target, value: pipelineCounts.shortlisted },
+          ] as const).map((item, idx) => (
+            <div key={item.key} className="flex items-center shrink-0 gap-2">
+              {idx > 0 && <ChevronRight className="hidden sm:block w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />}
               <button
-                onClick={() => navigate(`/dashboard/antern-recruiter/postings/${id}/candidates/${item.path}`)}
-                className="flex flex-col items-center justify-center gap-1.5 group px-2 sm:px-4 cursor-pointer"
+                type="button"
+                aria-pressed={stage === item.key}
+                onClick={() => {
+                  setStage(item.key);
+                  setCurrentPage(1);
+                }}
+                className={cn(
+                  "flex items-center gap-3 px-4 py-2 rounded-xl border transition-colors text-left",
+                  stage === item.key ? "bg-blue-50 border-primary/40 text-brand-strong" : "bg-white border-slate-200 text-slate-900 hover:bg-slate-50"
+                )}
               >
-                <div className={cn(`w-12 h-12 rounded-full border border-transparent flex items-center justify-center ${item.bg} ${item.color} group-hover:${item.border} group-hover:scale-110 transition-all duration-300 shadow-sm`)}>
-                  <item.icon className="w-5 h-5" />
-                </div>
-                <div className="flex flex-col items-center">
-                  <span className="text-xl font-bold font-heading text-foreground leading-none group-hover:text-primary transition-colors">{item.value}</span>
-                  <span className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wider mt-1">{item.label}</span>
-                </div>
+                <item.icon className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span>
+                  <span className="block text-xl font-bold font-heading leading-none">{item.value}</span>
+                  <span className="block text-xs font-bold mt-1">{item.label}</span>
+                </span>
               </button>
             </div>
           ))}
         </div>
 
-        <div className="h-12 w-px bg-slate-200 hidden md:block mx-2" />
-
         <button
+          type="button"
           onClick={() => setShowEscalationModal(true)}
-          className="flex items-center justify-center gap-2 w-full md:w-auto min-h-9 py-1.5 px-4 rounded-xl bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 hover:border-rose-300 hover:shadow-md transition-all group shrink-0"
+          className="flex items-center justify-center gap-2 w-full md:w-auto min-h-9 py-1.5 px-4 text-sm rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors shrink-0 font-bold text-rose-700"
         >
-          <AlertCircle className="w-5 h-5 text-rose-500" />
-          <span className="font-bold text-sm tracking-wide text-rose-700">Escalations ({escalationHistory.length})</span>
+          <AlertCircle className="w-4 h-4" aria-hidden="true" />
+          Escalations ({escalationHistory.length})
         </button>
       </motion.div>
 
-      {/* Data Grid */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden"
-      >
-        {profiles.length === 0 ? (
-          <div className="py-16 text-center px-4">
-            <h3 className="text-lg font-bold text-slate-800 mb-1">
-              {isLoading ? "Loading Candidates..." : "No Profiles Found"}
-            </h3>
-            <p className="text-sm text-slate-900">No candidates are linked to {id || "this posting"} yet. Click &ldquo;Add Candidate&rdquo; to submit one.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
+      {/* Search */}
+      {profiles.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="relative flex-1 min-w-[220px] max-w-md">
+            <span className="sr-only">Search candidates</span>
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Search by name, ID, skill or vendor"
+              className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
+          {isFiltered && (
+            <button type="button" onClick={clearFilters} className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl font-bold bg-white border border-slate-200 text-slate-900 hover:bg-slate-50 transition-colors">
+              <RotateCcw className="w-4 h-4" aria-hidden="true" /> Clear Filters
+            </button>
+          )}
+          <p className="text-sm text-slate-900">{shown.length} of {profiles.length} candidates</p>
+        </div>
+      )}
+
+      {/* Candidate list: a table on wide screens, cards on smaller ones */}
+      {shown.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm py-14 text-center px-4">
+          <Users className="w-8 h-8 mx-auto text-slate-400" aria-hidden="true" />
+          <h3 className="text-lg font-bold text-slate-900 mt-2">
+            {isLoading ? "Loading Candidates..." : profiles.length ? "No candidates match" : "No candidates yet"}
+          </h3>
+          <p className="text-sm text-slate-900 mt-1">
+            {isLoading ? "" : profiles.length ? "Try another stage or search, or clear the filters." : `No candidates are linked to ${id || "this job"} yet. Add the first one.`}
+          </p>
+          {!isLoading && (
+            profiles.length ? (
+              <button type="button" onClick={clearFilters} className="mt-3 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl font-bold bg-white border border-slate-200 text-slate-900 hover:bg-slate-50 transition-colors">
+                <RotateCcw className="w-4 h-4" aria-hidden="true" /> Clear Filters
+              </button>
+            ) : (
+              <button type="button" onClick={() => setAddCandidateModalOpen(true)} className="mt-3 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl font-bold bg-primary text-white hover:bg-primary/90 transition-colors">
+                <UserPlus className="w-4 h-4" aria-hidden="true" /> Add Candidate
+              </button>
+            )
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="hidden lg:block bg-white rounded-2xl border border-slate-200 shadow-sm">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] uppercase text-slate-900">
-                  <th className="px-6 py-4 font-bold tracking-widest">Candidate Name</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Interview Date</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Vendor</th>
-                  <th className="px-6 py-4 font-bold tracking-widest text-center">Rating</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Status</th>
-                  <th className="px-6 py-4 font-bold tracking-widest text-right">Actions</th>
+                <tr className="border-b border-slate-100 bg-slate-50/50 text-xs text-slate-900">
+                  <th className="px-6 py-4 font-bold rounded-tl-2xl">Candidate</th>
+                  <th className="px-6 py-4 font-bold">Interview</th>
+                  <th className="px-6 py-4 font-bold">Vendor</th>
+                  <th className="px-6 py-4 font-bold">Rating</th>
+                  <th className="px-6 py-4 font-bold">Status</th>
+                  <th className="px-6 py-4 font-bold text-right rounded-tr-2xl">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedProfiles.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/50 transition-colors group">
+                  <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
                     <td className="px-6 py-4">
-                      <div className="font-bold text-slate-800">{p.name}</div>
-                      <div className="text-[11px] text-slate-900 mt-0.5">{p.id} • {p.primarySkill}</div>
+                      <div className="font-bold text-slate-900">{p.name}</div>
+                      <div className="text-xs text-slate-900 mt-0.5">{p.id} • {p.primarySkill}</div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1.5 text-slate-900 font-medium">
-                        <Calendar className="w-3.5 h-3.5 text-slate-900" />
+                        <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
                         {p.interviewDate}
                       </div>
                       <div className="text-xs text-slate-900 pl-5">{p.interviewTime}</div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="px-2.5 py-1 bg-slate-100 text-slate-900 font-medium rounded-md text-[11px]">
-                        {p.vendor}
-                      </span>
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-900 font-medium rounded-md text-xs">{p.vendor}</span>
+                    </td>
+                    <td className="px-6 py-4">{stars(p.rating)}</td>
+                    <td className="px-6 py-4">
+                      <span className={cn("px-2.5 py-1 rounded-md text-xs font-bold border", STATUS_COLORS[p.status] || "bg-slate-50 text-slate-900 border-slate-200")}>{p.status}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex items-center justify-center gap-0.5">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Star
-                            key={star}
-                            className={cn("w-4 h-4", star <= Math.round(p.rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")}
-                          />
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={cn("px-2.5 py-1 rounded-md text-[11px] font-bold border", STATUS_COLORS[p.status] || "bg-slate-50 text-slate-900 border-slate-200")}>
-                        {p.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => { setTriageProfile(p); setTriageOpen(true); }}
-                          className="p-1.5 text-purple-600 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
-                          title="Candidate check"
-                        >
-                          <Sparkles className="w-4 h-4" />
+                      <div className="flex items-center justify-end gap-2">
+                        <button type="button" onClick={() => openDetails(p)} aria-label={`Details for ${p.name}`} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-xl font-bold bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors">
+                          <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Details
                         </button>
-                        <button
-                          onClick={() =>
-                            setQuestionsFor({
-                              dbId: p.dbId,
-                              name: p.name,
-                              jobCode: p.jobCode,
-                              primarySkill: p.primarySkill,
-                              experience: `${p.experienceYears ?? p.experience} years`,
-                              designation: p.designation || "",
-                              roundName: p.roundName,
-                              resumeUrl: p.resumeUrl,
-                            })
-                          }
-                          className="p-1.5 text-brand-strong bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
-                          title="Questions for This Candidate"
-                        >
-                          <MessageSquare className="w-4 h-4" />
-                        </button>
-                        <button onClick={() => { setViewProfileModal(p); recordProfileView({ candidate: p.dbId }); }} className="p-1.5 text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors" title="View Profile">
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedStatusProfile(p);
-                            setIsConfirmingStatusUpdate(false);
-                            setStatusUpdateData({ status: p.status, nextFollowUp: "", comments: "" });
-                            setStatusModalOpen(true);
-                          }}
-                          className="p-1.5 text-amber-600 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors"
-                          title="Update Status"
-                        >
-                          <RefreshCw className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedScheduleProfile(p);
-                            setIsRescheduling(false);
-                            setIsConfirmingReschedule(false);
-                            setRescheduleData({
-                              date: p.interviewDate && p.interviewDate !== "Pending" ? p.interviewDate : toLocalDateString(new Date()),
-                              time: TIME_SLOTS[0].label,
-                              interviewerId: p.interviewerId || interviewers[0]?.id || "",
-                              roundName: p.roundName || "Technical Round 1",
-                              meetingLink: p.meetingUrl || "",
-                              panelId: "",
-                            });
-                            setScheduleModalOpen(true);
-                          }}
-                          className="p-1.5 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
-                          title="Schedule Interview"
-                        >
-                          <Clock className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => void handleOpenHistory(p)}
-                          className="p-1.5 text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-                          title="View History"
-                        >
-                          <History className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={(e) => void handleDownloadResume(e, p)}
-                          className="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
-                          title="Download Resume / Dossier"
-                        >
-                          <FileText className="w-4 h-4" />
-                        </button>
+                        {rowMenu(p)}
                       </div>
                     </td>
                   </tr>
@@ -844,21 +886,47 @@ export default function AnternRecruiterPostingProfiles() {
               </tbody>
             </table>
           </div>
-        )}
-      </motion.div>
 
-      {totalPages > 1 && profiles.length > 0 && (
-        <div className="flex items-center justify-between bg-white px-4 py-3 sm:px-6 rounded-2xl border border-slate-200 shadow-sm">
-          <p className="text-sm text-slate-900">
+          <ul className="lg:hidden space-y-3" aria-label="Candidates">
+            {paginatedProfiles.map((p) => (
+              <li key={p.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900 leading-tight">{p.name}</p>
+                    <p className="text-xs text-slate-900 mt-0.5">{p.id} • {p.primarySkill}</p>
+                  </div>
+                  <span className={cn("shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold border", STATUS_COLORS[p.status] || "bg-slate-50 text-slate-900 border-slate-200")}>{p.status}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-900">
+                  <span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5" aria-hidden="true" />{p.interviewDate} {p.interviewTime}</span>
+                  <span>{p.vendor}</span>
+                  {stars(p.rating)}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => openDetails(p)} aria-label={`Details for ${p.name}`} className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-xl font-bold bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors">
+                    <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Details
+                  </button>
+                  {rowMenu(p)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {totalPages > 1 && shown.length > 0 && (
+        <div className="flex items-center justify-center sm:justify-between gap-3 bg-white px-4 py-3 sm:px-6 rounded-2xl border border-slate-200 shadow-sm">
+          <p className="hidden sm:block text-sm text-slate-900">
             Showing <span className="font-medium text-slate-900">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
-            <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, profiles.length)}</span> of{" "}
-            <span className="font-medium text-slate-900">{profiles.length}</span> results
+            <span className="font-medium text-slate-900">{Math.min(currentPage * itemsPerPage, shown.length)}</span> of{" "}
+            <span className="font-medium text-slate-900">{shown.length}</span> candidates
           </p>
           <div className="flex gap-1">
-            <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className="p-1.5 rounded-lg border border-slate-200 text-slate-900 hover:bg-slate-50 disabled:opacity-50">
+            <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} aria-label="Previous Page" className="p-1.5 rounded-lg border border-slate-200 text-slate-900 hover:bg-slate-50 disabled:opacity-50">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="p-1.5 rounded-lg border border-slate-200 text-slate-900 hover:bg-slate-50 disabled:opacity-50">
+            <span className="text-sm text-slate-900 whitespace-nowrap self-center px-2">{currentPage} / {totalPages}</span>
+            <button onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} aria-label="Next Page" className="p-1.5 rounded-lg border border-slate-200 text-slate-900 hover:bg-slate-50 disabled:opacity-50">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -892,27 +960,27 @@ export default function AnternRecruiterPostingProfiles() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-900 uppercase">Email ID</label>
+                    <label className="text-xs font-bold text-slate-900">Email ID</label>
                     <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Mail className="w-4 h-4 text-slate-900" /> {viewProfileModal.email}</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-900 uppercase">Mobile Number</label>
+                    <label className="text-xs font-bold text-slate-900">Mobile Number</label>
                     <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Phone className="w-4 h-4 text-slate-900" /> {viewProfileModal.mobile}</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-900 uppercase">Created Date</label>
+                    <label className="text-xs font-bold text-slate-900">Created Date</label>
                     <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Calendar className="w-4 h-4 text-slate-900" /> {viewProfileModal.createdDate}</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-900 uppercase">Interview Date</label>
+                    <label className="text-xs font-bold text-slate-900">Interview Date</label>
                     <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><Clock className="w-4 h-4 text-slate-900" /> {viewProfileModal.interviewDate} ({viewProfileModal.interviewTime})</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-900 uppercase">Vendor</label>
+                    <label className="text-xs font-bold text-slate-900">Vendor</label>
                     <p className="flex items-center gap-2 text-sm font-medium text-slate-700"><User className="w-4 h-4 text-slate-900" /> {viewProfileModal.vendor}</p>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-900 uppercase">Rating</label>
+                    <label className="text-xs font-bold text-slate-900">Rating</label>
                     <div className="flex items-center gap-1">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <Star key={star} className={cn("w-4 h-4", star <= Math.round(viewProfileModal.rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
@@ -920,7 +988,7 @@ export default function AnternRecruiterPostingProfiles() {
                     </div>
                   </div>
                   <div className="space-y-1 sm:col-span-2">
-                    <label className="text-xs font-bold text-slate-900 uppercase">Meeting URL</label>
+                    <label className="text-xs font-bold text-slate-900">Meeting URL</label>
                     {viewProfileModal.meetingUrl ? (
                       <a href={viewProfileModal.meetingUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-bold text-primary hover:underline w-fit">
                         <LinkIcon className="w-4 h-4" /> {viewProfileModal.meetingUrl}
@@ -965,20 +1033,20 @@ export default function AnternRecruiterPostingProfiles() {
                   <div className="space-y-6">
                     <div className="grid grid-cols-2 gap-6">
                       <div>
-                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Interview Round</label>
+                        <label className="text-xs font-bold text-slate-900">Interview Round</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.roundName}</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Interviewer</label>
+                        <label className="text-xs font-bold text-slate-900">Interviewer</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewerName}</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Date & Time</label>
+                        <label className="text-xs font-bold text-slate-900">Date & Time</label>
                         <div className="mt-1.5 font-bold text-slate-700">{selectedScheduleProfile.interviewDate}</div>
                         <div className="text-sm text-slate-900">{selectedScheduleProfile.interviewTime}</div>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Candidate Rating</label>
+                        <label className="text-xs font-bold text-slate-900">Candidate Rating</label>
                         <div className="mt-1.5 flex items-center">
                           {[1, 2, 3, 4, 5].map((star) => (
                             <Star key={star} className={cn("w-3.5 h-3.5", star <= Math.round(selectedScheduleProfile.rating) ? "text-amber-400 fill-amber-400" : "text-slate-200")} />
@@ -987,7 +1055,7 @@ export default function AnternRecruiterPostingProfiles() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-900 uppercase tracking-widest">Meeting Link</label>
+                      <label className="text-xs font-bold text-slate-900">Meeting Link</label>
                       <div className="mt-1.5">
                         {selectedScheduleProfile.meetingUrl ? (
                           <a href={selectedScheduleProfile.meetingUrl} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-medium break-all">
@@ -1324,7 +1392,7 @@ export default function AnternRecruiterPostingProfiles() {
                         <div key={item.id} className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {item.date}</span>
-                            <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-lg bg-amber-100 text-amber-700">{item.status}</span>
+                            <span className="px-2.5 py-0.5 text-xs font-bold rounded-lg bg-amber-100 text-amber-700">{item.status}</span>
                           </div>
                           <p className="text-sm text-slate-700 font-medium">{item.comments}</p>
                         </div>
