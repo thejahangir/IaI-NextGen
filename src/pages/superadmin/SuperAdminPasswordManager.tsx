@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { ConfirmDeleteButton, useUndoDelete } from "../../components/UndoDelete";
 import { Search, RotateCcw, CheckCircle2, Shield, User, Mail, X, Trash2, AlertTriangle, LayoutGrid, List, ChevronLeft, ChevronRight, Send, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase } from "../../../lib/supabase";
@@ -16,12 +17,13 @@ type AccountItem = {
 };
 
 export default function SuperAdminPasswordManager() {
+  const [undoError, setUndoError] = useState("");
+  const { remove, isHidden, toast } = useUndoDelete(setUndoError);
   const { sendResetLink } = useAuth();
   const [data, setData] = useState<AccountItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [sentId, setSentId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"card" | "grid">("card");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
@@ -88,21 +90,25 @@ export default function SuperAdminPasswordManager() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!deleteConfirmId) return;
-    setActionError(null);
-    if (supabase) {
-      const { error } = await supabase.from("accounts").delete().eq("id", deleteConfirmId);
-      if (error) return;
-    }
-    setData((prev) => prev.filter((item) => item.id !== deleteConfirmId));
-    setDeleteConfirmId(null);
-  };
+  // Delete at once, with a few seconds to undo.
+  const deleteRow = (row: any) =>
+    remove(row.id, row.name || "this item", async () => {
+      if (!supabase) return false;
+      const { error } = await supabase.from("accounts").delete().eq("id", row.id);
+      if (error) return false;
+      setData((prev) => prev.filter((x) => x.id !== row.id));
+      return true;
+    });
 
   const handleSearch = () => {
     setAppliedFilters(filters);
     setCurrentPage(1);
   };
+  // The list updates as soon as a filter changes.
+  useEffect(() => {
+    handleSearch();
+  }, [filters]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const handleReset = () => {
     setFilters({
@@ -125,7 +131,7 @@ export default function SuperAdminPasswordManager() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Password Management</h2>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Reset Passwords</h1>
           <p className="text-muted-foreground mt-1">View and manage user passwords securely.</p>
         </div>
         <div className="flex items-center p-1 bg-secondary rounded-xl border border-border/50">
@@ -251,7 +257,7 @@ export default function SuperAdminPasswordManager() {
                 value={filters.emailId}
                 onChange={(e) => setFilters({ ...filters, emailId: e.target.value })}
                 className="w-full h-10 pl-9 pr-8 bg-secondary/40 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-slate-400/60 hover:border-primary/40 text-foreground"
-                placeholder="Email Id"
+                placeholder="Email"
               />
               <AnimatePresence>
                 {filters.emailId && (
@@ -270,19 +276,14 @@ export default function SuperAdminPasswordManager() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0 w-full xl:w-auto justify-end">
-            <button 
-              onClick={handleReset}
-              className="w-9 h-9 flex items-center justify-center bg-transparent text-muted-foreground hover:text-foreground rounded-xl transition-all hover:bg-secondary active:scale-95"
-              title="Reset Filters"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-            <button 
-              onClick={handleSearch}
-              className="min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95"
-            >
-              Search
-            </button>
+            {(filters.role || filters.nameLike || filters.emailId) && <button
+            type="button"
+            onClick={handleReset}
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors shrink-0"
+          >
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Clear Filters
+          </button>}
           </div>
         </div>
       </motion.div>
@@ -310,7 +311,7 @@ export default function SuperAdminPasswordManager() {
           <div className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all duration-300">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-              <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+              <thead className="text-xs text-muted-foreground bg-secondary/50 border-b border-border/50">
                 <tr>
                   <th className="px-6 py-4 font-bold tracking-widest">Unique ID</th>
                   <th className="px-6 py-4 font-bold tracking-widest">Name</th>
@@ -320,7 +321,7 @@ export default function SuperAdminPasswordManager() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {paginatedData.map((item) => (
+                {paginatedData.filter((x) => !isHidden(x.id)).map((item) => (
                   <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
                     <td className="px-6 py-4 font-semibold text-foreground whitespace-nowrap">
                       {item.shortId}
@@ -354,13 +355,7 @@ export default function SuperAdminPasswordManager() {
                       </div>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => setDeleteConfirmId(item.id)}
-                        className="p-1.5 rounded-lg text-red-500/70 hover:text-red-500 hover:bg-red-500/10 transition-all"
-                        title="Delete User"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <ConfirmDeleteButton small label={item.name || "this item"} onConfirm={() => deleteRow(item)} />
                     </td>
                   </tr>
                 ))}
@@ -370,7 +365,7 @@ export default function SuperAdminPasswordManager() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {paginatedData.map((item) => (
+            {paginatedData.filter((x) => !isHidden(x.id)).map((item) => (
               <motion.div 
                 key={item.id}
                 layout
@@ -389,18 +384,12 @@ export default function SuperAdminPasswordManager() {
                       <p className="text-xs font-medium text-muted-foreground">{item.email}</p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => setDeleteConfirmId(item.id)}
-                    className="p-1.5 rounded-lg text-red-500/70 hover:text-red-500 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100"
-                    title="Delete User"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <ConfirmDeleteButton small label={item.name || "this item"} onConfirm={() => deleteRow(item)} />
                 </div>
                 
                 <div className="flex items-center justify-between mt-auto">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{item.shortId}</span>
+                    <span className="text-[10px] font-bold text-muted-foreground">{item.shortId}</span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border bg-secondary border-border/50 w-fit">
                       {item.role}
                     </span>
@@ -521,45 +510,12 @@ export default function SuperAdminPasswordManager() {
         </motion.div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {deleteConfirmId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
-            >
-              <div className="p-6">
-                <div className="flex items-center gap-4 mb-2">
-                  <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-6 h-6 text-red-600" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground">Delete Password Record</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Are you sure you want to delete this record? This action cannot be undone.
-                </p>
-              </div>
-              <div className="p-4 bg-secondary/50 flex justify-end gap-3 border-t border-border/50">
-                <button
-                  onClick={() => setDeleteConfirmId(null)}
-                  className="px-4 py-2 text-sm font-medium text-foreground bg-white border border-border/50 rounded-xl hover:bg-secondary transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-red-600 rounded-xl shadow-sm shadow-red-600/20 hover:bg-red-700 transition-colors"
-                >
-                  Delete
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {undoError && (
+        <div role="alert" className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[130] bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium px-4 py-2 rounded-xl shadow">
+          {undoError}
+        </div>
+      )}
+      {toast}
     </div>
   );
 }

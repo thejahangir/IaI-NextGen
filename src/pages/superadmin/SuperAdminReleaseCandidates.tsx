@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Copy, CheckCircle2, Eye, UserMinus, AlertTriangle, X, Star, Loader2, Sparkles } from "lucide-react";
+import { Search, RotateCcw, Copy, CheckCircle2, Eye, UserMinus, AlertTriangle, X, Star, Loader2, Sparkles, Building2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
+import { appendAuditHistory } from "../../lib/portalData";
 import { AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
 type ReleaseCandidateItem = {
@@ -26,12 +27,15 @@ export default function SuperAdminReleaseCandidates() {
   const [loading, setLoading] = useState(true);
   const [filterCompany, setFilterCompany] = useState("");
   const [filterSkill, setFilterSkill] = useState("");
-  
+  const [search, setSearch] = useState("");
+
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  
-  // Modals state
   const [viewCandidate, setViewCandidate] = useState<ReleaseCandidateItem | null>(null);
-  const [releaseCandidate, setReleaseCandidate] = useState<ReleaseCandidateItem | null>(null);
+  // The candidate whose "are you sure?" is showing in place.
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [releasing, setReleasing] = useState(false);
+  const [releaseError, setReleaseError] = useState("");
+  const [released, setReleased] = useState("");
   const [triageCandidate, setTriageCandidate] = useState<ReleaseCandidateItem | null>(null);
   const [triageOpen, setTriageOpen] = useState(false);
 
@@ -102,356 +106,357 @@ export default function SuperAdminReleaseCandidates() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const filteredData = data.filter(item => {
-    const matchCompany = filterCompany ? item.company === filterCompany : true;
-    const matchSkill = filterSkill 
-      ? item.skills.toLowerCase().includes(filterSkill.toLowerCase())
-      : true;
-    return matchCompany && matchSkill;
-  });
+  const filteredData = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return data.filter((item) => {
+      const matchCompany = filterCompany ? item.company === filterCompany : true;
+      const matchSkill = filterSkill ? item.skills.toLowerCase().includes(filterSkill.toLowerCase()) : true;
+      const matchSearch = !q || item.name.toLowerCase().includes(q) || item.email.toLowerCase().includes(q) || item.jobCode.toLowerCase().includes(q);
+      return matchCompany && matchSkill && matchSearch;
+    });
+  }, [data, filterCompany, filterSkill, search]);
 
-  const handleSearch = () => {
-    // Filtering is live on state
-  };
-
+  const hasFilters = !!(filterCompany || filterSkill || search);
   const handleReset = () => {
     setFilterCompany("");
     setFilterSkill("");
+    setSearch("");
   };
 
-  const confirmRelease = async () => {
-    if (releaseCandidate) {
-      if (supabase) {
-        const { error } = await supabase
-          .from("candidates")
-          .update({ company_id: null, status: "active" })
-          .eq("id", releaseCandidate.id);
-        if (error) return;
-        await loadAssignedCandidates();
-      } else {
-        setData(prev => prev.filter(c => c.id !== releaseCandidate.id));
-      }
-      setReleaseCandidate(null);
-      if (viewCandidate?.id === releaseCandidate.id) {
-        setViewCandidate(null);
-      }
-    }
+  const askRelease = (item: ReleaseCandidateItem) => {
+    setConfirmingId(item.id);
+    setReleaseError("");
+    setReleased("");
   };
+
+  const confirmRelease = async (item: ReleaseCandidateItem) => {
+    if (!supabase) return;
+    setReleasing(true);
+    setReleaseError("");
+    const { error } = await supabase.from("candidates").update({ company_id: null, status: "active" }).eq("id", item.id);
+    if (error) {
+      setReleasing(false);
+      setReleaseError(`${item.name} was not released. Please try again.`);
+      return;
+    }
+    await appendAuditHistory({
+      entityType: "candidate",
+      entityId: item.id,
+      statusLabel: "Released from Company",
+      notes: `Released from ${item.companyName} (${item.jobCode}). Back in the open pool.`,
+      actorName: "SuperAdmin",
+    });
+    setReleasing(false);
+    setConfirmingId(null);
+    if (viewCandidate?.id === item.id) setViewCandidate(null);
+    setReleased(`${item.name} is released from ${item.companyName} and can be offered to other companies.`);
+    await loadAssignedCandidates();
+  };
+
+  const smallBtn = "min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl font-bold transition-colors whitespace-nowrap disabled:opacity-60";
+
+  const confirmBox = (item: ReleaseCandidateItem) => (
+    <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 space-y-2 text-left" role="group" aria-label={`Confirm release of ${item.name}`}>
+      <p className="text-xs text-foreground">
+        Release <span className="font-bold">{item.name}</span> from {item.companyName}? They go back to the open pool.
+      </p>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={() => setConfirmingId(null)} className={`${smallBtn} bg-white border border-border text-foreground hover:bg-secondary`}>
+          Cancel
+        </button>
+        <button type="button" disabled={releasing} onClick={() => confirmRelease(item)} className={`${smallBtn} bg-rose-600 hover:bg-rose-700 text-white`}>
+          {releasing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+          Confirm Release
+        </button>
+      </div>
+    </div>
+  );
+
+  const rowButtons = (item: ReleaseCandidateItem) =>
+    confirmingId === item.id ? (
+      confirmBox(item)
+    ) : (
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onClick={() => setViewCandidate(item)} className={`${smallBtn} bg-primary text-white hover:bg-primary/90`}>
+          <Eye className="w-3.5 h-3.5" />
+          Details
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setTriageCandidate(item);
+            setTriageOpen(true);
+          }}
+          className={`${smallBtn} bg-blue-50 hover:bg-blue-100 text-brand-strong`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          Quick Check
+        </button>
+        <button type="button" onClick={() => askRelease(item)} className={`${smallBtn} bg-rose-50 hover:bg-rose-100 text-rose-700`}>
+          <UserMinus className="w-3.5 h-3.5" />
+          Release
+        </button>
+      </div>
+    );
+
+  const ratingText = (item: ReleaseCandidateItem) =>
+    item.rating > 0 ? (
+      <span className="inline-flex items-center gap-1 text-sm font-bold text-foreground whitespace-nowrap">
+        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+        {item.rating} / 5
+      </span>
+    ) : (
+      <span className="text-xs text-muted-foreground whitespace-nowrap">Not rated yet</span>
+    );
+
+  const copyButton = (text: string, id: string, label: string) => (
+    <button
+      type="button"
+      onClick={() => handleCopy(text, id)}
+      className={`w-7 h-7 inline-flex items-center justify-center rounded-lg transition-colors ${
+        copiedId === id ? "bg-emerald-100 text-emerald-600" : "bg-primary/10 text-primary hover:bg-primary hover:text-white"
+      }`}
+      title={label}
+      aria-label={label}
+    >
+      {copiedId === id ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+    </button>
+  );
 
   return (
-    <div className="space-y-8 relative pb-10">
-      {/* Header Section */}
+    <div className="space-y-6 relative w-full">
       <div>
-        <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Release Candidates</h2>
-        <p className="text-muted-foreground mt-1">Manage and release candidates back to the available pool.</p>
+        <h1 className="text-2xl font-bold font-heading text-foreground">Release Candidates</h1>
+        <p className="text-muted-foreground mt-1">Take a candidate off a company so they can be offered to other companies.</p>
       </div>
 
-      {/* Filter Bar */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-white/80 backdrop-blur-xl p-4 rounded-3xl shadow-sm border border-border/50 flex flex-col md:flex-row items-center justify-between gap-4 relative z-10"
-      >
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-          <SearchableSelect
-            options={companies}
-            value={filterCompany}
-            onChange={(val) => setFilterCompany(val)}
-            placeholder="Company"
-            className="w-full sm:w-[200px] h-[48px] rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
-          />
-          <SearchableSelect
-            options={skills}
-            value={filterSkill}
-            onChange={(val) => setFilterSkill(val)}
-            placeholder="Primary Skills"
-            className="w-full sm:w-[200px] h-[48px] rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 flex flex-col md:flex-row md:items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, email or job code"
+            aria-label="Search"
+            className="w-full h-11 pl-10 pr-4 bg-secondary/30 border border-border/60 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           />
         </div>
-
-        <div className="flex items-center gap-3 w-full md:w-auto justify-end shrink-0 border-t md:border-t-0 md:border-l border-border/50 pt-4 md:pt-0 md:pl-5">
-          <button 
-            onClick={handleSearch}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
-          >
-            <Search className="w-4 h-4" />
-            Search
-          </button>
-          <button 
+        <SearchableSelect
+          options={[{ label: "All Companies", value: "" }, ...companies]}
+          value={filterCompany}
+          onChange={setFilterCompany}
+          placeholder="All Companies"
+          className="w-full md:w-[220px] h-11"
+        />
+        <SearchableSelect
+          options={[{ label: "All Skills", value: "" }, ...skills]}
+          value={filterSkill}
+          onChange={setFilterSkill}
+          placeholder="All Skills"
+          className="w-full md:w-[200px] h-11"
+        />
+        {hasFilters && (
+          <button
+            type="button"
             onClick={handleReset}
-            className="flex items-center justify-center gap-2 h-[48px] px-5 bg-secondary text-muted-foreground hover:text-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all shrink-0 active:scale-95"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors shrink-0"
           >
-            <RotateCcw className="w-4 h-4" />
-            Reset
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Clear Filters
           </button>
-        </div>
-      </motion.div>
+        )}
+      </div>
 
-      {/* Grid View */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="bg-white rounded-3xl border border-border/50 shadow-sm overflow-hidden"
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider bg-secondary/50 border-b border-border/50">
-              <tr>
-                <th className="px-6 py-4 rounded-tl-3xl">Candidate Info</th>
-                <th className="px-6 py-4 hidden md:table-cell">Contact</th>
-                <th className="px-6 py-4 hidden lg:table-cell">Primary Skills</th>
-                <th className="px-6 py-4">Rating</th>
-                <th className="px-6 py-4 text-right rounded-tr-3xl">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              <AnimatePresence>
+      {releaseError && (
+        <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          {releaseError}
+        </div>
+      )}
+      {released && (
+        <div role="status" className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          {released}
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl border border-border/50 shadow-sm">
+        {loading ? (
+          <div className="p-12 flex flex-col items-center justify-center text-center gap-3">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground font-medium">Loading candidates with companies...</p>
+          </div>
+        ) : filteredData.length === 0 ? (
+          <div className="p-12 flex flex-col items-center justify-center text-center">
+            <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
+              <Search className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <h3 className="text-lg font-bold text-foreground">No candidates here</h3>
+            <p className="text-muted-foreground mt-1">{hasFilters ? "Try clearing the filters." : "No candidate is linked to a company right now."}</p>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Clear Filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <ul aria-label="Candidates" className="lg:hidden divide-y divide-border/50">
+              {filteredData.map((item) => (
+                <li key={item.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground truncate">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">{item.skills} • {item.jobCode}</p>
+                    </div>
+                    {ratingText(item)}
+                  </div>
+                  <p className="text-xs text-foreground flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+                    {item.companyName}
+                  </p>
+                  <div className="pt-1">{rowButtons(item)}</div>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden lg:table w-full text-sm text-left">
+              <thead className="text-[11px] font-bold text-muted-foreground bg-secondary/50 border-b border-border/50">
+                <tr>
+                  <th className="px-5 py-4">Candidate</th>
+                  <th className="px-5 py-4">Company and Job</th>
+                  <th className="px-5 py-4">Primary Skill</th>
+                  <th className="px-5 py-4">Rating</th>
+                  <th className="px-5 py-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
                 {filteredData.map((item) => (
-                  <motion.tr 
-                    key={item.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-                    className="hover:bg-primary/5 transition-colors group"
-                  >
-                    {/* Candidate Info */}
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col">
-                        <span className="font-bold text-foreground text-base">{item.name}</span>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
-                            {item.uniqueId}
-                          </span>
-                          <button 
-                            onClick={() => handleCopy(item.uniqueId, `id-${item.id}`)}
-                            className={`p-1.5 rounded-lg transition-all ${
-                              copiedId === `id-${item.id}`
-                                ? 'bg-emerald-100 text-emerald-600' 
-                                : 'bg-primary/10 text-primary hover:bg-primary hover:text-white opacity-0 group-hover:opacity-100 focus:opacity-100'
-                            }`}
-                            title="Copy ID"
-                          >
-                            {copiedId === `id-${item.id}` ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </div>
+                  <tr key={item.id} className="hover:bg-primary/5 transition-colors align-top">
+                    <td className="px-5 py-4">
+                      <p className="font-bold text-foreground">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">{item.email}</p>
                     </td>
-
-                    {/* Contact (Hidden on mobile) */}
-                    <td className="px-6 py-4 hidden md:table-cell">
-                      <div className="flex flex-col gap-1">
-                        <span className="text-muted-foreground">{item.email}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">{item.mobile}</span>
-                          <button 
-                            onClick={() => handleCopy(item.mobile, `mobile-${item.id}`)}
-                            className={`p-1.5 rounded-lg transition-all ${
-                              copiedId === `mobile-${item.id}`
-                                ? 'bg-emerald-100 text-emerald-600' 
-                                : 'bg-primary/10 text-primary hover:bg-primary hover:text-white opacity-0 group-hover:opacity-100 focus:opacity-100'
-                            }`}
-                            title="Copy Mobile"
-                          >
-                            {copiedId === `mobile-${item.id}` ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </div>
+                    <td className="px-5 py-4">
+                      <p className="text-foreground">{item.companyName}</p>
+                      <p className="text-xs text-muted-foreground">{item.jobCode}</p>
                     </td>
-
-                    {/* Skills (Hidden on small screens) */}
-                    <td className="px-6 py-4 hidden lg:table-cell">
-                      <div className="flex flex-wrap gap-1">
-                        {item.skills.split(',').map((skill, i) => (
-                          <span key={i} className="inline-flex px-2.5 py-1 rounded-lg text-xs font-medium bg-secondary text-foreground border border-border/50">
-                            {skill.trim()}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-
-                    {/* Rating */}
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-1.5 bg-amber-50 text-amber-700 w-fit px-2.5 py-1 rounded-lg border border-amber-200/50">
-                        <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-                        <span className="font-bold">{item.rating}</span>
-                      </div>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => { setTriageCandidate(item); setTriageOpen(true); }}
-                          className="p-2 text-brand-strong bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors"
-                          title="Release Check"
-                        >
-                          <Sparkles className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => setViewCandidate(item)}
-                          className="p-2 text-foreground bg-secondary hover:bg-black/5 rounded-xl transition-colors"
-                          title="View Details"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => setReleaseCandidate(item)}
-                          className="p-2 text-destructive bg-destructive/10 hover:bg-destructive/20 rounded-xl transition-colors"
-                          title="Release Candidate"
-                        >
-                          <UserMinus className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </motion.tr>
+                    <td className="px-5 py-4 text-foreground">{item.skills}</td>
+                    <td className="px-5 py-4">{ratingText(item)}</td>
+                    <td className="px-5 py-4 text-right w-[22rem]">{rowButtons(item)}</td>
+                  </tr>
                 ))}
-              </AnimatePresence>
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </>
+        )}
+      </div>
 
-          {loading && (
-            <div className="p-12 flex flex-col items-center justify-center text-center gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground font-medium">Loading assigned candidates...</p>
-            </div>
-          )}
-
-          {!loading && filteredData.length === 0 && (
-            <div className="p-12 flex flex-col items-center justify-center text-center">
-              <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
-                <Search className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-lg font-bold text-foreground">No candidates found</h3>
-              <p className="text-muted-foreground mt-1">Try adjusting your search filters.</p>
-            </div>
-          )}
-        </div>
-      </motion.div>
-
-      {/* View Modal */}
+      {/* Details panel */}
       <AnimatePresence>
         {viewCandidate && (
           <>
-            <motion.div 
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
               onClick={() => setViewCandidate(null)}
             />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-3xl shadow-2xl z-[101] overflow-hidden border border-border/50"
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Candidate Details"
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
-              <div className="px-6 py-5 border-b border-border/50 flex justify-between items-center bg-secondary/30">
+              <div className="px-6 py-5 border-b border-border/50 flex justify-between items-center">
                 <h3 className="text-xl font-bold font-heading text-foreground">Candidate Details</h3>
-                <button onClick={() => setViewCandidate(null)} className="p-2 rounded-xl hover:bg-white text-muted-foreground transition-colors shadow-sm border border-transparent hover:border-border/50">
+                <button
+                  type="button"
+                  onClick={() => setViewCandidate(null)}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  aria-label="Close"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="p-6 space-y-6">
-                <div className="flex items-center gap-4 border-b border-border/50 pb-6">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-2xl font-black text-primary border border-primary/20">
-                    {viewCandidate.name.charAt(0)}
-                  </div>
-                  <div>
+              <div>
+                <div className="p-6 space-y-6">
+                  <div className="border-b border-border/50 pb-5">
                     <h4 className="text-2xl font-bold text-foreground">{viewCandidate.name}</h4>
                     <p className="text-muted-foreground font-medium flex items-center gap-2 mt-1">
                       ID: <span className="text-foreground">{viewCandidate.uniqueId}</span>
+                      {copyButton(viewCandidate.uniqueId, `id-${viewCandidate.id}`, "Copy ID")}
                     </p>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-y-6 gap-x-4">
-                  <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Email ID</p>
-                    <p className="text-sm font-medium text-foreground">{viewCandidate.email}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Mobile Number</p>
-                    <p className="text-sm font-medium text-foreground">{viewCandidate.mobile}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Primary Skills</p>
-                    <p className="text-sm font-medium text-foreground">{viewCandidate.skills}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Job Code</p>
-                    <p className="text-sm font-medium text-foreground bg-secondary w-fit px-2 py-0.5 rounded-md">{viewCandidate.jobCode}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Interview Date</p>
-                    <p className="text-sm font-medium text-foreground">{viewCandidate.interviewDate}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1">Rating</p>
-                    <div className="flex items-center gap-1 text-sm font-bold text-amber-600">
-                      <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-                      {viewCandidate.rating} / 5
+                  <div className="grid grid-cols-2 gap-y-6 gap-x-4">
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground mb-1">Email ID</p>
+                      <p className="text-sm font-medium text-foreground break-all">{viewCandidate.email}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground mb-1">Mobile Number</p>
+                      <p className="text-sm font-medium text-foreground flex items-center gap-2">
+                        {viewCandidate.mobile}
+                        {copyButton(viewCandidate.mobile, `mobile-${viewCandidate.id}`, "Copy Mobile")}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground mb-1">Company</p>
+                      <p className="text-sm font-medium text-foreground">{viewCandidate.companyName}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground mb-1">Job Code</p>
+                      <p className="text-sm font-medium text-foreground">{viewCandidate.jobCode}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground mb-1">Primary Skill</p>
+                      <p className="text-sm font-medium text-foreground">{viewCandidate.skills}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground mb-1">Interview Date</p>
+                      <p className="text-sm font-medium text-foreground">{viewCandidate.interviewDate}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground mb-1">Rating</p>
+                      {ratingText(viewCandidate)}
                     </div>
                   </div>
                 </div>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50">
-                <button 
-                  onClick={() => setViewCandidate(null)}
-                  className="px-5 py-2.5 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
-                >
-                  Close
-                </button>
-                <button 
-                  onClick={() => setReleaseCandidate(viewCandidate)}
-                  className="px-5 py-2.5 text-sm font-bold text-destructive bg-destructive/10 hover:bg-destructive/20 rounded-xl transition-colors flex items-center gap-2"
-                >
-                  <UserMinus className="w-4 h-4" />
-                  Release Candidate
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
-      {/* Release Confirmation Prompt */}
-      <AnimatePresence>
-        {releaseCandidate && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110]"
-              onClick={() => setReleaseCandidate(null)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm bg-white rounded-3xl shadow-2xl z-[111] overflow-hidden border border-border/50"
-            >
-              <div className="p-6 text-center">
-                <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4 border border-destructive/20">
-                  <AlertTriangle className="w-8 h-8 text-destructive" />
+                <div className="px-6 py-4 border-t border-border/50 bg-white">
+                  {confirmingId === viewCandidate.id ? (
+                    confirmBox(viewCandidate)
+                  ) : (
+                    <div className="flex justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setViewCandidate(null)}
+                        className="min-h-9 py-1.5 px-4 text-sm font-bold text-foreground bg-white border border-border hover:bg-secondary rounded-xl transition-colors"
+                      >
+                        Close
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => askRelease(viewCandidate)}
+                        className="min-h-9 py-1.5 px-4 text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors flex items-center gap-2"
+                      >
+                        <UserMinus className="w-4 h-4" />
+                        Release
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <h3 className="text-xl font-bold font-heading text-foreground mb-2">Confirm Release</h3>
-                <p className="text-muted-foreground text-sm">
-                  Are you sure you want to release <span className="font-bold text-foreground">{releaseCandidate.name}</span>? This action cannot be undone.
-                </p>
-              </div>
-              <div className="bg-secondary/50 p-4 flex gap-3 border-t border-border/50">
-                <button 
-                  onClick={() => setReleaseCandidate(null)}
-                  className="flex-1 py-2.5 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={confirmRelease}
-                  className="flex-1 py-2.5 text-sm font-bold text-white bg-destructive hover:bg-destructive/90 rounded-xl shadow-md transition-colors"
-                >
-                  Confirm Release
-                </button>
               </div>
             </motion.div>
           </>
@@ -475,12 +480,14 @@ export default function SuperAdminReleaseCandidates() {
             : null
         }
         subjectLabel={triageCandidate ? `${triageCandidate.name} (${triageCandidate.companyName})` : ""}
-        actionLabel="Proceed to Release"
+        actionLabel="Release This Candidate"
         onApplyAction={() => {
-          if (triageCandidate) setReleaseCandidate(triageCandidate);
+          if (triageCandidate) {
+            setTriageOpen(false);
+            askRelease(triageCandidate);
+          }
         }}
       />
     </div>
   );
 }
-

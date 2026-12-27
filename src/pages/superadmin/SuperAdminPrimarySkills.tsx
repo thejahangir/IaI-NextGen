@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Pencil, Plus, RotateCcw, X, Code2, Trash2, AlertTriangle, Search, Loader2, Sparkles } from "lucide-react";
+import { ConfirmDeleteButton, useUndoDelete } from "../../components/UndoDelete";
+import { Pencil, Plus, RotateCcw, RotateCw, X, Code2, Search, Loader2, Sparkles, Check } from "lucide-react";
 import { supabase, type SkillCategory, type SkillRow } from "../../../lib/supabase";
 import { AdminTaxonomyPanel } from "../../components/SuperAdminAIComponents";
 
@@ -15,14 +16,21 @@ const SKILL_CATEGORIES: SkillCategory[] = [
 ];
 
 export default function SuperAdminPrimarySkills() {
+  const [undoError, setUndoError] = useState("");
+  const { remove, isHidden, toast } = useUndoDelete(setUndoError);
   const [data, setData] = useState<SkillRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<SkillRow | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [aiOpen, setAiOpen] = useState(false);
+  const [tab, setTab] = useState<string>("All");
+  const [saveError, setSaveError] = useState("");
+  const [usage, setUsage] = useState<Record<string, { candidates: number; interviewers: number; topics: number }>>({});
+  const [renameId, setRenameId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState("");
+  const [renameError, setRenameError] = useState("");
   
   const [form, setForm] = useState<{ name: string; category: SkillCategory; description: string }>({
     name: "",
@@ -37,13 +45,25 @@ export default function SuperAdminPrimarySkills() {
       return;
     }
     setLoading(true);
-    const { data: rows, error } = await supabase
-      .from("skills")
-      .select("id, name, category, description, created_at")
-      .order("name", { ascending: true });
-    if (!error && rows) {
-      setData(rows as SkillRow[]);
+    const [skillRes, candRes, intRes, topicRes] = await Promise.all([
+      supabase.from("skills").select("id, name, category, description, created_at").order("name", { ascending: true }),
+      supabase.from("candidates").select("primary_skill_id"),
+      supabase.from("interviewers").select("primary_skill_id"),
+      supabase.from("secondary_skills").select("primary_skill_id"),
+    ]);
+    if (!skillRes.error && skillRes.data) {
+      setData(skillRes.data as SkillRow[]);
     }
+    const counts: Record<string, { candidates: number; interviewers: number; topics: number }> = {};
+    const bump = (id: string | null | undefined, key: "candidates" | "interviewers" | "topics") => {
+      if (!id) return;
+      counts[id] = counts[id] ?? { candidates: 0, interviewers: 0, topics: 0 };
+      counts[id][key] += 1;
+    };
+    (candRes.data ?? []).forEach((r: any) => bump(r.primary_skill_id, "candidates"));
+    (intRes.data ?? []).forEach((r: any) => bump(r.primary_skill_id, "interviewers"));
+    (topicRes.data ?? []).forEach((r: any) => bump(r.primary_skill_id, "topics"));
+    setUsage(counts);
     setLoading(false);
   };
 
@@ -51,11 +71,54 @@ export default function SuperAdminPrimarySkills() {
     loadSkills();
   }, []);
 
-  const filteredData = data.filter(item => 
-    item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+  const searched = data.filter(item =>
+    item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (item.description ?? "").toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const filteredData = tab === "All" ? searched : searched.filter((s) => s.category === tab);
+  const tabs = ["All", ...SKILL_CATEGORIES.filter((c) => data.some((d) => d.category === c))];
+  const hasFilters = !!(searchTerm || tab !== "All");
+  const clearFilters = () => {
+    setSearchTerm("");
+    setTab("All");
+  };
+
+  const sameSkill = (name: string, exceptId?: string) =>
+    data.find((s) => s.id !== exceptId && s.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const formDuplicate = form.name.trim() ? sameSkill(form.name, showEditModal ? selectedSkill?.id : undefined) : undefined;
+
+  const usageText = (id: string) => {
+    const u = usage[id];
+    const parts = u
+      ? [
+          u.candidates && `${u.candidates} ${u.candidates === 1 ? "candidate" : "candidates"}`,
+          u.interviewers && `${u.interviewers} ${u.interviewers === 1 ? "interviewer" : "interviewers"}`,
+          u.topics && `${u.topics} ${u.topics === 1 ? "topic" : "topics"}`,
+        ].filter(Boolean)
+      : [];
+    return parts.length ? parts.join(" • ") : "Not used yet";
+  };
+
+  const saveRename = async (item: SkillRow) => {
+    const name = renameText.trim();
+    if (!name || name === item.name) {
+      setRenameId(null);
+      return;
+    }
+    if (sameSkill(name, item.id)) {
+      setRenameError("This skill is already in the list.");
+      return;
+    }
+    if (!supabase) return;
+    const { error } = await supabase.from("skills").update({ name }).eq("id", item.id);
+    if (error) {
+      setRenameError("Could not save the new name. Please try again.");
+      return;
+    }
+    setRenameId(null);
+    await loadSkills();
+  };
 
   const handleReload = () => {
     loadSkills();
@@ -80,7 +143,8 @@ export default function SuperAdminPrimarySkills() {
 
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm() || formDuplicate) return;
+    setSaveError("");
 
     if (supabase) {
       const { error } = await supabase.from("skills").insert({
@@ -88,7 +152,10 @@ export default function SuperAdminPrimarySkills() {
         category: form.category,
         description: form.description.trim(),
       });
-      if (error) return;
+      if (error) {
+        setSaveError("Could not save the skill. Please try again.");
+        return;
+      }
       await loadSkills();
     }
     setShowAddModal(false);
@@ -97,7 +164,8 @@ export default function SuperAdminPrimarySkills() {
 
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm() || !selectedSkill) return;
+    if (!validateForm() || !selectedSkill || formDuplicate) return;
+    setSaveError("");
 
     if (supabase) {
       const { error } = await supabase
@@ -108,7 +176,10 @@ export default function SuperAdminPrimarySkills() {
           description: form.description.trim(),
         })
         .eq("id", selectedSkill.id);
-      if (error) return;
+      if (error) {
+        setSaveError("Could not save the changes. Please try again.");
+        return;
+      }
       await loadSkills();
     }
     setShowEditModal(false);
@@ -116,174 +187,203 @@ export default function SuperAdminPrimarySkills() {
     setForm({ name: "", category: "Backend", description: "" });
   };
 
-  const handleDelete = async () => {
-    if (!selectedSkill) return;
-    if (supabase) {
-      const { error } = await supabase.from("skills").delete().eq("id", selectedSkill.id);
-      if (error) return;
+  // Delete at once, with a few seconds to undo.
+  const deleteRow = (row: any) =>
+    remove(row.id, row.name || "this item", async () => {
+      if (!supabase) return false;
+      const { error } = await supabase.from("skills").delete().eq("id", row.id);
+      if (error) return false;
       await loadSkills();
-    }
-    setShowDeleteModal(false);
-    setSelectedSkill(null);
+      return true;
+    });
+
+  const openAdd = () => {
+    setForm({ name: "", category: tab !== "All" ? (tab as SkillCategory) : "Backend", description: "" });
+    setFormErrors({ name: "", description: "" });
+    setSaveError("");
+    setShowAddModal(true);
+  };
+  const openEdit = (item: SkillRow) => {
+    setSelectedSkill(item);
+    setForm({ name: item.name, category: item.category, description: item.description ?? "" });
+    setFormErrors({ name: "", description: "" });
+    setSaveError("");
+    setShowEditModal(true);
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 relative pb-10">
+    <div className="space-y-6 relative w-full">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl md:text-3xl font-bold font-heading text-foreground tracking-tight">Primary Skills</h2>
-          <p className="text-muted-foreground mt-1 text-sm md:text-base">Manage core technical skills and their descriptions.</p>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Primary Skills</h1>
+          <p className="text-muted-foreground mt-1">The main skills used for candidates, interviewers and jobs. {data.length} in total.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAiOpen(true)}
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-brand-strong hover:bg-blue-100 font-bold rounded-xl transition-colors shrink-0"
+          >
+            <Sparkles className="w-4 h-4 shrink-0" />
+            Suggest Skills
+          </button>
+          <button
+            type="button"
+            onClick={openAdd}
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            Add Skill
+          </button>
         </div>
       </div>
 
-      {/* KPI & Toolbar Section */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="grid grid-cols-1 md:grid-cols-12 gap-4"
-      >
-        {/* KPI Card */}
-        <div className="md:col-span-4 lg:col-span-3 bg-gradient-to-br from-primary/5 to-white p-5 rounded-3xl border border-primary/10 shadow-sm relative overflow-hidden group">
-          <div className="absolute top-0 right-0 p-4 opacity-5 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform">
-            <Code2 className="w-20 h-20 text-primary" />
-          </div>
-          <div className="relative z-10">
-            <p className="text-xs font-bold text-primary uppercase tracking-widest mb-1 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" /> Total Skills
-            </p>
-            <h3 className="text-4xl font-black text-foreground">{data.length}</h3>
-          </div>
-        </div>
-
-        {/* Toolbar */}
-        <div className="md:col-span-8 lg:col-span-9 bg-white/80 backdrop-blur-xl p-4 rounded-3xl shadow-sm border border-border/50 flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-4">
-          <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-52 sm:max-w-md group/input">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-muted-foreground group-focus-within/input:text-primary transition-colors">
-              <Search className="w-5 h-5" />
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="space-y-1 flex-1 sm:max-w-md">
+            <label htmlFor="ps-search" className="text-[11px] font-bold text-muted-foreground ml-1">Search</label>
+            <div className="relative">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                id="ps-search"
+                type="search"
+                placeholder="Skill, category or description"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full h-[42px] pl-9 pr-3 bg-secondary/30 border border-border/60 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              />
             </div>
-            <input
-              type="text"
-              placeholder="Search skills or descriptions..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-12 pl-11 pr-4 bg-secondary/30 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all text-foreground"
-            />
           </div>
-          
-          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+          <div className="flex items-center justify-end gap-2 sm:ml-auto">
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors"
+              >
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                Clear Filters
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setAiOpen(true)}
-              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-blue-50 text-brand-strong hover:bg-blue-100 font-bold rounded-2xl transition-all shrink-0"
-            >
-              <Sparkles className="w-4 h-4 shrink-0" />
-              Suggest Skills
-            </button>
-            <button 
               onClick={handleReload}
-              className="w-9 h-9 flex items-center justify-center gap-2 bg-secondary text-secondary-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all active:scale-95 shrink-0"
-              title="Reload Data"
+              className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-colors shrink-0"
+              title="Reload"
+              aria-label="Reload"
             >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-            <button 
-              onClick={() => {
-                setForm({ name: "", category: "Backend", description: "" });
-                setFormErrors({ name: "", description: "" });
-                setShowAddModal(true);
-              }}
-              className="min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 whitespace-nowrap"
-            >
-              <Plus className="w-5 h-5 shrink-0" />
-              Add Skill
+              <RotateCw className={loading ? "w-4 h-4 animate-spin" : "w-4 h-4"} />
             </button>
           </div>
         </div>
-      </motion.div>
-
-      {/* Grid View */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
-        <AnimatePresence>
-          {loading ? (
-            <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground font-medium">Loading skills...</p>
-            </div>
-          ) : filteredData.length === 0 ? (
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50"
+        <div role="tablist" aria-label="Category" className="flex flex-wrap gap-2">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-semibold border transition-colors ${tab === t ? "bg-primary text-white border-primary" : "bg-white text-foreground border-border hover:bg-secondary/60"}`}
             >
-              <div className="w-20 h-20 bg-secondary rounded-3xl flex items-center justify-center mb-6">
-                <Code2 className="w-10 h-10 text-muted-foreground" />
-              </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">No Skills Found</h3>
-              <p className="text-muted-foreground max-w-sm">We couldn't find any primary skills matching your search criteria. Try adjusting your filters or add a new skill.</p>
-            </motion.div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-              {filteredData.map((item) => (
-                <motion.div 
-                  key={item.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  className="bg-white rounded-2xl p-4 border border-border/50 shadow-sm hover:shadow-md transition-all group flex gap-3 items-start"
-                >
-                  <div className="w-10 h-10 bg-primary/10 text-primary rounded-xl flex items-center justify-center shrink-0 mt-0.5">
-                    <Code2 className="w-5 h-5" />
-                  </div>
-                  
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-start gap-2">
-                      <div>
-                        <h4 className="text-base font-bold text-foreground line-clamp-1" title={item.name}>{item.name}</h4>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">{item.category}</p>
-                      </div>
-                      
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 -mt-1 -mr-1">
-                        <button 
-                          onClick={() => {
-                            setSelectedSkill(item);
-                            setForm({ name: item.name, category: item.category, description: item.description ?? "" });
-                            setFormErrors({ name: "", description: "" });
-                            setShowEditModal(true);
-                          }}
-                          className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
-                          title="Edit Skill"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setSelectedSkill(item);
-                            setShowDeleteModal(true);
-                          }}
-                          className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-colors"
-                          title="Delete Skill"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
+              {t}
+              <span className={`ml-1.5 text-xs ${tab === t ? "text-white/80" : "text-muted-foreground"}`}>{t === "All" ? searched.length : searched.filter((s) => s.category === t).length}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
-                    <p className="text-xs text-muted-foreground line-clamp-2 mt-2 leading-relaxed" title={item.description}>
-                      {item.description || "No description provided."}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+      {/* Skills */}
+      {loading && data.length === 0 ? (
+        <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 gap-3">
+          <Loader2 className="w-7 h-7 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground font-medium">Loading skills...</p>
+        </div>
+      ) : filteredData.filter((x) => !isHidden(x.id)).length === 0 ? (
+        <div className="p-12 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50">
+          <Code2 className="w-8 h-8 text-muted-foreground mb-3" />
+          <p className="font-semibold text-foreground">No skills here</p>
+          <p className="text-sm text-muted-foreground mt-1">{hasFilters ? "Try another category or clear the filters." : "Use Add Skill to add the first one."}</p>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Clear Filters
+            </button>
           )}
-        </AnimatePresence>
-      </motion.div>
+        </div>
+      ) : (
+        <ul aria-label="Primary skills" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+          {filteredData.filter((x) => !isHidden(x.id)).map((item) => (
+            <li key={item.id} className="bg-white rounded-2xl p-4 border border-border/50 shadow-sm flex flex-col gap-2">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 bg-primary/10 text-primary rounded-xl flex items-center justify-center shrink-0">
+                  <Code2 className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  {renameId === item.id ? (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          autoFocus
+                          aria-label={`New name for ${item.name}`}
+                          value={renameText}
+                          onChange={(e) => { setRenameText(e.target.value); setRenameError(""); }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") void saveRename(item);
+                            if (e.key === "Escape") setRenameId(null);
+                          }}
+                          className="h-9 px-3 w-full min-w-0 bg-white border border-primary rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        />
+                        <button type="button" onClick={() => void saveRename(item)} aria-label="Save Name" title="Save Name" className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-primary text-white hover:bg-primary/90 shrink-0">
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button type="button" onClick={() => setRenameId(null)} aria-label="Cancel" title="Cancel" className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-secondary text-foreground hover:bg-black/5 shrink-0">
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      {renameError && <p role="alert" className="text-xs font-semibold text-rose-600">{renameError}</p>}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setRenameId(item.id); setRenameText(item.name); setRenameError(""); }}
+                      title="Click to rename"
+                      aria-label={`Rename ${item.name}`}
+                      className="group/name inline-flex items-center gap-1.5 text-base font-bold text-foreground hover:text-primary text-left max-w-full"
+                    >
+                      <span className="truncate">{item.name}</span>
+                      <Pencil className="w-3.5 h-3.5 shrink-0 opacity-0 group-hover/name:opacity-100 text-primary" aria-hidden="true" />
+                    </button>
+                  )}
+                  <p className="text-xs font-semibold text-muted-foreground mt-0.5">{item.category}</p>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground line-clamp-2" title={item.description}>
+                {item.description || "No description yet."}
+              </p>
+              <div className="flex items-center justify-between gap-2 mt-auto pt-1">
+                <span className="text-xs text-muted-foreground">{usageText(item.id)}</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-primary/10 text-primary font-bold hover:bg-primary hover:text-white transition-colors"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                  <ConfirmDeleteButton small label={item.name || "this item"} onConfirm={() => deleteRow(item)} />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Add Modal */}
       <AnimatePresence>
@@ -297,10 +397,11 @@ export default function SuperAdminPrimarySkills() {
               onClick={() => setShowAddModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
                 <div className="flex items-center gap-3">
@@ -311,7 +412,9 @@ export default function SuperAdminPrimarySkills() {
                 </div>
                 <button 
                   onClick={() => setShowAddModal(false)}
-                  className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  type="button"
+                  aria-label="Close"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -321,7 +424,7 @@ export default function SuperAdminPrimarySkills() {
                 <div className="p-6 space-y-4">
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">Primary Skill Name</label>
+                      <label htmlFor="ps-name" className="text-sm font-semibold text-foreground">Primary Skill Name</label>
                       <AnimatePresence>
                         {formErrors.name && (
                           <motion.span 
@@ -335,8 +438,9 @@ export default function SuperAdminPrimarySkills() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <input 
-                      type="text" 
+                    <input
+                      id="ps-name"
+                      type="text"
                       value={form.name}
                       onChange={e => {
                         setForm({...form, name: e.target.value});
@@ -351,9 +455,11 @@ export default function SuperAdminPrimarySkills() {
                     />
                   </div>
 
+                  {formDuplicate && <p className="text-xs font-semibold text-rose-600 -mt-2">This skill is already in the list.</p>}
                   <div className="space-y-2">
-                    <label className="text-sm font-semibold text-foreground">Category</label>
+                    <label htmlFor="ps-category" className="text-sm font-semibold text-foreground">Category</label>
                     <select
+                      id="ps-category"
                       value={form.category}
                       onChange={e => setForm({ ...form, category: e.target.value as SkillCategory })}
                       className="w-full px-4 bg-secondary/30 border border-border/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all h-[42px]"
@@ -366,7 +472,7 @@ export default function SuperAdminPrimarySkills() {
                   
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">Description</label>
+                      <label htmlFor="ps-desc" className="text-sm font-semibold text-foreground">Description</label>
                       <AnimatePresence>
                         {formErrors.description && (
                           <motion.span 
@@ -380,7 +486,8 @@ export default function SuperAdminPrimarySkills() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <textarea 
+                    <textarea
+                      id="ps-desc"
                       rows={4}
                       value={form.description}
                       onChange={e => {
@@ -395,19 +502,21 @@ export default function SuperAdminPrimarySkills() {
                       placeholder="Skill description..."
                     />
                   </div>
+                  {saveError && <p role="alert" className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{saveError}</p>}
                 </div>
-                
+
                 <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 rounded-b-2xl">
                   <button 
                     type="button"
                     onClick={() => setShowAddModal(false)}
-                    className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
-                  <button 
+                  <button
                     type="submit"
-                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    disabled={!!formDuplicate}
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors disabled:opacity-60"
                   >
                     Save Skill
                   </button>
@@ -430,10 +539,11 @@ export default function SuperAdminPrimarySkills() {
               onClick={() => setShowEditModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
                 <div className="flex items-center gap-3">
@@ -447,7 +557,9 @@ export default function SuperAdminPrimarySkills() {
                 </div>
                 <button 
                   onClick={() => setShowEditModal(false)}
-                  className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  type="button"
+                  aria-label="Close"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -457,7 +569,7 @@ export default function SuperAdminPrimarySkills() {
                 <div className="p-6 space-y-4">
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">Primary Skill Name</label>
+                      <label htmlFor="ps-name" className="text-sm font-semibold text-foreground">Primary Skill Name</label>
                       <AnimatePresence>
                         {formErrors.name && (
                           <motion.span 
@@ -471,8 +583,9 @@ export default function SuperAdminPrimarySkills() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <input 
-                      type="text" 
+                    <input
+                      id="ps-name"
+                      type="text"
                       value={form.name}
                       onChange={e => {
                         setForm({...form, name: e.target.value});
@@ -486,9 +599,11 @@ export default function SuperAdminPrimarySkills() {
                     />
                   </div>
 
+                  {formDuplicate && <p className="text-xs font-semibold text-rose-600 -mt-2">This skill is already in the list.</p>}
                   <div className="space-y-2">
-                    <label className="text-sm font-semibold text-foreground">Category</label>
+                    <label htmlFor="ps-category" className="text-sm font-semibold text-foreground">Category</label>
                     <select
+                      id="ps-category"
                       value={form.category}
                       onChange={e => setForm({ ...form, category: e.target.value as SkillCategory })}
                       className="w-full px-4 bg-secondary/30 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary h-[42px]"
@@ -501,7 +616,7 @@ export default function SuperAdminPrimarySkills() {
                   
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-sm font-semibold text-foreground">Description</label>
+                      <label htmlFor="ps-desc" className="text-sm font-semibold text-foreground">Description</label>
                       <AnimatePresence>
                         {formErrors.description && (
                           <motion.span 
@@ -515,7 +630,8 @@ export default function SuperAdminPrimarySkills() {
                         )}
                       </AnimatePresence>
                     </div>
-                    <textarea 
+                    <textarea
+                      id="ps-desc"
                       rows={4}
                       value={form.description}
                       onChange={e => {
@@ -529,19 +645,21 @@ export default function SuperAdminPrimarySkills() {
                       }`}
                     />
                   </div>
+                  {saveError && <p role="alert" className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{saveError}</p>}
                 </div>
-                
+
                 <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 rounded-b-2xl">
                   <button 
                     type="button"
                     onClick={() => setShowEditModal(false)}
-                    className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
-                  <button 
+                  <button
                     type="submit"
-                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
+                    disabled={!!formDuplicate}
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors disabled:opacity-60"
                   >
                     Save Changes
                   </button>
@@ -552,52 +670,6 @@ export default function SuperAdminPrimarySkills() {
         )}
       </AnimatePresence>
 
-      {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteModal && selectedSkill && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-              onClick={() => setShowDeleteModal(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] overflow-hidden border border-border/50"
-            >
-              <div className="p-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-6 h-6 text-destructive" />
-                  </div>
-                  <h3 className="text-xl font-bold font-heading text-foreground">Delete Skill</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Are you sure you want to delete <span className="font-bold text-foreground">"{selectedSkill.name}"</span>? This action cannot be undone.
-                </p>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50">
-                <button 
-                  onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={handleDelete}
-                  className="px-4 py-2 text-sm font-bold text-white bg-destructive hover:bg-destructive/90 rounded-xl shadow-sm transition-colors"
-                >
-                  Yes, Delete
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
       <AdminTaxonomyPanel
         open={aiOpen}
         onOpenChange={setAiOpen}
@@ -620,6 +692,12 @@ export default function SuperAdminPrimarySkills() {
           await loadSkills();
         }}
       />
+      {undoError && (
+        <div role="alert" className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[130] bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium px-4 py-2 rounded-xl shadow">
+          {undoError}
+        </div>
+      )}
+      {toast}
     </div>
   );
 }

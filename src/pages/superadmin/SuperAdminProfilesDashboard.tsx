@@ -1,154 +1,112 @@
 import { useEffect, useState, useMemo } from "react";
-import { motion } from "motion/react";
-import { Search, RotateCcw, FileText, CalendarCheck, Star, Building2, Loader2 } from "lucide-react";
+import { Search, RotateCcw, RotateCw, FileText, CalendarCheck, Star, Building2, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
+import { DateBar } from "../../components/AgencyDashboardBits";
 
-type RecruiterPipeline = {
-  name: string;
-  received: number;
-  scheduled: number;
-  rated: number;
-};
+type Stage = "received" | "scheduled" | "rated";
 
-type CompanyPipeline = {
-  id: string;
-  companyName: string;
-  recruiters: RecruiterPipeline[];
-};
+type RawCompany = { id: string; name: string; manager: string };
+type RawCandidate = { company_id: string | null; created_at: string };
+type RawInterview = { company_id: string | null; scheduled_at: string; rating: number | null };
+
+const STAGES: { id: Stage; label: string; icon: typeof FileText; tone: string; bar: string; track: string }[] = [
+  { id: "received", label: "Profiles Received", icon: FileText, tone: "text-blue-700", bar: "bg-blue-500", track: "bg-blue-100" },
+  { id: "scheduled", label: "Interviews Booked", icon: CalendarCheck, tone: "text-purple-700", bar: "bg-purple-500", track: "bg-purple-100" },
+  { id: "rated", label: "Interviews Rated", icon: Star, tone: "text-emerald-700", bar: "bg-emerald-500", track: "bg-emerald-100" },
+];
+
+const percent = (value: number, total: number) => (total === 0 ? 0 : Math.min(100, Math.round((value / total) * 100)));
 
 export default function SuperAdminProfilesDashboard() {
-  const [data, setData] = useState<CompanyPipeline[]>([]);
-  const [companyOptions, setCompanyOptions] = useState<{ label: string; value: string }[]>([]);
-  const [recruiterOptions, setRecruiterOptions] = useState<{ label: string; value: string }[]>([]);
+  const [companies, setCompanies] = useState<RawCompany[]>([]);
+  const [candidates, setCandidates] = useState<RawCandidate[]>([]);
+  const [interviews, setInterviews] = useState<RawInterview[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterCompany, setFilterCompany] = useState("");
-  const [filterRecruiter, setFilterRecruiter] = useState("");
-  const [localRecruiterFilters, setLocalRecruiterFilters] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState("");
+  const [search, setSearch] = useState("");
+  const [filterManager, setFilterManager] = useState("");
+  const [stage, setStage] = useState<Stage | "">("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  const loadPipeline = async (from = dateFrom, to = dateTo) => {
+  const loadPipeline = async () => {
     if (!supabase) {
       setLoading(false);
       return;
     }
     setLoading(true);
+    setLoadError("");
     const [compRes, candRes, intvRes] = await Promise.all([
       supabase.from("companies").select("id, name, account_manager:iai_users(full_name)").order("name"),
       supabase.from("candidates").select("id, company_id, created_at"),
       supabase.from("interviews").select("id, company_id, scheduled_at, rating"),
     ]);
-
-    const cands = (candRes.data ?? []).filter((c) => {
-      const d = c.created_at.slice(0, 10);
-      if (from && d < from) return false;
-      if (to && d > to) return false;
-      return true;
-    });
-    const intvs = (intvRes.data ?? []).filter((i) => {
-      const d = i.scheduled_at.slice(0, 10);
-      if (from && d < from) return false;
-      if (to && d > to) return false;
-      return true;
-    });
-
-    if (!compRes.error && compRes.data) {
-      const mgrNames = new Set<string>();
-      const pipelines: CompanyPipeline[] = compRes.data.map((comp: any) => {
-        const mgr = unwrapRel<any>(comp.account_manager);
-        const mgrName = mgr?.full_name ?? "Unassigned";
-        mgrNames.add(mgrName);
-
-        const received = cands.filter((c) => c.company_id === comp.id).length;
-        const compIntvs = intvs.filter((i) => i.company_id === comp.id);
-        const scheduled = compIntvs.length;
-        const rated = compIntvs.filter((i) => i.rating !== null).length;
-
-        return {
-          id: comp.id,
-          companyName: comp.name,
-          recruiters: [{ name: mgrName, received, scheduled, rated }],
-        };
-      });
-
-      setData(pipelines);
-      setCompanyOptions(pipelines.map((p) => ({ label: p.companyName, value: p.companyName })));
-      setRecruiterOptions(Array.from(mgrNames).sort().map((n) => ({ label: n, value: n })));
-    }
+    if (compRes.error) setLoadError("Could not load the numbers. Please try again.");
+    setCompanies(
+      (compRes.data ?? []).map((c: any) => ({ id: c.id, name: c.name, manager: unwrapRel<any>(c.account_manager)?.full_name ?? "No Account Manager" }))
+    );
+    setCandidates((candRes.data ?? []) as RawCandidate[]);
+    setInterviews((intvRes.data ?? []) as RawInterview[]);
     setLoading(false);
   };
 
   useEffect(() => {
-    loadPipeline("", "");
+    void loadPipeline();
   }, []);
 
-  const filteredData = useMemo(() => {
-    return data.map(item => {
-      const matchCompany = filterCompany ? item.companyName === filterCompany : true;
-      if (!matchCompany) return null;
-
-      const hasGlobalRecruiter = filterRecruiter 
-        ? item.recruiters.some(r => r.name === filterRecruiter)
-        : true;
-      if (!hasGlobalRecruiter) return null;
-
-      let targetRecruiterName: string | null = null;
-      if (filterRecruiter) {
-        targetRecruiterName = filterRecruiter;
-      } else if (localRecruiterFilters[item.id]) {
-        targetRecruiterName = localRecruiterFilters[item.id];
-      }
-
-      const activeRecruiters = targetRecruiterName 
-        ? item.recruiters.filter(r => r.name === targetRecruiterName)
-        : item.recruiters;
-
-      return {
-        ...item,
-        displayRecruiters: item.recruiters, 
-        activeRecruiterValue: targetRecruiterName,
-        profilesReceived: activeRecruiters.reduce((s, r) => s + r.received, 0),
-        profilesScheduled: activeRecruiters.reduce((s, r) => s + r.scheduled, 0),
-        profilesRated: activeRecruiters.reduce((s, r) => s + r.rated, 0),
-      };
-    }).filter((x): x is NonNullable<typeof x> => Boolean(x));
-  }, [data, filterCompany, filterRecruiter, localRecruiterFilters]);
-
-  // KPI Calculations based on filtered data
-  const stats = useMemo(() => {
-    return {
-      received: filteredData.reduce((acc, curr) => acc + curr.profilesReceived, 0),
-      scheduled: filteredData.reduce((acc, curr) => acc + curr.profilesScheduled, 0),
-      rated: filteredData.reduce((acc, curr) => acc + curr.profilesRated, 0)
-    };
-  }, [filteredData]);
-
-  const handleSearch = () => {
-    loadPipeline(dateFrom, dateTo);
+  const inDates = (iso: string | null | undefined) => {
+    const d = (iso ?? "").slice(0, 10);
+    if (!d) return !dateFrom && !dateTo;
+    return (!dateFrom || d >= dateFrom) && (!dateTo || d <= dateTo);
   };
 
+  // Each company's numbers for the chosen dates.
+  const rows = useMemo(() => {
+    const cands = candidates.filter((c) => inDates(c.created_at));
+    const intvs = interviews.filter((i) => inDates(i.scheduled_at));
+    return companies.map((comp) => {
+      const compIntvs = intvs.filter((i) => i.company_id === comp.id);
+      return {
+        ...comp,
+        received: cands.filter((c) => c.company_id === comp.id).length,
+        scheduled: compIntvs.length,
+        rated: compIntvs.filter((i) => i.rating !== null).length,
+      };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companies, candidates, interviews, dateFrom, dateTo]);
+
+  const managerOptions = useMemo(() => [...new Set(companies.map((c) => c.manager))].sort().map((n) => ({ label: n, value: n })), [companies]);
+
+  const shown = rows.filter((r) => {
+    if (filterManager && r.manager !== filterManager) return false;
+    if (search.trim() && !r.name.toLowerCase().includes(search.trim().toLowerCase())) return false;
+    return true;
+  });
+  const visible = stage ? [...shown].filter((r) => r[stage] > 0).sort((a, b) => b[stage] - a[stage]) : shown;
+
+  const stats = {
+    received: shown.reduce((s, r) => s + r.received, 0),
+    scheduled: shown.reduce((s, r) => s + r.scheduled, 0),
+    rated: shown.reduce((s, r) => s + r.rated, 0),
+  };
+
+  const hasFilters = !!(search || filterManager || stage || dateFrom || dateTo);
   const handleReset = () => {
-    setFilterCompany("");
-    setFilterRecruiter("");
-    setLocalRecruiterFilters({});
+    setSearch("");
+    setFilterManager("");
+    setStage("");
     setDateFrom("");
     setDateTo("");
-    loadPipeline("", "");
-  };
-
-  const calculatePercentage = (value: number, total: number) => {
-    if (total === 0) return 0;
-    return Math.min(100, Math.round((value / total) * 100));
   };
 
   return (
-    <div className="space-y-8 relative pb-10">
-      {/* Header Section */}
+    <div className="space-y-6 relative w-full">
       <div>
-        <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Profiles Dashboard</h2>
-        <p className="text-muted-foreground mt-1">Overview of candidate profiles across companies.</p>
+        <h1 className="text-2xl font-bold font-heading text-foreground">Profiles Dashboard</h1>
+        <p className="text-muted-foreground mt-1">How candidates move from received to booked to rated, for each company.</p>
       </div>
 
       <AdminBriefingCard
@@ -159,257 +117,155 @@ export default function SuperAdminProfilesDashboard() {
           received: stats.received,
           scheduled: stats.scheduled,
           rated: stats.rated,
-          companyBreakdown: filteredData.slice(0, 10).map((c) => ({
-            company: c.companyName,
-            received: c.profilesReceived,
-            scheduled: c.profilesScheduled,
-            rated: c.profilesRated,
+          companyBreakdown: shown.slice(0, 10).map((c) => ({
+            company: c.name,
+            received: c.received,
+            scheduled: c.scheduled,
+            rated: c.rated,
           })),
         }}
         buttonLabel="Check Progress"
       />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 p-4 rounded-2xl border border-blue-500/20 relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 group-hover:scale-110 transition-all duration-500">
-            <FileText className="w-16 h-16 text-blue-600" />
-          </div>
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center border border-blue-500/30 shrink-0">
-              <FileText className="w-5 h-5 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Total Received</p>
-              <h3 className="text-2xl font-black text-foreground">{stats.received}</h3>
-            </div>
-          </div>
-        </motion.div>
+      <DateBar
+        from={dateFrom}
+        to={dateTo}
+        onChange={(f, t) => {
+          setDateFrom(f);
+          setDateTo(t);
+        }}
+      />
 
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-          className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 p-4 rounded-2xl border border-purple-500/20 relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 group-hover:scale-110 transition-all duration-500">
-            <CalendarCheck className="w-16 h-16 text-purple-600" />
-          </div>
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="w-10 h-10 bg-purple-500/20 rounded-xl flex items-center justify-center border border-purple-500/30 shrink-0">
-              <CalendarCheck className="w-5 h-5 text-purple-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Profiles Scheduled</p>
-              <h3 className="text-2xl font-black text-foreground">{stats.scheduled}</h3>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-          className="bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 p-4 rounded-2xl border border-emerald-500/20 relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 group-hover:scale-110 transition-all duration-500">
-            <Star className="w-16 h-16 text-emerald-600" />
-          </div>
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="w-10 h-10 bg-emerald-500/20 rounded-xl flex items-center justify-center border border-emerald-500/30 shrink-0">
-              <Star className="w-5 h-5 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Profiles Rated</p>
-              <h3 className="text-2xl font-black text-foreground">{stats.rated}</h3>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-
-      {/* Filter Bar */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="bg-white/80 backdrop-blur-xl p-4 rounded-3xl shadow-sm border border-border/50 flex flex-col xl:flex-row items-center justify-between gap-4 relative z-10"
-      >
-        <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-          <SearchableSelect
-            options={companyOptions}
-            value={filterCompany}
-            onChange={(val) => setFilterCompany(val)}
-            placeholder="Company"
-            className="w-full sm:w-[180px] h-[48px] rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
-          />
-          
-          <SearchableSelect
-            options={recruiterOptions}
-            value={filterRecruiter}
-            onChange={(val) => setFilterRecruiter(val)}
-            placeholder="Account Manager"
-            className="w-full sm:w-[180px] h-[48px] rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
-          />
-
-          <div className="flex items-center h-[48px] bg-secondary/30 border border-transparent rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 focus-within:bg-white transition-all w-full sm:w-auto">
-             <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="px-3 h-full text-sm outline-none text-foreground bg-transparent w-full sm:w-[130px]" />
-             <div className="px-2 text-[10px] font-bold text-muted-foreground uppercase h-full flex items-center border-x border-border/50">to</div>
-             <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="px-3 h-full text-sm outline-none text-foreground bg-transparent w-full sm:w-[130px]" />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 w-full xl:w-auto justify-end shrink-0 border-t xl:border-t-0 xl:border-l border-border/50 pt-4 xl:pt-0 xl:pl-5">
-          <button 
-            onClick={handleSearch}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 flex-1 sm:flex-none"
-          >
-            <Search className="w-4 h-4" />
-            Search
-          </button>
-          <button 
-            onClick={handleReset}
-            className="flex items-center justify-center gap-2 h-[48px] px-5 bg-secondary text-muted-foreground hover:text-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all shrink-0 active:scale-95"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Reset
-          </button>
-        </div>
-      </motion.div>
-
-      {/* Enhanced List View */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="space-y-4"
-      >
-        {loading ? (
-          <div className="bg-white p-12 rounded-3xl border border-border/50 flex flex-col items-center justify-center text-center gap-3">
-            <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading numbers...</p>
-          </div>
-        ) : filteredData.map((item, index) => {
-          const scheduledPercent = calculatePercentage(item.profilesScheduled, item.profilesReceived);
-          const ratedPercent = calculatePercentage(item.profilesRated, item.profilesScheduled);
-
+      {/* Stage cards: press one to see only the companies with something at that stage */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="group" aria-label="Stages">
+        {STAGES.map((s) => {
+          const on = stage === s.id;
           return (
-            <motion.div 
-              key={item.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 + (index * 0.05) }}
-              className="bg-white p-4 rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-300 group flex flex-col lg:flex-row items-center gap-6"
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setStage(on ? "" : s.id)}
+              className={`text-left bg-white p-4 rounded-2xl border shadow-sm transition-colors flex items-center gap-4 ${on ? "border-primary ring-2 ring-primary/20" : "border-border/50 hover:border-primary/40"}`}
             >
-              {/* Company Avatar & Identity */}
-              <div className="flex items-center gap-4 w-full lg:w-[25%] shrink-0">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center shrink-0 border border-primary/10 group-hover:scale-105 transition-transform">
-                  <span className="text-xl font-black text-primary">{item.companyName.charAt(0)}</span>
-                </div>
-                <div className="overflow-hidden w-full">
-                  <h4 className="text-base font-bold text-foreground truncate">{item.companyName}</h4>
-                  
-                  {/* Recruiters List */}
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2 w-full">
-                    {item.displayRecruiters.map((recruiterObj: any, i: number) => {
-                      const recruiterValue = recruiterObj.name;
-                      const isSelected = item.activeRecruiterValue === recruiterValue;
-                      return (
-                        <button 
-                          key={i} 
-                          onClick={() => {
-                            // If global filter is active, don't allow local toggling to avoid confusion
-                            if (filterRecruiter) return;
-                            setLocalRecruiterFilters(prev => ({
-                              ...prev,
-                              [item.id]: isSelected ? "" : (recruiterValue || "")
-                            }));
-                          }}
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border truncate max-w-[120px] transition-colors ${filterRecruiter ? 'cursor-default opacity-80' : 'cursor-pointer'} ${
-                            isSelected 
-                              ? 'bg-primary text-white border-primary' 
-                              : 'bg-secondary/50 text-muted-foreground border-border/50 hover:text-foreground hover:bg-secondary'
-                          }`}
-                          title={`Filter by ${recruiterObj.name}`}
-                        >
-                          {recruiterObj.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Pipeline Visualization */}
-              <div className="w-full flex-1 grid grid-cols-1 md:grid-cols-3 gap-6 lg:border-l border-border/50 lg:px-6">
-                
-                {/* Received */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600 uppercase tracking-wider">
-                      <FileText className="w-3.5 h-3.5" />
-                      Received
-                    </div>
-                    <span className="text-sm font-black text-foreground">{item.profilesReceived}</span>
-                  </div>
-                  <div className="h-2 w-full bg-blue-500 rounded-full overflow-hidden" />
-                </div>
-
-                {/* Scheduled */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-purple-600 uppercase tracking-wider">
-                      <CalendarCheck className="w-3.5 h-3.5" />
-                      Scheduled
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-sm font-black text-foreground">{item.profilesScheduled}</span>
-                      <span className="text-[10px] font-bold text-muted-foreground">({scheduledPercent}%)</span>
-                    </div>
-                  </div>
-                  <div className="h-2 w-full bg-purple-100 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-purple-500 rounded-full transition-all duration-1000 ease-out" 
-                      style={{ width: `${scheduledPercent}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Rated */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 uppercase tracking-wider">
-                      <Star className="w-3.5 h-3.5" />
-                      Rated
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-sm font-black text-foreground">{item.profilesRated}</span>
-                      <span className="text-[10px] font-bold text-muted-foreground">({ratedPercent}%)</span>
-                    </div>
-                  </div>
-                  <div className="h-2 w-full bg-emerald-100 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-emerald-500 rounded-full transition-all duration-1000 ease-out" 
-                      style={{ width: `${ratedPercent}%` }}
-                    />
-                  </div>
-                </div>
-
-              </div>
-            </motion.div>
+              <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${s.track}`}>
+                <s.icon className={`w-5 h-5 ${s.tone}`} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-2xl font-bold font-heading text-foreground leading-none">{stats[s.id]}</span>
+                <span className="block text-xs font-semibold text-muted-foreground mt-1">{s.label}</span>
+              </span>
+              <span className={`ml-auto text-xs font-bold ${on ? "text-primary" : "text-muted-foreground"}`}>{on ? "Showing" : "Show"}</span>
+            </button>
           );
         })}
+      </div>
 
-        {!loading && filteredData.length === 0 && (
-          <div className="bg-white p-12 rounded-3xl border border-dashed border-border flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
-              <Building2 className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-bold text-foreground">No data found</h3>
-            <p className="text-muted-foreground mt-1 max-w-sm">There are no profiles matching your search criteria.</p>
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+        <div className="space-y-1">
+          <label htmlFor="pd-search" className="text-[11px] font-bold text-muted-foreground ml-1">Search</label>
+          <div className="relative">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              id="pd-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Company name"
+              className="w-full h-[42px] pl-9 pr-3 bg-secondary/30 border border-border/60 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            />
           </div>
-        )}
-      </motion.div>
+        </div>
+        <div className="space-y-1">
+          <span className="text-[11px] font-bold text-muted-foreground ml-1">Account Manager</span>
+          <SearchableSelect options={[{ label: "All Account Managers", value: "" }, ...managerOptions]} value={filterManager} onChange={setFilterManager} placeholder="All Account Managers" className="w-full h-[42px]" />
+        </div>
+        <div className="flex items-center gap-2 justify-end">
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              Clear Filters
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void loadPipeline()}
+            title="Reload"
+            aria-label="Reload"
+            className="w-9 h-9 flex items-center justify-center bg-secondary text-secondary-foreground rounded-xl hover:bg-black/5 transition-colors"
+          >
+            <RotateCw className={loading ? "w-4 h-4 animate-spin" : "w-4 h-4"} />
+          </button>
+        </div>
+      </div>
 
+      {loadError && <p role="alert" className="text-sm font-semibold text-rose-600">{loadError}</p>}
+
+      <div className="space-y-3">
+        {loading && companies.length === 0 ? (
+          <div className="bg-white p-12 rounded-2xl border border-border/50 flex items-center justify-center gap-2 text-muted-foreground">
+            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            <span>Loading numbers...</span>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="bg-white p-12 rounded-2xl border border-dashed border-border flex flex-col items-center justify-center text-center">
+            <Building2 className="w-8 h-8 text-muted-foreground mb-3" />
+            <p className="font-semibold text-foreground">No companies here</p>
+            <p className="text-sm text-muted-foreground mt-1">{hasFilters ? "Try other dates or clear the filters." : "Companies appear here once they are added."}</p>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Clear Filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <ul aria-label="Companies" className="space-y-3">
+            {visible.map((item) => {
+              const bookedPct = percent(item.scheduled, item.received);
+              const ratedPct = percent(item.rated, item.scheduled);
+              return (
+                <li key={item.id} className="bg-white p-4 rounded-2xl border border-border/50 shadow-sm flex flex-col lg:flex-row lg:items-center gap-4">
+                  <div className="flex items-center gap-3 lg:w-[28%] shrink-0 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0">{item.name.charAt(0)}</span>
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground truncate">{item.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{item.manager}</p>
+                    </div>
+                  </div>
+                  <div className="flex-1 grid grid-cols-3 gap-3 lg:border-l border-border/50 lg:pl-5">
+                    {[
+                      { s: STAGES[0], value: item.received, pct: item.received > 0 ? 100 : 0, note: "" },
+                      { s: STAGES[1], value: item.scheduled, pct: bookedPct, note: item.received ? `${bookedPct}% of received` : "" },
+                      { s: STAGES[2], value: item.rated, pct: ratedPct, note: item.scheduled ? `${ratedPct}% of booked` : "" },
+                    ].map(({ s, value, pct, note }) => (
+                      <div key={s.id} className="space-y-1.5 min-w-0">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className={`text-xs font-bold truncate ${s.tone}`}>{s.label.split(" ")[1]}</span>
+                          <span className="text-sm font-bold text-foreground">{value}</span>
+                        </div>
+                        <div className={`h-2 w-full rounded-full overflow-hidden ${s.track}`}>
+                          <div className={`h-full rounded-full ${s.bar}`} style={{ width: `${pct}%` }} />
+                        </div>
+                        <p className="text-[11px] text-muted-foreground truncate min-h-[1em]">{note}</p>
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
-

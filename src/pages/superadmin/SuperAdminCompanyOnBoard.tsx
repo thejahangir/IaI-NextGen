@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, X, CheckCircle2, Building2, ShieldCheck, Calendar, Users, Settings2, Mail, Hash, Loader2 } from "lucide-react";
+import { RotateCcw, X, Building2, Calendar, Settings2, Mail, Hash, Loader2, AlertTriangle, Clock } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
-import { supabase, type CompanyRow } from "../../../lib/supabase";
+import { supabase, toLocalDateString, type CompanyRow } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import ClientLogins from "../../components/ClientLogins";
 
@@ -12,27 +12,41 @@ type CompanyOnboardView = {
   industry: string;
   email: string;
   interviewsAllowed: number;
+  used: number;
   startDate: string;
   endDate: string;
   authorized: boolean;
   status: string;
 };
 
+type Tab = "all" | "active" | "inactive" | "ending";
+
+/** Whole days from today to the given date (negative once it has passed). */
+const daysUntil = (iso: string, today: string) =>
+  iso ? Math.round((new Date(`${iso}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 864e5) : NaN;
+
+const niceDate = (iso: string) =>
+  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
+
 export default function SuperAdminCompanyOnBoard() {
   const [data, setData] = useState<CompanyOnboardView[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterCompany, setFilterCompany] = useState("");
-  const [appliedCompany, setAppliedCompany] = useState("");
+  const [tab, setTab] = useState<Tab>("all");
 
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState<CompanyOnboardView | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const [configForm, setConfigForm] = useState({
     interviewsAllowed: 0,
     authorized: false,
     startDate: "",
-    endDate: ""
+    endDate: "",
   });
+
+  const today = toLocalDateString(new Date());
 
   const loadCompanies = async () => {
     if (!supabase) {
@@ -54,7 +68,7 @@ export default function SuperAdminCompanyOnBoard() {
     }
 
     if (!compRes.error && compRes.data) {
-      const mapped: CompanyOnboardView[] = (compRes.data as (CompanyRow & { usedCount?: number })[]).map((c) => {
+      const mapped: CompanyOnboardView[] = (compRes.data as CompanyRow[]).map((c) => {
         const start = c.contract_start || c.created_at.slice(0, 10);
         const endYear = Number(start.slice(0, 4)) + 1;
         return {
@@ -63,6 +77,7 @@ export default function SuperAdminCompanyOnBoard() {
           industry: c.industry,
           email: c.email || `contact@${c.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`,
           interviewsAllowed: c.interviews_allowed ?? 50,
+          used: usedMap.get(c.id) ?? 0,
           startDate: start,
           endDate: c.contract_end || `${endYear}${start.slice(4)}`,
           authorized: c.status === "active",
@@ -78,27 +93,24 @@ export default function SuperAdminCompanyOnBoard() {
     loadCompanies();
   }, []);
 
-  const filteredData = useMemo(() => {
-    if (!appliedCompany) return data;
-    return data.filter((item) => item.id === appliedCompany);
-  }, [data, appliedCompany]);
-
-  // KPI Calculations
-  const stats = useMemo(() => {
-    return {
-      total: data.length,
-      active: data.filter(d => d.authorized).length,
-      interviews: data.reduce((acc, curr) => acc + curr.interviewsAllowed, 0)
-    };
-  }, [data]);
-
-  const handleSearch = () => {
-    setAppliedCompany(filterCompany);
+  const isEnding = (c: CompanyOnboardView) => {
+    const d = daysUntil(c.endDate, today);
+    return d >= 0 && d <= 30;
   };
+
+  const picked = useMemo(() => (filterCompany ? data.filter((item) => item.id === filterCompany) : data), [data, filterCompany]);
+  const counts = {
+    all: picked.length,
+    active: picked.filter((d) => d.authorized).length,
+    inactive: picked.filter((d) => !d.authorized).length,
+    ending: picked.filter(isEnding).length,
+  };
+  const filteredData =
+    tab === "active" ? picked.filter((d) => d.authorized) : tab === "inactive" ? picked.filter((d) => !d.authorized) : tab === "ending" ? picked.filter(isEnding) : picked;
 
   const handleReset = () => {
     setFilterCompany("");
-    setAppliedCompany("");
+    setTab("all");
   };
 
   const handleEditConfig = (company: CompanyOnboardView) => {
@@ -107,13 +119,27 @@ export default function SuperAdminCompanyOnBoard() {
       interviewsAllowed: company.interviewsAllowed,
       authorized: company.authorized,
       startDate: company.startDate,
-      endDate: company.endDate
+      endDate: company.endDate,
     });
+    setSaveError("");
     setShowConfigModal(true);
   };
 
+  // Checked as the person types, so mistakes show before saving.
+  const dateProblem =
+    configForm.startDate && configForm.endDate && configForm.endDate <= configForm.startDate ? "The end date must be after the start date." : "";
+  const limitProblem =
+    selectedCompany && configForm.interviewsAllowed < selectedCompany.used
+      ? `This company has already used ${selectedCompany.used} interviews. The limit can't be lower than that.`
+      : configForm.interviewsAllowed < 0
+      ? "The limit can't be below zero."
+      : "";
+
   const handleSaveConfig = async () => {
+    if (dateProblem || limitProblem) return;
     if (supabase && selectedCompany) {
+      setSaving(true);
+      setSaveError("");
       const { error } = await supabase
         .from("companies")
         .update({
@@ -123,18 +149,67 @@ export default function SuperAdminCompanyOnBoard() {
           contract_end: configForm.endDate || null,
         })
         .eq("id", selectedCompany.id);
-      if (error) return;
+      setSaving(false);
+      if (error) {
+        setSaveError("The settings were not saved. Please try again.");
+        return;
+      }
       await loadCompanies();
     }
     setShowConfigModal(false);
   };
 
+  const contractChip = (c: CompanyOnboardView) => {
+    const d = daysUntil(c.endDate, today);
+    if (Number.isNaN(d)) return null;
+    if (d < 0)
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+          <Clock className="w-3 h-3" />
+          Contract ended {Math.abs(d)} {Math.abs(d) === 1 ? "day" : "days"} ago
+        </span>
+      );
+    if (d <= 30)
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+          <Clock className="w-3 h-3" />
+          {d === 0 ? "Contract ends today" : `Contract ends in ${d} ${d === 1 ? "day" : "days"}`}
+        </span>
+      );
+    return <span className="text-xs text-muted-foreground whitespace-nowrap">Contract until {niceDate(c.endDate)}</span>;
+  };
+
+  const usage = (c: CompanyOnboardView) => {
+    const pct = c.interviewsAllowed > 0 ? Math.min(100, Math.round((c.used / c.interviewsAllowed) * 100)) : 0;
+    return (
+      <div className="min-w-[9rem]">
+        <p className="text-xs text-foreground">
+          <span className="font-bold">{c.used}</span> of {c.interviewsAllowed} interviews used
+        </p>
+        <div className="h-1.5 rounded-full bg-secondary mt-1 overflow-hidden" aria-hidden="true">
+          <div className={`h-full rounded-full ${pct >= 90 ? "bg-rose-500" : pct >= 70 ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    );
+  };
+
+  const tabs: { key: Tab; label: string }[] = [
+    { key: "all", label: "All" },
+    { key: "active", label: "Active" },
+    { key: "inactive", label: "Not Active" },
+    { key: "ending", label: "Ending Soon" },
+  ];
+
+  const fieldClass = (bad: boolean) =>
+    `w-full h-11 px-4 bg-white border rounded-xl text-sm font-medium focus:outline-none focus:ring-2 ${
+      bad ? "border-destructive/50 focus:ring-destructive/20" : "border-border/60 focus:ring-primary/20 focus:border-primary"
+    }`;
+
   return (
-    <div className="space-y-8 relative pb-10">
-      {/* Header Section */}
+    <div className="space-y-6 relative w-full">
       <div>
-        <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Company On Board</h2>
-        <p className="text-muted-foreground mt-1">Manage the companies on the platform and what they can access.</p>
+        <h1 className="text-2xl font-bold font-heading text-foreground">Company Settings</h1>
+        <p className="text-muted-foreground mt-1">Interview limits, contract dates and access for each client company.</p>
       </div>
 
       <AdminBriefingCard
@@ -142,12 +217,13 @@ export default function SuperAdminCompanyOnBoard() {
         subtitle="Check interview limits, contracts ending soon and inactive accounts."
         scope="Company Onboarding & Quota Governance"
         summaryData={{
-          totalCompanies: stats.total,
-          activeCompanies: stats.active,
-          totalQuota: stats.interviews,
+          totalCompanies: data.length,
+          activeCompanies: data.filter((d) => d.authorized).length,
+          totalQuota: data.reduce((acc, curr) => acc + curr.interviewsAllowed, 0),
           companies: data.slice(0, 12).map((c) => ({
             name: c.companyName,
             quota: c.interviewsAllowed,
+            used: c.used,
             status: c.status,
             contractEnd: c.endDate,
           })),
@@ -155,308 +231,263 @@ export default function SuperAdminCompanyOnBoard() {
         buttonLabel="Check Limits"
       />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 p-4 rounded-2xl border border-blue-500/20 relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 group-hover:scale-110 transition-all duration-500">
-            <Building2 className="w-16 h-16 text-blue-600" />
-          </div>
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center border border-blue-500/30 shrink-0">
-              <Building2 className="w-5 h-5 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Total Companies</p>
-              <h3 className="text-2xl font-black text-foreground">{stats.total}</h3>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-          className="bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 p-4 rounded-2xl border border-emerald-500/20 relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 group-hover:scale-110 transition-all duration-500">
-            <ShieldCheck className="w-16 h-16 text-emerald-600" />
-          </div>
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="w-10 h-10 bg-emerald-500/20 rounded-xl flex items-center justify-center border border-emerald-500/30 shrink-0">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Active</p>
-              <h3 className="text-2xl font-black text-foreground">{stats.active}</h3>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-          className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 p-4 rounded-2xl border border-purple-500/20 relative overflow-hidden group"
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 group-hover:scale-110 transition-all duration-500">
-            <Users className="w-16 h-16 text-purple-600" />
-          </div>
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="w-10 h-10 bg-purple-500/20 rounded-xl flex items-center justify-center border border-purple-500/30 shrink-0">
-              <Users className="w-5 h-5 text-purple-600" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-0.5">Interviews Allowed</p>
-              <h3 className="text-2xl font-black text-foreground">{stats.interviews}</h3>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-
       <ClientLogins companies={data.map((c) => ({ id: c.id, name: c.companyName }))} />
 
-      {/* Filter Bar */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="bg-white/80 backdrop-blur-xl p-4 rounded-3xl shadow-sm border border-border/50 flex flex-col xl:flex-row items-center justify-between gap-4 relative z-10"
-      >
-        <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-          <div className="relative flex-1 sm:flex-none">
-             <SearchableSelect
-              options={data.map(c => ({ label: c.companyName, value: c.id }))}
-              value={filterCompany}
-              onChange={(val) => setFilterCompany(val)}
-              placeholder="Search Company..."
-              className="w-full sm:w-[280px] h-[48px] rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
-            />
-          </div>
+      {/* Filters */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-border/50 flex flex-col lg:flex-row lg:items-center gap-3">
+        <SearchableSelect
+          options={[{ label: "All Companies", value: "" }, ...data.map((c) => ({ label: c.companyName, value: c.id }))]}
+          value={filterCompany}
+          onChange={setFilterCompany}
+          placeholder="All Companies"
+          className="w-full lg:w-[280px] h-11"
+        />
+        <div role="tablist" aria-label="Company status" className="flex flex-wrap gap-2 lg:flex-1">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
+              className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-semibold border inline-flex items-center gap-2 ${
+                tab === t.key ? "bg-primary text-white border-primary" : "bg-white text-foreground border-border hover:bg-secondary/60"
+              }`}
+            >
+              {t.label}
+              <span
+                className={`text-xs px-1.5 rounded-md ${
+                  tab === t.key ? "bg-white/20" : t.key === "ending" && counts.ending > 0 ? "bg-amber-100 text-amber-800" : "bg-secondary"
+                }`}
+              >
+                {counts[t.key]}
+              </span>
+            </button>
+          ))}
         </div>
-
-        <div className="flex items-center gap-3 w-full xl:w-auto justify-end shrink-0 border-t xl:border-t-0 xl:border-l border-border/50 pt-4 xl:pt-0 xl:pl-5">
-          <button 
-            onClick={handleSearch}
-            className="flex items-center justify-center gap-2 h-[48px] px-6 bg-foreground text-background text-sm font-bold rounded-2xl shadow-lg shadow-foreground/10 hover:bg-foreground/90 transition-all active:scale-95 flex-1 sm:flex-none"
-          >
-            <Search className="w-4 h-4" />
-            Search
-          </button>
-          <button 
+        {(filterCompany || tab !== "all") && (
+          <button
+            type="button"
             onClick={handleReset}
-            className="flex items-center justify-center gap-2 h-[48px] px-5 bg-secondary text-muted-foreground hover:text-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all shrink-0 active:scale-95"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors shrink-0"
           >
-            <RotateCcw className="w-4 h-4" />
-            Reset
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Clear Filters
           </button>
-        </div>
-      </motion.div>
+        )}
+      </div>
 
-      {/* Enhanced List View */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="space-y-4"
-      >
+      {/* List */}
+      <div className="space-y-3">
         {loading ? (
-          <div className="bg-white p-12 rounded-3xl border border-border/50 flex flex-col items-center justify-center text-center gap-3">
+          <div className="bg-white p-12 rounded-2xl border border-border/50 flex flex-col items-center justify-center text-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground font-medium">Loading companies...</p>
           </div>
-        ) : filteredData.map((item, index) => (
-          <motion.div 
-            key={item.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 + (index * 0.05) }}
-            className="bg-white p-4 rounded-2xl border border-border/50 shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-300 group flex flex-col lg:flex-row items-center gap-4"
-          >
-            {/* Company Avatar & Identity */}
-            <div className="flex items-center gap-4 w-full lg:w-[25%]">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center shrink-0 border border-primary/10 group-hover:scale-105 transition-transform">
-                <span className="text-xl font-black text-primary">{item.companyName.charAt(0)}</span>
-              </div>
-              <div className="overflow-hidden">
-                <h4 className="text-base font-bold text-foreground truncate">{item.companyName}</h4>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-                  <Mail className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{item.email}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Metrics Section */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full lg:flex-1 lg:border-l lg:border-r border-border/50 lg:px-4">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  <Hash className="w-3 h-3" />
-                  Allowed
-                </div>
-                <p className="text-sm font-bold text-foreground">{item.interviewsAllowed}</p>
-              </div>
-              
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  <Calendar className="w-3 h-3" />
-                  Start Date
-                </div>
-                <p className="text-xs font-semibold text-foreground">{item.startDate}</p>
-              </div>
-
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  <Calendar className="w-3 h-3" />
-                  End Date
-                </div>
-                <p className="text-xs font-semibold text-foreground">{item.endDate}</p>
-              </div>
-
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  <ShieldCheck className="w-3 h-3" />
-                  Status
-                </div>
-                <div>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold border shadow-sm ${item.authorized ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
-                    {item.authorized ? "Authorized" : "Unauthorized"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="w-full lg:w-auto flex justify-end shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-border/50">
-              <button 
-                onClick={() => handleEditConfig(item)}
-                className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white hover:shadow-lg hover:shadow-blue-600/20 font-bold transition-all active:scale-95"
-              >
-                <Settings2 className="w-3.5 h-3.5" />
-                Settings
-              </button>
-            </div>
-          </motion.div>
-        ))}
-
-        {!loading && filteredData.length === 0 && (
-          <div className="bg-white p-12 rounded-3xl border border-dashed border-border flex flex-col items-center justify-center text-center">
+        ) : filteredData.length === 0 ? (
+          <div className="bg-white p-12 rounded-2xl border border-border/50 flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center mb-4">
               <Building2 className="w-8 h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-lg font-bold text-foreground">No companies found</h3>
-            <p className="text-muted-foreground mt-1 max-w-sm">No companies match your search.</p>
+            <h3 className="text-lg font-bold text-foreground">No companies here</h3>
+            <p className="text-muted-foreground mt-1 max-w-sm">{tab === "ending" ? "No contract ends in the next 30 days." : "Try another tab or clear the filters."}</p>
           </div>
-        )}
-      </motion.div>
+        ) : (
+          filteredData.map((item) => (
+            <div
+              key={item.id}
+              className="bg-white p-4 rounded-2xl border border-border/50 shadow-sm hover:border-primary/20 transition-colors flex flex-col lg:flex-row lg:items-center gap-4"
+            >
+              <div className="flex items-center gap-4 lg:w-[26%] min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                  <span className="text-lg font-black text-primary">{item.companyName.charAt(0)}</span>
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-base font-bold text-foreground truncate">{item.companyName}</h4>
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{item.email}</span>
+                  </div>
+                </div>
+              </div>
 
-      {/* Modern Edit Configuration Modal */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 lg:flex-1 sm:items-center">
+                {usage(item)}
+                <div className="space-y-1">
+                  <p className="text-xs text-foreground flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                    {niceDate(item.startDate)} – {niceDate(item.endDate)}
+                  </p>
+                  {contractChip(item)}
+                </div>
+                <div>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border ${
+                      item.authorized ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-900 border-slate-200"
+                    }`}
+                  >
+                    {item.authorized ? "Active" : "Not Active"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleEditConfig(item)}
+                  className="min-h-7 py-1 px-3 text-xs flex items-center gap-1.5 rounded-xl bg-blue-50 text-brand-strong hover:bg-blue-100 font-bold transition-colors"
+                >
+                  <Settings2 className="w-3.5 h-3.5" />
+                  Settings
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Settings side panel */}
       <AnimatePresence>
         {showConfigModal && selectedCompany && (
           <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100]" onClick={() => setShowConfigModal(false)} />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }} 
-              animate={{ opacity: 1, scale: 1, y: 0 }} 
-              exit={{ opacity: 0, scale: 0.95, y: 20 }} 
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-[2rem] shadow-2xl z-[101] border border-white/20 flex flex-col overflow-hidden"
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
+              onClick={() => setShowConfigModal(false)}
+            />
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Settings for ${selectedCompany.companyName}`}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
-              {/* Modal Header */}
-              <div className="relative h-32 bg-gradient-to-br from-blue-600 to-indigo-700 p-8 shrink-0 overflow-hidden">
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                  <Settings2 className="w-32 h-32 text-white" />
-                </div>
-                <div className="relative z-10 flex items-start justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-white/20 backdrop-blur-md border border-white/30 rounded-2xl flex items-center justify-center shrink-0">
-                      <span className="text-2xl font-black text-white">{selectedCompany.companyName.charAt(0)}</span>
-                    </div>
-                    <div>
-                      <h3 className="text-2xl font-bold font-heading text-white">Settings</h3>
-                      <p className="text-sm font-medium text-blue-100 mt-0.5 opacity-90">{selectedCompany.companyName}</p>
-                    </div>
+              <div className="flex items-center justify-between p-6 border-b border-border/50">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-brand/10 rounded-lg">
+                    <Settings2 className="w-5 h-5 text-brand-strong" />
                   </div>
-                  <button onClick={() => setShowConfigModal(false)} className="p-2 rounded-xl hover:bg-white/20 text-white transition-colors bg-white/10 backdrop-blur-md border border-white/20"><X className="w-5 h-5" /></button>
+                  <div className="min-w-0">
+                    <h3 className="text-xl font-bold font-heading text-foreground">Settings</h3>
+                    <p className="text-sm text-muted-foreground truncate">{selectedCompany.companyName}</p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowConfigModal(false)}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  aria-label="Close"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              {/* Modal Body */}
-              <div className="p-8 space-y-6 bg-slate-50/50">
-                <div className="bg-white p-6 rounded-3xl border border-border/50 shadow-sm space-y-6">
-                  
-                  {/* Interviews Allowed Input */}
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-4 bg-white px-2 text-[11px] font-bold text-muted-foreground uppercase tracking-wider z-10 rounded-full">
-                      Interviews Allowed
+              <div>
+                <div className="p-6 space-y-5">
+                  <div className="space-y-2">
+                    <label htmlFor="co-limit" className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                      <Hash className="w-4 h-4" /> Interviews Allowed
                     </label>
-                    <div className="relative flex items-center h-[52px] border border-border/50 rounded-2xl px-4 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 bg-white transition-all">
-                      <Hash className="w-5 h-5 text-muted-foreground mr-3 shrink-0" />
-                      <input 
-                        type="number" 
-                        value={configForm.interviewsAllowed}
-                        onChange={(e) => setConfigForm({...configForm, interviewsAllowed: parseInt(e.target.value) || 0})}
-                        className="w-full h-full bg-transparent outline-none text-foreground font-bold text-base" 
+                    <input
+                      id="co-limit"
+                      type="number"
+                      min={0}
+                      value={configForm.interviewsAllowed}
+                      onChange={(e) => setConfigForm({ ...configForm, interviewsAllowed: parseInt(e.target.value) || 0 })}
+                      aria-invalid={!!limitProblem}
+                      aria-describedby="co-limit-note"
+                      className={fieldClass(!!limitProblem)}
+                    />
+                    <p id="co-limit-note" className={`text-xs ${limitProblem ? "text-destructive font-medium" : "text-muted-foreground"}`}>
+                      {limitProblem || `${selectedCompany.used} used so far, ${Math.max(0, configForm.interviewsAllowed - selectedCompany.used)} left.`}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label htmlFor="co-start" className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                        <Calendar className="w-4 h-4" /> Contract Start
+                      </label>
+                      <input
+                        id="co-start"
+                        type="date"
+                        value={configForm.startDate}
+                        onChange={(e) => setConfigForm({ ...configForm, startDate: e.target.value })}
+                        className={fieldClass(false)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label htmlFor="co-end" className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                        <Calendar className="w-4 h-4" /> Contract End
+                      </label>
+                      <input
+                        id="co-end"
+                        type="date"
+                        value={configForm.endDate}
+                        onChange={(e) => setConfigForm({ ...configForm, endDate: e.target.value })}
+                        aria-invalid={!!dateProblem}
+                        aria-describedby="co-end-note"
+                        className={fieldClass(!!dateProblem)}
                       />
                     </div>
                   </div>
+                  <p id="co-end-note" className={`text-xs -mt-2 ${dateProblem ? "text-destructive font-medium" : "text-muted-foreground"}`}>
+                    {dateProblem ||
+                      (configForm.endDate
+                        ? daysUntil(configForm.endDate, today) < 0
+                          ? "This contract has already ended."
+                          : `The contract ends in ${daysUntil(configForm.endDate, today)} days.`
+                        : "")}
+                  </p>
 
-                  {/* Dates Row */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="relative">
-                      <label className="absolute -top-2.5 left-4 bg-white px-2 text-[11px] font-bold text-muted-foreground uppercase tracking-wider z-10 rounded-full">
-                        Start Date
-                      </label>
-                      <div className="relative flex items-center h-[52px] border border-border/50 rounded-2xl px-4 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 bg-white transition-all">
-                         <input 
-                          type="date" 
-                          value={configForm.startDate}
-                          onChange={(e) => setConfigForm({...configForm, startDate: e.target.value})}
-                          className="w-full h-full bg-transparent outline-none text-foreground font-semibold text-sm" 
-                        />
-                      </div>
-                    </div>
-                    <div className="relative">
-                      <label className="absolute -top-2.5 left-4 bg-white px-2 text-[11px] font-bold text-muted-foreground uppercase tracking-wider z-10 rounded-full">
-                        End Date
-                      </label>
-                      <div className="relative flex items-center h-[52px] border border-border/50 rounded-2xl px-4 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 bg-white transition-all">
-                         <input 
-                          type="date" 
-                          value={configForm.endDate}
-                          onChange={(e) => setConfigForm({...configForm, endDate: e.target.value})}
-                          className="w-full h-full bg-transparent outline-none text-foreground font-semibold text-sm" 
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Authorization Toggle */}
-                  <div className="pt-2 flex items-center justify-between p-4 rounded-2xl bg-secondary/50 border border-border/50">
+                  <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-secondary/40 border border-border/50">
                     <div>
-                      <h4 className="text-sm font-bold text-foreground">Platform Authorization</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5">Allow this company to access the platform.</p>
+                      <p className="text-sm font-bold text-foreground">Company Can Sign In</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Turn off to stop this company using the platform.</p>
                     </div>
-                    <label htmlFor="authorize" className="flex items-center gap-2 cursor-pointer group/cb">
-                      <div className="relative flex items-center justify-center">
-                        <input 
-                          type="checkbox" 
-                          id="authorize"
-                          checked={configForm.authorized}
-                          onChange={(e) => setConfigForm({...configForm, authorized: e.target.checked})}
-                          className="peer sr-only"
-                        />
-                        <div className="w-6 h-6 border-2 border-border rounded-lg text-emerald-500 flex items-center justify-center transition-colors peer-checked:bg-emerald-500 peer-checked:border-emerald-500 group-hover/cb:border-emerald-500/50 shadow-sm">
-                          {configForm.authorized && <CheckCircle2 className="w-4 h-4 text-white" />}
-                        </div>
-                      </div>
-                    </label>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={configForm.authorized}
+                      aria-label="Company Can Sign In"
+                      onClick={() => setConfigForm({ ...configForm, authorized: !configForm.authorized })}
+                      className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${configForm.authorized ? "bg-emerald-500" : "bg-slate-300"}`}
+                    >
+                      <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${configForm.authorized ? "translate-x-5" : ""}`} />
+                    </button>
                   </div>
 
+                  {saveError && (
+                    <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      {saveError}
+                    </div>
+                  )}
                 </div>
-              </div>
 
-              {/* Modal Footer */}
-              <div className="p-6 bg-white border-t border-border/50 flex justify-end gap-3 shrink-0 rounded-b-[2rem]">
-                <button onClick={() => setShowConfigModal(false)} className="px-6 py-3 text-sm font-bold text-muted-foreground hover:bg-secondary hover:text-foreground rounded-2xl transition-all">Cancel</button>
-                <button onClick={handleSaveConfig} className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-600/20 rounded-2xl transition-all active:scale-95">Save Changes</button>
+                <div className="p-6 bg-white border-t border-border/50 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowConfigModal(false)}
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-foreground bg-white border border-border hover:bg-secondary rounded-xl transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveConfig}
+                    disabled={saving || !!dateProblem || !!limitProblem}
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-colors disabled:opacity-50 inline-flex items-center gap-2"
+                  >
+                    {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Save Changes
+                  </button>
+                </div>
               </div>
             </motion.div>
           </>
@@ -465,4 +496,3 @@ export default function SuperAdminCompanyOnBoard() {
     </div>
   );
 }
-

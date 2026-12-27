@@ -27,6 +27,7 @@ import {
   PlusCircle,
   Star,
   UserPlus,
+  Settings2,
   UserMinus
 } from "lucide-react";
 import { MessagesSquare } from "lucide-react";
@@ -51,17 +52,8 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { title: "Dashboard", href: "/dashboard/superadmin", icon: LayoutDashboard },
-  { title: "Password", href: "/dashboard/superadmin/password", icon: KeyRound },
-  { title: "Add IAI User", href: "/dashboard/superadmin/add-iai-user", icon: UserPlus },
-  { title: "Client Escalation", href: "/dashboard/superadmin/escalation", icon: AlertTriangle },
-  {
-    title: "Skills",
-    icon: Code2,
-    subItems: [
-      { title: "Primary Skills", href: "/dashboard/superadmin/skills/primary", icon: Code2 },
-      { title: "Secondary Skills", href: "/dashboard/superadmin/skills/secondary", icon: Code2 },
-    ],
-  },
+  { title: "Today's Follow-Ups", href: "/dashboard/superadmin/follow-ups", icon: CalendarCheck },
+  { title: "Client Escalations", href: "/dashboard/superadmin/escalation", icon: AlertTriangle },
   {
     title: "Interviews",
     icon: Video,
@@ -71,37 +63,46 @@ const navItems: NavItem[] = [
     ],
   },
   {
-    title: "Candidate",
+    title: "Candidates",
     icon: UserCheck,
     subItems: [
-      { title: "ByPass Payment Gateways", href: "/dashboard/superadmin/candidate/bypass", icon: CreditCard },
-      { title: "Registered Candidate", href: "/dashboard/superadmin/candidate/registered", icon: UserCheck },
+      { title: "All Candidates", href: "/dashboard/superadmin/candidate/registered", icon: UserCheck },
+      { title: "Skip Payment", href: "/dashboard/superadmin/candidate/bypass", icon: CreditCard },
     ],
   },
   {
-    title: "Interviewer",
+    title: "Interviewers",
     icon: Users,
     subItems: [
-      { title: "Interview Schedules", href: "/dashboard/superadmin/interviewer/schedules", icon: Calendar },
-      { title: "Registered Interviewers", href: "/dashboard/superadmin/interviewer/registered", icon: Users },
+      { title: "All Interviewers", href: "/dashboard/superadmin/interviewer/registered", icon: Users },
+      { title: "Schedules", href: "/dashboard/superadmin/interviewer/schedules", icon: Calendar },
     ],
   },
   {
-    title: "Company",
+    title: "Companies",
     icon: Building2,
     subItems: [
+      { title: "Company Settings", href: "/dashboard/superadmin/company/onboard", icon: Settings2 },
+      { title: "Post Job", href: "/dashboard/superadmin/company/post", icon: Building2 },
       { title: "Add Profiles", href: "/dashboard/superadmin/company/add", icon: PlusCircle },
       { title: "All Profiles", href: "/dashboard/superadmin/company/all", icon: List },
-      { title: "Post Job", href: "/dashboard/superadmin/company/post", icon: Building2 },
-      { title: "Interview Process", href: "/dashboard/superadmin/company/interview-process", icon: CalendarCheck },
-      { title: "View Rating", href: "/dashboard/superadmin/company/rating", icon: Star },
-      { title: "Company OnBoard", href: "/dashboard/superadmin/company/onboard", icon: UserPlus },
       { title: "Profiles Dashboard", href: "/dashboard/superadmin/company/profiles", icon: LayoutDashboard },
+      { title: "Interview Process", href: "/dashboard/superadmin/company/interview-process", icon: CalendarCheck },
+      { title: "Company Ratings", href: "/dashboard/superadmin/company/rating", icon: Star },
       { title: "Release Candidates", href: "/dashboard/superadmin/company/release", icon: UserMinus },
     ],
   },
-  { title: "Todays Follow-ups", href: "/dashboard/superadmin/follow-ups", icon: CalendarCheck },
-  { title: "City", href: "/dashboard/superadmin/city", icon: MapPin },
+  {
+    title: "Skills",
+    icon: Code2,
+    subItems: [
+      { title: "Primary Skills", href: "/dashboard/superadmin/skills/primary", icon: Code2 },
+      { title: "Secondary Skills", href: "/dashboard/superadmin/skills/secondary", icon: Code2 },
+    ],
+  },
+  { title: "Cities", href: "/dashboard/superadmin/city", icon: MapPin },
+  { title: "Team Members", href: "/dashboard/superadmin/add-iai-user", icon: UserPlus },
+  { title: "Reset Passwords", href: "/dashboard/superadmin/password", icon: KeyRound },
   { title: "IaI Assist", href: "/dashboard/superadmin/assist", icon: MessagesSquare },
 ];
 
@@ -351,18 +352,15 @@ export default function SuperAdminLayout() {
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Topbar */}
         <header className="relative h-16 bg-white border-b border-border/50 flex items-center justify-between px-4 sm:px-6 z-40 shrink-0">
-          {/* Mobile Centered Logo */}
-          <div className="absolute left-1/2 -translate-x-1/2 lg:hidden flex items-center pointer-events-none">
-            <img src={logo} alt="IAmInterviewed" className="h-7 w-auto" />
-          </div>
-
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <button 
-              className="lg:hidden p-2 rounded-xl hover:bg-secondary text-muted-foreground"
+              className="lg:hidden p-2 rounded-xl hover:bg-secondary text-muted-foreground shrink-0"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open Menu"
             >
               <Menu className="w-5 h-5" />
             </button>
+            <img src={logo} alt="IAmInterviewed" className="lg:hidden h-6 sm:h-7 w-auto min-w-0 max-w-[150px] sm:max-w-none object-contain object-left" />
             <button 
               className="hidden lg:flex p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
               onClick={() => setDesktopSidebarCollapsed(!desktopSidebarCollapsed)}

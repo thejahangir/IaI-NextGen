@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, Trash2, Users, AlertTriangle, Plus, X, Pencil, MapPin, Briefcase, CheckCircle, XCircle, Code2, User, Save, LayoutGrid, List, Loader2, ShieldCheck } from "lucide-react";
+import { ConfirmDeleteButton, useUndoDelete } from "../../components/UndoDelete";
+import { Search, Users, AlertTriangle, Plus, X, Pencil, MapPin, Briefcase, CheckCircle, XCircle, Code2, User, Save, Loader2, ShieldCheck, Star, RotateCcw, Check } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
@@ -23,47 +24,33 @@ type InterviewerView = {
   totalInterviews: number;
 };
 
-const getBadgeColor = (str: string) => {
-  const colors = [
-    "bg-blue-100 text-blue-700 border-blue-200",
-    "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "bg-amber-100 text-amber-700 border-amber-200",
-    "bg-purple-100 text-purple-700 border-purple-200",
-    "bg-pink-100 text-pink-700 border-pink-200",
-  ];
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  return colors[Math.abs(hash) % colors.length];
-};
+type Tab = "all" | "waiting" | "approved";
+
+const EMPTY_FORM = { name: "", primarySkill: "", experience: "", verified: "No", location: "" };
+const EMPTY_ERRORS = { name: "", primarySkill: "", experience: "", location: "" };
 
 export default function SuperAdminRegisteredInterviewers() {
+  const [undoError, setUndoError] = useState("");
+  const { remove, isHidden, toast } = useUndoDelete(setUndoError);
   const [allData, setAllData] = useState<InterviewerView[]>([]);
-  const [data, setData] = useState<InterviewerView[]>([]);
   const [skills, setSkills] = useState<{ id: string; name: string }[]>([]);
   const [cities, setCities] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
-  const [hasSearched, setHasSearched] = useState(true);
-  const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [searchSkill, setSearchSkill] = useState("");
-  
-  // Modals state
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [validationError, setValidationError] = useState("");
-  const [selectedInterviewer, setSelectedInterviewer] = useState<InterviewerView | null>(null);
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState<Tab>("all");
   const [checking, setChecking] = useState<InterviewerToCheck | null>(null);
-  
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    name: "",
-    primarySkill: "",
-    experience: "",
-    verified: "Yes",
-    location: ""
-  });
-  const [formErrors, setFormErrors] = useState({ name: "", primarySkill: "", experience: "", location: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formErrors, setFormErrors] = useState(EMPTY_ERRORS);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
-  const loadInterviewers = async (activeSkill = searchSkill) => {
+  const loadInterviewers = async () => {
     if (!supabase) {
       setLoading(false);
       return;
@@ -114,38 +101,60 @@ export default function SuperAdminRegisteredInterviewers() {
         };
       });
       setAllData(mapped);
-      setData(activeSkill ? mapped.filter((i) => i.primarySkill === activeSkill) : mapped);
     }
     setLoading(false);
   };
 
   useEffect(() => {
-    loadInterviewers("");
+    loadInterviewers();
   }, []);
 
-  const handleSearch = () => {
-    if (!searchSkill) {
-      setValidationError("Please select a Primary Skill before searching to view the registered interviewers.");
-      return;
-    }
-    setHasSearched(true);
-    setData(allData.filter(item => item.primarySkill === searchSkill));
+  // Filters apply as soon as they change.
+  const baseData = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return allData.filter(
+      (i) =>
+        !isHidden(i.id) &&
+        (!searchSkill || i.primarySkill === searchSkill) &&
+        (!q || i.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q)),
+    );
+  }, [allData, searchSkill, search, isHidden]);
+
+  const waitingCount = baseData.filter((i) => i.verified === "No").length;
+  const data = tab === "waiting" ? baseData.filter((i) => i.verified === "No") : tab === "approved" ? baseData.filter((i) => i.verified === "Yes") : baseData;
+  const hasFilters = !!(searchSkill || search);
+  const clearFilters = () => {
+    setSearchSkill("");
+    setSearch("");
+    setTab("all");
   };
 
-  const handleDelete = async () => {
-    if (!selectedInterviewer) return;
-    if (supabase) {
-      const { error } = await supabase.from("interviewers").delete().eq("id", selectedInterviewer.id);
-      if (error) return;
-      await loadInterviewers(searchSkill);
+  // Delete at once, with a few seconds to undo.
+  const deleteRow = (row: InterviewerView) =>
+    remove(row.id, row.name || "this interviewer", async () => {
+      if (!supabase) return false;
+      const { error } = await supabase.from("interviewers").delete().eq("id", row.id);
+      if (error) return false;
+      await loadInterviewers();
+      return true;
+    });
+
+  const approve = async (item: InterviewerView) => {
+    if (!supabase) return;
+    setApprovingId(item.id);
+    setActionError("");
+    const { error } = await supabase.from("interviewers").update({ is_verified: true }).eq("id", item.id);
+    setApprovingId(null);
+    if (error) {
+      setActionError(`${item.name} was not approved. Check your connection and try again.`);
+      return;
     }
-    setShowDeleteModal(false);
-    setSelectedInterviewer(null);
+    setAllData((rows) => rows.map((r) => (r.id === item.id ? { ...r, verified: "Yes" } : r)));
   };
 
   const handleSave = async () => {
     let isValid = true;
-    const errors = { name: "", primarySkill: "", experience: "", location: "" };
+    const errors = { ...EMPTY_ERRORS };
 
     if (!form.name.trim()) { errors.name = "Required"; isValid = false; }
     if (!form.primarySkill) { errors.primarySkill = "Required"; isValid = false; }
@@ -160,8 +169,11 @@ export default function SuperAdminRegisteredInterviewers() {
     const parsedExp = parseInt(form.experience, 10) || 5;
 
     if (supabase) {
+      setSaving(true);
+      setSaveError("");
+      let error: unknown = null;
       if (editingId) {
-        const { error } = await supabase
+        ({ error } = await supabase
           .from("interviewers")
           .update({
             full_name: form.name.trim(),
@@ -170,11 +182,10 @@ export default function SuperAdminRegisteredInterviewers() {
             experience_years: parsedExp,
             is_verified: form.verified === "Yes",
           })
-          .eq("id", editingId);
-        if (error) return;
+          .eq("id", editingId));
       } else {
         const slug = form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, ".");
-        const { error } = await supabase.from("interviewers").insert({
+        ({ error } = await supabase.from("interviewers").insert({
           full_name: form.name.trim(),
           email: `${slug}.${Date.now()}@panel.iai.io`,
           primary_skill_id: skillMatch?.id ?? null,
@@ -182,38 +193,43 @@ export default function SuperAdminRegisteredInterviewers() {
           experience_years: parsedExp,
           is_verified: form.verified === "Yes",
           is_available: true,
-        });
-        if (error) return;
+        }));
       }
-      await loadInterviewers(searchSkill);
+      setSaving(false);
+      if (error) {
+        setSaveError("The interviewer could not be saved. Please try again.");
+        return;
+      }
+      await loadInterviewers();
     }
-    
+
     setIsModalOpen(false);
     handleResetForm();
   };
 
   const handleResetForm = () => {
     setEditingId(null);
-    setForm({
-      name: "",
-      primarySkill: "",
-      experience: "",
-      verified: "No",
-      location: ""
-    });
-    setFormErrors({ name: "", primarySkill: "", experience: "", location: "" });
+    setForm(EMPTY_FORM);
+    setFormErrors(EMPTY_ERRORS);
+    setSaveError("");
   };
 
-  const handleEdit = (item: any) => {
+  const openAdd = () => {
+    handleResetForm();
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = (item: InterviewerView) => {
     setEditingId(item.id);
     setForm({
       name: item.name,
       primarySkill: item.primarySkill,
       experience: item.experience,
       verified: item.verified,
-      location: item.location
+      location: item.location,
     });
-    setFormErrors({ name: "", primarySkill: "", experience: "", location: "" });
+    setFormErrors(EMPTY_ERRORS);
+    setSaveError("");
     setIsModalOpen(true);
   };
 
@@ -222,57 +238,107 @@ export default function SuperAdminRegisteredInterviewers() {
     handleResetForm();
   };
 
+  const statusChip = (item: InterviewerView) =>
+    item.verified === "Yes" ? (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 text-xs font-bold whitespace-nowrap">
+        <CheckCircle className="w-3.5 h-3.5" />
+        Approved
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 text-xs font-bold whitespace-nowrap">
+        <XCircle className="w-3.5 h-3.5" />
+        Waiting for Approval
+      </span>
+    );
+
+  const ratingText = (item: InterviewerView) => (
+    <span className="text-xs text-foreground inline-flex items-center gap-1 whitespace-nowrap">
+      {item.ratingAvg > 0 ? (
+        <>
+          <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+          <span className="font-bold">{item.ratingAvg.toFixed(1)}</span>
+        </>
+      ) : (
+        <span className="text-muted-foreground">No rating yet</span>
+      )}
+      <span className="text-muted-foreground">• {item.totalInterviews} {item.totalInterviews === 1 ? "interview" : "interviews"}</span>
+    </span>
+  );
+
+  const rowButtons = (item: InterviewerView) => (
+    <div className="flex flex-wrap lg:flex-nowrap items-center justify-end gap-2 whitespace-nowrap">
+      {item.verified === "No" && (
+        <>
+          <button
+            type="button"
+            onClick={() => setChecking(item)}
+            className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            Check Before Approving
+          </button>
+          <button
+            type="button"
+            onClick={() => approve(item)}
+            disabled={approvingId === item.id}
+            className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors disabled:opacity-60"
+            aria-label={`Approve ${item.name}`}
+          >
+            {approvingId === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+            Approve
+          </button>
+        </>
+      )}
+      <button
+        type="button"
+        onClick={() => handleEdit(item)}
+        className="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+        title="Edit Interviewer"
+        aria-label={`Edit ${item.name}`}
+      >
+        <Pencil className="w-3.5 h-3.5" />
+      </button>
+      <ConfirmDeleteButton small label={item.name || "this interviewer"} onConfirm={() => deleteRow(item)} />
+    </div>
+  );
+
+  const fieldError = (msg: string) => (msg ? <span className="text-[11px] text-destructive font-medium">{msg}</span> : null);
+  const inputClass = (err: string) =>
+    `w-full h-11 px-4 bg-secondary/30 border rounded-xl text-sm font-medium focus:outline-none focus:ring-2 ${
+      err ? "border-destructive/50 focus:ring-destructive/20" : "border-border/60 focus:ring-primary/20 focus:border-primary"
+    }`;
+
+  const tabs: { key: Tab; label: string; count: number }[] = [
+    { key: "all", label: "All", count: baseData.length },
+    { key: "waiting", label: "Waiting for Approval", count: waitingCount },
+    { key: "approved", label: "Approved", count: baseData.length - waitingCount },
+  ];
+
   return (
-    <div className="space-y-6 relative">
+    <div className="space-y-6 relative w-full">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Registered Interviewers</h2>
-          <p className="text-muted-foreground mt-1">View and manage interviewers registered on the platform.</p>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Registered Interviewers</h1>
+          <p className="text-muted-foreground mt-1">Everyone who signed up to interview. Approve new interviewers here.</p>
         </div>
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-          <div className="flex bg-secondary/50 p-1 rounded-xl w-full sm:w-auto">
-            <button
-              onClick={() => setViewMode("card")}
-              className={`min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-all ${
-                viewMode === "card" 
-                  ? "bg-white text-primary shadow-sm" 
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-              Cards
-            </button>
-            <button
-              onClick={() => setViewMode("table")}
-              className={`min-h-9 py-1.5 px-4 text-sm flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-lg font-bold transition-all ${
-                viewMode === "table" 
-                  ? "bg-white text-primary shadow-sm" 
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <List className="w-4 h-4" />
-              Table
-            </button>
-          </div>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all hover:shadow-md hover:shadow-primary/30 active:scale-95 shrink-0 w-full sm:w-auto"
-          >
-            <Plus className="w-4 h-4" />
-            Add New Interviewer
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={openAdd}
+          className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-colors shrink-0 w-full sm:w-auto"
+        >
+          <Plus className="w-4 h-4" />
+          Add Interviewer
+        </button>
       </div>
 
-      {/* AI Panel Capacity Summary */}
       <AdminBriefingCard
         title="Summary of interviewers"
         subtitle="See the skills covered, interviewers not yet checked, and which cities they are in."
         scope="Registered Interviewers Directory"
         summaryData={{
-          totalPanelists: data.length,
-          verifiedCount: data.filter((p: any) => p.verified === "Yes").length,
-          bySkill: data.reduce<Record<string, number>>((acc, p: any) => {
+          totalPanelists: baseData.length,
+          verifiedCount: baseData.filter((p) => p.verified === "Yes").length,
+          bySkill: baseData.reduce<Record<string, number>>((acc, p) => {
             acc[p.primarySkill] = (acc[p.primarySkill] ?? 0) + 1;
             return acc;
           }, {}),
@@ -280,547 +346,327 @@ export default function SuperAdminRegisteredInterviewers() {
         buttonLabel="Check Interviewers"
       />
 
-      {/* Filter Panel */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative bg-white rounded-2xl shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/20 transition-all duration-300"
-      >
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/10 via-primary/40 to-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-t-2xl" />
-        
-        <div className="p-4 flex flex-col sm:flex-row items-end gap-4">
-          <div className="flex-1 w-full max-w-md space-y-2">
-            <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">Search by Skill</label>
+      {/* Filters */}
+      <div className="bg-white rounded-2xl shadow-sm border border-border/50 p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label htmlFor="ri-search" className="text-xs font-bold text-muted-foreground ml-1">Search</label>
+            <div className="relative">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                id="ri-search"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Name or email"
+                className="w-full h-11 pl-9 pr-3 bg-secondary/30 border border-border/60 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <span className="text-xs font-bold text-muted-foreground ml-1">Primary Skill</span>
             <SearchableSelect
-              options={skills.map(skill => ({ label: skill.name, value: skill.name }))}
+              options={[{ label: "All Skills", value: "" }, ...skills.map((skill) => ({ label: skill.name, value: skill.name }))]}
               value={searchSkill}
-              onChange={(val) => setSearchSkill(val)}
-              placeholder="Select Primary Skill"
+              onChange={setSearchSkill}
+              placeholder="All Skills"
               className="w-full h-11"
             />
           </div>
-
-          <button 
-            onClick={handleSearch}
-            className="flex items-center justify-center gap-2 h-11 px-8 bg-secondary text-secondary-foreground text-sm font-bold rounded-xl hover:bg-secondary/80 transition-all active:scale-95 w-full sm:w-auto"
-          >
-            <Search className="w-4 h-4" />
-            Filter
-          </button>
-          <button 
-            onClick={() => { setSearchSkill(""); setData(allData); setHasSearched(true); }}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
-          >
-            Clear
-          </button>
         </div>
-      </motion.div>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Clear Filters
+          </button>
+        )}
+      </div>
 
-      {/* Add/Edit Modal */}
+      <div role="tablist" aria-label="Approval" className="flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-semibold border inline-flex items-center gap-2 ${
+              tab === t.key ? "bg-primary text-white border-primary" : "bg-white text-foreground border-border hover:bg-secondary/60"
+            }`}
+          >
+            {t.label}
+            <span className={`text-xs px-1.5 rounded-md ${tab === t.key ? "bg-white/20" : t.key === "waiting" && t.count > 0 ? "bg-amber-100 text-amber-800" : "bg-secondary"}`}>{t.count}</span>
+          </button>
+        ))}
+      </div>
+
+      {(actionError || undoError) && (
+        <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          {actionError || undoError}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="p-20 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50 gap-3">
+          <Loader2 className="w-7 h-7 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground font-medium">Loading interviewers...</p>
+        </div>
+      ) : data.length === 0 ? (
+        <div className="p-16 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-border/50">
+          <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
+            <Users className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-bold text-foreground mb-2">{tab === "waiting" && !hasFilters ? "Nobody is waiting for approval" : "No interviewers here"}</h3>
+          <p className="text-muted-foreground max-w-sm">{hasFilters || tab !== "all" ? "Try another tab or clear the filters." : "Add an interviewer to get started."}</p>
+          {(hasFilters || tab !== "all") && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Clear Filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-border/50 shadow-sm">
+          <ul aria-label="Interviewers" className="lg:hidden divide-y divide-border/50">
+            {data.map((item) => (
+              <li key={item.id} className="p-4 space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-foreground truncate">{item.name}</p>
+                    <p className="text-xs text-muted-foreground">{item.primarySkill} • {item.experience} • {item.location}</p>
+                  </div>
+                  {statusChip(item)}
+                </div>
+                {ratingText(item)}
+                <div className="pt-1">{rowButtons(item)}</div>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden lg:table w-full text-sm text-left">
+            <thead className="text-xs text-muted-foreground bg-secondary/50 border-b border-border/50">
+              <tr>
+                <th className="px-4 py-4 font-bold">Name</th>
+                <th className="px-4 py-4 font-bold">Primary Skill</th>
+                <th className="px-4 py-4 font-bold">Rating</th>
+                <th className="px-4 py-4 font-bold">Status</th>
+                <th className="px-4 py-4 font-bold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/50">
+              {data.map((item) => (
+                <tr key={item.id} className="hover:bg-secondary/20 transition-colors">
+                  <td className="px-4 py-4">
+                    <p className="font-bold text-foreground whitespace-nowrap">{item.name}</p>
+                    <p className="text-xs text-muted-foreground">{item.email}</p>
+                  </td>
+                  <td className="px-4 py-4 text-foreground">
+                    {item.primarySkill}
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">{item.experience} • {item.location}</p>
+                  </td>
+                  <td className="px-4 py-4">{ratingText(item)}</td>
+                  <td className="px-4 py-4">{statusChip(item)}</td>
+                  <td className="px-4 py-4">{rowButtons(item)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <InterviewerCheckPanel person={checking} onClose={() => setChecking(null)} onApproved={() => void loadInterviewers()} />
+
+      {/* Add / Edit side panel */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white rounded-3xl shadow-xl w-full max-w-2xl overflow-hidden"
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
+              onClick={handleCloseModal}
+            />
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={editingId ? "Edit Interviewer" : "Add Interviewer"}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
-              
-              <div className="relative p-6 sm:p-8">
-                <div className="flex items-center justify-between mb-8">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                      {editingId ? <Pencil className="w-5 h-5" /> : <Users className="w-5 h-5" />}
-                    </div>
-                    <h3 className="text-2xl font-bold font-heading text-foreground">
-                      {editingId ? "Update Interviewer" : "Add New Interviewer"}
-                    </h3>
+              <div className="flex items-center justify-between p-6 border-b border-border/50">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-brand/10 rounded-lg">
+                    {editingId ? <Pencil className="w-5 h-5 text-brand-strong" /> : <Users className="w-5 h-5 text-brand-strong" />}
                   </div>
-                  <button 
-                    onClick={handleCloseModal}
-                    className="p-2 rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+                  <h3 className="text-xl font-bold font-heading text-foreground">{editingId ? "Edit Interviewer" : "Add Interviewer"}</h3>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  aria-label="Close"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="space-y-2 group">
-                    <div className="flex justify-between items-center ml-1">
-                      <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+              <div>
+                <div className="p-6 space-y-5">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <label htmlFor="ri-name" className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                         <User className="w-4 h-4" /> Name
                       </label>
-                      <AnimatePresence>
-                        {formErrors.name && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: 10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 10 }}
-                            className="text-[11px] text-destructive font-medium"
-                          >
-                            {formErrors.name}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
+                      {fieldError(formErrors.name)}
                     </div>
-                    <input 
-                      type="text" 
+                    <input
+                      id="ri-name"
+                      type="text"
                       value={form.name}
                       onChange={(e) => {
                         setForm({ ...form, name: e.target.value });
                         if (formErrors.name) setFormErrors({ ...formErrors, name: "" });
                       }}
                       placeholder="e.g. John Doe"
-                      className={`w-full h-12 px-4 bg-secondary/50 border rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 transition-all shadow-inner ${
-                        formErrors.name 
-                          ? 'border-destructive/50 focus:ring-destructive/20 focus:border-destructive' 
-                          : 'border-border/50 focus:ring-primary/20 focus:border-primary group-hover:border-primary/30'
-                      }`}
+                      className={inputClass(formErrors.name)}
                     />
                   </div>
 
-                  <div className="space-y-2 relative group">
-                    <div className="flex justify-between items-center ml-1">
-                      <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                         <Code2 className="w-4 h-4" /> Primary Skill
-                      </label>
-                      <AnimatePresence>
-                        {formErrors.primarySkill && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: 10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 10 }}
-                            className="text-[11px] text-destructive font-medium"
-                          >
-                            {formErrors.primarySkill}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
+                      </span>
+                      {fieldError(formErrors.primarySkill)}
                     </div>
-                    <div className={`rounded-2xl transition-all ${
-                      formErrors.primarySkill 
-                        ? 'border border-destructive/50 ring-2 ring-destructive/20' 
-                        : ''
-                    }`}>
-                      <SearchableSelect 
-                        options={skills.map(skill => ({ label: skill.name, value: skill.name }))}
+                    <div className={`rounded-xl ${formErrors.primarySkill ? "ring-2 ring-destructive/20 border border-destructive/50" : ""}`}>
+                      <SearchableSelect
+                        options={skills.map((skill) => ({ label: skill.name, value: skill.name }))}
                         value={form.primarySkill}
                         onChange={(val) => {
                           setForm({ ...form, primarySkill: val });
                           if (formErrors.primarySkill) setFormErrors({ ...formErrors, primarySkill: "" });
                         }}
                         placeholder="Select Skill"
-                        className="w-full h-12 shadow-inner"
+                        className="w-full"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2 group">
-                    <div className="flex justify-between items-center ml-1">
-                      <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                        <Briefcase className="w-4 h-4" /> Experience
-                      </label>
-                      <AnimatePresence>
-                        {formErrors.experience && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: 10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 10 }}
-                            className="text-[11px] text-destructive font-medium"
-                          >
-                            {formErrors.experience}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                    <input 
-                      type="text" 
-                      value={form.experience}
-                      onChange={(e) => {
-                        setForm({ ...form, experience: e.target.value });
-                        if (formErrors.experience) setFormErrors({ ...formErrors, experience: "" });
-                      }}
-                      placeholder="e.g. 5 Years"
-                      className={`w-full h-12 px-4 bg-secondary/50 border rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 transition-all shadow-inner ${
-                        formErrors.experience 
-                          ? 'border-destructive/50 focus:ring-destructive/20 focus:border-destructive' 
-                          : 'border-border/50 focus:ring-primary/20 focus:border-primary group-hover:border-primary/30'
-                      }`}
-                    />
-                  </div>
-
-                  <div className="space-y-2 group">
-                    <div className="flex justify-between items-center ml-1">
-                      <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
-                        <MapPin className="w-4 h-4" /> Location
-                      </label>
-                      <AnimatePresence>
-                        {formErrors.location && (
-                          <motion.span 
-                            initial={{ opacity: 0, x: 10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 10 }}
-                            className="text-[11px] text-destructive font-medium"
-                          >
-                            {formErrors.location}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                    <input 
-                      type="text" 
-                      value={form.location}
-                      onChange={(e) => {
-                        setForm({ ...form, location: e.target.value });
-                        if (formErrors.location) setFormErrors({ ...formErrors, location: "" });
-                      }}
-                      placeholder="e.g. New York, NY"
-                      className={`w-full h-12 px-4 bg-secondary/50 border rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 transition-all shadow-inner ${
-                        formErrors.location 
-                          ? 'border-destructive/50 focus:ring-destructive/20 focus:border-destructive' 
-                          : 'border-border/50 focus:ring-primary/20 focus:border-primary group-hover:border-primary/30'
-                      }`}
-                    />
-                  </div>
-                  
-                  <div className="space-y-2 group">
-                    <label className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">
-                      <CheckCircle className="w-4 h-4" /> Verified
-                    </label>
-                    <div className="relative">
-                      <select 
-                        value={form.verified}
-                        onChange={(e) => setForm({ ...form, verified: e.target.value })}
-                        className="w-full h-12 pl-4 pr-10 bg-secondary/50 border border-border/50 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer shadow-inner group-hover:border-primary/30"
-                      >
-                        <option value="Yes">Yes</option>
-                        <option value="No">No</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 mt-8 pt-6 border-t border-border/50">
-                  <button 
-                    onClick={handleResetForm}
-                    className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-white border border-border text-foreground font-bold rounded-2xl hover:bg-secondary transition-all active:scale-95 shadow-sm hover:shadow"
-                  >
-                    Reset
-                  </button>
-                  <button 
-                    onClick={handleSave}
-                    className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-md shadow-primary/30 hover:bg-primary/90 transition-all active:scale-95 hover:shadow-lg hover:shadow-primary/40"
-                  >
-                    <Save className="w-5 h-5" />
-                    {editingId ? "Update" : "Save"}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Card Grid */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
-        {loading ? (
-          <div className="p-20 flex flex-col items-center justify-center text-center bg-white rounded-3xl border border-border/50 gap-3">
-            <Loader2 className="w-7 h-7 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground font-medium">Loading interviewers...</p>
-          </div>
-        ) : !hasSearched || data.length === 0 ? (
-          <div className="p-20 flex flex-col items-center justify-center text-center bg-white/50 backdrop-blur-sm rounded-3xl border border-dashed border-border">
-            <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center mb-6 shadow-inner">
-              <Users className="w-10 h-10 text-muted-foreground" />
-            </div>
-            <h3 className="text-2xl font-bold text-foreground mb-3">No Interviewers Found</h3>
-            <p className="text-muted-foreground max-w-sm text-lg">
-              There are no interviewers matching your criteria, or none exist yet.
-            </p>
-          </div>
-        ) : viewMode === "table" ? (
-          <div className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden mb-4">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-                  <tr>
-                    <th className="px-6 py-4 font-bold tracking-widest">ID</th>
-                    <th className="px-6 py-4 font-bold tracking-widest">Name</th>
-                    <th className="px-6 py-4 font-bold tracking-widest">Primary Skill</th>
-                    <th className="px-6 py-4 font-bold tracking-widest">Experience</th>
-                    <th className="px-6 py-4 font-bold tracking-widest">Location</th>
-                    <th className="px-6 py-4 font-bold tracking-widest text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/50">
-                  <AnimatePresence>
-                    {data.map((item) => (
-                      <motion.tr 
-                        key={item.id}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="hover:bg-secondary/20 transition-colors group"
-                      >
-                        <td className="px-6 py-4 font-mono text-xs text-muted-foreground">{item.shortId}</td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow-inner border ${getBadgeColor(item.name)}`}>
-                              {item.name.split(' ').map((n: string) => n[0]).join('')}
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-foreground">{item.name}</span>
-                              {item.verified === "Yes" ? (
-                                <CheckCircle className="w-3.5 h-3.5 text-blue-500" title="Verified" />
-                              ) : (
-                                <XCircle className="w-3.5 h-3.5 text-red-500" title="Not Verified" />
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 font-medium text-foreground">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-secondary text-secondary-foreground border border-border/50">
-                            <Code2 className="w-3 h-3" />
-                            {item.primarySkill}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-foreground font-medium">
-                          <div className="flex items-center gap-2">
-                            <Briefcase className="w-4 h-4 text-muted-foreground" />
-                            {item.experience}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-foreground font-medium">
-                          <div className="flex items-center gap-2">
-                            <MapPin className="w-4 h-4 text-muted-foreground" />
-                            {item.location}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center justify-end gap-2">
-                            {item.verified === "No" && (
-                              <button
-                                onClick={() => setChecking(item)}
-                                className="p-2 rounded-xl bg-blue-50 text-brand-strong hover:bg-brand hover:text-white transition-colors"
-                                title="Check Before Approving"
-                                aria-label={`Check ${item.name} before approving`}
-                              >
-                                <ShieldCheck className="w-4 h-4" />
-                              </button>
-                            )}
-                            <button
-                              onClick={() => handleEdit(item)}
-                              className="p-2 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
-                              title="Edit Interviewer"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button 
-                              onClick={() => {
-                                setSelectedInterviewer(item);
-                                setShowDeleteModal(true);
-                              }}
-                              className="p-2 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-colors"
-                              title="Delete Interviewer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </AnimatePresence>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-4">
-            <AnimatePresence>
-              {data.map((item) => (
-                <motion.div 
-                  key={item.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                  className="group relative bg-white rounded-2xl p-4 shadow-sm hover:shadow-xl transition-all duration-300 border border-border/50 hover:border-primary/30 flex flex-col gap-3"
-                >
-                  {/* Top section: Avatar & Actions */}
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-inner border ${getBadgeColor(item.name)}`}>
-                        {item.name.split(' ').map((n: string) => n[0]).join('')}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <label htmlFor="ri-exp" className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                          <Briefcase className="w-4 h-4" /> Experience
+                        </label>
+                        {fieldError(formErrors.experience)}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <h4 className="font-bold text-foreground text-sm leading-tight truncate max-w-[120px]">{item.name}</h4>
-                          {item.verified === "Yes" ? (
-                            <CheckCircle className="w-4 h-4 text-blue-500" title="Verified" />
-                          ) : (
-                            <XCircle className="w-4 h-4 text-red-500" title="Not Verified" />
-                          )}
-                        </div>
-                        <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{item.shortId}</p>
-                      </div>
-                    </div>
-                    {/* Actions */}
-                    <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
-                      <button 
-                        onClick={() => handleEdit(item)}
-                        className={`p-1 rounded-lg transition-colors ${editingId === item.id ? 'bg-primary text-white' : 'hover:bg-primary/10 text-muted-foreground hover:text-primary'}`}
-                        title="Edit Interviewer"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button 
-                        onClick={() => {
-                          setSelectedInterviewer(item);
-                          setShowDeleteModal(true);
+                      <input
+                        id="ri-exp"
+                        type="text"
+                        value={form.experience}
+                        onChange={(e) => {
+                          setForm({ ...form, experience: e.target.value });
+                          if (formErrors.experience) setFormErrors({ ...formErrors, experience: "" });
                         }}
-                        className="p-1 rounded-lg hover:bg-red-50 text-muted-foreground hover:text-red-500 transition-colors"
-                        title="Delete Interviewer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        placeholder="e.g. 5 Years"
+                        className={inputClass(formErrors.experience)}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <label htmlFor="ri-city" className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                          <MapPin className="w-4 h-4" /> City
+                        </label>
+                        {fieldError(formErrors.location)}
+                      </div>
+                      <input
+                        id="ri-city"
+                        type="text"
+                        list="ri-city-list"
+                        value={form.location}
+                        onChange={(e) => {
+                          setForm({ ...form, location: e.target.value });
+                          if (formErrors.location) setFormErrors({ ...formErrors, location: "" });
+                        }}
+                        placeholder="e.g. Pune"
+                        className={inputClass(formErrors.location)}
+                      />
+                      <datalist id="ri-city-list">
+                        {cities.map((c) => (
+                          <option key={c.id} value={c.name} />
+                        ))}
+                      </datalist>
                     </div>
                   </div>
 
-                  {/* Body section */}
-                  <div className="space-y-2 pt-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Primary Skill</span>
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${getBadgeColor(item.primarySkill)}`}>
-                        {item.primarySkill}
-                      </span>
+                  <fieldset className="space-y-2">
+                    <legend className="flex items-center gap-2 text-xs font-bold text-muted-foreground mb-2">
+                      <CheckCircle className="w-4 h-4" /> Approved
+                    </legend>
+                    <div className="flex gap-2">
+                      {["Yes", "No"].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          aria-pressed={form.verified === v}
+                          onClick={() => setForm({ ...form, verified: v })}
+                          className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-semibold border ${
+                            form.verified === v ? "bg-primary text-white border-primary" : "bg-white text-foreground border-border hover:bg-secondary/60"
+                          }`}
+                        >
+                          {v}
+                        </button>
+                      ))}
                     </div>
-                    
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-secondary/20 p-2 rounded-xl border border-border/40">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Briefcase className="w-3.5 h-3.5 text-primary/60 shrink-0" />
-                        <span className="font-medium truncate">{item.experience}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <MapPin className="w-3.5 h-3.5 text-primary/60 shrink-0" />
-                        <span className="font-medium truncate">{item.location}</span>
-                      </div>
+                  </fieldset>
+
+                  {saveError && (
+                    <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      {saveError}
                     </div>
-                  </div>
-                  {item.verified === "No" && (
-                    <button
-                      type="button"
-                      onClick={() => setChecking(item)}
-                      className="min-h-7 py-1 px-3 text-xs w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      Check Before Approving
-                    </button>
                   )}
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
-        )}
-      </motion.div>
-
-      <InterviewerCheckPanel person={checking} onClose={() => setChecking(null)} onApproved={() => void loadInterviewers(searchSkill)} />
-
-      {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteModal && selectedInterviewer && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100]"
-              onClick={() => setShowDeleteModal(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] overflow-hidden border border-border/50"
-            >
-              <div className="p-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-6 h-6 text-destructive" />
-                  </div>
-                  <h3 className="text-xl font-bold font-heading text-foreground">Remove Interviewer</h3>
                 </div>
-                <p className="text-muted-foreground">
-                  Are you sure you want to remove <span className="font-bold text-foreground">"{selectedInterviewer.name}"</span>? This action cannot be undone.
-                </p>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50">
-                <button 
-                  onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={handleDelete}
-                  className="px-4 py-2 text-sm font-bold text-white bg-destructive hover:bg-destructive/90 rounded-xl shadow-sm transition-colors"
-                >
-                  Yes, Remove
-                </button>
+
+                <div className="flex items-center justify-end gap-3 p-6 border-t border-border/50 bg-white">
+                  <button
+                    type="button"
+                    onClick={handleCloseModal}
+                    className="min-h-9 py-1.5 px-4 text-sm bg-white border border-border text-foreground font-bold rounded-xl hover:bg-secondary transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-60"
+                  >
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    {editingId ? "Save Changes" : "Save Interviewer"}
+                  </button>
+                </div>
               </div>
             </motion.div>
           </>
         )}
       </AnimatePresence>
 
-      {/* Alert Modal */}
-      <AnimatePresence>
-        {validationError && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110]"
-              onClick={() => setValidationError("")}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm bg-white rounded-2xl shadow-2xl z-[111] overflow-hidden border border-border/50"
-            >
-              <div className="p-6">
-                <div className="flex flex-col items-center text-center gap-4">
-                  <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center">
-                    <AlertTriangle className="w-8 h-8 text-amber-500" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold font-heading text-foreground mb-2">Action Required</h3>
-                    <p className="text-muted-foreground text-sm">
-                      {validationError}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-center border-t border-border/50">
-                <button 
-                  onClick={() => setValidationError("")}
-                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors active:scale-95 w-full"
-                >
-                  Got It
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
+      {toast}
     </div>
   );
 }
-

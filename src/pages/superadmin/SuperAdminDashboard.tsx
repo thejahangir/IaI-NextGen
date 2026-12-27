@@ -9,11 +9,12 @@ import {
   UserX,
   AlertOctagon,
   CalendarClock,
-  ArrowUpRight,
-  ArrowDownRight,
-  Calendar,
   AlertCircle,
   Loader2,
+  RefreshCw,
+  UserSearch,
+  MessageSquareWarning,
+  CalendarCheck,
 } from "lucide-react";
 import {
   AreaChart,
@@ -24,7 +25,6 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { motion } from "motion/react";
 import {
   supabase,
   isSupabaseConfigured,
@@ -36,15 +36,44 @@ import {
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { AskPlatformCard, DataCleanupCard } from "../../components/PlatformAIComponents";
 import { WeeklyReportCard } from "../../components/SuperAdminAITools";
+import { HelperGroup } from "../../components/AccountManagerAITools";
+import { NeedsToday, DateBar, NumberCard, changeWords } from "../../components/AgencyDashboardBits";
 
 type MetricCard = {
   title: string;
-  value: string;
+  curr: number;
+  prev: number;
   icon: ElementType;
-  trend: string;
-  positive: boolean;
-  href?: string;
+  href: string;
+  color: string;
+  bg: string;
+  /** Words under the number, if not the usual change words. */
+  note?: string;
 };
+
+const card = (title: string, curr: number, prev: number, icon: ElementType, href: string, color: string, bg: string, note?: string): MetricCard => ({
+  title,
+  curr,
+  prev,
+  icon,
+  href: `/dashboard/superadmin${href}`,
+  color,
+  bg,
+  note,
+});
+
+function emptyCards(): MetricCard[] {
+  return [
+    card("Today's Interviews", 0, 0, CalendarClock, "/interviews", "text-brand-strong", "bg-blue-50"),
+    card("Interviews Booked", 0, 0, CalendarPlus, "/interviews", "text-brand-strong", "bg-blue-50"),
+    card("Interviews Rated", 0, 0, Star, "/interviews/rating", "text-amber-600", "bg-amber-50"),
+    card("Profiles Added", 0, 0, Users, "/candidate/registered", "text-emerald-600", "bg-emerald-50"),
+    card("Signed Up Themselves", 0, 0, UserPlus, "/candidate/registered", "text-emerald-600", "bg-emerald-50"),
+    card("New Companies", 0, 0, Building, "/company/onboard", "text-brand-strong", "bg-blue-50"),
+    card("Candidates Rejected", 0, 0, UserX, "/candidate/registered", "text-rose-600", "bg-rose-50"),
+    card("Escalations", 0, 0, AlertOctagon, "/escalation", "text-rose-600", "bg-rose-50"),
+  ];
+}
 
 type ChartPoint = {
   name: string;
@@ -85,16 +114,6 @@ function getDefaultDateRange() {
   };
 }
 
-function calcTrend(current: number, previous: number): { trend: string; positive: boolean } {
-  if (previous === 0) {
-    if (current === 0) return { trend: "0.0%", positive: true };
-    return { trend: "+100.0%", positive: true };
-  }
-  const pct = ((current - previous) / previous) * 100;
-  const formatted = `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
-  return { trend: formatted, positive: pct >= 0 };
-}
-
 function startOfDayIso(dateStr: string): string {
   return new Date(`${dateStr}T00:00:00`).toISOString();
 }
@@ -107,21 +126,13 @@ export default function SuperAdminDashboard() {
   const navigate = useNavigate();
   const defaultRange = getDefaultDateRange();
 
-  const [draftRange, setDraftRange] = useState(defaultRange);
   const [appliedRange, setAppliedRange] = useState(defaultRange);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [metrics, setMetrics] = useState<MetricCard[]>([
-    { title: "Profiles Added", value: "0", icon: Users, trend: "0.0%", positive: true, href: "/dashboard/superadmin/candidate/registered" },
-    { title: "Interviews Scheduled", value: "0", icon: CalendarPlus, trend: "0.0%", positive: true, href: "/dashboard/superadmin/interviews" },
-    { title: "Interviews Rated", value: "0", icon: Star, trend: "0.0%", positive: true, href: "/dashboard/superadmin/interviews/rating" },
-    { title: "Self Registered", value: "0", icon: UserPlus, trend: "0.0%", positive: true, href: "/dashboard/superadmin/candidate/registered" },
-    { title: "Company Profiles", value: "0", icon: Building, trend: "0.0%", positive: true, href: "/dashboard/superadmin/company/onboard" },
-    { title: "Rejected Candidates", value: "0", icon: UserX, trend: "0.0%", positive: true, href: "/dashboard/superadmin/candidate/registered" },
-    { title: "Escalations", value: "0", icon: AlertOctagon, trend: "0.0%", positive: true, href: "/dashboard/superadmin/escalation" },
-    { title: "Today's Interviews", value: "0", icon: CalendarClock, trend: "0.0%", positive: true, href: "/dashboard/superadmin/interviews" },
-  ]);
+  const [metrics, setMetrics] = useState<MetricCard[]>(emptyCards);
+  const [needs, setNeeds] = useState({ noInterviewer: 0, ratingDue: 0, escalations: 0, followUps: 0 });
+  const [needsLoading, setNeedsLoading] = useState(true);
 
   const [chartData, setChartData] = useState<ChartPoint[]>(
     WEEKDAYS.map((name) => ({ name, completed: 0, scheduled: 0 }))
@@ -266,74 +277,15 @@ export default function SuperAdminDashboard() {
         (i) => i.scheduled_at >= yestStart && i.scheduled_at <= yestEnd
       ).length;
 
-      const profilesTrend = calcTrend(curProfiles, prevProfiles);
-      const scheduledTrend = calcTrend(curScheduled, prevScheduled);
-      const ratedTrend = calcTrend(curRated, prevRated);
-      const selfRegTrend = calcTrend(curSelfReg, prevSelfReg);
-      const companiesTrend = calcTrend(curCompanies, prevCompanies);
-      const rejectedTrend = calcTrend(curRejected, prevRejected);
-      const escalationsTrend = calcTrend(curEscalations, prevEscalations);
-      const todayTrend = calcTrend(todayInterviews, yesterdayInterviews);
-
       setMetrics([
-        {
-          title: "Profiles Added",
-          value: curProfiles.toLocaleString(),
-          icon: Users,
-          ...profilesTrend,
-          href: "/dashboard/superadmin/candidate/registered",
-        },
-        {
-          title: "Interviews Scheduled",
-          value: curScheduled.toLocaleString(),
-          icon: CalendarPlus,
-          ...scheduledTrend,
-          href: "/dashboard/superadmin/interviews",
-        },
-        {
-          title: "Interviews Rated",
-          value: curRated.toLocaleString(),
-          icon: Star,
-          ...ratedTrend,
-          href: "/dashboard/superadmin/interviews/rating",
-        },
-        {
-          title: "Self Registered",
-          value: curSelfReg.toLocaleString(),
-          icon: UserPlus,
-          ...selfRegTrend,
-          href: "/dashboard/superadmin/candidate/registered",
-        },
-        {
-          title: "Company Profiles",
-          value: curCompanies.toLocaleString(),
-          icon: Building,
-          ...companiesTrend,
-          href: "/dashboard/superadmin/company/onboard",
-        },
-        {
-          title: "Rejected Candidates",
-          value: curRejected.toLocaleString(),
-          icon: UserX,
-          trend: rejectedTrend.trend,
-          positive: curRejected <= prevRejected,
-          href: "/dashboard/superadmin/candidate/registered",
-        },
-        {
-          title: "Escalations",
-          value: curEscalations.toLocaleString(),
-          icon: AlertOctagon,
-          trend: escalationsTrend.trend,
-          positive: curEscalations <= prevEscalations,
-          href: "/dashboard/superadmin/escalation",
-        },
-        {
-          title: "Today's Interviews",
-          value: todayInterviews.toLocaleString(),
-          icon: CalendarClock,
-          ...todayTrend,
-          href: "/dashboard/superadmin/interviews",
-        },
+        card("Today's Interviews", todayInterviews, yesterdayInterviews, CalendarClock, "/interviews", "text-brand-strong", "bg-blue-50", `${yesterdayInterviews} yesterday`),
+        card("Interviews Booked", curScheduled, prevScheduled, CalendarPlus, "/interviews", "text-brand-strong", "bg-blue-50"),
+        card("Interviews Rated", curRated, prevRated, Star, "/interviews/rating", "text-amber-600", "bg-amber-50"),
+        card("Profiles Added", curProfiles, prevProfiles, Users, "/candidate/registered", "text-emerald-600", "bg-emerald-50"),
+        card("Signed Up Themselves", curSelfReg, prevSelfReg, UserPlus, "/candidate/registered", "text-emerald-600", "bg-emerald-50"),
+        card("New Companies", curCompanies, prevCompanies, Building, "/company/onboard", "text-brand-strong", "bg-blue-50"),
+        card("Candidates Rejected", curRejected, prevRejected, UserX, "/candidate/registered", "text-rose-600", "bg-rose-50"),
+        card("Escalations", curEscalations, prevEscalations, AlertOctagon, "/escalation", "text-rose-600", "bg-rose-50"),
       ]);
 
       // Group interviews in current range by Mon-Sun
@@ -384,9 +336,7 @@ export default function SuperAdminDashboard() {
     } catch (err) {
       console.error("Failed to fetch SuperAdmin dashboard metrics:", err);
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Could not load the latest numbers. Please try again."
+        "Could not load the latest numbers. Please try again."
       );
     } finally {
       setLoading(false);
@@ -397,20 +347,59 @@ export default function SuperAdminDashboard() {
     fetchDashboardData(appliedRange.startDate, appliedRange.endDate);
   }, [appliedRange.startDate, appliedRange.endDate, fetchDashboardData]);
 
-  const handleSearch = () => {
-    if (draftRange.startDate && draftRange.endDate && draftRange.startDate <= draftRange.endDate) {
-      setAppliedRange({ ...draftRange });
+  // Things waiting on the team, for Needs You Today. These do not depend on the dates.
+  const loadNeeds = useCallback(async () => {
+    if (!supabase) {
+      setNeedsLoading(false);
+      return;
     }
+    setNeedsLoading(true);
+    const nowIso = new Date().toISOString();
+    const today = toLocalDateString(new Date());
+    const [noIv, due, esc, fu] = await Promise.all([
+      supabase.from("interviews").select("id").eq("status", "scheduled").is("interviewer_id", null).gte("scheduled_at", nowIso),
+      supabase.from("interviews").select("id").eq("status", "completed").is("rating", null),
+      supabase.from("client_escalations").select("id, status"),
+      supabase.from("follow_ups").select("id").eq("status", "pending").lte("due_date", today),
+    ]);
+    setNeeds({
+      noInterviewer: noIv.data?.length ?? 0,
+      ratingDue: due.data?.length ?? 0,
+      escalations: (esc.data ?? []).filter((e: any) => !["resolved", "closed"].includes(String(e.status || "").toLowerCase())).length,
+      followUps: fu.data?.length ?? 0,
+    });
+    setNeedsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadNeeds();
+  }, [loadNeeds]);
+
+  // Clearing the dates goes back to the last 7 days.
+  const changeDates = (from: string, to: string) => {
+    if (!from && !to) {
+      setAppliedRange(getDefaultDateRange());
+      return;
+    }
+    const next = { startDate: from || to, endDate: to || from };
+    if (next.startDate <= next.endDate) setAppliedRange(next);
   };
 
-  const handleReset = () => {
-    const fresh = getDefaultDateRange();
-    setDraftRange(fresh);
-    setAppliedRange(fresh);
+  const reload = () => {
+    void fetchDashboardData(appliedRange.startDate, appliedRange.endDate);
+    void loadNeeds();
   };
+
+  const BASE = "/dashboard/superadmin";
+  const needItems = [
+    { key: "noiv", icon: UserSearch, count: needs.noInterviewer, text: needs.noInterviewer === 1 ? "upcoming interview has no interviewer yet" : "upcoming interviews have no interviewer yet", button: "Give to Interviewer", to: `${BASE}/interviews`, tone: "rose" as const },
+    { key: "rating", icon: Star, count: needs.ratingDue, text: needs.ratingDue === 1 ? "finished interview has no rating yet" : "finished interviews have no rating yet", button: "See Ratings", to: `${BASE}/interviews/rating`, tone: "amber" as const },
+    { key: "esc", icon: MessageSquareWarning, count: needs.escalations, text: needs.escalations === 1 ? "client escalation is still open" : "client escalations are still open", button: "See Escalations", to: `${BASE}/escalation`, tone: "rose" as const },
+    { key: "fu", icon: CalendarCheck, count: needs.followUps, text: needs.followUps === 1 ? "follow-up is due today or late" : "follow-ups are due today or late", button: "See Follow-Ups", to: `${BASE}/follow-ups`, tone: "blue" as const },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6 pb-8">
       {!isSupabaseConfigured && (
         <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">
           <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
@@ -437,67 +426,39 @@ export default function SuperAdminDashboard() {
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight flex items-center gap-3">
-            Overview
-            {loading && <Loader2 className="w-5 h-5 animate-spin text-primary" />}
-          </h2>
-          <p className="text-muted-foreground mt-1">
-            Welcome back. Showing live metrics from {appliedRange.startDate} to {appliedRange.endDate}.
-          </p>
+          <h1 className="text-2xl font-bold font-heading text-foreground flex items-center gap-3">
+            Dashboard
+            {loading && <Loader2 className="w-5 h-5 animate-spin text-primary" aria-label="Loading" />}
+          </h1>
+          <p className="text-slate-900 mt-1 text-sm">How the whole platform is doing, and what needs the team today.</p>
         </div>
-        <div className="flex flex-col items-start sm:items-end gap-1.5 mt-4 sm:mt-0">
-          <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest px-1">
-            Filter by Date Range
-          </label>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <div className="flex items-center bg-white border border-border/50 rounded-xl shadow-sm px-3 py-1.5 transition-all hover:border-primary/50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 h-10">
-              <Calendar className="w-4 h-4 text-primary mr-3" />
-              <input
-                type="date"
-                className="text-sm border-none outline-none bg-transparent text-foreground font-semibold cursor-pointer w-32"
-                value={draftRange.startDate}
-                onChange={(e) => setDraftRange((prev) => ({ ...prev, startDate: e.target.value }))}
-              />
-              <span className="mx-2 text-muted-foreground font-medium text-sm">to</span>
-              <input
-                type="date"
-                className="text-sm border-none outline-none bg-transparent text-foreground font-semibold cursor-pointer w-32"
-                value={draftRange.endDate}
-                onChange={(e) => setDraftRange((prev) => ({ ...prev, endDate: e.target.value }))}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleSearch}
-                disabled={loading}
-                className="min-h-9 py-1.5 px-4 text-sm bg-primary text-primary-foreground font-bold rounded-xl shadow-sm hover:bg-primary/90 transition-all hover:shadow-md active:scale-95 disabled:opacity-60"
-              >
-                Search
-              </button>
-              <button
-                onClick={handleReset}
-                disabled={loading}
-                className="h-10 px-4 bg-brand text-white text-sm font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-all active:scale-95 disabled:opacity-60"
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={reload}
+          title="Reload"
+          aria-label="Reload"
+          className="w-9 h-9 shrink-0 flex items-center justify-center bg-white border border-slate-200 text-slate-900 rounded-xl hover:bg-slate-50 transition-colors"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+        </button>
       </div>
 
-      {/* Summary of the platform */}
+      <NeedsToday items={needItems} loading={needsLoading} />
+
+      <HelperGroup>
+      {/* Summary of the platform */}      {/* Summary of the platform */}
       <AdminBriefingCard
         title="Summary of the platform"
         subtitle="A short summary of today's numbers, interviews this week and recent alerts, with what to do first."
         scope="SuperAdmin Executive Dashboard"
         summaryData={{
           dateRange: appliedRange,
-          metrics: metrics.map((m) => ({ label: m.title, value: m.value, trend: m.trend })),
+          metrics: metrics.map((m) => ({ label: m.title, value: m.curr, daysBefore: m.prev })),
           weekdayVolume: chartData,
-          recentEvents: recentActivity.slice(0, 6).map((a) => `${a.action}: ${a.target}`),
+          // Only the kind of event and when: the activity text can hold people's names.
+          recentEvents: recentActivity.slice(0, 6).map((a) => ({ type: a.action, time: a.time })),
         }}
         buttonLabel="Get Summary"
         onActionClick={(act) => {
@@ -509,41 +470,30 @@ export default function SuperAdminDashboard() {
         }}
       />
 
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {metrics.map((metric, i) => (
-          <motion.div
-            key={metric.title}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-            onClick={() => metric.href && navigate(metric.href)}
-            className="bg-white p-5 rounded-2xl border border-border/50 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-brand/30 transition-all duration-300 relative overflow-hidden group cursor-pointer"
-          >
-            <div className="flex justify-between items-start mb-4">
-              <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:scale-110 transition-transform">
-                <metric.icon className="w-5 h-5" />
-              </div>
-              <div
-                className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${
-                  metric.positive ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
-                }`}
-              >
-                {metric.positive ? (
-                  <ArrowUpRight className="w-3 h-3" />
-                ) : (
-                  <ArrowDownRight className="w-3 h-3" />
-                )}
-                {metric.trend}
-              </div>
-            </div>
-            <div>
-              <h3 className="text-3xl font-black font-heading text-foreground tracking-tight">
-                {loading ? "—" : metric.value}
-              </h3>
-              <p className="text-sm font-medium text-muted-foreground mt-1">{metric.title}</p>
-            </div>
-          </motion.div>
+        <WeeklyReportCard />
+      </HelperGroup>
+
+      <DateBar
+        from={appliedRange.startDate}
+        to={appliedRange.endDate}
+        onChange={changeDates}
+        note={`Numbers below are for ${appliedRange.startDate} to ${appliedRange.endDate}, next to the same number of days before.`}
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {metrics.map((m) => (
+          <div key={m.title} className="contents">
+            <NumberCard
+              title={m.title}
+              value={m.curr}
+              note={m.note ?? changeWords(m.curr, m.prev)}
+              icon={m.icon}
+              color={m.color}
+              bg={m.bg}
+              loading={loading}
+              onOpen={() => navigate(m.href)}
+            />
+          </div>
         ))}
       </div>
 
@@ -552,17 +502,17 @@ export default function SuperAdminDashboard() {
         <div className="lg:col-span-2 bg-white rounded-2xl border border-border/50 shadow-sm p-6 hover:shadow-lg hover:border-brand/30 transition-all duration-300">
           <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="text-lg font-bold font-heading">Interview Volume</h3>
+              <h2 className="text-lg font-bold font-heading">Interviews by Day</h2>
               <p className="text-sm text-muted-foreground">
-                Completed vs Scheduled interviews ({appliedRange.startDate} to {appliedRange.endDate})
+                Booked and finished interviews for each day of the week.
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs font-semibold text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-brand-yellow" /> Scheduled
+                <span className="w-2.5 h-2.5 rounded-full bg-brand-yellow" /> Booked
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-brand" /> Completed
+                <span className="w-2.5 h-2.5 rounded-full bg-brand" /> Finished
               </span>
             </div>
           </div>
@@ -598,7 +548,7 @@ export default function SuperAdminDashboard() {
                 />
                 <Area
                   type="monotone"
-                  name="Scheduled"
+                  name="Booked"
                   dataKey="scheduled"
                   stroke="#F8C448"
                   strokeWidth={3}
@@ -607,7 +557,7 @@ export default function SuperAdminDashboard() {
                 />
                 <Area
                   type="monotone"
-                  name="Completed"
+                  name="Finished"
                   dataKey="completed"
                   stroke="#3982EA"
                   strokeWidth={3}
@@ -623,7 +573,7 @@ export default function SuperAdminDashboard() {
         <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-6 flex flex-col hover:shadow-lg hover:border-brand/30 transition-all duration-300">
           <div className="mb-6 flex justify-between items-center">
             <div>
-              <h3 className="text-lg font-bold font-heading">Recent Activity</h3>
+              <h2 className="text-lg font-bold font-heading">Recent Activity</h2>
               <p className="text-sm text-muted-foreground">Latest actions across the platform</p>
             </div>
           </div>
@@ -679,9 +629,6 @@ export default function SuperAdminDashboard() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6 items-start">
         <AskPlatformCard />
         <DataCleanupCard />
-        <div className="xl:col-span-2">
-          <WeeklyReportCard />
-        </div>
       </div>
     </div>
   );

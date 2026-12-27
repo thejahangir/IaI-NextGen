@@ -1,17 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
-import {
-  Search,
-  RotateCcw,
-  CreditCard,
-  CheckCircle2,
-  ShieldCheck,
-  Sparkles,
-  Loader2,
-  XCircle,
-} from "lucide-react";
+import { Search, RotateCcw, CreditCard, CheckCircle2, ShieldCheck, Sparkles, Loader2, Undo2, AlertTriangle } from "lucide-react";
 import { supabase, unwrapRel } from "../../../lib/supabase";
-import { SearchableSelect } from "../../components/SearchableSelect";
 import { AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 
 type BypassCandidate = {
@@ -28,13 +17,21 @@ type BypassCandidate = {
   bypassedAt: string;
 };
 
+type Mode = "all" | "bypassed" | "standard";
+
+const niceDate = (iso: string) =>
+  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+
 export default function SuperAdminBypassPayment() {
   const [rows, setRows] = useState<BypassCandidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterMode, setFilterMode] = useState<"all" | "bypassed" | "standard">("all");
+  const [filterMode, setFilterMode] = useState<Mode>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [reasonDraft, setReasonDraft] = useState<Record<string, string>>({});
+  // The row asking "are you sure?" in place, and what it is asking about.
+  const [confirming, setConfirming] = useState<{ id: string; enable: boolean } | null>(null);
+  const [reasonDraft, setReasonDraft] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [triageTarget, setTriageTarget] = useState<BypassCandidate | null>(null);
   const [triageOpen, setTriageOpen] = useState(false);
 
@@ -76,20 +73,19 @@ export default function SuperAdminBypassPayment() {
     loadCandidates();
   }, []);
 
-  const filtered = useMemo(() => {
-    return rows.filter((r) => {
-      const q = searchTerm.trim().toLowerCase();
-      const matchQuery = !q || r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.skill.toLowerCase().includes(q);
-      const matchMode =
-        filterMode === "all" ? true : filterMode === "bypassed" ? r.bypassed : !r.bypassed;
-      return matchQuery && matchMode;
-    });
-  }, [rows, searchTerm, filterMode]);
+  const searched = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return rows.filter((r) => !q || r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q) || r.skill.toLowerCase().includes(q));
+  }, [rows, searchTerm]);
+
+  const bypassedCount = searched.filter((r) => r.bypassed).length;
+  const filtered = filterMode === "all" ? searched : searched.filter((r) => (filterMode === "bypassed" ? r.bypassed : !r.bypassed));
 
   const toggleBypass = async (candidate: BypassCandidate, enable: boolean, customReason?: string) => {
     if (!supabase) return;
     setBusyId(candidate.id);
-    const finalReason = customReason || reasonDraft[candidate.id] || (enable ? "Approved for SuperAdmin fee waiver" : "");
+    setSaveError("");
+    const finalReason = (customReason ?? reasonDraft).trim() || (enable ? "Fee skipped by SuperAdmin" : "");
     const nowIso = new Date().toISOString();
     const { error } = await supabase
       .from("candidates")
@@ -100,165 +96,249 @@ export default function SuperAdminBypassPayment() {
       })
       .eq("id", candidate.id);
 
-    if (!error) {
+    if (error) {
+      setSaveError(`The change for ${candidate.name} was not saved. Please try again.`);
+    } else {
       await supabase.from("audit_history").insert({
         entity_type: "candidate",
         entity_id: candidate.id,
-        status_label: enable ? "Payment Bypassed" : "Standard Fee",
-        notes: enable ? `Payment gateway bypassed: ${finalReason}` : "Payment bypass revoked by SuperAdmin.",
+        status_label: enable ? "Fee Skipped" : "Pays Fee Again",
+        notes: enable ? `Interview fee skipped: ${finalReason}` : "Fee skip taken back by SuperAdmin.",
         actor_name: "SuperAdmin",
       });
+      setConfirming(null);
+      setReasonDraft("");
       await loadCandidates();
     }
     setBusyId(null);
   };
 
-  const bypassedCount = rows.filter((r) => r.bypassed).length;
+  const startConfirm = (item: BypassCandidate, enable: boolean) => {
+    setConfirming({ id: item.id, enable });
+    setReasonDraft("");
+    setSaveError("");
+  };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Bypass Payment</h2>
-          <p className="text-muted-foreground mt-1">Let candidates skip the interview fee, or take that back.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4" />
-            {bypassedCount} Active Exemptions
-          </div>
+  const feeChip = (item: BypassCandidate) =>
+    item.bypassed ? (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold whitespace-nowrap">
+        <CheckCircle2 className="w-3.5 h-3.5" />
+        Fee Skipped{item.bypassedAt ? ` on ${niceDate(item.bypassedAt)}` : ""}
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-900 text-xs font-semibold whitespace-nowrap">
+        <CreditCard className="w-3.5 h-3.5" />
+        Pays Fee
+      </span>
+    );
+
+  const smallBtn = "min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-xl font-bold transition-colors disabled:opacity-50 whitespace-nowrap";
+
+  const rowButtons = (item: BypassCandidate) => (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          setTriageTarget(item);
+          setTriageOpen(true);
+        }}
+        className={`${smallBtn} bg-blue-50 hover:bg-blue-100 text-brand-strong`}
+      >
+        <Sparkles className="w-3.5 h-3.5" />
+        Quick Check
+      </button>
+      {item.bypassed ? (
+        <button type="button" onClick={() => startConfirm(item, false)} className={`${smallBtn} bg-rose-50 hover:bg-rose-100 text-rose-700`}>
+          <Undo2 className="w-3.5 h-3.5" />
+          Undo Skip
+        </button>
+      ) : (
+        <button type="button" onClick={() => startConfirm(item, true)} className={`${smallBtn} bg-brand hover:bg-brand/90 text-white`}>
+          <ShieldCheck className="w-3.5 h-3.5" />
+          Skip Fee
+        </button>
+      )}
+    </div>
+  );
+
+  // Shown in place of the row's buttons until the change is confirmed or cancelled.
+  const confirmBox = (item: BypassCandidate) => {
+    const enable = confirming?.enable ?? true;
+    return (
+      <div className="rounded-xl border border-border bg-secondary/30 p-3 space-y-2 text-left" role="group" aria-label={`Confirm change for ${item.name}`}>
+        {enable ? (
+          <>
+            <label htmlFor={`reason-${item.id}`} className="text-xs font-bold text-foreground">
+              Why can {item.name} skip the fee?
+            </label>
+            <input
+              id={`reason-${item.id}`}
+              type="text"
+              autoFocus
+              value={reasonDraft}
+              onChange={(e) => setReasonDraft(e.target.value)}
+              placeholder="e.g. Referral, campus drive, client pays"
+              className="w-full px-3 py-1.5 text-sm bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </>
+        ) : (
+          <p className="text-xs text-foreground">
+            {item.name} will have to pay the interview fee again. Continue?
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={() => setConfirming(null)} className={`${smallBtn} bg-white border border-border text-foreground hover:bg-secondary`}>
+            Cancel
+          </button>
           <button
             type="button"
-            onClick={loadCandidates}
-            className="p-2.5 bg-white border border-border rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
-            title="Reload"
+            disabled={busyId === item.id}
+            onClick={() => toggleBypass(item, enable)}
+            className={`${smallBtn} ${enable ? "bg-brand hover:bg-brand/90" : "bg-rose-600 hover:bg-rose-700"} text-white`}
           >
-            <RotateCcw className="w-4 h-4" />
+            {busyId === item.id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {enable ? "Confirm Skip Fee" : "Confirm Undo"}
           </button>
         </div>
       </div>
+    );
+  };
+
+  const actionsFor = (item: BypassCandidate) => (confirming?.id === item.id ? confirmBox(item) : rowButtons(item));
+
+  const tabs: { key: Mode; label: string; count: number }[] = [
+    { key: "all", label: "All", count: searched.length },
+    { key: "bypassed", label: "Fee Skipped", count: bypassedCount },
+    { key: "standard", label: "Pays Fee", count: searched.length - bypassedCount },
+  ];
+
+  return (
+    <div className="space-y-6 w-full">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Skip Payment</h1>
+          <p className="text-muted-foreground mt-1">Let candidates skip the interview fee, or take that back.</p>
+        </div>
+        <button
+          type="button"
+          onClick={loadCandidates}
+          className="w-9 h-9 inline-flex items-center justify-center bg-white border border-border rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors self-end sm:self-auto"
+          title="Reload"
+          aria-label="Reload"
+        >
+          <RotateCcw className="w-4 h-4" />
+        </button>
+      </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-5 flex flex-col md:flex-row gap-4 items-center">
+      <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-4 flex flex-col md:flex-row gap-3 md:items-center">
         <div className="relative flex-1 w-full">
           <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
-            type="text"
+            type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search candidate name, email, or primary skill..."
+            placeholder="Search name, email or skill"
+            aria-label="Search"
             className="w-full pl-10 pr-4 py-2.5 bg-secondary/30 border border-border/60 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           />
         </div>
-        <div className="w-full md:w-56">
-          <SearchableSelect
-            value={filterMode}
-            onChange={(val) => setFilterMode((val as "all" | "bypassed" | "standard") || "all")}
-            options={[
-              { label: "All Candidates", value: "all" },
-              { label: "Bypassed Only", value: "bypassed" },
-              { label: "Standard Payment", value: "standard" },
-            ]}
-            placeholder="Filter status..."
-          />
+        <div role="tablist" aria-label="Fee" className="flex flex-wrap gap-2">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={filterMode === t.key}
+              onClick={() => setFilterMode(t.key)}
+              className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-semibold border inline-flex items-center gap-2 ${
+                filterMode === t.key ? "bg-primary text-white border-primary" : "bg-white text-foreground border-border hover:bg-secondary/60"
+              }`}
+            >
+              {t.label}
+              <span className={`text-xs px-1.5 rounded-md ${filterMode === t.key ? "bg-white/20" : "bg-secondary"}`}>{t.count}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden">
+      {saveError && (
+        <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          {saveError}
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl border border-border/50 shadow-sm">
         {loading ? (
           <div className="p-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
             <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            <p className="text-sm font-medium">Loading candidate payment statuses...</p>
+            <p className="text-sm font-medium">Loading candidates...</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-16 text-center text-muted-foreground">
             <CreditCard className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-foreground">No matching candidates</p>
+            <p className="font-semibold text-foreground">No candidates here</p>
+            {(searchTerm || filterMode !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setFilterMode("all");
+                }}
+                className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Clear Filters
+              </button>
+            )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            <ul aria-label="Candidates" className="lg:hidden divide-y divide-border/50">
+              {filtered.map((item) => (
+                <li key={item.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground truncate">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">{item.skill} • {item.experienceYears} yrs • {item.city}</p>
+                    </div>
+                    {feeChip(item)}
+                  </div>
+                  {item.bypassed && item.reason && <p className="text-xs text-foreground">Reason: {item.reason}</p>}
+                  <div className="pt-1">{actionsFor(item)}</div>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden lg:table w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-border/50 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-border/50 bg-slate-50/80 text-[11px] font-bold text-muted-foreground">
                   <th className="py-3.5 px-5">Candidate</th>
-                  <th className="py-3.5 px-5">Skill &amp; Exp</th>
-                  <th className="py-3.5 px-5">Gateway Status</th>
-                  <th className="py-3.5 px-5">Exemption Reason</th>
+                  <th className="py-3.5 px-5">Skill</th>
+                  <th className="py-3.5 px-5">Fee</th>
+                  <th className="py-3.5 px-5">Reason</th>
                   <th className="py-3.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50 text-sm">
                 {filtered.map((item) => (
-                  <motion.tr key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="hover:bg-slate-50/60">
+                  <tr key={item.id} className="hover:bg-slate-50/60 align-top">
                     <td className="py-4 px-5">
                       <p className="font-bold text-foreground">{item.name}</p>
                       <p className="text-xs text-muted-foreground">{item.email}</p>
                     </td>
                     <td className="py-4 px-5">
-                      <span className="font-semibold text-slate-700">{item.skill}</span>
+                      <span className="font-semibold text-foreground">{item.skill}</span>
                       <p className="text-xs text-muted-foreground">{item.experienceYears} yrs • {item.city}</p>
                     </td>
-                    <td className="py-4 px-5">
-                      {item.bypassed ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Bypassed {item.bypassedAt ? `(${item.bypassedAt})` : ""}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-900 text-xs font-semibold">
-                          Standard Checkout
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-4 px-5 min-w-[220px]">
-                      <input
-                        type="text"
-                        value={reasonDraft[item.id] ?? item.reason}
-                        onChange={(e) => setReasonDraft((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                        placeholder="Referral, campus drive, client sponsored..."
-                        className="w-full px-3 py-1.5 text-xs bg-white border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      />
-                    </td>
-                    <td className="py-4 px-5 text-right whitespace-nowrap space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTriageTarget(item);
-                          setTriageOpen(true);
-                        }}
-                        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Quick Check
-                      </button>
-                      {item.bypassed ? (
-                        <button
-                          type="button"
-                          disabled={busyId === item.id}
-                          onClick={() => toggleBypass(item, false)}
-                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition-colors disabled:opacity-50"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          Revoke
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={busyId === item.id}
-                          onClick={() => toggleBypass(item, true)}
-                          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1 rounded-lg bg-brand hover:bg-brand/90 text-white font-bold transition-colors disabled:opacity-50"
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                          Grant Bypass
-                        </button>
-                      )}
-                    </td>
-                  </motion.tr>
+                    <td className="py-4 px-5">{feeChip(item)}</td>
+                    <td className="py-4 px-5 text-foreground">{item.bypassed ? item.reason || "—" : <span className="text-muted-foreground">—</span>}</td>
+                    <td className="py-4 px-5 text-right w-[22rem]">{actionsFor(item)}</td>
+                  </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </>
         )}
       </div>
 
@@ -280,7 +360,7 @@ export default function SuperAdminBypassPayment() {
             : null
         }
         subjectLabel={triageTarget ? `${triageTarget.name} (${triageTarget.skill})` : ""}
-        actionLabel={triageTarget && !triageTarget.bypassed ? "Approve & Grant Bypass" : undefined}
+        actionLabel={triageTarget && !triageTarget.bypassed ? "Approve and Skip Fee" : undefined}
         onApplyAction={(rec) => {
           if (triageTarget) {
             void toggleBypass(triageTarget, true, rec.slice(0, 120));

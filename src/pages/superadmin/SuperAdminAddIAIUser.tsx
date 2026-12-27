@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, Pencil, Trash2, Building2, Plus, RefreshCw, X, Shield, LayoutGrid, List, Users, ChevronLeft, ChevronRight, AlertTriangle, Loader2 } from "lucide-react";
+import { ConfirmDeleteButton, useUndoDelete } from "../../components/UndoDelete";
+import { Search, RotateCcw, Pencil, Trash2, Building2, Plus, RefreshCw, X, Shield, Users, ChevronLeft, ChevronRight, AlertTriangle, Loader2 } from "lucide-react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, type IaiUserRole, type IaiUserRow } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
@@ -28,13 +29,15 @@ const ROLE_LABEL: Record<IaiUserRole, string> = {
 };
 
 export default function SuperAdminAddIAIUser() {
+  const [undoError, setUndoError] = useState("");
+  const { remove, isHidden, toast } = useUndoDelete(setUndoError);
   const [data, setData] = useState<IaiUserView[]>([]);
   const [companies, setCompanies] = useState<{ id: string; name: string; account_manager_id: string | null }[]>([]);
   const [mapError, setMapError] = useState("");
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ search: "", role: "" });
   const [appliedFilters, setAppliedFilters] = useState({ search: "", role: "" });
-  const [viewMode, setViewMode] = useState<"card" | "grid">("card");
+  const [saveError, setSaveError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
   
@@ -42,8 +45,6 @@ export default function SuperAdminAddIAIUser() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showMapModal, setShowMapModal] = useState(false);
-  const [showConfirmMapModal, setShowConfirmMapModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<IaiUserView | null>(null);
 
   const [newUser, setNewUser] = useState({ name: "", email: "", mobile: "", role: "" });
@@ -106,6 +107,11 @@ export default function SuperAdminAddIAIUser() {
     setAppliedFilters(filters);
     setCurrentPage(1);
   };
+  // The list updates as soon as a filter changes.
+  useEffect(() => {
+    handleSearch();
+  }, [filters]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const handleReset = () => {
     setFilters({ search: "", role: "" });
@@ -117,6 +123,63 @@ export default function SuperAdminAddIAIUser() {
     loadData();
   };
 
+  // Another team member who already uses this email, if any.
+  const emailOwner = (email: string, exceptId = "") => {
+    const e = email.trim().toLowerCase();
+    return e ? data.find((u) => u.id !== exceptId && u.email.toLowerCase() === e) : undefined;
+  };
+  const addEmailOwner = emailOwner(newUser.email);
+  const editEmailOwner = emailOwner(editingUser.email, editingUser.id);
+
+  const roleChip = (role: IaiUserRole) => (
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border whitespace-nowrap ${
+        role === "super_admin"
+          ? "bg-amber-50 text-amber-800 border-amber-200"
+          : role === "account_manager"
+          ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+          : "bg-emerald-50 text-emerald-700 border-emerald-200"
+      }`}
+    >
+      <Shield className="w-3 h-3" />
+      {ROLE_LABEL[role]}
+    </span>
+  );
+
+  const rowButtons = (item: IaiUserView) => (
+    <div className="flex items-center justify-end gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          setSelectedUser(item);
+          setSelectedCompany("");
+          setMapError("");
+          setShowMapModal(true);
+        }}
+        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold transition-colors whitespace-nowrap"
+        title="Link a Company"
+      >
+        <Building2 className="w-3.5 h-3.5" />
+        Link Company
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setEditingUser(item);
+          setFormErrors({});
+          setSaveError("");
+          setShowEditModal(true);
+        }}
+        className="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+        title="Edit Team Member"
+        aria-label={`Edit ${item.name}`}
+      >
+        <Pencil className="w-3.5 h-3.5" />
+      </button>
+      <ConfirmDeleteButton small label={item.name || "this team member"} onConfirm={() => deleteRow(item)} />
+    </div>
+  );
+
   const handleAddUserSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -127,6 +190,8 @@ export default function SuperAdminAddIAIUser() {
       errors.email = "Email ID is required.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newUser.email)) {
       errors.email = "Please enter a valid email address.";
+    } else if (addEmailOwner) {
+      errors.email = `Already used by ${addEmailOwner.name}.`;
     }
     if (!newUser.mobile.trim()) errors.mobile = "Mobile No is required.";
     if (!newUser.role) errors.role = "Role is required.";
@@ -137,6 +202,7 @@ export default function SuperAdminAddIAIUser() {
     }
 
     setFormErrors({});
+    setSaveError("");
     if (supabase) {
       const { error } = await supabase.from("iai_users").insert({
         full_name: newUser.name.trim(),
@@ -145,7 +211,10 @@ export default function SuperAdminAddIAIUser() {
         role: newUser.role as IaiUserRole,
         is_active: true,
       });
-      if (error) return;
+      if (error) {
+        setSaveError("The team member could not be saved. Please try again.");
+        return;
+      }
       await loadData();
     }
     setShowAddModal(false);
@@ -161,6 +230,8 @@ export default function SuperAdminAddIAIUser() {
       errors.email = "Email ID is required.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editingUser.email)) {
       errors.email = "Please enter a valid email address.";
+    } else if (editEmailOwner) {
+      errors.email = `Already used by ${editEmailOwner.name}.`;
     }
     if (!editingUser.mobile.trim()) errors.mobile = "Mobile No is required.";
     if (!editingUser.role) errors.role = "Role is required.";
@@ -181,32 +252,33 @@ export default function SuperAdminAddIAIUser() {
           role: editingUser.role as IaiUserRole,
         })
         .eq("id", editingUser.id);
-      if (error) return;
+      if (error) {
+        setSaveError("The changes could not be saved. Please try again.");
+        return;
+      }
       await loadData();
     }
     setShowEditModal(false);
   };
 
-  const handleDeleteUser = async () => {
-    if (selectedUser) {
-      if (supabase) {
-        const { error } = await supabase.from("iai_users").delete().eq("id", selectedUser.id);
-        if (error) return;
-        await loadData();
-      }
-      setShowDeleteModal(false);
-      setSelectedUser(null);
-    }
-  };
+  // Delete at once, with a few seconds to undo.
+  const deleteRow = (row: any) =>
+    remove(row.id, row.name || "this item", async () => {
+      if (!supabase) return false;
+      const { error } = await supabase.from("iai_users").delete().eq("id", row.id);
+      if (error) return false;
+      await loadData();
+      return true;
+    });
 
   const handleMapCompanySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCompany) {
-      setMapError("Please select a company to map.");
+      setMapError("Choose a company first.");
       return;
     }
     setMapError("");
-    setShowConfirmMapModal(true);
+    void confirmMapping();
   };
 
   const confirmMapping = async () => {
@@ -215,10 +287,12 @@ export default function SuperAdminAddIAIUser() {
         .from("companies")
         .update({ account_manager_id: selectedUser.id })
         .eq("id", selectedCompany);
-      if (error) return;
+      if (error) {
+        setMapError("The company could not be linked. Please try again.");
+        return;
+      }
       await loadData();
     }
-    setShowConfirmMapModal(false);
     setShowMapModal(false);
     setSelectedUser(null);
     setSelectedCompany("");
@@ -228,35 +302,11 @@ export default function SuperAdminAddIAIUser() {
   const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
-    <div className="space-y-6 relative">
+    <div className="space-y-6 relative w-full">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">IAI Users Management</h2>
-          <p className="text-muted-foreground mt-1">Manage system users, roles, and company mappings.</p>
-        </div>
-        <div className="flex items-center p-1 bg-secondary rounded-xl border border-border/50">
-          <button
-            onClick={() => setViewMode("card")}
-            className={`min-h-7 py-1 px-3 text-xs flex items-center gap-2 rounded-lg font-bold transition-all ${
-              viewMode === "card" 
-                ? "bg-white text-primary shadow-sm" 
-                : "text-muted-foreground hover:text-foreground hover:bg-black/5"
-            }`}
-          >
-            <LayoutGrid className="w-4 h-4" />
-            Cards
-          </button>
-          <button
-            onClick={() => setViewMode("grid")}
-            className={`min-h-7 py-1 px-3 text-xs flex items-center gap-2 rounded-lg font-bold transition-all ${
-              viewMode === "grid" 
-                ? "bg-white text-primary shadow-sm" 
-                : "text-muted-foreground hover:text-foreground hover:bg-black/5"
-            }`}
-          >
-            <List className="w-4 h-4" />
-            Grid
-          </button>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Team Members</h1>
+          <p className="text-muted-foreground mt-1">IaI staff who can sign in, their roles, and the companies they look after.</p>
         </div>
       </div>
 
@@ -268,7 +318,7 @@ export default function SuperAdminAddIAIUser() {
         summaryData={{
           totalUsers: data.length,
           unassignedCompanies: companies.filter((c) => !c.account_manager_id).map((c) => c.name),
-          workloads: data.map((u) => ({ name: u.name, role: ROLE_LABEL[u.role], mappedCompanies: u.mappedCompanies.length })),
+          workloads: data.map((u, i) => ({ member: `Team member ${i + 1}`, role: ROLE_LABEL[u.role], mappedCompanies: u.mappedCompanies.length })),
         }}
         buttonLabel="Check Workload"
       />
@@ -285,6 +335,7 @@ export default function SuperAdminAddIAIUser() {
             <input 
               type="text" 
               placeholder="Search by Name or Email..."
+              aria-label="Search"
               value={filters.search}
               onChange={(e) => setFilters({...filters, search: e.target.value})}
               className="w-full h-[48px] pl-11 pr-4 rounded-2xl bg-secondary/30 border-transparent focus:bg-white focus:border-primary/30 focus:ring-2 focus:ring-primary/20 transition-all text-sm font-medium placeholder:font-normal"
@@ -304,38 +355,39 @@ export default function SuperAdminAddIAIUser() {
               className="w-full h-[48px] rounded-2xl bg-secondary/30 border-transparent focus:bg-white"
             />
           </div>
-          <button 
-            onClick={handleSearch}
-            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95 w-full sm:w-auto"
-          >
-            <Search className="w-4 h-4" />
-            Search
-          </button>
         </div>
 
         <div className="flex items-center gap-3 w-full xl:w-auto justify-end shrink-0 border-t xl:border-t-0 xl:border-l border-border/50 pt-4 xl:pt-0 xl:pl-5">
-          <button 
+          {(filters.search || filters.role) && (
+          <button
+            type="button"
             onClick={handleReset}
-            className="flex items-center justify-center gap-2 h-[48px] px-5 bg-secondary text-muted-foreground hover:text-foreground text-sm font-bold rounded-2xl hover:bg-black/5 transition-all shrink-0 active:scale-95"
-            title="Reset Filters"
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors shrink-0"
           >
-            <RotateCcw className="w-4 h-4" />
-            Reset
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Clear Filters
           </button>
+          )}
           <button 
             onClick={handleReload}
-            className="w-9 h-9 flex items-center justify-center bg-secondary text-muted-foreground hover:text-brand-strong rounded-2xl transition-all hover:bg-brand/10 shrink-0 active:scale-95"
-            title="Reload Data"
+            className="w-9 h-9 flex items-center justify-center bg-secondary text-muted-foreground hover:text-brand-strong rounded-xl transition-colors hover:bg-brand/10 shrink-0"
+            title="Reload"
+            aria-label="Reload"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
           <div className="w-px h-8 bg-border/50 mx-1 hidden sm:block" />
           <button 
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center justify-center gap-2 h-[48px] px-6 bg-brand text-white text-sm font-bold rounded-2xl shadow-lg shadow-brand/20 hover:bg-brand/90 transition-all active:scale-95 flex-1 sm:flex-none"
+            onClick={() => {
+              setNewUser({ name: "", email: "", mobile: "", role: "" });
+              setFormErrors({});
+              setSaveError("");
+              setShowAddModal(true);
+            }}
+            className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-brand text-white font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-colors flex-1 sm:flex-none whitespace-nowrap"
           >
-            <Plus className="w-5 h-5" />
-            Add User
+            <Plus className="w-4 h-4" />
+            Add Team Member
           </button>
         </div>
       </motion.div>
@@ -359,159 +411,58 @@ export default function SuperAdminAddIAIUser() {
             <h3 className="text-lg font-bold text-foreground mb-2">No Data Yet</h3>
             <p className="text-muted-foreground max-w-sm">No users found matching your criteria.</p>
           </div>
-        ) : viewMode === "grid" ? (
-          <div className="bg-white rounded-2xl border border-border/50 shadow-sm overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all duration-300">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
-              <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
+        ) : (
+          <div className="bg-white rounded-2xl border border-border/50 shadow-sm">
+            <ul aria-label="Team members" className="lg:hidden divide-y divide-border/50">
+              {paginatedData.filter((x) => !isHidden(x.id)).map((item) => (
+                <li key={item.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground truncate">{item.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{item.email} • {item.mobile}</p>
+                    </div>
+                    {roleChip(item.role)}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {item.mappedCompanies.length === 0 ? "No companies linked" : `${item.mappedCompanies.length} ${item.mappedCompanies.length === 1 ? "company" : "companies"}: ${item.mappedCompanies.join(", ")}`}
+                  </p>
+                  <div className="pt-1">{rowButtons(item)}</div>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden lg:table w-full text-sm text-left">
+              <thead className="text-xs text-muted-foreground bg-secondary/50 border-b border-border/50">
                 <tr>
-                  <th className="px-6 py-4 font-bold tracking-widest">Name</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Email ID</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Mobile No</th>
-                  <th className="px-6 py-4 font-bold tracking-widest">Role</th>
-                  <th className="px-6 py-4 font-bold tracking-widest text-right">Action</th>
+                  <th className="px-5 py-4 font-bold">Name</th>
+                  <th className="px-5 py-4 font-bold">Mobile No</th>
+                  <th className="px-5 py-4 font-bold">Role</th>
+                  <th className="px-5 py-4 font-bold">Companies</th>
+                  <th className="px-5 py-4 font-bold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
-                {paginatedData.map((item) => (
-                  <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
-                    <td className="px-6 py-4 font-medium text-foreground">
-                      {item.name}
+                {paginatedData.filter((x) => !isHidden(x.id)).map((item) => (
+                  <tr key={item.id} className="hover:bg-primary/5 transition-colors">
+                    <td className="px-5 py-4">
+                      <p className="font-bold text-foreground">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">{item.email}</p>
                     </td>
-                    <td className="px-6 py-4 text-muted-foreground">
-                      {item.email}
+                    <td className="px-5 py-4 text-foreground whitespace-nowrap">{item.mobile}</td>
+                    <td className="px-5 py-4">{roleChip(item.role)}</td>
+                    <td className="px-5 py-4 text-foreground">
+                      {item.mappedCompanies.length === 0 ? (
+                        <span className="text-xs text-muted-foreground">None yet</span>
+                      ) : (
+                        <span title={item.mappedCompanies.join(", ")}>
+                          {item.mappedCompanies.length} {item.mappedCompanies.length === 1 ? "company" : "companies"}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-muted-foreground">
-                      {item.mobile}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                        item.role === 'super_admin' ? 'bg-amber-100 text-amber-700' :
-                        item.role === 'account_manager' ? 'bg-indigo-100 text-indigo-700' :
-                        'bg-emerald-100 text-emerald-700'
-                      }`}>
-                        {ROLE_LABEL[item.role]}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-end gap-2">
-                        <button 
-                          onClick={() => {
-                            setSelectedUser(item);
-                            setShowMapModal(true);
-                          }}
-                          className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors"
-                          title="Map Company"
-                        >
-                          <Building2 className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setEditingUser(item);
-                            setFormErrors({});
-                            setShowEditModal(true);
-                          }}
-                          className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
-                          title="Edit User"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={() => {
-                            setSelectedUser(item);
-                            setShowDeleteModal(true);
-                          }}
-                          className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-colors"
-                          title="Delete User"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
+                    <td className="px-5 py-4">{rowButtons(item)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {paginatedData.map((item) => (
-              <motion.div 
-                key={item.id}
-                layout
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-white rounded-2xl p-5 border border-border/50 shadow-sm hover:shadow-lg hover:border-primary/30 transition-all duration-300 group flex flex-col gap-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                      <Users className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-foreground text-base">{item.name}</h4>
-                      <p className="text-xs font-medium text-muted-foreground">{item.email}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button 
-                      onClick={() => {
-                        setSelectedUser(item);
-                        setShowMapModal(true);
-                      }}
-                      className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-all opacity-0 group-hover:opacity-100"
-                      title="Map Company"
-                    >
-                      <Building2 className="w-4 h-4" />
-                    </button>
-                    <button 
-                      onClick={() => {
-                        setEditingUser(item);
-                        setFormErrors({});
-                        setShowEditModal(true);
-                      }}
-                      className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white transition-all opacity-0 group-hover:opacity-100"
-                      title="Edit User"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button 
-                      onClick={() => {
-                        setSelectedUser(item);
-                        setShowDeleteModal(true);
-                      }}
-                      className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-all opacity-0 group-hover:opacity-100"
-                      title="Delete User"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-                
-                <div className="flex items-center justify-between mt-auto">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                      {item.mappedCompanies.length} {item.mappedCompanies.length === 1 ? "Company" : "Companies"} Mapped
-                    </span>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border w-fit ${
-                        item.role === 'super_admin' ? 'bg-amber-100 text-amber-700 border-amber-200' :
-                        item.role === 'account_manager' ? 'bg-indigo-100 text-indigo-700 border-indigo-200' :
-                        'bg-emerald-100 text-emerald-700 border-emerald-200'
-                      }`}>
-                      {ROLE_LABEL[item.role]}
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center bg-secondary/50 p-2 rounded-xl border border-border/50">
-                    <span className="font-mono px-2 text-muted-foreground text-xs font-semibold">
-                      {item.mobile}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
           </div>
         )}
       </motion.div>
@@ -622,13 +573,14 @@ export default function SuperAdminAddIAIUser() {
               onClick={() => setShowAddModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-2xl shadow-2xl z-[101] border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
-                <h3 className="text-xl font-bold font-heading text-foreground">Add New User</h3>
+                <h3 className="text-xl font-bold font-heading text-foreground">Add Team Member</h3>
                 <button 
                   onClick={() => setShowAddModal(false)}
                   className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
@@ -641,7 +593,7 @@ export default function SuperAdminAddIAIUser() {
                 <div className="p-6 space-y-4">
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Name</label>
+                      <label className="text-xs font-bold text-muted-foreground">Name</label>
                       <AnimatePresence>
                         {formErrors.name && (
                           <motion.span 
@@ -672,7 +624,7 @@ export default function SuperAdminAddIAIUser() {
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Email ID</label>
+                      <label className="text-xs font-bold text-muted-foreground">Email ID</label>
                       <AnimatePresence>
                         {formErrors.email && (
                           <motion.span 
@@ -693,6 +645,8 @@ export default function SuperAdminAddIAIUser() {
                         setNewUser({...newUser, email: e.target.value});
                         if (formErrors.email) setFormErrors({...formErrors, email: ""});
                       }}
+                      aria-invalid={!!(formErrors.email || addEmailOwner)}
+                      aria-describedby="add-email-note"
                       className={`w-full px-4 py-2.5 bg-secondary/30 border rounded-xl text-sm focus:outline-none focus:ring-2 transition-all ${
                         formErrors.email 
                           ? "border-destructive/50 focus:ring-destructive/20 focus:border-destructive" 
@@ -700,11 +654,16 @@ export default function SuperAdminAddIAIUser() {
                       }`}
                       placeholder="e.g. priya@example.com"
                     />
+                    {!formErrors.email && addEmailOwner && (
+                      <p id="add-email-note" role="status" className="text-xs text-destructive font-medium">
+                        This email is already used by {addEmailOwner.name}.
+                      </p>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <div className="flex justify-between items-center">
-                        <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Mobile No</label>
+                        <label className="text-xs font-bold text-muted-foreground">Mobile No</label>
                         <AnimatePresence>
                           {formErrors.mobile && (
                             <motion.span 
@@ -736,7 +695,7 @@ export default function SuperAdminAddIAIUser() {
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between items-center">
-                        <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Role</label>
+                        <label className="text-xs font-bold text-muted-foreground">Role</label>
                         <AnimatePresence>
                           {formErrors.role && (
                             <motion.span 
@@ -770,11 +729,17 @@ export default function SuperAdminAddIAIUser() {
                   </div>
                 </div>
                 
-                <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 rounded-b-2xl">
+                {saveError && (
+                  <div role="alert" className="mx-6 mb-4 flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    {saveError}
+                  </div>
+                )}
+                <div className="bg-white px-6 py-4 flex justify-end gap-3 border-t border-border/50">
                   <button 
                     type="button"
                     onClick={() => setShowAddModal(false)}
-                    className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-foreground bg-white border border-border hover:bg-secondary rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
@@ -782,7 +747,7 @@ export default function SuperAdminAddIAIUser() {
                     type="submit"
                     className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
-                    Save User
+                    Save Team Member
                   </button>
                 </div>
               </form>
@@ -803,13 +768,14 @@ export default function SuperAdminAddIAIUser() {
               onClick={() => setShowEditModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-2xl shadow-2xl z-[101] border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
-                <h3 className="text-xl font-bold font-heading text-foreground">Edit User</h3>
+                <h3 className="text-xl font-bold font-heading text-foreground">Edit Team Member</h3>
                 <button 
                   onClick={() => setShowEditModal(false)}
                   className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
@@ -822,7 +788,7 @@ export default function SuperAdminAddIAIUser() {
                 <div className="p-6 space-y-4">
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Name</label>
+                      <label className="text-xs font-bold text-muted-foreground">Name</label>
                       <AnimatePresence>
                         {formErrors.name && (
                           <motion.span 
@@ -853,7 +819,7 @@ export default function SuperAdminAddIAIUser() {
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Email ID</label>
+                      <label className="text-xs font-bold text-muted-foreground">Email ID</label>
                       <AnimatePresence>
                         {formErrors.email && (
                           <motion.span 
@@ -872,20 +838,28 @@ export default function SuperAdminAddIAIUser() {
                       value={editingUser.email}
                       onChange={e => {
                         setEditingUser({...editingUser, email: e.target.value});
+                        if (saveError) setSaveError("");
                         if (formErrors.email) setFormErrors({...formErrors, email: ""});
                       }}
+                      aria-invalid={!!(formErrors.email || editEmailOwner)}
+                      aria-describedby="edit-email-note"
                       className={`w-full px-4 py-2.5 bg-secondary/30 border rounded-xl text-sm focus:outline-none focus:ring-2 transition-all ${
-                        formErrors.email 
-                          ? "border-destructive/50 focus:ring-destructive/20 focus:border-destructive" 
+                        formErrors.email
+                          ? "border-destructive/50 focus:ring-destructive/20 focus:border-destructive"
                           : "border-border/50 focus:ring-primary/20 focus:border-primary"
                       }`}
                       placeholder="e.g. priya@example.com"
                     />
+                    {!formErrors.email && editEmailOwner && (
+                      <p id="edit-email-note" role="status" className="text-xs text-destructive font-medium">
+                        This email is already used by {editEmailOwner.name}.
+                      </p>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <div className="flex justify-between items-center">
-                        <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Mobile No</label>
+                        <label className="text-xs font-bold text-muted-foreground">Mobile No</label>
                         <AnimatePresence>
                           {formErrors.mobile && (
                             <motion.span 
@@ -917,7 +891,7 @@ export default function SuperAdminAddIAIUser() {
                     </div>
                     <div className="space-y-2">
                       <div className="flex justify-between items-center">
-                        <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Role</label>
+                        <label className="text-xs font-bold text-muted-foreground">Role</label>
                         <AnimatePresence>
                           {formErrors.role && (
                             <motion.span 
@@ -951,11 +925,17 @@ export default function SuperAdminAddIAIUser() {
                   </div>
                 </div>
                 
-                <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 rounded-b-2xl">
+                {saveError && (
+                  <div role="alert" className="mx-6 mb-4 flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    {saveError}
+                  </div>
+                )}
+                <div className="bg-white px-6 py-4 flex justify-end gap-3 border-t border-border/50">
                   <button 
                     type="button"
                     onClick={() => setShowEditModal(false)}
-                    className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-foreground bg-white border border-border hover:bg-secondary rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
@@ -963,7 +943,7 @@ export default function SuperAdminAddIAIUser() {
                     type="submit"
                     className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
-                    Update User
+                    Save Changes
                   </button>
                 </div>
               </form>
@@ -984,13 +964,14 @@ export default function SuperAdminAddIAIUser() {
               onClick={() => setShowMapModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[101] border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[480px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               <div className="flex items-center justify-between p-6 border-b border-border/50">
-                <h3 className="text-xl font-bold font-heading text-foreground">Map Company</h3>
+                <h3 className="text-xl font-bold font-heading text-foreground">Link Company</h3>
                 <button 
                   onClick={() => setShowMapModal(false)}
                   className="p-2 rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
@@ -1002,12 +983,12 @@ export default function SuperAdminAddIAIUser() {
               <form onSubmit={handleMapCompanySubmit}>
                 <div className="p-6 space-y-6">
                   <div className="p-4 bg-secondary/50 rounded-xl border border-border/50">
-                    <p className="text-sm text-muted-foreground">Mapping company to user:</p>
-                    <p className="font-bold text-foreground mt-1">{selectedUser.name} <span className="text-muted-foreground font-normal">({selectedUser.role})</span></p>
+                    <p className="text-sm text-muted-foreground">Link a company to:</p>
+                    <p className="font-bold text-foreground mt-1">{selectedUser.name} <span className="text-muted-foreground font-normal">({ROLE_LABEL[selectedUser.role]})</span></p>
                   </div>
                   
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Select Company</label>
+                    <span className="text-xs font-bold text-muted-foreground">Company</span>
                     <div className="relative">
                       <SearchableSelect
                         options={companies.map(c => ({ label: c.name, value: c.id }))}
@@ -1019,13 +1000,32 @@ export default function SuperAdminAddIAIUser() {
                       />
                     </div>
                   </div>
+                  {selectedCompany && (() => {
+                    const comp = companies.find((c) => c.id === selectedCompany);
+                    const current = comp?.account_manager_id ? data.find((u) => u.id === comp.account_manager_id) : undefined;
+                    return (
+                      <p className="text-sm text-foreground p-3 rounded-xl bg-blue-50 border border-blue-100" role="status">
+                        {current?.id === selectedUser.id
+                          ? `${selectedUser.name} already looks after ${comp?.name}.`
+                          : current
+                          ? `${comp?.name} will move from ${current.name} to ${selectedUser.name}.`
+                          : `${selectedUser.name} will look after ${comp?.name}.`}
+                      </p>
+                    );
+                  })()}
+                  {mapError && (
+                    <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      {mapError}
+                    </div>
+                  )}
                 </div>
                 
                 <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50 rounded-b-2xl">
                   <button 
                     type="button"
                     onClick={() => setShowMapModal(false)}
-                    className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm font-bold text-foreground bg-white border border-border hover:bg-secondary rounded-xl transition-colors"
                   >
                     Cancel
                   </button>
@@ -1033,7 +1033,7 @@ export default function SuperAdminAddIAIUser() {
                     type="submit"
                     className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
                   >
-                    Confirm Mapping
+                    Link Company
                   </button>
                 </div>
               </form>
@@ -1042,99 +1042,12 @@ export default function SuperAdminAddIAIUser() {
         )}
       </AnimatePresence>
 
-      {/* Confirm Mapping Modal */}
-      <AnimatePresence>
-        {showConfirmMapModal && selectedUser && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110]"
-              onClick={() => setShowConfirmMapModal(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[111] overflow-hidden border border-border/50"
-            >
-              <div className="p-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <Building2 className="w-6 h-6 text-primary" />
-                  </div>
-                  <h3 className="text-xl font-bold font-heading text-foreground">Confirm Mapping</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Are you sure you want to map <span className="font-bold text-foreground">"{selectedUser.name}"</span> to the selected company?
-                </p>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50">
-                <button 
-                  onClick={() => setShowConfirmMapModal(false)}
-                  className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={confirmMapping}
-                  className="min-h-9 py-1.5 px-4 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-sm transition-colors"
-                >
-                  Yes, Confirm
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
-      {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {showDeleteModal && selectedUser && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110]"
-              onClick={() => setShowDeleteModal(false)}
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-2xl shadow-2xl z-[111] overflow-hidden border border-border/50"
-            >
-              <div className="p-6">
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-6 h-6 text-destructive" />
-                  </div>
-                  <h3 className="text-xl font-bold font-heading text-foreground">Delete User</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Are you sure you want to delete the user <span className="font-bold text-foreground">"{selectedUser.name}"</span>? This action cannot be undone.
-                </p>
-              </div>
-              <div className="bg-secondary/50 px-6 py-4 flex justify-end gap-3 border-t border-border/50">
-                <button 
-                  onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-black/5 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={handleDeleteUser}
-                  className="px-4 py-2 text-sm font-bold text-white bg-destructive hover:bg-destructive/90 rounded-xl shadow-sm transition-colors"
-                >
-                  Yes, Delete
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      {undoError && (
+        <div role="alert" className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[130] bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium px-4 py-2 rounded-xl shadow">
+          {undoError}
+        </div>
+      )}
+      {toast}
     </div>
   );
 }

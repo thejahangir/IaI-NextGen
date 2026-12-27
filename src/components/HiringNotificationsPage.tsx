@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, CheckCircle2, AlertTriangle, Clock, Loader2, ArrowRight, RefreshCw, CheckCheck, MessageSquareReply } from "lucide-react";
 import { supabase, formatRelativeTime } from "../../lib/supabase";
 import { NO_REPLY, ReplyPanel, type UpdateToAnswer } from "./AgencyAITools";
 import { markAllPortalNotificationsRead, markPortalNotificationRead, useReadMarks } from "../lib/portalData";
 import { AdminBriefingCard } from "./SuperAdminAIComponents";
+import { HelperGroup } from "./AccountManagerAITools";
 
 
 type Kind = "interviews" | "ratings" | "candidates" | "complaints" | "jobs" | "other";
@@ -78,13 +79,35 @@ const ROLE = {
     scope: "vendor_recruiter_notifications",
     subtitle: "A short summary of submitted candidates, interview ratings and urgent follow-ups",
   },
+  superadmin: {
+    base: "/dashboard/superadmin",
+    scope: "Platform Notifications",
+    subtitle: "A short summary of unread alerts and serious problems on the platform",
+  },
 } as const;
 
-/** Notifications for the client, the Antern recruiter, and agencies (who can also write a reply). */
-export default function HiringNotificationsPage({ role }: { role: keyof typeof ROLE }) {
+/** SuperAdmin pages for each kind of update. */
+const SUPERADMIN_LINKS: Record<string, string> = {
+  interview_completed: "/interviews",
+  interview_scheduled: "/interviews",
+  interview_rated: "/interviews/rating",
+  candidate_rejected: "/candidate/registered",
+  self_registered: "/candidate/registered",
+  vendor_status_update: "/candidate/registered",
+  vendor_submission: "/candidate/registered",
+  vendor_assignment: "/company/post",
+  escalation_created: "/escalation",
+  company_added: "/company/onboard",
+};
+
+/** Notifications for the client, the Antern recruiter, agencies (who can also write a reply) and the SuperAdmin. */
+export default function HiringNotificationsPage({ role, extra }: { role: keyof typeof ROLE; extra?: (reload: () => void) => ReactNode }) {
   const R = ROLE[role];
   const agency = role === "vendor" || role === "vendorRecruiter";
   const META = metaFor(R.base, agency ? "profiles" : "all-profiles");
+  if (role === "superadmin") {
+    for (const [k, v] of Object.entries(META)) META[k] = { ...v, to: SUPERADMIN_LINKS[k] ? `${R.base}${SUPERADMIN_LINKS[k]}` : "" };
+  }
   const [replyTo, setReplyTo] = useState<UpdateToAnswer | null>(null);
   const [items, setItems] = useState<ClientNotificationItem[]>([]);
   useReadMarks(setItems, { isRead: true });
@@ -158,7 +181,7 @@ export default function HiringNotificationsPage({ role }: { role: keyof typeof R
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Notifications</h1>
           <p className="text-slate-900 mt-1 text-sm">
-            {loading ? "Loading..." : unreadCount === 0 ? "You have read everything." : `${unreadCount} unread ${unreadCount === 1 ? "update" : "updates"} on ${agency ? "your candidates, feedback and jobs" : "interviews, ratings, candidates and complaints"}.`}
+            {loading ? "Loading..." : unreadCount === 0 ? "You have read everything." : `${unreadCount} unread ${unreadCount === 1 ? "update" : "updates"} on ${agency ? "your candidates, feedback and jobs" : role === "superadmin" ? "the whole platform" : "interviews, ratings, candidates and complaints"}.`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -187,6 +210,7 @@ export default function HiringNotificationsPage({ role }: { role: keyof typeof R
         </div>
       )}
 
+      <HelperGroup>
       <AdminBriefingCard
         title="Summary of updates"
         subtitle={R.subtitle}
@@ -198,6 +222,8 @@ export default function HiringNotificationsPage({ role }: { role: keyof typeof R
           recentEvents: items.slice(0, 15).map((i) => ({ type: i.title, time: i.time, unread: !i.isRead })),
         }}
       />
+      {extra?.(() => void loadNotifications())}
+      </HelperGroup>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         {loading && items.length === 0 ? (

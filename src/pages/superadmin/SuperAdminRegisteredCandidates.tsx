@@ -1,6 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Search, RotateCcw, X, Eye, Download, Trash2, CheckCircle, XCircle, User, ChevronLeft, ChevronRight, LayoutGrid, List, Loader2, Sparkles } from "lucide-react";
+import { Search, RotateCcw, X, Eye, Download, Trash2, CheckCircle, XCircle, User, ChevronLeft, ChevronRight, Loader2, Sparkles, Star, AlertTriangle } from "lucide-react";
+import { MoreMenu } from "../../components/MoreMenu";
+import { useUndoDelete } from "../../components/UndoDelete";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
@@ -22,6 +24,14 @@ type CandidateView = {
   registrationSource: string;
 };
 
+type Stage = "all" | "new" | "noInterview" | "booked" | "rated";
+
+const STATUS_WORDS: Record<string, string> = { active: "Active", in_process: "In Progress", hired: "Selected", rejected: "Not Selected" };
+const statusWord = (s: string) => STATUS_WORDS[s] ?? (s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ") : "—");
+
+const stageOf = (c: CandidateView): Exclude<Stage, "all" | "new"> =>
+  c.rating !== "Pending" ? "rated" : c.interviewDate !== "Not Scheduled" ? "booked" : "noInterview";
+
 export default function SuperAdminRegisteredCandidates() {
   const [data, setData] = useState<CandidateView[]>([]);
   const [skills, setSkills] = useState<string[]>([]);
@@ -29,8 +39,11 @@ export default function SuperAdminRegisteredCandidates() {
   const [filters, setFilters] = useState({ startDate: "", endDate: "", primarySkill: "" });
   const [appliedFilters, setAppliedFilters] = useState({ startDate: "", endDate: "", primarySkill: "" });
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
-  const [view, setView] = useState<'card' | 'grid'>('card');
+  const itemsPerPage = 10;
+  const [stage, setStage] = useState<Stage>("all");
+  const [search, setSearch] = useState("");
+  const [undoError, setUndoError] = useState("");
+  const { remove, isHidden, toast } = useUndoDelete(setUndoError);
   
   const [showModal, setShowModal] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateView | null>(null);
@@ -100,23 +113,51 @@ export default function SuperAdminRegisteredCandidates() {
     loadCandidates();
   }, []);
 
-  const filteredData = useMemo(() => {
+  const baseData = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return data.filter(item => {
+      if (isHidden(item.id)) return false;
+      if (q && !item.name.toLowerCase().includes(q) && !item.email.toLowerCase().includes(q)) return false;
       if (appliedFilters.primarySkill && item.primarySkill !== appliedFilters.primarySkill) return false;
       if (appliedFilters.startDate && item.isoDate < appliedFilters.startDate) return false;
       if (appliedFilters.endDate && item.isoDate > appliedFilters.endDate) return false;
       return true;
     });
-  }, [data, appliedFilters]);
+  }, [data, appliedFilters, search, isHidden]);
+
+  const stageCounts = useMemo(() => {
+    const c = { all: baseData.length, new: 0, noInterview: 0, booked: 0, rated: 0 };
+    for (const item of baseData) {
+      if (!item.verified) c.new++;
+      c[stageOf(item)]++;
+    }
+    return c;
+  }, [baseData]);
+
+  const filteredData = useMemo(
+    () => (stage === "all" ? baseData : stage === "new" ? baseData.filter((c) => !c.verified) : baseData.filter((c) => stageOf(c) === stage)),
+    [baseData, stage],
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [stage, search]);
 
   const handleSearch = () => {
     setAppliedFilters(filters);
     setCurrentPage(1);
   };
+  // The list updates as soon as a filter changes.
+  useEffect(() => {
+    handleSearch();
+  }, [filters]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   const handleReset = () => {
     setFilters({ startDate: "", endDate: "", primarySkill: "" });
     setAppliedFilters({ startDate: "", endDate: "", primarySkill: "" });
+    setSearch("");
+    setStage("all");
     setCurrentPage(1);
   };
 
@@ -125,23 +166,84 @@ export default function SuperAdminRegisteredCandidates() {
     setShowModal(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (supabase) {
-      const { error } = await supabase.from("candidates").delete().eq("id", id);
-      if (!error) await loadCandidates();
-      return;
-    }
-    setData(data.filter(item => item.id !== id));
+  // Delete at once, with a few seconds to undo.
+  const deleteRow = (item: CandidateView) => {
+    if (selectedCandidate?.id === item.id) setShowModal(false);
+    remove(item.id, item.name || "this candidate", async () => {
+      if (!supabase) return false;
+      const { error } = await supabase.from("candidates").delete().eq("id", item.id);
+      if (error) return false;
+      await loadCandidates();
+      return true;
+    });
   };
+
+  const openCheck = (item: CandidateView) => {
+    setTriageTarget(item);
+    setTriageOpen(true);
+  };
+
+  const moreItems = (item: CandidateView) => [
+    { label: "Quick Check", icon: Sparkles, onClick: () => openCheck(item) },
+    { label: "Download Summary", icon: Download, onClick: () => handleDownload(item) },
+    { label: "Delete", icon: Trash2, danger: true, onClick: () => deleteRow(item) },
+  ];
+
+  const hasFilters = !!(filters.startDate || filters.endDate || filters.primarySkill || search);
+
+  const stageTabs: { key: Stage; label: string }[] = [
+    { key: "all", label: "All" },
+    { key: "new", label: "Not Checked" },
+    { key: "noInterview", label: "No Interview Yet" },
+    { key: "booked", label: "Interview Booked" },
+    { key: "rated", label: "Rated" },
+  ];
+
+  const checkedChip = (item: CandidateView) =>
+    item.verified ? (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 text-xs font-bold">
+        <CheckCircle className="w-3.5 h-3.5" />
+        Checked
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 text-xs font-bold">
+        <XCircle className="w-3.5 h-3.5" />
+        Not Checked
+      </span>
+    );
+
+  const ratingText = (item: CandidateView) =>
+    item.rating !== "Pending" ? (
+      <span className="inline-flex items-center gap-1 text-sm font-bold text-foreground">
+        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+        {item.rating}
+      </span>
+    ) : (
+      <span className="text-xs text-muted-foreground">{item.interviewDate !== "Not Scheduled" ? `Interview on ${item.interviewDate}` : "No interview yet"}</span>
+    );
+
+  const rowButtons = (item: CandidateView) => (
+    <div className="flex items-center justify-end gap-2">
+      <button
+        type="button"
+        onClick={() => handleView(item)}
+        className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 transition-colors"
+      >
+        <Eye className="w-3.5 h-3.5" />
+        Details
+      </button>
+      <MoreMenu small up={false} items={moreItems(item)} />
+    </div>
+  );
 
   const handleDownload = (item: CandidateView) => {
     const content = [
-      `Candidate Dossier: ${item.name} (${item.shortId})`,
+      `Candidate Summary: ${item.name} (${item.shortId})`,
       `Email: ${item.email}`,
       `Mobile: ${item.mobile}`,
       `Primary Skill: ${item.primarySkill}`,
       `Experience: ${item.experience}`,
-      `Status: ${item.status} (${item.verified ? "Verified" : "Unverified"})`,
+      `Status: ${statusWord(item.status)} (${item.verified ? "Checked" : "Not checked yet"})`,
       `Rating: ${item.rating}`,
       `Registration Source: ${item.registrationSource}`,
       `Registered Date: ${item.registeredDate}`,
@@ -159,35 +261,11 @@ export default function SuperAdminRegisteredCandidates() {
   const paginatedData = filteredData.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
-    <div className="space-y-6 relative">
+    <div className="space-y-6 relative w-full">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Registered Candidates</h2>
-          <p className="text-muted-foreground mt-1">Manage and view all registered candidates under Candidate profile.</p>
-        </div>
-        <div className="flex bg-secondary/50 p-1 rounded-xl border border-border/50 self-end sm:self-auto shrink-0">
-          <button
-            onClick={() => setView('card')}
-            className={`min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all ${
-              view === 'card' 
-                ? 'bg-white text-primary shadow-sm ring-1 ring-border/50' 
-                : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
-            }`}
-          >
-            <LayoutGrid className="w-4 h-4" />
-            <span className="hidden sm:inline">Cards</span>
-          </button>
-          <button
-            onClick={() => setView('grid')}
-            className={`min-h-9 py-1.5 px-4 text-sm flex items-center gap-2 rounded-lg font-bold transition-all ${
-              view === 'grid' 
-                ? 'bg-white text-primary shadow-sm ring-1 ring-border/50' 
-                : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
-            }`}
-          >
-            <List className="w-4 h-4" />
-            <span className="hidden sm:inline">Table</span>
-          </button>
+          <h1 className="text-2xl font-bold font-heading text-foreground">Registered Candidates</h1>
+          <p className="text-muted-foreground mt-1">Everyone who signed up as a candidate, and where they are now.</p>
         </div>
       </div>
 
@@ -213,10 +291,25 @@ export default function SuperAdminRegisteredCandidates() {
         className="bg-white rounded-2xl shadow-sm border border-border/50 hover:shadow-lg hover:border-primary/20 transition-all duration-300"
       >
         <div className="p-3 flex flex-col sm:flex-row gap-3 items-center justify-between">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full sm:w-auto flex-1 max-w-3xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full flex-1">
             <div className="flex flex-col">
-              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1 ml-1">Start Date</label>
+              <label htmlFor="rc-search" className="text-[10px] font-bold text-muted-foreground mb-1 ml-1">Search</label>
+              <div className="relative">
+                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="rc-search"
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Name or email"
+                  className="w-full h-9 pl-9 pr-3 bg-secondary/40 border border-border/50 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-foreground"
+                />
+              </div>
+            </div>
+            <div className="flex flex-col">
+              <label htmlFor="rc-from" className="text-[10px] font-bold text-muted-foreground mb-1 ml-1">Signed Up From</label>
               <input
+                id="rc-from"
                 type="date"
                 value={filters.startDate}
                 onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
@@ -224,8 +317,9 @@ export default function SuperAdminRegisteredCandidates() {
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1 ml-1">End Date</label>
+              <label htmlFor="rc-to" className="text-[10px] font-bold text-muted-foreground mb-1 ml-1">Signed Up To</label>
               <input
+                id="rc-to"
                 type="date"
                 value={filters.endDate}
                 onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
@@ -233,9 +327,9 @@ export default function SuperAdminRegisteredCandidates() {
               />
             </div>
             <div className="flex flex-col">
-              <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1 ml-1">Primary Skill</label>
+              <span className="text-[10px] font-bold text-muted-foreground mb-1 ml-1">Primary Skill</span>
               <SearchableSelect
-                options={skills.map((name) => ({ label: name, value: name }))}
+                options={[{ label: "All Skills", value: "" }, ...skills.map((name) => ({ label: name, value: name }))]}
                 value={filters.primarySkill}
                 onChange={(val) => setFilters({ ...filters, primarySkill: val })}
                 placeholder="Select Skill"
@@ -244,24 +338,45 @@ export default function SuperAdminRegisteredCandidates() {
             </div>
           </div>
 
-          <div className="flex items-end gap-2 w-full sm:w-auto mt-5 sm:mt-0">
-            <button 
-              onClick={handleReset}
-              className="flex items-center justify-center gap-2 min-h-9 py-1.5 px-4 bg-brand text-white text-sm font-bold rounded-xl shadow-sm hover:bg-brand/90 transition-all active:scale-95"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reset
-            </button>
-            <button 
-              onClick={handleSearch}
-              className="min-h-9 py-1.5 px-4 text-sm flex items-center justify-center gap-2 bg-primary text-white font-bold rounded-xl shadow-sm shadow-primary/20 hover:bg-primary/90 transition-all active:scale-95"
-            >
-              <Search className="w-4 h-4" />
-              Search
-            </button>
+          {hasFilters && (
+          <div className="flex items-end gap-2 w-full sm:w-auto sm:self-end">
+            <button
+            type="button"
+            onClick={handleReset}
+            className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-900 font-bold rounded-xl hover:bg-slate-50 transition-colors shrink-0"
+          >
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Clear Filters
+          </button>
           </div>
+          )}
         </div>
       </motion.div>
+
+      <div role="tablist" aria-label="Candidate stage" className="flex flex-wrap gap-2">
+        {stageTabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={stage === t.key}
+            onClick={() => setStage(t.key)}
+            className={`min-h-9 py-1.5 px-4 text-sm rounded-xl font-semibold border inline-flex items-center gap-2 ${
+              stage === t.key ? "bg-primary text-white border-primary" : "bg-white text-foreground border-border hover:bg-secondary/60"
+            }`}
+          >
+            {t.label}
+            <span className={`text-xs px-1.5 rounded-md ${stage === t.key ? "bg-white/20" : "bg-secondary"}`}>{stageCounts[t.key]}</span>
+          </button>
+        ))}
+      </div>
+
+      {undoError && (
+        <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          {undoError}
+        </div>
+      )}
 
       {/* Data Section */}
       <motion.div 
@@ -275,165 +390,75 @@ export default function SuperAdminRegisteredCandidates() {
             <p className="text-sm text-muted-foreground font-medium">Loading candidates...</p>
           </div>
         ) : filteredData.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-16 flex flex-col items-center justify-center text-center hover:shadow-lg hover:border-primary/20 transition-all duration-300">
+          <div className="bg-white rounded-2xl border border-border/50 shadow-sm p-16 flex flex-col items-center justify-center text-center">
             <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
               <User className="w-8 h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-lg font-bold text-foreground mb-2">No Data Yet</h3>
-            <p className="text-muted-foreground max-w-sm">No registered candidates found matching your criteria.</p>
-          </div>
-        ) : view === 'grid' ? (
-          <div className="overflow-x-auto bg-white rounded-2xl border border-border/50 shadow-sm hover:shadow-lg hover:border-primary/20 transition-all duration-300">
-            <table className="w-full text-sm text-left whitespace-nowrap">
-            <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/50">
-              <tr>
-                <th className="px-6 py-4 font-bold tracking-widest">Unique ID</th>
-                <th className="px-6 py-4 font-bold tracking-widest">Name</th>
-                <th className="px-6 py-4 font-bold tracking-widest">Primary Skill</th>
-                <th className="px-6 py-4 font-bold tracking-widest">Experience</th>
-                <th className="px-6 py-4 font-bold tracking-widest">Verified</th>
-                <th className="px-6 py-4 font-bold tracking-widest">Rating</th>
-                <th className="px-6 py-4 font-bold tracking-widest text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {paginatedData.map((item) => (
-                <tr key={item.id} className="hover:bg-primary/5 transition-colors group">
-                  <td className="px-6 py-4 font-bold text-foreground">{item.shortId}</td>
-                  <td className="px-6 py-4 text-muted-foreground font-medium">{item.name}</td>
-                  <td className="px-6 py-4 text-muted-foreground">{item.primarySkill}</td>
-                  <td className="px-6 py-4 text-muted-foreground">{item.experience}</td>
-                  <td className="px-6 py-4">
-                    {item.verified ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 text-xs font-bold">
-                        <CheckCircle className="w-3.5 h-3.5" />
-                        Yes
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-600 text-xs font-bold">
-                        <XCircle className="w-3.5 h-3.5" />
-                        No
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 font-bold text-foreground">{item.rating}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
-                        className="p-1.5 rounded-lg bg-blue-50 text-brand-strong hover:bg-brand hover:text-white transition-colors"
-                        title="Readiness check"
-                      >
-                        <Sparkles className="w-4 h-4" />
-                      </button>
-                      <button 
-                        onClick={() => handleDownload(item)}
-                        className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white transition-colors"
-                        title="Download Profile Summary"
-                      >
-                        <Download className="w-4 h-4" />
-                      </button>
-                      <button 
-                        onClick={() => handleView(item)}
-                        className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 hover:bg-indigo-500 hover:text-white transition-colors"
-                        title="View Details"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                      <button 
-                        onClick={() => handleDelete(item.id)}
-                        className="p-1.5 rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white transition-colors"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-            </table>
+            <h3 className="text-lg font-bold text-foreground mb-2">No candidates here</h3>
+            <p className="text-muted-foreground max-w-sm">Try another tab or clear the filters.</p>
+            {(hasFilters || stage !== "all") && (
+              <button
+                type="button"
+                onClick={handleReset}
+                className="mt-4 min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 rounded-xl bg-white border border-border text-foreground font-semibold hover:bg-secondary/60"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Clear Filters
+              </button>
+            )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {paginatedData.map((item) => (
-              <div key={item.id} className="bg-white rounded-2xl border border-slate-200 shadow-md p-5 hover:shadow-lg transition-all group flex flex-col relative overflow-hidden">
-                
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-secondary/80 flex items-center justify-center text-foreground font-bold text-lg uppercase shadow-sm border border-slate-200">
-                      {item.name.charAt(0)}
+          <div className="bg-white rounded-2xl border border-border/50 shadow-sm">
+            <ul aria-label="Candidates" className="lg:hidden divide-y divide-border/50">
+              {paginatedData.map((item) => (
+                <li key={item.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground truncate">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">{item.primarySkill} • {item.experience}</p>
                     </div>
-                    <div>
-                      <h3 className="font-bold text-foreground truncate max-w-[150px] leading-tight mb-0.5 flex items-center gap-1.5">
-                        {item.name}
-                        {item.verified ? (
-                          <CheckCircle className="w-4 h-4 text-blue-500 shrink-0" title="Verified Candidate" />
-                        ) : (
-                          <XCircle className="w-4 h-4 text-red-500 shrink-0" title="Unverified Candidate" />
-                        )}
-                      </h3>
-                      <p className="text-xs text-muted-foreground tracking-wide font-medium">{item.shortId} • {item.status}</p>
-                    </div>
+                    {checkedChip(item)}
                   </div>
-                </div>
-
-                <div className="space-y-3 flex-1 mb-2">
-                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-secondary/30 border border-slate-200">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-primary" /> Skill & Exp</span>
-                    <span className="text-xs font-black text-foreground">{item.primarySkill} • {item.experience}</span>
+                  <div className="flex items-center justify-between gap-3">
+                    {ratingText(item)}
+                    <span className="text-xs text-muted-foreground">{statusWord(item.status)}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="flex flex-col p-2.5 rounded-xl bg-secondary/30 border border-slate-200">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1 flex items-center gap-1.5">Rating</span>
-                      <span className={`text-xs font-black w-fit ${item.rating === "Pending" ? "text-destructive" : "text-primary"}`}>
-                        {item.rating}
-                      </span>
-                    </div>
-                    <div className="flex flex-col p-2.5 rounded-xl bg-secondary/30 border border-slate-200">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1 flex items-center gap-1.5">Registered</span>
-                      <span className="text-xs font-black text-foreground">{item.registeredDate}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-auto pt-4 border-t border-slate-200 flex items-center justify-between bg-white relative z-10">
-                  <button
-                    type="button"
-                    onClick={() => { setTriageTarget(item); setTriageOpen(true); }}
-                    className="flex-1 flex items-center justify-center py-2 text-brand-strong hover:bg-blue-50 rounded-xl transition-all"
-                    title="Readiness check"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                  </button>
-                  <div className="w-px h-4 bg-border/50 mx-1" />
-                  <button 
-                    onClick={() => handleDownload(item)}
-                    className="flex-1 flex items-center justify-center py-2 text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded-xl transition-all"
-                    title="Download Profile Summary"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
-                  <div className="w-px h-4 bg-border/50 mx-1" />
-                  <button 
-                    onClick={() => handleView(item)}
-                    className="flex-1 flex items-center justify-center py-2 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 rounded-xl transition-all"
-                    title="View Details"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  <div className="w-px h-4 bg-border/50 mx-1" />
-                  <button 
-                    onClick={() => handleDelete(item.id)}
-                    className="flex-1 flex items-center justify-center py-2 text-destructive hover:bg-destructive/10 hover:text-destructive rounded-xl transition-all"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+                  <div className="pt-1">{rowButtons(item)}</div>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden lg:table w-full text-sm text-left">
+              <thead className="text-xs text-muted-foreground bg-secondary/50 border-b border-border/50">
+                <tr>
+                  <th className="px-6 py-4 font-bold">Name</th>
+                  <th className="px-6 py-4 font-bold">Primary Skill</th>
+                  <th className="px-6 py-4 font-bold">Signed Up</th>
+                  <th className="px-6 py-4 font-bold">Checked</th>
+                  <th className="px-6 py-4 font-bold">Interview</th>
+                  <th className="px-6 py-4 font-bold">Status</th>
+                  <th className="px-6 py-4 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {paginatedData.map((item) => (
+                  <tr key={item.id} className="hover:bg-primary/5 transition-colors">
+                    <td className="px-6 py-4">
+                      <p className="font-bold text-foreground">{item.name}</p>
+                      <p className="text-xs text-muted-foreground">{item.email}</p>
+                    </td>
+                    <td className="px-6 py-4 text-foreground">
+                      {item.primarySkill}
+                      <p className="text-xs text-muted-foreground">{item.experience}</p>
+                    </td>
+                    <td className="px-6 py-4 text-foreground whitespace-nowrap">{item.registeredDate}</td>
+                    <td className="px-6 py-4">{checkedChip(item)}</td>
+                    <td className="px-6 py-4">{ratingText(item)}</td>
+                    <td className="px-6 py-4 text-foreground">{statusWord(item.status)}</td>
+                    <td className="px-6 py-4">{rowButtons(item)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </motion.div>
@@ -544,10 +569,11 @@ export default function SuperAdminRegisteredCandidates() {
               onClick={() => setShowModal(false)}
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-3xl bg-white rounded-3xl shadow-2xl z-[101] flex flex-col max-h-[90vh] border border-border/50"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "tween", duration: 0.25 }}
+              className="side-panel fixed right-0 top-0 bottom-0 w-full sm:w-[720px] bg-white shadow-2xl z-[101] border-l border-border/50 flex flex-col overflow-y-auto"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between p-6 border-b border-border/50 shrink-0">
@@ -562,7 +588,8 @@ export default function SuperAdminRegisteredCandidates() {
                 </div>
                 <button 
                   onClick={() => setShowModal(false)}
-                  className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-xl hover:bg-secondary text-muted-foreground transition-colors"
+                  aria-label="Close"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -572,48 +599,68 @@ export default function SuperAdminRegisteredCandidates() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-6 bg-secondary/30 rounded-2xl border border-border/50">
                   <div className="space-y-4">
                     <div>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Email ID</p>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Email ID</p>
                       <p className="text-[14px] font-semibold text-foreground">{selectedCandidate.email}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Mobile No</p>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Mobile No</p>
                       <p className="text-[14px] font-semibold text-foreground">{selectedCandidate.mobile}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Primary Skill</p>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Primary Skill</p>
                       <p className="text-[14px] font-semibold text-foreground">{selectedCandidate.primarySkill}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Experience</p>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Experience</p>
                       <p className="text-[14px] font-semibold text-foreground">{selectedCandidate.experience}</p>
                     </div>
                   </div>
                   
                   <div className="space-y-4">
                     <div>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Registered Date</p>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Signed Up</p>
                       <p className="text-[14px] font-semibold text-foreground">{selectedCandidate.registeredDate}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Verified</p>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Checked</p>
                       <p className="text-[14px] font-semibold text-foreground">
-                        {selectedCandidate.verified ? "Yes (Verified)" : "No (Pending)"}
+                        {selectedCandidate.verified ? "Yes" : "Not yet"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Interview Date</p>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Interview Date</p>
                       <p className="text-[14px] font-semibold text-foreground">{selectedCandidate.interviewDate}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Rating</p>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Rating</p>
                       <p className="text-[14px] font-semibold text-foreground">{selectedCandidate.rating}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-bold text-muted-foreground mb-1">Status</p>
+                      <p className="text-[14px] font-semibold text-foreground">{statusWord(selectedCandidate.status)}</p>
                     </div>
                   </div>
                 </div>
               </div>
               
               {/* Footer Buttons */}
-              <div className="px-6 py-4 flex justify-end gap-3 border-t border-border/50 shrink-0 bg-secondary/10 rounded-b-3xl">
+              <div className="px-6 py-4 flex flex-wrap justify-end gap-3 border-t border-border/50 shrink-0 bg-white">
+                <button
+                  type="button"
+                  onClick={() => openCheck(selectedCandidate)}
+                  className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 font-bold rounded-xl bg-blue-50 text-brand-strong hover:bg-blue-100 transition-colors"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Quick Check
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownload(selectedCandidate)}
+                  className="min-h-9 py-1.5 px-4 text-sm inline-flex items-center gap-2 font-bold rounded-xl bg-white border border-border text-foreground hover:bg-secondary transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  Download Summary
+                </button>
                 <button 
                   onClick={() => setShowModal(false)}
                   className="min-h-9 py-1.5 px-4 text-sm font-bold text-secondary-foreground bg-white border border-border/50 hover:bg-secondary rounded-xl shadow-sm transition-all active:scale-95"
@@ -625,10 +672,11 @@ export default function SuperAdminRegisteredCandidates() {
           </>
         )}
       </AnimatePresence>
+      {toast}
       <AdminTriagePanel
         open={triageOpen}
         onOpenChange={setTriageOpen}
-        title="Check: is this candidate ready?"
+        title="Quick check: is this candidate ready?"
         mode="candidate_readiness_review"
         subject={
           triageTarget
