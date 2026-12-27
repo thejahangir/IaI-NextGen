@@ -5,9 +5,12 @@ import {
   CalendarClock,
   UserCheck,
   MessageSquare,
-  ArrowUpRight,
-  ArrowDownRight,
   Clock,
+  CalendarDays,
+  MessageSquareWarning,
+  FolderX,
+  Hourglass,
+  ListTodo,
   Calendar,
   X,
   RefreshCw,
@@ -35,6 +38,10 @@ import {
 } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { useNameCleaner } from "../../components/AgencyAITools";
+import { DateBar, NeedsToday, NumberCard, changeWords, quickRange } from "../../components/AgencyDashboardBits";
+
+const BASE = "/dashboard/vendor-recruiter";
+const DAY = 86400000;
 
 export default function VendorRecruiterDashboard() {
   const navigate = useNavigate();
@@ -42,7 +49,9 @@ export default function VendorRecruiterDashboard() {
   const withoutPeople = useNameCleaner();
 
   const [recruiterCtx, setRecruiterCtx] = useState<VendorRecruiterContext | null>(null);
-  const [windowDays, setWindowDays] = useState<"7" | "30">("7");
+  // The dates the numbers and chart cover. Starts at the last 30 days.
+  const [fromDate, setFromDate] = useState(() => quickRange("30")[0]);
+  const [toDate, setToDate] = useState(() => quickRange("30")[1]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingTask, setIsSavingTask] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -56,7 +65,6 @@ export default function VendorRecruiterDashboard() {
   const [taskDue, setTaskDue] = useState("");
   const [priorityColor, setPriorityColor] = useState("blue");
   const [taskError, setTaskError] = useState("");
-  const [showTaskConfirm, setShowTaskConfirm] = useState(false);
   const [showAllTasks, setShowAllTasks] = useState(false);
 
   const [postings, setPostings] = useState<any[]>([]);
@@ -108,11 +116,11 @@ export default function VendorRecruiterDashboard() {
     void loadDashboard();
   }, [loadDashboard]);
 
-  const { metrics, chartData, upcomingTasks, scopedInfo } = useMemo(() => {
-    const daysNum = windowDays === "30" ? 30 : 7;
-    const now = Date.now();
-    const cutoff = now - daysNum * 86400000;
-    const prevCutoff = cutoff - daysNum * 86400000;
+  const { metrics, chartData, upcomingTasks, scopedInfo, needs } = useMemo(() => {
+    const now = toDate ? new Date(`${toDate}T23:59:59`).getTime() : Date.now();
+    const cutoff = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : 0;
+    const span = Math.max(DAY, now - cutoff);
+    const prevCutoff = cutoff - span;
     const todayStr = toLocalDateString(new Date());
 
     const inCurr = (iso?: string | null) => {
@@ -125,11 +133,7 @@ export default function VendorRecruiterDashboard() {
       const t = new Date(iso).getTime();
       return t >= prevCutoff && t < cutoff;
     };
-    const pctDelta = (curr: number, prev: number) => {
-      if (prev === 0) return { label: curr > 0 ? `+${curr} new` : "0%", positive: true };
-      const diff = Math.round(((curr - prev) / prev) * 100);
-      return { label: `${diff >= 0 ? "+" : ""}${diff}%`, positive: diff >= 0 };
-    };
+    const pctDelta = (curr: number, prev: number) => ({ label: changeWords(curr, prev) });
 
     const assignedPost = recruiterCtx?.assignedJobId
       ? postings.filter((p) => p.id === recruiterCtx.assignedJobId)
@@ -150,7 +154,7 @@ export default function VendorRecruiterDashboard() {
         ? interviews.filter((i) => i.candidate_id && candIds.has(i.candidate_id))
         : interviews;
 
-    const todaysInterviews = intPool.filter((i) => (i.scheduled_at || "").slice(0, 10) === todayStr).length;
+    const todaysInterviews = intPool.filter((i) => i.scheduled_at && toLocalDateString(new Date(i.scheduled_at)) === todayStr && i.status !== "cancelled").length;
     const inReview = candPool.filter((c) => c.status === "active" || c.status === "in_process").length;
     const feedbackPending = intPool.filter((i) => i.status === "completed" && i.rating == null).length;
 
@@ -201,12 +205,29 @@ export default function VendorRecruiterDashboard() {
         type: typeLabel,
         target: f.title,
         time: f.due_date || formatRelativeTime(f.created_at),
+        due: f.due_date || "9999",
         statusColor: color,
         done: f.status === "completed",
       };
     });
 
+    const sentCodes = new Set(candPool.map((c) => c.job_code).filter(Boolean));
+    const myJobs = assignedPost.length > 0 ? assignedPost : [];
+    const emptyJobs = myJobs.filter((j) => j.status === "Open" && !sentCodes.has(j.jobCode)).length;
+    const closingSoon = (myJobs.length > 0 ? myJobs : activeJobs).filter(
+      (j) => j.endsOn && Date.parse(j.endsOn) >= Date.now() - DAY && Date.parse(j.endsOn) <= Date.now() + 7 * DAY
+    ).length;
+    const overdue = followUps.filter((fu: any) => fu.status !== "completed" && fu.due_date && fu.due_date < todayStr).length;
+    const needs = [
+      { key: "today", icon: CalendarDays, count: todaysInterviews, text: todaysInterviews === 1 ? "interview today" : "interviews today", button: "See Candidates", to: `${BASE}/profiles`, tone: "blue" as const },
+      { key: "feedback", icon: MessageSquareWarning, count: feedbackPending, text: feedbackPending === 1 ? "interview is done but feedback has not come in" : "interviews are done but feedback has not come in", button: "See Candidates", to: `${BASE}/profiles`, tone: "amber" as const },
+      { key: "empty", icon: FolderX, count: emptyJobs, text: emptyJobs === 1 ? "job given to you has no candidates sent yet" : "jobs given to you have no candidates sent yet", button: "See Jobs", to: `${BASE}/postings`, tone: "rose" as const },
+      { key: "soon", icon: Hourglass, count: closingSoon, text: closingSoon === 1 ? "job closes within 7 days" : "jobs close within 7 days", button: "See Jobs", to: `${BASE}/postings`, tone: "amber" as const },
+      { key: "overdue", icon: ListTodo, count: overdue, text: overdue === 1 ? "task is past its due date" : "tasks are past their due date", button: "See Tasks", to: BASE, onClick: () => document.getElementById("agenda")?.scrollIntoView({ behavior: "smooth" }), tone: "rose" as const },
+    ];
+
     return {
+      needs,
       scopedInfo: {
         assignedJobCode: recruiterCtx?.assignedJobCode || "",
         assignedJobTitle: recruiterCtx?.assignedJobTitle || "",
@@ -220,40 +241,36 @@ export default function VendorRecruiterDashboard() {
       chartData: perJob,
       metrics: [
         {
-          title: assignedPost.length > 0 ? "Assigned / Active Postings" : "Active Postings",
-          value: (assignedPost.length > 0 ? assignedPost.length : activeJobs.length).toString(),
+          title: assignedPost.length > 0 ? "Jobs Given to You" : "Open Jobs",
+          value: assignedPost.length > 0 ? assignedPost.length : activeJobs.length,
           icon: Briefcase,
-          trend: assignedPost.length > 0 ? `${activeJobs.length} open total` : "Live",
-          positive: true,
+          trend: assignedPost.length > 0 ? `${activeJobs.length} open in all` : `${activeJobs.length} open`,
           href: "/dashboard/vendor-recruiter/postings",
         },
         {
           title: "Interviews Today",
-          value: todaysInterviews.toString(),
+          value: todaysInterviews,
           icon: CalendarClock,
-          trend: todaysInterviews > 0 ? "Scheduled" : "Clear",
-          positive: true,
+          trend: todaysInterviews > 0 ? "Booked for today" : "Nothing today",
           href: "/dashboard/vendor-recruiter/profiles",
         },
         {
-          title: "Profiles in Review",
-          value: inReview.toString(),
+          title: "Candidates Waiting",
+          value: inReview,
           icon: UserCheck,
           trend: inReviewDelta.label,
-          positive: inReviewDelta.positive,
           href: "/dashboard/vendor-recruiter/profiles",
         },
         {
-          title: "Feedback Pending",
-          value: feedbackPending.toString(),
+          title: "Feedback Not In Yet",
+          value: feedbackPending,
           icon: MessageSquare,
-          trend: feedbackPending > 0 ? "Needs follow-up" : "On track",
-          positive: feedbackPending === 0,
+          trend: feedbackPending > 0 ? "Ask the client for it" : "All feedback is in",
           href: "/dashboard/vendor-recruiter/profiles",
         },
       ],
     };
-  }, [postings, applications, interviews, candidates, followUps, windowDays, recruiterCtx]);
+  }, [postings, applications, interviews, candidates, followUps, fromDate, toDate, recruiterCtx]);
 
   const handleToggleTaskDone = async (taskId: string, currentlyDone: boolean) => {
     if (!supabase) return;
@@ -283,12 +300,15 @@ export default function VendorRecruiterDashboard() {
       }
 
       const { error } = await supabase.from("follow_ups").insert(payload);
-      if (error) return;
-      setFeedbackMsg(`Added "${taskTarget.trim()}" to today's agenda.`);
+      if (error) {
+        setTaskError("Could not add this task. Please try again.");
+        return;
+      }
+      setFeedbackMsg(`Added task "${taskTarget.trim()}".`);
       setTaskTarget("");
       setTaskDue("");
       setTaskCandidateId("");
-      setShowTaskConfirm(false);
+      setIsTaskModalOpen(false);
       await loadDashboard();
     } finally {
       setIsSavingTask(false);
@@ -296,36 +316,35 @@ export default function VendorRecruiterDashboard() {
   };
 
   const visibleTasks = showAllTasks ? upcomingTasks : upcomingTasks.slice(0, 5);
+  const todayLocal = toLocalDateString(new Date());
 
   return (
-    <div className="space-y-6 pb-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="w-full space-y-6 pb-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="text-3xl font-bold font-heading text-slate-800 tracking-tight">
-              Recruiter Workspace
-            </h2>
+            <h1 className="text-2xl font-bold font-heading text-foreground">Dashboard</h1>
             {recruiterCtx?.assignedJobCode && (
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-                Assigned: {recruiterCtx.assignedJobCode}
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-brand-strong border border-primary/20">
+                Your Job: {recruiterCtx.assignedJobCode}
               </span>
             )}
           </div>
           <p className="text-slate-900 mt-1 text-sm">
             {recruiterCtx?.recruiterName
               ? `Welcome back, ${recruiterCtx.recruiterName} (${recruiterCtx.vendorName || "Vendor Agency"}).`
-              : "Manage your active postings, submissions, and candidate interview follow-ups."}
+              : "Your jobs, candidates and follow-ups at a glance."}
           </p>
         </div>
-
         <button
           type="button"
           onClick={() => void loadDashboard()}
           disabled={isLoading}
-          className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 hover:bg-slate-50 shadow-sm disabled:opacity-60"
+          title="Reload"
+          aria-label="Reload"
+          className="w-9 h-9 flex items-center justify-center bg-white border border-slate-200 rounded-xl text-slate-900 hover:bg-slate-50 shadow-sm disabled:opacity-60"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
-          Refresh
+          <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
         </button>
       </div>
 
@@ -348,14 +367,15 @@ export default function VendorRecruiterDashboard() {
         </div>
       )}
 
-      {/* Gemini AI Recruiter Briefing */}
+      <NeedsToday items={needs} loading={isLoading} />
+
       <AdminBriefingCard
         title="Plan for your day"
         subtitle="Tips on interviews coming up, ratings still due and open jobs"
         scope="vendor_recruiter_dashboard"
         summaryData={{
           agency: recruiterCtx?.vendorName || "Partner Agency",
-          windowDays: Number(windowDays),
+          dateRange: { fromDate: fromDate || "All", toDate: toDate || "All" },
           scopedInfo,
           pendingTasksCount: upcomingTasks.filter((t) => !t.done).length,
           topTasks: upcomingTasks.slice(0, 5).map((t) => ({ type: t.type, target: withoutPeople(t.target), time: t.time })),
@@ -363,35 +383,29 @@ export default function VendorRecruiterDashboard() {
         }}
       />
 
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <DateBar
+        from={fromDate}
+        to={toDate}
+        onChange={(f, t) => {
+          setFromDate(f);
+          setToDate(t);
+        }}
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {metrics.map((metric, i) => (
-          <motion.div
-            key={metric.title}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-            onClick={() => navigate(metric.href)}
-            className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group cursor-pointer"
-          >
-            <div className="flex justify-between items-start mb-4">
-              <div className="p-3 rounded-xl bg-blue-50 text-blue-600 group-hover:scale-110 transition-transform">
-                <metric.icon className="w-5 h-5" />
-              </div>
-              <div
-                className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full ${
-                  metric.positive ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"
-                }`}
-              >
-                {metric.positive ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                {metric.trend}
-              </div>
-            </div>
-            <div>
-              <h3 className="text-3xl font-black text-slate-800">{isLoading ? "—" : metric.value}</h3>
-              <p className="text-sm font-medium text-slate-900 mt-1">{metric.title}</p>
-            </div>
-          </motion.div>
+          <div key={metric.title} className="contents">
+            <NumberCard
+              title={metric.title}
+              value={metric.value}
+              note={metric.trend}
+              icon={metric.icon}
+              color={["text-blue-600", "text-emerald-600", "text-indigo-600", "text-amber-600"][i]}
+              bg={["bg-blue-50", "bg-emerald-50", "bg-indigo-50", "bg-amber-50"][i]}
+              loading={isLoading}
+              onOpen={() => navigate(metric.href)}
+            />
+          </div>
         ))}
       </div>
 
@@ -400,23 +414,13 @@ export default function VendorRecruiterDashboard() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm"
+          className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
         >
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-lg font-bold text-slate-800">My Postings Performance</h3>
-              <p className="text-sm font-medium text-slate-900 mt-0.5">
-                Live submissions vs scheduled interviews (Last {windowDays} Days)
-              </p>
+              <h2 className="text-lg font-bold text-slate-900">Candidates and Interviews by Job</h2>
+              <p className="text-sm text-slate-900 mt-0.5">For the dates picked above.</p>
             </div>
-            <select
-              value={windowDays}
-              onChange={(e) => setWindowDays(e.target.value as "7" | "30")}
-              className="bg-slate-50 border border-slate-200 text-slate-700 text-sm font-bold rounded-xl px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-500/20"
-            >
-              <option value="7">Last 7 Days</option>
-              <option value="30">Last 30 Days</option>
-            </select>
           </div>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -443,8 +447,8 @@ export default function VendorRecruiterDashboard() {
                   }}
                   cursor={{ fill: "#f8fafc" }}
                 />
-                <Bar dataKey="submissions" fill="#3982EA" radius={[4, 4, 0, 0]} name="Profiles Submitted" barSize={20} />
-                <Bar dataKey="interviews" fill="#10b981" radius={[4, 4, 0, 0]} name="Interviews Scheduled" barSize={20} />
+                <Bar dataKey="submissions" fill="#3982EA" radius={[4, 4, 0, 0]} name="Candidates Sent" barSize={20} />
+                <Bar dataKey="interviews" fill="#10b981" radius={[4, 4, 0, 0]} name="Interviews Booked" barSize={20} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -454,14 +458,15 @@ export default function VendorRecruiterDashboard() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col"
+          id="agenda"
+          className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col"
         >
           <div className="flex items-center justify-between mb-5">
-            <h3 className="text-lg font-bold text-slate-800">Today's Agenda</h3>
+            <h2 className="text-lg font-bold text-slate-900">My Tasks</h2>
             <button
               type="button"
               onClick={() => setShowAllTasks((v) => !v)}
-              className="text-sm font-bold text-blue-600 hover:text-blue-700 transition-colors"
+              className="min-h-7 py-1 px-3 text-xs rounded-xl font-bold text-brand-strong bg-blue-50 hover:bg-blue-100 transition-colors"
             >
               {showAllTasks ? "Show Top 5" : `View All (${upcomingTasks.length})`}
             </button>
@@ -471,7 +476,8 @@ export default function VendorRecruiterDashboard() {
             {visibleTasks.length === 0 ? (
               <div className="py-10 text-center border border-dashed border-slate-200 rounded-2xl">
                 <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-xs font-semibold text-slate-900">No follow-ups queued yet.</p>
+                <p className="text-sm font-semibold text-slate-900">No tasks yet.</p>
+                <p className="text-xs text-slate-900 mt-1">Add a reminder to follow up on a candidate.</p>
               </div>
             ) : (
               visibleTasks.map((task) => (
@@ -503,13 +509,15 @@ export default function VendorRecruiterDashboard() {
                       {task.type}
                     </h4>
                     <p className="text-xs font-medium text-slate-900 line-clamp-1 mt-0.5">{task.target}</p>
-                    <p className="text-[10px] font-bold text-slate-900 mt-1 uppercase tracking-wider">{task.time}</p>
+                    <p className="text-xs font-bold text-slate-900 mt-1">{task.due < todayLocal && !task.done ? `Overdue: ${task.time}` : task.time}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void handleToggleTaskDone(task.id, task.done)}
-                    title={task.done ? "Reopen task" : "Mark completed"}
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 transition-colors ${
+                    title={task.done ? "Reopen Task" : "Mark Done"}
+                    aria-label={`${task.done ? "Reopen" : "Mark done"}: ${task.target}`}
+                    aria-pressed={task.done}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center border shrink-0 transition-colors ${
                       task.done
                         ? "bg-emerald-500 text-white border-emerald-500"
                         : "bg-white text-slate-900 border-slate-200 hover:text-emerald-600"
@@ -529,7 +537,7 @@ export default function VendorRecruiterDashboard() {
             }}
             className="min-h-9 py-1.5 px-4 text-sm w-full mt-5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition-colors border border-slate-200"
           >
-            Create New Task
+            Add Task
           </button>
         </motion.div>
       </div>
@@ -554,13 +562,12 @@ export default function VendorRecruiterDashboard() {
             >
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-800">Create New Task</h2>
-                  <p className="text-sm font-medium text-slate-900 mt-0.5">
-                    Schedule an interview follow-up or candidate reminder.
-                  </p>
+                  <h2 className="text-xl font-bold text-slate-800">Add Task</h2>
+                  <p className="text-sm text-slate-900 mt-0.5">A reminder to follow up on a candidate or an interview.</p>
                 </div>
                 <button
                   onClick={() => setIsTaskModalOpen(false)}
+                  aria-label="Close"
                   className="p-2 text-slate-900 hover:text-brand-strong hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X className="w-5 h-5" />
@@ -582,7 +589,7 @@ export default function VendorRecruiterDashboard() {
                     options={[
                       { value: "Interview", label: "Interview" },
                       { value: "Feedback Needed", label: "Feedback Needed" },
-                      { value: "Follow up", label: "Follow up" },
+                      { value: "Follow up", label: "Follow Up" },
                     ]}
                     value={taskType}
                     onChange={setTaskType}
@@ -591,10 +598,10 @@ export default function VendorRecruiterDashboard() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-bold text-slate-700">Linked Candidate (Optional)</label>
+                  <label className="text-sm font-bold text-slate-700">Candidate (Optional)</label>
                   <SearchableSelect
                     options={[
-                      { value: "", label: "General / Unlinked" },
+                      { value: "", label: "No Candidate" },
                       ...candidates.map((c) => ({
                         value: c.id,
                         label: `${c.full_name}${c.job_code ? ` (${c.job_code})` : ""}`,
@@ -614,7 +621,7 @@ export default function VendorRecruiterDashboard() {
 
                 <div className="space-y-1.5">
                   <label className="text-sm font-bold text-slate-700">
-                    Target / Title <span className="text-rose-500">*</span>
+                    What to Do <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -642,9 +649,9 @@ export default function VendorRecruiterDashboard() {
                     <label className="text-sm font-bold text-slate-700">Priority</label>
                     <SearchableSelect
                       options={[
-                        { value: "blue", label: "Blue (Normal)" },
-                        { value: "amber", label: "Amber (High)" },
-                        { value: "purple", label: "Purple (Medium)" },
+                        { value: "blue", label: "Normal" },
+                        { value: "purple", label: "Medium" },
+                        { value: "amber", label: "High" },
                       ]}
                       value={priorityColor}
                       onChange={setPriorityColor}
@@ -661,17 +668,17 @@ export default function VendorRecruiterDashboard() {
                     Cancel
                   </button>
                   <button
+                    disabled={isSavingTask}
                     onClick={() => {
                       if (!taskTarget.trim()) {
-                        setTaskError("Please enter a task title or candidate target.");
+                        setTaskError("Write what needs to be done.");
                         return;
                       }
-                      setIsTaskModalOpen(false);
-                      setShowTaskConfirm(true);
+                      void handleConfirmTask();
                     }}
-                    className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors"
+                    className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-primary hover:bg-primary/90 text-white font-bold rounded-xl shadow-sm transition-colors disabled:opacity-60"
                   >
-                    Create Task
+                    {isSavingTask ? "Saving..." : "Add Task"}
                   </button>
                 </div>
               </div>
@@ -680,50 +687,6 @@ export default function VendorRecruiterDashboard() {
         )}
       </AnimatePresence>
 
-      {/* Task Confirmation Prompt */}
-      <AnimatePresence>
-        {showTaskConfirm && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowTaskConfirm(false)}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden p-6 text-center"
-            >
-              <div className="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CalendarClock className="w-8 h-8" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">Confirm Task Creation</h3>
-              <p className="text-sm text-slate-900 mb-6">
-                Add <span className="font-bold text-slate-800">{taskTarget}</span> to your persisted agenda?
-              </p>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowTaskConfirm(false)}
-                  className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  disabled={isSavingTask}
-                  onClick={handleConfirmTask}
-                  className="min-h-9 py-1.5 px-4 text-sm flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl disabled:opacity-60"
-                >
-                  {isSavingTask ? "Saving..." : "Confirm"}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

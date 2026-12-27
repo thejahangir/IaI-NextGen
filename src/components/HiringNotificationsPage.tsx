@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, CheckCircle2, AlertTriangle, Clock, Loader2, ArrowRight, RefreshCw, CheckCheck } from "lucide-react";
-import { supabase, formatRelativeTime, type ActivityActionType } from "../../lib/supabase";
+import { Bell, CheckCircle2, AlertTriangle, Clock, Loader2, ArrowRight, RefreshCw, CheckCheck, MessageSquareReply } from "lucide-react";
+import { supabase, formatRelativeTime } from "../../lib/supabase";
+import { NO_REPLY, ReplyPanel, type UpdateToAnswer } from "./AgencyAITools";
 import { markAllPortalNotificationsRead, markPortalNotificationRead, useReadMarks } from "../lib/portalData";
 import { AdminBriefingCard } from "./SuperAdminAIComponents";
 
 
-type Kind = "interviews" | "ratings" | "candidates" | "complaints" | "other";
+type Kind = "interviews" | "ratings" | "candidates" | "complaints" | "jobs" | "other";
 
 type ClientNotificationItem = {
   id: string;
-  actionType: ActivityActionType;
+  actionType: string;
   title: string;
   description: string;
   tone: "success" | "alert" | "info";
@@ -21,11 +22,15 @@ type ClientNotificationItem = {
 };
 
 /** Title, filter chip and page for each kind of update. */
-const metaFor = (BASE: string): Record<ActivityActionType, { title: string; tone: ClientNotificationItem["tone"]; kind: Kind; to: string }> => ({
-  interview_completed: { title: "Interview Completed", tone: "success", kind: "interviews", to: `${BASE}/all-profiles` },
-  interview_rated: { title: "Interview Rated", tone: "success", kind: "ratings", to: `${BASE}/all-profiles` },
-  candidate_rejected: { title: "Candidate Status Updated", tone: "alert", kind: "candidates", to: `${BASE}/all-profiles` },
-  self_registered: { title: "New Candidate", tone: "info", kind: "candidates", to: `${BASE}/all-profiles` },
+const metaFor = (BASE: string, PROFILES: string): Record<string, { title: string; tone: ClientNotificationItem["tone"]; kind: Kind; to: string }> => ({
+  interview_completed: { title: "Interview Completed", tone: "success", kind: "interviews", to: `${BASE}/${PROFILES}` },
+  interview_scheduled: { title: "Interview Booked", tone: "info", kind: "interviews", to: `${BASE}/${PROFILES}` },
+  interview_rated: { title: "Interview Rated", tone: "success", kind: "ratings", to: `${BASE}/${PROFILES}` },
+  candidate_rejected: { title: "Candidate Status Updated", tone: "alert", kind: "candidates", to: `${BASE}/${PROFILES}` },
+  vendor_status_update: { title: "Candidate Status Updated", tone: "info", kind: "candidates", to: `${BASE}/${PROFILES}` },
+  self_registered: { title: "New Candidate", tone: "info", kind: "candidates", to: `${BASE}/${PROFILES}` },
+  vendor_submission: { title: "Candidate Sent", tone: "info", kind: "candidates", to: `${BASE}/${PROFILES}` },
+  vendor_assignment: { title: "Job Given to You", tone: "info", kind: "jobs", to: `${BASE}/postings` },
   escalation_created: { title: "Complaint Raised", tone: "alert", kind: "complaints", to: `${BASE}/postings` },
   company_added: { title: "Company Added", tone: "info", kind: "other", to: "" },
   announcement: { title: "Announcement", tone: "info", kind: "other", to: "" },
@@ -38,6 +43,7 @@ const FILTERS: { id: "all" | "unread" | Kind; label: string }[] = [
   { id: "ratings", label: "Ratings" },
   { id: "candidates", label: "Candidates" },
   { id: "complaints", label: "Complaints" },
+  { id: "jobs", label: "Jobs" },
 ];
 
 /** Today, Yesterday or Earlier. */
@@ -62,12 +68,24 @@ const ROLE = {
     scope: "antern_recruiter_notifications",
     subtitle: "A short summary of candidate progress, rated interviews and urgent follow-ups",
   },
+  vendor: {
+    base: "/dashboard/vendor",
+    scope: "vendor_notifications",
+    subtitle: "A short summary of submission results, new feedback and actions still due",
+  },
+  vendorRecruiter: {
+    base: "/dashboard/vendor-recruiter",
+    scope: "vendor_recruiter_notifications",
+    subtitle: "A short summary of submitted candidates, interview ratings and urgent follow-ups",
+  },
 } as const;
 
-/** Notifications for the client and the Antern recruiter. */
+/** Notifications for the client, the Antern recruiter, and agencies (who can also write a reply). */
 export default function HiringNotificationsPage({ role }: { role: keyof typeof ROLE }) {
   const R = ROLE[role];
-  const META = metaFor(R.base);
+  const agency = role === "vendor" || role === "vendorRecruiter";
+  const META = metaFor(R.base, agency ? "profiles" : "all-profiles");
+  const [replyTo, setReplyTo] = useState<UpdateToAnswer | null>(null);
   const [items, setItems] = useState<ClientNotificationItem[]>([]);
   useReadMarks(setItems, { isRead: true });
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
@@ -87,7 +105,7 @@ export default function HiringNotificationsPage({ role }: { role: keyof typeof R
       if (err) throw err;
       setItems(
         (data || []).map((row: any) => {
-          const meta = META[row.action_type as ActivityActionType] ?? { title: row.action_type, tone: "info" as const, kind: "other" as const, to: "" };
+          const meta = META[row.action_type] ?? { title: String(row.action_type || "Update").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), tone: "info" as const, kind: "other" as const, to: "" };
           return {
             id: row.id,
             actionType: row.action_type,
@@ -140,7 +158,7 @@ export default function HiringNotificationsPage({ role }: { role: keyof typeof R
         <div>
           <h1 className="text-2xl font-bold font-heading text-foreground">Notifications</h1>
           <p className="text-slate-900 mt-1 text-sm">
-            {loading ? "Loading..." : unreadCount === 0 ? "You have read everything." : `${unreadCount} unread ${unreadCount === 1 ? "update" : "updates"} on interviews, ratings, candidates and complaints.`}
+            {loading ? "Loading..." : unreadCount === 0 ? "You have read everything." : `${unreadCount} unread ${unreadCount === 1 ? "update" : "updates"} on ${agency ? "your candidates, feedback and jobs" : "interviews, ratings, candidates and complaints"}.`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -209,7 +227,7 @@ export default function HiringNotificationsPage({ role }: { role: keyof typeof R
                     onClick={() => setFilter(f.id)}
                     className={`min-h-7 py-1 px-3 text-xs rounded-xl font-bold border transition-colors inline-flex items-center gap-1.5 ${on ? "bg-primary text-white border-primary" : "bg-white text-slate-900 border-slate-200 hover:border-primary/50"}`}
                   >
-                    {f.label}
+                    {agency && f.id === "ratings" ? "Feedback" : f.label}
                     <span className={`px-1.5 rounded-md ${on ? "bg-white/20" : "bg-slate-100"}`}>{n}</span>
                   </button>
                 );
@@ -255,6 +273,18 @@ export default function HiringNotificationsPage({ role }: { role: keyof typeof R
                               </span>
                               {!n.isRead && <span className="shrink-0 self-center w-2.5 h-2.5 rounded-full bg-brand" title="Unread" />}
                             </button>
+                            {agency && !NO_REPLY.has(n.actionType) && (
+                              <div className="pr-6 pb-4 -mt-2 pl-15">
+                                <button
+                                  type="button"
+                                  onClick={() => setReplyTo({ id: n.id, kind: n.title, text: n.description })}
+                                  className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-strong font-bold transition-colors"
+                                >
+                                  <MessageSquareReply className="w-3.5 h-3.5" aria-hidden="true" />
+                                  Write a Reply
+                                </button>
+                              </div>
+                            )}
                           </li>
                         );
                       })}
@@ -266,6 +296,7 @@ export default function HiringNotificationsPage({ role }: { role: keyof typeof R
           </>
         )}
       </div>
+      {agency && <ReplyPanel update={replyTo} agency="" onClose={() => setReplyTo(null)} />}
     </div>
   );
 }

@@ -217,7 +217,7 @@ export default function App() {
             <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<VendorProfile />} />
             <Route path="notifications" element={<VendorNotifications />} />
-            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Vendor portal login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
+            <Route path="change-password" element={<div className="w-full space-y-6"><div><h1 className="text-2xl font-bold font-heading text-foreground">Change Password</h1><p className="text-slate-900 mt-1 text-sm">Use a long password that you do not use anywhere else.</p></div><div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6"><PasswordForm askCurrent action="Update Password" /></div></div>} />
             <Route path="postings" element={<VendorAllPostings />} />
             <Route path="profiles" element={<VendorAllProfiles />} />
             <Route path="users" element={<VendorUsers />} />
@@ -230,7 +230,7 @@ export default function App() {
             <Route path="assist" element={<IaIAssist />} />
             <Route path="profile" element={<VendorRecruiterProfile />} />
             <Route path="notifications" element={<VendorRecruiterNotifications />} />
-            <Route path="change-password" element={<div className="max-w-2xl mx-auto space-y-6"><div><h2 className="text-3xl font-bold font-heading text-foreground tracking-tight">Change Password</h2><p className="text-muted-foreground mt-1">Update your Vendor Recruiter login password securely.</p></div><PasswordForm askCurrent action="Update Password" /></div>} />
+            <Route path="change-password" element={<div className="w-full space-y-6"><div><h1 className="text-2xl font-bold font-heading text-foreground">Change Password</h1><p className="text-slate-900 mt-1 text-sm">Use a long password that you do not use anywhere else.</p></div><div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6"><PasswordForm askCurrent action="Update Password" /></div></div>} />
             <Route path="postings" element={<VendorRecruiterAllPostings />} />
             <Route path="profiles" element={<VendorRecruiterAllProfiles />} />
             <Route path="*" element={<div className="p-8 text-center text-muted-foreground"><h2 className="text-2xl font-bold mb-2">Coming Soon</h2><p>This vendor recruiter page is under construction.</p></div>} />

@@ -1,15 +1,15 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "motion/react";
 import {
   Briefcase,
   Users,
   CalendarClock,
   UserCheck,
-  TrendingUp,
-  TrendingDown,
-  Calendar,
   RefreshCw,
+  CalendarDays,
+  MessageSquareWarning,
+  FolderX,
+  Hourglass,
   ArrowRight,
   Clock,
   AlertCircle,
@@ -29,6 +29,11 @@ import { useAuth } from "../../lib/auth";
 import { resolveVendorContext, type VendorContext } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { AgencyReportCard, useNameCleaner } from "../../components/AgencyAITools";
+import { HelperGroup } from "../../components/AccountManagerAITools";
+import { DateBar, NeedsToday, NumberCard, changeWords } from "../../components/AgencyDashboardBits";
+
+const BASE = "/dashboard/vendor";
+const DAY = 86400000;
 
 export default function VendorDashboard() {
   const navigate = useNavigate();
@@ -66,7 +71,7 @@ export default function VendorDashboard() {
         ctx.vendorId
           ? supabase.from("job_vendors").select("job_id").eq("vendor_id", ctx.vendorId)
           : supabase.from("job_vendors").select("job_id"),
-        supabase.from("jobs").select("id, job_code, title, status, created_at"),
+        supabase.from("jobs").select("id, job_code, title, status, created_at, ends_on"),
         supabase.from("candidates").select("id, full_name, status, job_code, vendor_id, vendor_source, created_at"),
         supabase.from("interviews").select("id, candidate_id, status, scheduled_at, rating, created_at"),
         ctx.vendorId
@@ -119,13 +124,7 @@ export default function VendorDashboard() {
       const t = new Date(iso).getTime();
       return t >= prevStart.getTime() && t <= prevEnd.getTime();
     };
-    const pctDelta = (curr: number, prev: number) => {
-      if (prev === 0) {
-        return { label: curr > 0 ? `+${curr} new` : "0%", positive: true };
-      }
-      const diff = Math.round(((curr - prev) / prev) * 100);
-      return { label: `${diff >= 0 ? "+" : ""}${diff}%`, positive: diff >= 0 };
-    };
+    const pctDelta = (curr: number, prev: number) => ({ label: changeWords(curr, prev) });
 
     const vendorTaggedJobs = jobs.filter((j) => assignedJobIds.has(j.id));
     const assignedCodes = new Set(vendorTaggedJobs.map((j) => j.job_code).filter(Boolean));
@@ -166,7 +165,7 @@ export default function VendorDashboard() {
     );
     const intsDelta = pctDelta(fInts.length, pInts.length);
 
-    const selectedStatus = (s?: string) => s === "hired" || s === "in_process" || s === "selected";
+    const selectedStatus = (s?: string) => s === "hired" || s === "selected";
     const fSelected = fCands.filter((c) => selectedStatus(c.status));
     const pSelected = pCands.filter((c) => selectedStatus(c.status));
     const selectedDelta = pctDelta(fSelected.length, pSelected.length);
@@ -201,41 +200,37 @@ export default function VendorDashboard() {
       chartData: days.map((d) => dMap[d]),
       metrics: [
         {
-          title: vendorTaggedJobs.length > 0 ? "Assigned Postings" : "Open Postings",
-          value: openJobsCount.toString(),
+          title: vendorTaggedJobs.length > 0 ? "Jobs Given to You" : "Open Jobs",
+          value: openJobsCount,
           icon: Briefcase,
           trend: jobsDelta.label,
-          positive: jobsDelta.positive,
           color: "text-blue-600",
           bg: "bg-blue-50",
           href: "/dashboard/vendor/postings",
         },
         {
-          title: "Profiles Submitted",
-          value: fCands.length.toString(),
+          title: "Candidates Sent",
+          value: fCands.length,
           icon: Users,
           trend: candsDelta.label,
-          positive: candsDelta.positive,
           color: "text-indigo-600",
           bg: "bg-indigo-50",
           href: "/dashboard/vendor/profiles",
         },
         {
-          title: "Interviews Scheduled",
-          value: fInts.length.toString(),
+          title: "Interviews Booked",
+          value: fInts.length,
           icon: CalendarClock,
           trend: intsDelta.label,
-          positive: intsDelta.positive,
           color: "text-amber-600",
           bg: "bg-amber-50",
           href: "/dashboard/vendor/profiles",
         },
         {
-          title: "Profiles Selected",
-          value: fSelected.length.toString(),
+          title: "Candidates Selected",
+          value: fSelected.length,
           icon: UserCheck,
           trend: selectedDelta.label,
-          positive: selectedDelta.positive,
           color: "text-emerald-600",
           bg: "bg-emerald-50",
           href: "/dashboard/vendor/profiles",
@@ -244,57 +239,55 @@ export default function VendorDashboard() {
     };
   }, [fromDate, toDate, jobs, candidates, interviews, assignedJobIds, vendorCtx, recruitersCount]);
 
+  // What is waiting on the agency right now, whatever dates are picked.
+  const needs = useMemo(() => {
+    const own = (c: any) =>
+      (vendorCtx?.vendorId && c.vendor_id === vendorCtx.vendorId) ||
+      (vendorCtx?.companyName && (c.vendor_source || "").toLowerCase().includes(vendorCtx.companyName.toLowerCase()));
+    const myCands = candidates.filter(own);
+    const myIds = new Set(myCands.map((c) => c.id));
+    const myInts = interviews.filter((i) => myIds.has(i.candidate_id));
+    const todayStr = toLocalDateString(new Date());
+    const today = myInts.filter((i) => i.scheduled_at && toLocalDateString(new Date(i.scheduled_at)) === todayStr && i.status !== "cancelled").length;
+    const waiting = myInts.filter((i) => i.status === "completed" && i.rating == null).length;
+    const sentCodes = new Set(myCands.map((c) => c.job_code).filter(Boolean));
+    const isOpen = (j: any) => ["active", "open"].includes((j.status || "Active").toLowerCase());
+    const given = jobs.filter((j) => assignedJobIds.has(j.id) && isOpen(j));
+    const empty = given.filter((j) => !sentCodes.has(j.job_code)).length;
+    const soon = given.filter((j) => j.ends_on && Date.parse(j.ends_on) >= Date.now() - DAY && Date.parse(j.ends_on) <= Date.now() + 7 * DAY).length;
+    return [
+      { key: "today", icon: CalendarDays, count: today, text: today === 1 ? "interview today" : "interviews today", button: "See Candidates", to: `${BASE}/profiles`, tone: "blue" as const },
+      { key: "waiting", icon: MessageSquareWarning, count: waiting, text: waiting === 1 ? "interview is done but feedback has not come in" : "interviews are done but feedback has not come in", button: "See Candidates", to: `${BASE}/profiles`, tone: "amber" as const },
+      { key: "empty", icon: FolderX, count: empty, text: empty === 1 ? "job given to you has no candidates sent yet" : "jobs given to you have no candidates sent yet", button: "See Jobs", to: `${BASE}/postings`, tone: "rose" as const },
+      { key: "soon", icon: Hourglass, count: soon, text: soon === 1 ? "job closes within 7 days" : "jobs close within 7 days", button: "See Jobs", to: `${BASE}/postings`, tone: "amber" as const },
+    ];
+  }, [candidates, interviews, jobs, assignedJobIds, vendorCtx]);
+
   return (
-    <div className="space-y-6 pb-8">
-      {/* Header & Date Filter */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="w-full space-y-6 pb-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="text-3xl font-bold font-heading text-slate-800 tracking-tight">
-              Vendor Dashboard
-            </h2>
+            <h1 className="text-2xl font-bold font-heading text-foreground">Dashboard</h1>
             {vendorCtx?.companyName && (
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
-                {vendorCtx.companyName}
-              </span>
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-brand-strong border border-primary/20">{vendorCtx.companyName}</span>
             )}
           </div>
           <p className="text-slate-900 mt-1 text-sm">
             {isScopedToVendor
-              ? `How your agency is doing on the jobs given to you (${recruitersCount} active recruiters).`
-              : `Showing shared open jobs and submissions (${recruitersCount} recruiters set up).`}
+              ? `How your agency is doing on the jobs given to you (${recruitersCount} recruiters).`
+              : `Showing shared open jobs and candidates (${recruitersCount} recruiters set up).`}
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-3 bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 px-2">
-            <Calendar className="w-4 h-4 text-slate-900" />
-            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">From</span>
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-          <div className="flex items-center gap-2 px-2">
-            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">To</span>
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-          <button
-            onClick={() => void loadDashboard()}
-            disabled={isLoading}
-            className="flex items-center justify-center w-9 h-9 bg-primary text-white rounded-xl hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-60"
-            title="Refresh Dashboard"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-          </button>
-        </div>
+        <button
+          onClick={() => void loadDashboard()}
+          disabled={isLoading}
+          className="self-start md:self-auto w-9 h-9 flex items-center justify-center bg-white border border-slate-200 text-slate-900 rounded-xl hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-60"
+          title="Reload"
+          aria-label="Reload"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+        </button>
       </div>
 
       {errorMsg && (
@@ -304,7 +297,9 @@ export default function VendorDashboard() {
         </div>
       )}
 
-      {/* Gemini AI summary */}
+      <NeedsToday items={needs} loading={isLoading} />
+
+      <HelperGroup>
       <AdminBriefingCard
         title="Summary of your submissions"
         subtitle="A short summary of the jobs given to you, your recruiters' workload and candidate results"
@@ -320,61 +315,49 @@ export default function VendorDashboard() {
       />
 
       <AgencyReportCard vendorId={vendorCtx?.vendorId ?? null} agency={vendorCtx?.companyName || ""} />
+      </HelperGroup>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {metrics.map((metric, idx) => (
-          <motion.div
-            key={metric.title}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.05 }}
-            onClick={() => navigate(metric.href)}
-            className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-primary/20 transition-all group"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className={`w-12 h-12 rounded-2xl ${metric.bg} flex items-center justify-center`}>
-                <metric.icon className={`w-6 h-6 ${metric.color}`} />
-              </div>
-              <span
-                className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${
-                  metric.positive ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"
-                }`}
-              >
-                {metric.positive ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                {metric.trend}
-              </span>
-            </div>
-            <div>
-              <h3 className="text-3xl font-bold text-slate-800 tracking-tight">
-                {isLoading ? "—" : metric.value}
-              </h3>
-              <p className="text-sm font-medium text-slate-900 mt-1 flex items-center justify-between">
-                <span>{metric.title}</span>
-                <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-primary transition-opacity" />
-              </p>
-            </div>
-          </motion.div>
+      <DateBar
+        from={fromDate}
+        to={toDate}
+        onChange={(f, t) => {
+          setFromDate(f);
+          setToDate(t);
+        }}
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {metrics.map((metric) => (
+          <div key={metric.title} className="contents">
+            <NumberCard
+              title={metric.title}
+              value={metric.value}
+              note={metric.trend}
+              icon={metric.icon}
+              color={metric.color}
+              bg={metric.bg}
+              loading={isLoading}
+              onOpen={() => navigate(metric.href)}
+            />
+          </div>
         ))}
       </div>
 
       {/* Main Content Split */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Submission & Interview Trend Chart */}
-        <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-100 shadow-sm p-6 flex flex-col">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-lg font-bold text-slate-800">Submissions and interviews over time</h3>
-              <p className="text-xs text-slate-900 mt-0.5">
-                Day-of-week distribution across {fromDate} – {toDate}
-              </p>
+              <h2 className="text-lg font-bold text-slate-900">Candidates and Interviews by Day</h2>
+              <p className="text-xs text-slate-900 mt-0.5">Which days of the week are busiest{fromDate || toDate ? ` (${fromDate || "start"} to ${toDate || "today"})` : ""}.</p>
             </div>
             <button
               onClick={() => navigate("/dashboard/vendor/profiles")}
               className="min-h-7 py-1 px-3 text-xs inline-flex items-center gap-1.5 rounded-xl bg-primary/5 hover:bg-primary/10 text-primary font-bold transition-colors"
             >
-              <UserPlus className="w-3.5 h-3.5" />
-              Submit Profile
+              <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+              Send Candidate
             </button>
           </div>
 
@@ -405,7 +388,7 @@ export default function VendorDashboard() {
                 <Area
                   type="monotone"
                   dataKey="submissions"
-                  name="Profiles Submitted"
+                  name="Candidates Sent"
                   stroke="#6366f1"
                   strokeWidth={2.5}
                   fillOpacity={1}
@@ -414,7 +397,7 @@ export default function VendorDashboard() {
                 <Area
                   type="monotone"
                   dataKey="interviews"
-                  name="Interviews Scheduled"
+                  name="Interviews Booked"
                   stroke="#10b981"
                   strokeWidth={2.5}
                   fillOpacity={1}
@@ -426,11 +409,10 @@ export default function VendorDashboard() {
         </div>
 
         {/* Recent Activity Feed */}
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 flex flex-col justify-between">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-slate-800">Recent Activity</h3>
-              <span className="text-xs font-semibold text-slate-900">Live feed</span>
+              <h2 className="text-lg font-bold text-slate-900">Recent Activity</h2>
             </div>
 
             {isLoading ? (
@@ -455,7 +437,7 @@ export default function VendorDashboard() {
                     className="p-3 rounded-2xl bg-slate-50/70 border border-slate-100 hover:bg-slate-50 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                      <span className="text-xs font-bold text-brand-strong capitalize">
                         {(item.action_type || "update").replace(/_/g, " ")}
                       </span>
                       <span className="text-[11px] font-medium text-slate-900 shrink-0">
