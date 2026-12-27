@@ -19,7 +19,7 @@ const Navbar = () => {
             <img src={logo} alt="IAmInterviewed" className="iami-logo" />
           </Link>
 
-          {/* Wide screens: links, then Sign In and Create Account */}
+          {/* Wide screens: links, then Sign In */}
           <div className="hidden lg:flex items-center gap-1">
             {HOME_SECTIONS.map((s) => (
               <a key={s.href} href={s.href} className={linkClass}>
@@ -31,9 +31,6 @@ const Navbar = () => {
             <ThemeToggle />
             <Link to="/login" className={homeButton.outline}>
               Sign In
-            </Link>
-            <Link to="/register" className={homeButton.primary}>
-              Create Account
             </Link>
           </div>
 
@@ -67,12 +64,9 @@ const Navbar = () => {
                 </a>
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-2 mt-3">
+            <div className="grid grid-cols-1 gap-2 mt-3">
               <Link to="/login" onClick={close} className={homeButton.outline}>
                 Sign In
-              </Link>
-              <Link to="/register" onClick={close} className={homeButton.primary}>
-                Create Account
               </Link>
             </div>
           </div>
