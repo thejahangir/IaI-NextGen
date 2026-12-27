@@ -42,6 +42,7 @@ import { supabase } from "../../lib/supabase";
 import { callAI, useAI } from "../lib/ai";
 import { AdminBriefingCard, AdminTriagePanel } from "./SuperAdminAIComponents";
 
+import { HelperGroup } from "./AccountManagerAITools";
 const STATUS_COLORS = {
   "Open": "bg-emerald-50 text-emerald-600 border-emerald-200",
   "On-Hold": "bg-amber-50 text-amber-600 border-amber-200",
@@ -392,20 +393,22 @@ export default function HiringPostingsPage({ role }: { role: PostingsRole }) {
         </div>
       )}
 
-      <AdminBriefingCard
-        title="Summary of your job postings"
-        subtitle={R.subtitle}
-        scope={R.scope}
-        summaryData={{
-          totalPostings: postings.length,
-          openPostings: counts.Open,
-          onHoldPostings: counts["On-Hold"],
-          lowApplicantOpenings: postings
-            .filter((p) => p.status === "Open" && (p.metrics?.applied ?? 0) === 0)
-            .map((p) => `${p.id} ${p.title}`),
-          openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of your job postings"
+          subtitle={R.subtitle}
+          scope={R.scope}
+          summaryData={{
+            totalPostings: postings.length,
+            openPostings: counts.Open,
+            onHoldPostings: counts["On-Hold"],
+            lowApplicantOpenings: postings
+              .filter((p) => p.status === "Open" && (p.metrics?.applied ?? 0) === 0)
+              .map((p) => `${p.id} ${p.title}`),
+            openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
+          }}
+        />
+      </HelperGroup>
 
       {/* Toolbar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">

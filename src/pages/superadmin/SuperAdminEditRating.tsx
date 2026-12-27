@@ -8,6 +8,7 @@ import { RatingScanCard } from "../../components/SuperAdminAITools";
 import { appendAuditHistory } from "../../lib/portalData";
 import { useAuth } from "../../lib/auth";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type RatingInterviewItem = {
   rawStatus: string;
   /** Local day it was rated (or held), for the dashboard's date range. */
@@ -288,12 +289,14 @@ export default function SuperAdminEditRating() {
         </div>
       </div>
 
-      <RatingScanCard
-        onOpen={(id) => {
-          const item = data.find((row) => row.id === id);
-          if (item) openRatingModal(item);
-        }}
-      />
+      <HelperGroup>
+        <RatingScanCard
+          onOpen={(id) => {
+            const item = data.find((row) => row.id === id);
+            if (item) openRatingModal(item);
+          }}
+        />
+      </HelperGroup>
 
       <div role="tablist" aria-label="Show ratings" className="flex flex-wrap gap-2">
         {([["all", "All"], ["pending", "Not Rated"], ["rated", "Rated"]] as const).map(([id, label]) => {

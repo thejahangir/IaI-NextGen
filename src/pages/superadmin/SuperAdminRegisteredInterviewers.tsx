@@ -8,6 +8,7 @@ import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { InterviewerCheckPanel, type InterviewerToCheck } from "../../components/SuperAdminAITools";
 import FairRatingCard from "../../components/FairRatingCheck";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type InterviewerView = {
   id: string;
   shortId: string;
@@ -332,21 +333,23 @@ export default function SuperAdminRegisteredInterviewers() {
         </button>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of interviewers"
-        subtitle="See the skills covered, interviewers not yet checked, and which cities they are in."
-        scope="Registered Interviewers Directory"
-        summaryData={{
-          totalPanelists: baseData.length,
-          verifiedCount: baseData.filter((p) => p.verified === "Yes").length,
-          bySkill: baseData.reduce<Record<string, number>>((acc, p) => {
-            acc[p.primarySkill] = (acc[p.primarySkill] ?? 0) + 1;
-            return acc;
-          }, {}),
-        }}
-        buttonLabel="Check Interviewers"
-      />
-      <FairRatingCard names={new Map(allData.map((p) => [p.id, p.name]))} />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of interviewers"
+          subtitle="See the skills covered, interviewers not yet checked, and which cities they are in."
+          scope="Registered Interviewers Directory"
+          summaryData={{
+            totalPanelists: baseData.length,
+            verifiedCount: baseData.filter((p) => p.verified === "Yes").length,
+            bySkill: baseData.reduce<Record<string, number>>((acc, p) => {
+              acc[p.primarySkill] = (acc[p.primarySkill] ?? 0) + 1;
+              return acc;
+            }, {}),
+          }}
+          buttonLabel="Check Interviewers"
+        />
+        <FairRatingCard names={new Map(allData.map((p) => [p.id, p.name]))} />
+      </HelperGroup>
 
       {/* Filters */}
       <div className="bg-white rounded-2xl shadow-sm border border-border/50 p-4 flex flex-col sm:flex-row sm:items-end gap-3">

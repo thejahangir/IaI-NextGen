@@ -21,6 +21,7 @@ import { useAuth } from '../../lib/auth';
 import { supabase } from '../../../lib/supabase';
 import { cn } from '@/lib/utils';
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 const dateText = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const slotText = (at: Date) => `${timeText(at)} - ${timeText(endOf(at))}`;
 
@@ -155,7 +156,11 @@ export default function InterviewerPickupSchedule() {
         )}
       </div>
 
-      {!requests.error && interviews.length > 0 && <WeekPlanCard requests={interviews} mine={mine.items} mySkills={panelistSkills} onPickUp={pickUp} />}
+      {!requests.error && interviews.length > 0 && (
+        <HelperGroup>
+          <WeekPlanCard requests={interviews} mine={mine.items} mySkills={panelistSkills} onPickUp={pickUp} />
+        </HelperGroup>
+      )}
 
       {(requests.error || interviews.length === 0) && (
         <div className="bg-white rounded-3xl border border-border/50 p-12 text-center shadow-sm">

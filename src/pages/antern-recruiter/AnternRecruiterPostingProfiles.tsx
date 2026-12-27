@@ -56,6 +56,7 @@ import { callAI, useAI } from "../../lib/ai";
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 import { AllRoundsNote, CandidateQuestionsPanel, PanelMemberSelect, ScheduleSuggest, type CandidateForQuestions } from "../../components/HiringTeamAITools";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 const STATUS_COLORS: Record<string, string> = {
   Scheduled: "bg-blue-50 text-blue-600 border-blue-200",
   Pending: "bg-amber-50 text-amber-600 border-amber-200",
@@ -727,22 +728,24 @@ export default function AnternRecruiterPostingProfiles() {
         </div>
       )}
 
-      <AdminBriefingCard
-        title={`Candidate summary — ${id || "Job"}`}
-        subtitle="A short summary of candidate quality, interviews done and how many get shortlisted"
-        scope="antern_recruiter_posting_profiles"
-        summaryData={{
-          jobCode: id || "All",
-          title: postingMeta?.title || "Requisition",
-          counts: pipelineCounts,
-          sampleCandidates: profiles.slice(0, 15).map((p) => ({
-            skill: p.primarySkill,
-            status: p.status,
-            rating: p.rating,
-            vendor: p.vendor,
-          })),
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title={`Candidate summary — ${id || "Job"}`}
+          subtitle="A short summary of candidate quality, interviews done and how many get shortlisted"
+          scope="antern_recruiter_posting_profiles"
+          summaryData={{
+            jobCode: id || "All",
+            title: postingMeta?.title || "Requisition",
+            counts: pipelineCounts,
+            sampleCandidates: profiles.slice(0, 15).map((p) => ({
+              skill: p.primarySkill,
+              status: p.status,
+              rating: p.rating,
+              vendor: p.vendor,
+            })),
+          }}
+        />
+      </HelperGroup>
 
       {/* Stage bar: picking a stage filters the list below */}
       <motion.div

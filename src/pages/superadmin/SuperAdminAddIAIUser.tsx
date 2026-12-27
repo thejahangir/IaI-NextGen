@@ -6,6 +6,7 @@ import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, type IaiUserRole, type IaiUserRow } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type IaiUserView = {
   id: string;
   name: string;
@@ -311,17 +312,19 @@ export default function SuperAdminAddIAIUser() {
       </div>
 
       {/* AI Territory & Workload Balancer */}
-      <AdminBriefingCard
-        title="Staff workload check"
-        subtitle="Check how staff are spread and which company accounts have no one assigned."
-        scope="IAI Internal Users & Company Ownership"
-        summaryData={{
-          totalUsers: data.length,
-          unassignedCompanies: companies.filter((c) => !c.account_manager_id).map((c) => c.name),
-          workloads: data.map((u, i) => ({ member: `Team member ${i + 1}`, role: ROLE_LABEL[u.role], mappedCompanies: u.mappedCompanies.length })),
-        }}
-        buttonLabel="Check Workload"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Staff workload check"
+          subtitle="Check how staff are spread and which company accounts have no one assigned."
+          scope="IAI Internal Users & Company Ownership"
+          summaryData={{
+            totalUsers: data.length,
+            unassignedCompanies: companies.filter((c) => !c.account_manager_id).map((c) => c.name),
+            workloads: data.map((u, i) => ({ member: `Team member ${i + 1}`, role: ROLE_LABEL[u.role], mappedCompanies: u.mappedCompanies.length })),
+          }}
+          buttonLabel="Check Workload"
+        />
+      </HelperGroup>
 
       {/* Toolbar / Search Panel */}
       <motion.div 

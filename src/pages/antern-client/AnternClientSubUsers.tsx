@@ -4,6 +4,7 @@ import { fetchLookupOptions } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import ClientPeoplePage from "../../components/ClientPeoplePage";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 const ROLES = ["Standard User", "Power User", "Coordinator", "Reviewer", "Read-Only"];
 
 export default function AnternClientSubUsers() {
@@ -71,18 +72,20 @@ export default function AnternClientSubUsers() {
         };
       }}
       helpers={(items, companyName, loading) => (
-        <AdminBriefingCard
-          title="Summary of team access"
-          subtitle="A short summary of who has access, by department and location"
-          scope="antern_client_sub_users"
-          summaryData={{
-            companyName,
-            totalSubUsers: items.length,
-            loading,
-            roleCounts: ROLES.map((r) => ({ role: r, count: items.filter((u) => u.role === r).length })),
-            departmentsCovered: Array.from(new Set(items.map((u) => u.department))),
-          }}
-        />
+        <HelperGroup>
+          <AdminBriefingCard
+            title="Summary of team access"
+            subtitle="A short summary of who has access, by department and location"
+            scope="antern_client_sub_users"
+            summaryData={{
+              companyName,
+              totalSubUsers: items.length,
+              loading,
+              roleCounts: ROLES.map((r) => ({ role: r, count: items.filter((u) => u.role === r).length })),
+              departmentsCovered: Array.from(new Set(items.map((u) => u.department))),
+            }}
+          />
+        </HelperGroup>
       )}
     />
   );

@@ -41,6 +41,7 @@ import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 import { useNameCleaner } from "../../components/AgencyAITools";
 import { DateBar, NeedsToday, NumberCard, changeWords, quickRange } from "../../components/AgencyDashboardBits";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 const BASE = "/dashboard/vendor-recruiter";
 const DAY = 86400000;
 
@@ -372,19 +373,21 @@ export default function VendorRecruiterDashboard() {
 
       <NeedsToday items={needs} loading={isLoading} />
 
-      <AdminBriefingCard
-        title="Plan for your day"
-        subtitle="Tips on interviews coming up, ratings still due and open jobs"
-        scope="vendor_recruiter_dashboard"
-        summaryData={{
-          agency: recruiterCtx?.vendorName || "Partner Agency",
-          dateRange: { fromDate: fromDate || "All", toDate: toDate || "All" },
-          scopedInfo,
-          pendingTasksCount: upcomingTasks.filter((t) => !t.done).length,
-          topTasks: upcomingTasks.slice(0, 5).map((t) => ({ type: t.type, target: withoutPeople(t.target), time: t.time })),
-          jobPerformance: chartData,
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Plan for your day"
+          subtitle="Tips on interviews coming up, ratings still due and open jobs"
+          scope="vendor_recruiter_dashboard"
+          summaryData={{
+            agency: recruiterCtx?.vendorName || "Partner Agency",
+            dateRange: { fromDate: fromDate || "All", toDate: toDate || "All" },
+            scopedInfo,
+            pendingTasksCount: upcomingTasks.filter((t) => !t.done).length,
+            topTasks: upcomingTasks.slice(0, 5).map((t) => ({ type: t.type, target: withoutPeople(t.target), time: t.time })),
+            jobPerformance: chartData,
+          }}
+        />
+      </HelperGroup>
 
       <DateBar
         from={fromDate}

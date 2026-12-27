@@ -7,6 +7,7 @@ import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type AccountItem = {
   id: string;
   shortId: string;
@@ -167,19 +168,21 @@ export default function SuperAdminPasswordManager() {
         </div>
       )}
 
-      <AdminBriefingCard
-        title="User access check"
-        subtitle="Check how many accounts each of the 8 roles has, and that no one has more access than needed."
-        scope="User Accounts & Access Control"
-        summaryData={{
-          totalAccounts: data.length,
-          byRole: data.reduce<Record<string, number>>((acc, item) => {
-            acc[item.role] = (acc[item.role] ?? 0) + 1;
-            return acc;
-          }, {}),
-        }}
-        buttonLabel="Check Accounts"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="User access check"
+          subtitle="Check how many accounts each of the 8 roles has, and that no one has more access than needed."
+          scope="User Accounts & Access Control"
+          summaryData={{
+            totalAccounts: data.length,
+            byRole: data.reduce<Record<string, number>>((acc, item) => {
+              acc[item.role] = (acc[item.role] ?? 0) + 1;
+              return acc;
+            }, {}),
+          }}
+          buttonLabel="Check Accounts"
+        />
+      </HelperGroup>
 
       {/* Compact Search Panel */}
       <motion.div 

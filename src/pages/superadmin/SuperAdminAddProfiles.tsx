@@ -10,6 +10,7 @@ import { appendAuditHistory, fetchAuditHistory, updateCandidateStatusInDb } from
 import { AdminBriefingCard, AdminTriagePanel } from "../../components/SuperAdminAIComponents";
 import { MoreMenu } from "../../components/MoreMenu";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type ProfileInterview = {
   id: string;
   scheduledAt: string;
@@ -515,17 +516,19 @@ export default function SuperAdminAddProfiles() {
         </button>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of company candidates"
-        subtitle="See interviews waiting to be booked, how ratings are spread and escalations at risk."
-        scope="Company Profiles Pipeline"
-        summaryData={{
-          profilesCount: filteredData.length,
-          summaryStats,
-          openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
-        }}
-        buttonLabel="Check Candidates"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of company candidates"
+          subtitle="See interviews waiting to be booked, how ratings are spread and escalations at risk."
+          scope="Company Profiles Pipeline"
+          summaryData={{
+            profilesCount: filteredData.length,
+            summaryStats,
+            openEscalations: escalationHistory.filter((e) => e.status !== "Resolved").length,
+          }}
+          buttonLabel="Check Candidates"
+        />
+      </HelperGroup>
 
       {/* Candidate Pipeline Flow */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-border/50 shadow-sm">

@@ -6,6 +6,7 @@ import { useAuth } from "../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 export default function AccountManagerProfile() {
   const { user } = useAuth();
   const [iaiUserId, setIaiUserId] = useState<string | null>(null);
@@ -148,16 +149,18 @@ export default function AccountManagerProfile() {
         <p className="text-muted-foreground mt-1">Your Account Manager details and the clients assigned to you.</p>
       </div>
 
-      <AdminBriefingCard
-        title="Summary of your clients"
-        subtitle="See which clients you look after and what needs your attention."
-        scope="Account Manager Portfolio Ownership"
-        summaryData={{
-          city: city || "Not set",
-          managedCompanies,
-        }}
-        buttonLabel="Get Summary"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Summary of your clients"
+          subtitle="See which clients you look after and what needs your attention."
+          scope="Account Manager Portfolio Ownership"
+          summaryData={{
+            city: city || "Not set",
+            managedCompanies,
+          }}
+          buttonLabel="Get Summary"
+        />
+      </HelperGroup>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}

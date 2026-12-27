@@ -19,6 +19,7 @@ import { supabase } from "../../../lib/supabase";
 import { resolveVendorRecruiterContext } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 export default function VendorRecruiterProfile() {
   const { user } = useAuth();
   const [vendorUserId, setVendorUserId] = useState<string | null>(null);
@@ -216,19 +217,21 @@ export default function VendorRecruiterProfile() {
         <p className="text-xs text-slate-900 mt-2">{missing.length ? `Still to add: ${missing.join(", ")}.` : "Everything is filled in."}</p>
       </div>
 
-      <AdminBriefingCard
-        title="Profile check"
-        subtitle="A short summary of the jobs given to you, your agency and how complete your profile is"
-        scope="vendor_recruiter_profile"
-        summaryData={{
-          agency: profileData.agencyName,
-          assignedRequisition: profileData.assignedJobCode
-            ? `${profileData.assignedJobCode} - ${profileData.assignedJobTitle}`
-            : "Unassigned (Shared Pool)",
-          city: profileData.city || "Unspecified",
-          hasPhone: Boolean(profileData.phone),
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Profile check"
+          subtitle="A short summary of the jobs given to you, your agency and how complete your profile is"
+          scope="vendor_recruiter_profile"
+          summaryData={{
+            agency: profileData.agencyName,
+            assignedRequisition: profileData.assignedJobCode
+              ? `${profileData.assignedJobCode} - ${profileData.assignedJobTitle}`
+              : "Unassigned (Shared Pool)",
+            city: profileData.city || "Unspecified",
+            hasPhone: Boolean(profileData.phone),
+          }}
+        />
+      </HelperGroup>
 
       <motion.div
         initial={{ opacity: 0, y: 12 }}

@@ -5,6 +5,7 @@ import { supabase } from "../../../lib/supabase";
 import { resolveClientCompany } from "../../lib/portalData";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type Profile = { fullName: string; email: string; mobile: string; city: string; organization: string; logoUrl: string };
 
 const FIELDS: { key: keyof Profile; label: string }[] = [
@@ -179,19 +180,21 @@ export default function AnternRecruiterProfile() {
         </section>
       )}
 
-      <AdminBriefingCard
-        title="Profile check"
-        subtitle="Check of your contact details and workspace setup"
-        scope="antern_recruiter_profile"
-        summaryData={{
-          // No name or contact details: only what is filled in.
-          organization: saved.organization,
-          hasName: Boolean(saved.fullName),
-          hasMobile: Boolean(saved.mobile),
-          hasLocation: Boolean(saved.city),
-          hasLogo: Boolean(saved.logoUrl),
-        }}
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title="Profile check"
+          subtitle="Check of your contact details and workspace setup"
+          scope="antern_recruiter_profile"
+          summaryData={{
+            // No name or contact details: only what is filled in.
+            organization: saved.organization,
+            hasName: Boolean(saved.fullName),
+            hasMobile: Boolean(saved.mobile),
+            hasLocation: Boolean(saved.city),
+            hasLogo: Boolean(saved.logoUrl),
+          }}
+        />
+      </HelperGroup>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5">

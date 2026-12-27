@@ -20,6 +20,7 @@ import { fetchCandidateProfilesPool, fetchLookupOptions } from "../../lib/portal
 import { supabase } from "../../../lib/supabase";
 import { AdminBriefingCard } from "../../components/SuperAdminAIComponents";
 
+import { HelperGroup } from "../../components/AccountManagerAITools";
 type GridCandidate = {
   id: string;
   name: string;
@@ -189,18 +190,20 @@ export default function CandidateGrid() {
         </button>
       </motion.div>
 
-      <AdminBriefingCard
-        title={`Shortlist summary — ${pageTitle}`}
-        subtitle="A short summary of the ratings and top skills of the candidates shown."
-        scope={`Candidate Grid (${pageTitle})`}
-        summaryData={{
-          bucket: pageTitle,
-          total: filteredData.length,
-          rated: filteredData.filter((c) => c.rating !== "—").length,
-          skills: [...new Set(filteredData.flatMap((c) => c.skills))].slice(0, 8),
-        }}
-        buttonLabel="Get Summary"
-      />
+      <HelperGroup>
+        <AdminBriefingCard
+          title={`Shortlist summary — ${pageTitle}`}
+          subtitle="A short summary of the ratings and top skills of the candidates shown."
+          scope={`Candidate Grid (${pageTitle})`}
+          summaryData={{
+            bucket: pageTitle,
+            total: filteredData.length,
+            rated: filteredData.filter((c) => c.rating !== "—").length,
+            skills: [...new Set(filteredData.flatMap((c) => c.skills))].slice(0, 8),
+          }}
+          buttonLabel="Get Summary"
+        />
+      </HelperGroup>
 
       {/* Toolbar */}
       <motion.div 
