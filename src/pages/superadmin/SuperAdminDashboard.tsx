@@ -1,5 +1,5 @@
 import { viewLink } from "../../components/QuickView";
-import { useCallback, useEffect, useState, type ElementType } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Users,
@@ -44,7 +44,7 @@ type MetricCard = {
   title: string;
   curr: number;
   prev: number;
-  icon: ElementType;
+  icon: ComponentType<{ className?: string }>;
   href: string;
   color: string;
   bg: string;
@@ -52,7 +52,7 @@ type MetricCard = {
   note?: string;
 };
 
-const card = (title: string, curr: number, prev: number, icon: ElementType, href: string, color: string, bg: string, note?: string): MetricCard => ({
+const card = (title: string, curr: number, prev: number, icon: MetricCard["icon"], href: string, color: string, bg: string, note?: string): MetricCard => ({
   title,
   curr,
   prev,
