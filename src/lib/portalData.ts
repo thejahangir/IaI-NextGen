@@ -51,7 +51,7 @@ type ReadListener = (ids?: string[]) => void;
 const readListeners = new Set<ReadListener>();
 
 /** Keeps a list of notifications up to date when they are marked as read elsewhere, such as the bell and the page. */
-export function useReadMarks(setList: (update: (list: { id: string }[]) => { id: string }[]) => void, mark: object) {
+export function useReadMarks<T extends { id: string }>(setList: (update: (list: T[]) => T[]) => void, mark: Partial<T>) {
   useEffect(() => {
     const listener: ReadListener = (ids) =>
       setList((list) => list.map((n) => (!ids || ids.includes(n.id) ? { ...n, ...mark } : n)));
