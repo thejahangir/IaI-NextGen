@@ -6,7 +6,7 @@ import { Search, RotateCcw, FileText, CalendarCheck, Star, Building2, Loader2 } 
 import { SearchableSelect } from "../../components/SearchableSelect";
 import { supabase, unwrapRel } from "../../../lib/supabase";
 
-type RecruiterPipeline = { name: string; received: number; scheduled: number; rated: number };
+type RecruiterPipeline = { name: string; received: number; scheduled: number; rated: number; completed: number; waitingForRating: number };
 type CompanyPipeline = { id: string; companyName: string; recruiters: RecruiterPipeline[] };
 
 export default function AccountManagerProfilesDashboard() {
@@ -30,7 +30,7 @@ export default function AccountManagerProfilesDashboard() {
     const [compRes, candRes, intvRes] = await Promise.all([
       supabase.from("companies").select("id, name, account_manager:iai_users(full_name)").order("name"),
       supabase.from("candidates").select("id, company_id, created_at"),
-      supabase.from("interviews").select("id, company_id, scheduled_at, rating"),
+      supabase.from("interviews").select("id, company_id, scheduled_at, status, rating"),
     ]);
 
     const cands = (candRes.data ?? []).filter((c) => {
@@ -62,6 +62,8 @@ export default function AccountManagerProfilesDashboard() {
             received,
             scheduled: compIntvs.length,
             rated: compIntvs.filter((i) => i.rating !== null).length,
+            completed: compIntvs.filter((i) => i.status === "completed").length,
+            waitingForRating: compIntvs.filter((i) => i.status === "completed" && i.rating === null).length,
           }],
         };
       });
@@ -104,6 +106,8 @@ export default function AccountManagerProfilesDashboard() {
         profilesReceived: activeRecruiters.reduce((s, r) => s + r.received, 0),
         profilesScheduled: activeRecruiters.reduce((s, r) => s + r.scheduled, 0),
         profilesRated: activeRecruiters.reduce((s, r) => s + r.rated, 0),
+        interviewsCompleted: activeRecruiters.reduce((s, r) => s + r.completed, 0),
+        waitingForRating: activeRecruiters.reduce((s, r) => s + r.waitingForRating, 0),
       };
     })
       .filter((x): x is NonNullable<typeof x> => Boolean(x))
@@ -122,7 +126,9 @@ export default function AccountManagerProfilesDashboard() {
     return {
       received: filteredData.reduce((acc, curr) => acc + curr.profilesReceived, 0),
       scheduled: filteredData.reduce((acc, curr) => acc + curr.profilesScheduled, 0),
-      rated: filteredData.reduce((acc, curr) => acc + curr.profilesRated, 0)
+      rated: filteredData.reduce((acc, curr) => acc + curr.profilesRated, 0),
+      completed: filteredData.reduce((acc, curr) => acc + curr.interviewsCompleted, 0),
+      waitingForRating: filteredData.reduce((acc, curr) => acc + curr.waitingForRating, 0)
     };
   }, [filteredData]);
 
@@ -155,16 +161,25 @@ export default function AccountManagerProfilesDashboard() {
       <HelperGroup>
       <AdminBriefingCard
         title="Summary of client candidates"
-        subtitle="A short summary of new profiles, ratings and how many get selected"
+        subtitle="A short summary of profiles, interviews and ratings for each client company"
         scope="account_manager_profiles_dashboard"
         summaryData={{
-          stats,
-          sampleSize: filteredData.length,
-          statusBreakdown: filteredData.slice(0, 30).map((c) => ({
-            company: c.companyName,
-            skill: c.primarySkill,
-            status: c.status,
-            rating: c.numericRating,
+          // Clear names, because the AI only sees these words and numbers.
+          totals: {
+            candidateProfilesForClients: stats.received,
+            interviewsIncludingUpcomingAndCancelled: stats.scheduled,
+            interviewsCompleted: stats.completed,
+            interviewsRated: stats.rated,
+            completedInterviewsWaitingForRating: stats.waitingForRating,
+          },
+          clientCompanies: filteredData.length,
+          companyBreakdown: filteredData.slice(0, 30).map((c) => ({
+            clientCompany: c.companyName,
+            candidateProfilesForClient: c.profilesReceived,
+            interviewsIncludingUpcomingAndCancelled: c.profilesScheduled,
+            interviewsCompleted: c.interviewsCompleted,
+            interviewsRated: c.profilesRated,
+            completedInterviewsWaitingForRating: c.waitingForRating,
           })),
         }}
       />
